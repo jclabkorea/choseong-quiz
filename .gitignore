@@ -31,3 +31,7 @@ Thumbs.db
 # JVM 크래시 로그
 hs_err_pid*.log
 replay_pid*.log
+
+# 작업용 임시 파일
+tmp/
+tmp_*.py
