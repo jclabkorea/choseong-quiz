@@ -487,6 +487,7 @@ var App = (function () {
             });
           }
           openGradeSheet();
+          if (state.screen === 'quiz') render();   // 보기 카드에 정답 초록 / 오답 빨강 피드백
         }
         break;
       case 'q:submit': submit(); break;

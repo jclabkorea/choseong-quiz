@@ -56,7 +56,7 @@ object FirebaseSync {
                    "bannerUnitId": "", "interstitialUnitId": "", "rewardedUnitId": "" },
           "hints": { "dailyRewardCount": 5, "rewardPerAd": 1 },
           "notice": { "on": false, "title": "", "body": "", "version": "" },
-          "version": { "latest": "1.2.0", "min": "1.0.0", "storeUrl": "" },
+          "version": { "latest": "1.3.0", "min": "1.0.0", "storeUrl": "" },
           "maintenance": { "enabled": false, "message": "", "until": "" },
           "flags": { "directInput": true, "bigText": true, "infiniteVariation": true,
                      "abTest": { "on": true, "everyA": 2, "everyB": 4 } }

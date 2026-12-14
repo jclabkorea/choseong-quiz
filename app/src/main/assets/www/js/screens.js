@@ -1,12 +1,12 @@
 /* ============================================================
-   screens.js — 화면 렌더러 (Q01~Q10)
+   screens.js — 화면 렌더러 (Q01~Q10) · v1.3.0 듀오링고 스타일
    각 화면은 HTML 문자열을 돌려준다. 이벤트는 app.js가 data-act로 위임받는다.
    ============================================================ */
 var Screens = (function () {
   'use strict';
-  var I = UI.icon, E = UI.esc;
+  var I = UI.icon, E = UI.esc, M = UI.mascot;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.2.0';
+  var APP_VERSION = '1.3.0';
 
   var STAGE_NAMES = {
     '역사': ['선사와 고대', '삼국과 남북국', '고려와 조선', '조선 후기와 개항'],
@@ -31,30 +31,24 @@ var Screens = (function () {
   function progressLine() {
     var p = Store.progress();
     return {
-      text: '신규 ' + p.fresh + '문항 / 전체 ' + p.total + '문항 정복 · 무한 출제 가동 중',
+      text: '신규 ' + p.fresh + '문항 / 전체 ' + p.total + '문항 정복',
       pct: p.pct,
       solved: p.solved,
       total: p.total,
       fresh: p.fresh
     };
   }
-  function progressCard() {
+  /* 무한 출제 현황 — 히어로 안의 한 줄 */
+  function progressMeta() {
     var p = progressLine();
-    return '<div class="card tight" style="margin-top:9px">' +
-      '<div style="display:flex;align-items:center;gap:7px">' +
-        '<span class="badge blue">' + I('refresh', 11, 2.4) + '무한</span>' +
-        '<span style="font-size:12.5px;font-weight:800;letter-spacing:-0.03em">' + E(p.text) + '</span>' +
-      '</div>' +
-      '<div class="bar thin" style="margin-top:8px"><i style="width:' + p.pct + '%"></i></div>' +
-      '<div class="cap" style="margin-top:5px">푼 문항은 다음에 유형을 바꿔 다시 나와요 · 문제는 마르지 않습니다</div>' +
-      '</div>';
+    return '<div class="hero-meta"><b>' + E(p.text) + '</b> · 무한 출제 가동 중</div>';
   }
 
   /* ---------- 공용 조각 ---------- */
   function nav(opts) {
     opts = opts || {};
     var left = opts.back === false ? '' :
-      '<button class="iconbtn plain" data-act="' + (opts.backAct || 'back') + '" aria-label="뒤로">' + I('back', 20, 2.2) + '</button>';
+      '<button class="iconbtn plain" data-act="' + (opts.backAct || 'back') + '" aria-label="뒤로">' + I('back', 20, 2.6) + '</button>';
     var mid = opts.center ? '<div class="cnt">' + opts.center + '</div>' : '<div class="ttl">' + E(opts.title || '') + '</div>';
     var right = '';
     if (opts.right) right = '<div class="rt' + (opts.rightAct ? ' act' : '') + '"' + (opts.rightAct ? ' data-act="' + opts.rightAct + '"' : '') + '>' + opts.right + '</div>';
@@ -63,14 +57,14 @@ var Screens = (function () {
 
   function tabbar(active) {
     var tabs = [
-      { k: 'home', n: '홈', ic: active === 'home' ? 'home' : 'homeL', act: 'nav:home' },
+      { k: 'home', n: '홈', ic: 'home', act: 'nav:home' },
       { k: 'topics', n: '주제별', ic: 'grid', act: 'nav:topics' },
       { k: 'wrong', n: '오답노트', ic: 'note', act: 'nav:wrong' },
       { k: 'rank', n: '등급·기록', ic: 'chart', act: 'nav:rank' }
     ];
     return '<div class="tabbar">' + tabs.map(function (t) {
       return '<button class="t' + (active === t.k ? ' on' : '') + '" data-act="' + t.act + '">' +
-        '<span class="tic">' + I(t.ic, 20, 1.9) + '</span><span>' + t.n + '</span></button>';
+        '<span class="tic">' + I(t.ic, 21, active === t.k ? 2.4 : 2.1) + '</span><span>' + t.n + '</span></button>';
     }).join('') + '</div>';
   }
   function adslot() {
@@ -87,6 +81,9 @@ var Screens = (function () {
         '<div class="logo" aria-hidden="true"><span class="lt">ㅊ</span><span class="lt">ㅅ</span></div>' +
         '<div class="nm">초성상식</div>' +
         '<div class="sb">초성으로 푸는 오늘의 상식</div>' +
+        '<div class="mascots bob" style="justify-content:center;margin-top:22px">' +
+          M('ch', 52) + M('si', 48) +
+        '</div>' +
       '</div>' +
       '<div class="ld"><div class="bar thin"><i style="width:38%"></i></div><div class="lb">문제를 불러오는 중</div></div>' +
       '<div class="ver">v' + APP_VERSION + ' · JC Lab</div>' +
@@ -116,64 +113,62 @@ var Screens = (function () {
       bars += '<i class="' + (i < answered ? 'on' : '') + '"></i>';
     }
 
-    var streakChip = streak > 0
-      ? '<span class="streak">' + I('fire', 13, 2.1) + streak + '일 연속</span>'
+    var streakPill = streak > 0
+      ? '<span class="streak">' + I('flame', 14, 0) + streak + '일 연속</span>'
       : '';
 
     var miss = missedBanner();
 
     return '<section class="scr on">' +
-      '<div class="pad" style="padding-top:calc(6px + env(safe-area-inset-top))">' +
-        '<div style="display:flex;align-items:center">' +
-          '<span style="font-size:11px;font-weight:700;color:var(--ink3);letter-spacing:-0.01em">' + UI.date.labelDate(t) + '</span>' +
-          '<span style="margin-left:auto;display:flex;align-items:center;gap:8px">' + streakChip +
-            '<button class="medal" style="width:27px;height:27px;font-size:11.5px" data-act="nav:rank" aria-label="등급 ' + E(rank.name) + '">' + rank.mono + '</button>' +
-          '</span>' +
+      '<div class="pad" style="padding-top:calc(8px + env(safe-area-inset-top))">' +
+        '<div class="home-top">' +
+          '<div>' +
+            '<div class="date">' + UI.date.labelDate(t) + '</div>' +
+            '<div class="wordmark">초성상식</div>' +
+          '</div>' +
+          '<div class="topr">' + streakPill +
+            '<button class="avatar" data-act="nav:rank" aria-label="등급 ' + E(rank.name) + '">' + rank.mono + '</button>' +
+          '</div>' +
         '</div>' +
-        '<div class="wordmark" style="margin-top:9px">초성상식</div>' +
       '</div>' +
 
-      '<div class="body" style="padding-top:9px">' +
+      '<div class="body" style="padding-top:11px">' +
+        '<div class="attend">' +
+          '<div class="att-h">' +
+            '<span class="att-t">연속 출석</span>' +
+            '<span class="att-chip">' + I('flame', 11, 0) + (streak > 0 ? streak + '일 연속' : '오늘부터 시작') + '</span>' +
+          '</div>' + weekStrip() +
+        '</div>' +
+
         '<button class="hero" data-act="' + btnAct + '">' +
-          '<div style="display:flex;align-items:center">' +
-            '<span class="h">오늘의 10문제</span>' +
-            '<span class="pill" style="margin-left:auto">' + pill + '</span>' +
-          '</div>' +
-          '<div class="sub" style="margin-top:4px">' + E(topics.join(' · ')) + '</div>' +
-          '<div style="display:flex;align-items:center;gap:8px;margin-top:9px">' +
+          '<div class="mascots">' + M('ch', 58) + M('si', 54, 'm2') + '</div>' +
+          '<div class="lab">Daily 10</div>' +
+          '<div class="h">오늘의 10문제</div>' +
+          '<div class="sub">' + E(topics.join(' · ')) + '</div>' +
+          '<div style="display:flex;align-items:center;gap:8px;margin-top:12px">' +
             '<span class="dots10">' + bars + '</span>' +
-            '<span style="font-size:11px;font-weight:800;color:#9FB0C6;letter-spacing:0">' + (done ? correct : answered) + ' / 10</span>' +
+            '<span class="cnt10">' + (done ? correct : answered) + ' / 10</span>' +
           '</div>' +
-          '<div class="btn white sm" style="margin-top:10px;height:44px">' + btnLabel +
-            I('arrow', 16, 2.4) + '</div>' +
+          progressMeta() +
+          '<div class="btn white">' + btnLabel + I('arrow', 17, 2.6) + '</div>' +
         '</button>' +
 
-        progressCard() +
-
-        '<div class="list" style="margin-top:12px">' +
-          row('nav:topics', 'grid', 'blue', '주제별', '역사 · 과학·자연 · 사자성어', '<span class="badge">' + Store.CATS.length + '개 주제</span>') +
+        '<div class="list" style="margin-top:11px">' +
+          row('nav:topics', 'grid', 'blue', '주제별', '역사 · 과학·자연 · 사자성어', '<span class="badge blue">' + Store.CATS.length + '개</span>') +
           wrongRow() +
           row('nav:rank', 'medal', 'amber', '등급·기록', '누적 정답 ' + totalCorrect + '문제', '<span class="badge amber">' + rank.name + '</span>') +
-          row('nav:settings', 'sliders', 'gray', '설정', '소리 · 진동 · 입력 방식', '') +
+          row('nav:settings', 'sliders', 'purple', '설정', '소리 · 진동 · 입력 방식', '') +
         '</div>' +
 
         '<div style="margin-top:10px">' + miss + '</div>' +
 
-        '<div class="card tight" style="margin-top:10px">' +
-          '<div style="display:flex;align-items:center;margin-bottom:9px">' +
-            '<span style="font-size:13.5px;font-weight:800;letter-spacing:-0.03em">이번 주 출석</span>' +
-            (streak > 0 ? '<span class="badge amber" style="margin-left:auto">' + streak + '일 연속</span>'
-                        : '<span class="badge" style="margin-left:auto">오늘부터 시작</span>') +
-          '</div>' + weekStrip() +
-        '</div>' +
-
-        '<div style="text-align:center;padding:18px 0 8px;font-size:11.5px;font-weight:700;color:#B3BCC9">문제는 매일 0시에 바뀝니다</div>' +
+        '<div style="text-align:center;padding:16px 0 6px;font-size:12px;font-weight:700;color:#C2C2C2">문제는 매일 0시에 바뀝니다</div>' +
       '</div>' +
       dock('home') +
       '</section>';
   }
 
-  /* 홈 '이번 주 출석' — 요일 7칸 */
+  /* 홈 '연속 출석' — 요일 7칸 */
   function weekStrip() {
     var t = UI.date.today();
     var out = '';
@@ -181,25 +176,26 @@ var Screens = (function () {
       var k = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(t), -i));
       var on = !!(Store.attendance()[k] || (Store.day(k) && Store.day(k).done));
       out += '<div class="d' + (on ? ' on' : '') + (i === 0 ? ' today' : '') + '">' +
-        '<div class="b">' + (on ? I('check', 14, 3) : '') + '</div>' +
-        '<div class="lb">' + UI.date.weekday(k) + '</div></div>';
+        '<div class="b">' + (on ? I('check', 15, 3.2) : '') + '</div>' +
+        '<div class="lb">' + (i === 0 ? '오늘' : UI.date.weekday(k)) + '</div></div>';
     }
     return '<div class="week">' + out + '</div>';
   }
 
-  function row(act, ic, tone, title, sub, right) {    return '<button class="row" data-act="' + act + '">' +
-      '<span class="ic ' + tone + '">' + I(ic, 16) + '</span>' +
+  function row(act, ic, tone, title, sub, right) {
+    return '<button class="row" data-act="' + act + '">' +
+      '<span class="ic ' + tone + '">' + I(ic, 17, 2) + '</span>' +
       '<span class="l"><span class="t">' + E(title) + '</span><span class="s">' + E(sub) + '</span></span>' +
-      (right || '') + '<span class="chev">' + I('chev', 14, 2.2) + '</span></button>';
+      (right || '') + '<span class="chev">' + I('chev', 14, 2.6) + '</span></button>';
   }
   function wrongRow() {
     var n = Store.wrongList().length;
     var sub = n ? '틀린 문제 다시 풀기' : '아직 틀린 문제가 없어요';
     var badge = n ? '<span class="badge red">' + n + '문제</span>' : '';
     return '<button class="row" data-act="nav:wrong">' +
-      '<span class="ic red">' + I('note', 16) + '</span>' +
+      '<span class="ic red">' + I('note', 17, 2) + '</span>' +
       '<span class="l"><span class="t">오답노트</span><span class="s">' + sub + '</span></span>' +
-      badge + '<span class="chev">' + I('chev', 14, 2.2) + '</span></button>';
+      badge + '<span class="chev">' + I('chev', 14, 2.6) + '</span></button>';
   }
 
   function missedBanner() {
@@ -215,29 +211,27 @@ var Screens = (function () {
       if (i <= 3) { if (!free) free = { k: k, i: i }; }
       else if (!older) older = { k: k, i: i };
     }
+    var icon = '<span class="ic blue" style="width:30px;height:30px;flex:0 0 30px;border-radius:10px">' + I('clock', 16, 2.2) + '</span>';
     if (free) {
-      return '<button class="missbanner" data-act="archive:open" data-date="' + free.k + '">' +
-        '<span class="ic blue" style="width:26px;height:26px;border-radius:8px;background:#fff;border:1.5px solid var(--blue-b)">' + I('clock', 15) + '</span>' +
+      return '<button class="missbanner" data-act="archive:open" data-date="' + free.k + '">' + icon +
         '<span class="txt">' + (free.i === 1 ? '어제 문제를 놓쳤어요' : free.i + '일 전 문제를 놓쳤어요') + '</span>' +
-        '<span class="go">무료로 열기</span><span class="chev" style="color:var(--blue-d)">' + I('chev', 14, 2.4) + '</span></button>';
+        '<span class="go">무료로 열기</span><span class="chev" style="color:var(--blu-d)">' + I('chev', 13, 2.8) + '</span></button>';
     }
     if (older) {
-      return '<button class="missbanner" data-act="archive:sheet">' +
-        '<span class="ic blue" style="width:26px;height:26px;border-radius:8px;background:#fff;border:1.5px solid var(--blue-b)">' + I('clock', 15) + '</span>' +
+      return '<button class="missbanner" data-act="archive:sheet">' + icon +
         '<span class="txt">지난 문제 달력</span>' +
-        '<span class="go">4~14일 전 문제 열기</span><span class="chev" style="color:var(--blue-d)">' + I('chev', 14, 2.4) + '</span></button>';
+        '<span class="go">4~14일 전 열기</span><span class="chev" style="color:var(--blu-d)">' + I('chev', 13, 2.8) + '</span></button>';
     }
-    /* 놓친 문제가 없어도 지난 문제로 들어갈 수 있게 함상 둔다(홈 화면 아래쪽이 비지 않게) */
+    /* 놓친 문제가 없어도 지난 문제로 들어갈 수 있게 항상 둔다(홈 화면 아래쪽이 비지 않게) */
     var done7 = 0;
     for (var n = 1; n <= 7; n++) {
       var kN = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(t), -n));
       if (Store.day(kN) && Store.day(kN).done) done7++;
     }
-    return '<button class="missbanner" data-act="archive:sheet">' +
-      '<span class="ic blue" style="width:26px;height:26px;border-radius:8px;background:#fff;border:1.5px solid var(--blue-b)">' + I('clock', 15) + '</span>' +
+    return '<button class="missbanner" data-act="archive:sheet">' + icon +
       '<span class="txt">지난 문제 다시 풀기</span>' +
       '<span class="go">최근 7일 중 ' + done7 + '일 완료</span>' +
-      '<span class="chev" style="color:var(--blue-d)">' + I('chev', 14, 2.4) + '</span></button>';
+      '<span class="chev" style="color:var(--blu-d)">' + I('chev', 13, 2.8) + '</span></button>';
   }
 
   /* ---------- Q03·Q04 풀이 ---------- */
@@ -250,8 +244,10 @@ var Screens = (function () {
       : (s.kind === 'stage' ? '<small>' + E(s.cat) + '</small>' : '');
 
     var timer = s.timerTotal
-      ? '<span class="rt" id="timer" style="font-variant-numeric:tabular-nums;color:' + (s.timerLeft <= 5 ? 'var(--red)' : 'var(--ink3)') + '">' + s.timerLeft + '초</span>'
+      ? '<span class="rt" id="timer" style="font-variant-numeric:tabular-nums;color:' + (s.timerLeft <= 5 ? 'var(--red-d)' : 'var(--ink3)') + '">' + s.timerLeft + '초</span>'
       : '';
+    var st0 = Store.streak();
+    var right = timer || (st0 > 0 ? '<span class="streak" style="height:26px;font-size:12px">' + I('flame', 13, 0) + st0 + '</span>' : '');
 
     var segs = '';
     for (var i = 0; i < s.items.length; i++) {
@@ -259,36 +255,37 @@ var Screens = (function () {
     }
 
     var top = '';
-    top += '<div style="display:flex;align-items:center;gap:8px;padding:8px 0 2px">' +
-      '<span class="badge">' + E(q.category) + '</span>' +
+    top += '<div class="qmeta">' +
+      '<span class="badge green">' + E(q.category) + '</span>' +
       (q.variant ? '<span class="badge amber">' + (q.variantMode === 'choice' ? '4지선다 변형' : '초성 변형') + '</span>' : '') +
       UI.dots(q.difficulty, 5) + '</div>';
-    top += '<h1 class="qtext" style="margin-top:6px">' + E(q.question) + '</h1>';
-    var bottom = '';
-    if (q.answerMode === 'choseong') {
-      top += answerBoard(s, q);
-      bottom += answerInput(s, q);
-    } else {
-      top += choicesArea(s, q);
-    }
-
+    top += '<h1 class="qtext' + (q.question.length > 34 ? ' long' : '') + '">' + E(q.question) + '</h1>';
     var modeBtn = q.answerMode === 'choseong'
-      ? '<button class="fbtn gray" data-act="q:mode">' + I(s.mode === 'chips' ? 'keyboard' : 'grid', 14, 2) +
+      ? '<button class="fbtn gray" data-act="q:mode">' + I(s.mode === 'chips' ? 'keyboard' : 'grid', 15, 2) +
         (s.mode === 'chips' ? '직접 입력' : '음절 칩') + '</button>'
       : '';
     var foot = '<div class="footbar">' +
-      '<button class="fbtn" data-act="q:hint">' + I('bulb', 14, 2) +
+      '<button class="fbtn" data-act="q:hint">' + I('bulb', 15, 2) +
         (s.freeHint > 0 ? '힌트 · 무료 1회' : '광고 보고 힌트') + '</button>' +
       modeBtn +
-      '<button class="fbtn gray" data-act="q:giveup">모르겠어요</button>' +
+      '<button class="fbtn skip" data-act="q:giveup">모르겠어</button>' +
       '</div>';
 
+    var bottom = '';
+    if (q.answerMode === 'choseong') {
+      top += answerBoard(s, q);
+      bottom = answerInput(s, q, foot);
+    } else {
+      top += choicesArea(s, q);
+      bottom = foot;
+    }
+
     return '<section class="scr on">' +
-      nav({ backAct: 'q:exit', center: (s.i + 1) + ' / ' + s.items.length + headLabel, right: timer }) +
+      nav({ backAct: 'q:exit', center: (s.i + 1) + ' / ' + s.items.length + headLabel, right: right }) +
       '<div class="seg">' + segs + '</div>' +
       '<div class="body qbody" style="padding-top:2px">' +
         '<div class="qmain">' + top + '</div>' +
-        '<div class="qfoot">' + bottom + foot + '</div>' +
+        '<div class="qfoot">' + bottom + '</div>' +
       '</div>' +
       '</section>';
   }
@@ -299,41 +296,58 @@ var Screens = (function () {
       chips += '<span class="cho">' + choseongAt(q.answer, i) + '</span>';
     }
     var tiles = '';
+    var firstEmpty = -1;
+    for (var e0 = 0; e0 < s.tiles.length; e0++) { if (!s.tiles[e0] && firstEmpty < 0) firstEmpty = e0; }
     for (var t = 0; t < s.tiles.length; t++) {
       var cls = 'tile';
       if (s.tiles[t]) cls += ' filled';
+      else if (t === firstEmpty && !s.graded) cls += ' next';
       if (s.locked[t]) cls += ' hinted';
       tiles += '<button class="' + cls + '" data-act="q:tile" data-i="' + t + '" aria-label="' + (t + 1) + '번째 칸">' +
         E(s.tiles[t] || '') + '</button>';
     }
     var empty = 0;
     for (var e = 0; e < s.tiles.length; e++) if (!s.tiles[e]) empty++;
+    var filled = s.tiles.length - empty;
     var used = s.chipUsed.filter(Boolean).length;
     var statusRow = s.graded ? '' :
-      '<div style="display:flex;align-items:center;gap:10px;min-height:16px">' +
+      '<div class="statusrow">' +
         '<span class="rest">' + (empty ? '남은 칸 ' + empty + '개' : '채점 중') + '</span>' +
-        (used ? '<button class="linkbtn" data-act="q:erase">' + I('eraser', 13, 2) + ' 지우기</button>' : '') +
+        (used ? '<button class="linkbtn" data-act="q:erase">' + I('eraser', 13, 2.2) + ' 지우기</button>' : '') +
       '</div>';
 
-    return '<div class="answerboard" style="margin-top:12px">' +
+    /* 캐릭터 말풍선 — 몇 글자 맞혔는지 알려 준다 */
+    var tip = s.graded ? '' :
+      (filled > 0 && empty > 0
+        ? filled + '글자는 채웠어요. 나머지 ' + empty + '글자를 골라 보세요'
+        : '초성을 보고 정답을 완성해 보세요');
+    var inspo = tip
+      ? '<div class="inspo"><div class="bubble">' + E(tip) + '</div>' + M('green', 92) + '</div>'
+      : '<div class="inspo">' + M('green', 92) + '</div>';
+
+    return inspo +
+      '<div class="answerboard">' +
       '<div class="chips">' + chips + '<span class="len">' + q.answerLength + '자</span></div>' +
-      '<div class="tiles" style="margin-top:2px">' + tiles + '</div>' + statusRow +
+      '<div class="tiles">' + tiles + '</div>' + statusRow +
       '</div>';
   }
 
-  function answerInput(s, q) {
+  function answerInput(s, q, foot) {
+    var inner = '';
     if (s.mode === 'chips') {
       var keys = '';
       for (var k = 0; k < q.chips.length; k++) {
         keys += '<button class="chipkey' + (s.chipUsed[k] ? ' used' : '') + '" data-act="q:chip" data-i="' + k + '">' + E(q.chips[k]) + '</button>';
       }
-      return '<div class="keypad">' + keys + '</div>';
+      inner = '<div class="keypad">' + keys + '</div>';
+    } else {
+      inner = '<div class="kbdwrap">' +
+        '<input class="kbdinput" id="kbd" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
+        'placeholder="정답을 입력하고 Enter" aria-label="정답 입력">' +
+        '<button class="linkbtn" data-act="q:submit">채점</button></div>' +
+        '<div class="cap" style="text-align:center;margin:6px 0 2px">한글 자판으로 입력하세요 · 지우기는 백스페이스</div>';
     }
-    return '<div class="kbdwrap">' +
-      '<input class="kbdinput" id="kbd" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
-      'placeholder="정답을 입력하고 Enter" aria-label="정답 입력">' +
-      '<button class="linkbtn" data-act="q:submit">채점</button></div>' +
-      '<div class="cap" style="text-align:center;margin:6px 0 8px">한글 자판으로 입력하세요 · 지우기는 백스페이스</div>';
+    return '<div class="keysheet">' + inner + (foot || '') + '</div>';
   }
 
   function choseongAt(word, i) {
@@ -345,18 +359,26 @@ var Screens = (function () {
 
   function choicesArea(s, q) {
     var marks = ['A', 'B', 'C', 'D'];
-    var out = '<div class="opts" style="margin-top:14px">';
+    var out = '<div class="opts">';
     for (var i = 0; i < q.choices.length; i++) {
       var c = q.choices[i];
       var cls = 'opt';
-      if (s.outOptions && s.outOptions.indexOf(c) >= 0) cls += ' out';
+      var mark = '';
+      if (s.graded && s.chosen) {
+        if (c === q.answer) { cls += ' ok'; mark = '정답'; }
+        else if (c === s.chosen) { cls += ' no'; mark = '내 답'; }
+        else cls += ' dim';
+      }
+      if (s.outOptions && s.outOptions.indexOf(c) >= 0) { cls += ' out'; mark = '힌트 제외'; }
       out += '<button class="' + cls + '" data-act="q:opt" data-v="' + E(c) + '">' +
         '<span class="k">' + marks[i] + '</span><span class="ot">' + E(c) + '</span>' +
-        (s.outOptions && s.outOptions.indexOf(c) >= 0 ? '<span class="mark">힌트로 제외</span>' : '') +
+        (mark ? '<span class="mark">' + mark + '</span>' : '') +
         '</button>';
     }
     out += '</div>';
-    out += '<div class="cap" style="text-align:center;margin-top:10px">보기를 고르면 바로 채점돼요</div>';
+    out += '<div class="inspo choice">' +
+      (s.graded ? '' : '<div class="bubble notail">정답이라고 생각하는 보기를 골라 보세요</div>') +
+      M(s.graded ? (s.chosen === q.answer ? 'green' : 'red') : 'green', 92) + '</div>';
     return out;
   }
 
@@ -366,9 +388,9 @@ var Screens = (function () {
     if (!s || !s.lastGrade) return '';
     var q = s.q, g = s.lastGrade, ok = g.ok;
     var head = '<div class="resulthead">' +
-      '<span class="verdict' + (ok ? '' : ' no') + '">' + (ok ? I('check', 16, 2.6) : I('close', 15, 2.6)) + '</span>' +
-      '<div><div style="font-size:15.5px;font-weight:800;letter-spacing:-0.03em">' + (ok ? '정답입니다' : (g.how === 'giveup' ? '정답을 확인했어요' : (g.how === 'timeout' ? '시간이 다 됐어요' : '아쉬워요, 틀렸어요'))) + '</div>' +
-      '<div class="sh-s">' + E(q.category) + ' · 난이도 ' + q.difficulty + '</div></div>' +
+      '<span class="verdict' + (ok ? '' : ' no') + '" aria-hidden="true">' + M(ok ? 'green' : 'red', 30) + '</span>' +
+      '<div><div class="rt-t">' + (ok ? '정답입니다' : (g.how === 'giveup' ? '정답을 확인했어요' : (g.how === 'timeout' ? '시간이 다 됐어요' : '아쉬워요, 틀렸어요'))) + '</div>' +
+      '<div class="rt-s">' + E(q.category) + ' · 난이도 ' + q.difficulty + '</div></div>' +
       (ok ? '<span class="pt">+' + (Store.SCORE_PER + (g.bonus || 0)) + '점</span>' : '<span class="pt zero">+0점</span>') +
       '</div>';
 
@@ -393,7 +415,7 @@ var Screens = (function () {
     var full = App.fullOpen ? '<div class="explain full">' + E(q.explanationFull) + '</div>' : '';
     var more = '<button class="morebtn" data-act="q:more">' +
       (App.fullOpen ? '해설 접기' : '전체 해설 더 보기') +
-      '<span style="display:inline-flex;transform:rotate(' + (App.fullOpen ? '270deg' : '90deg') + ')">' + I('chev', 12, 2.6) + '</span></button>';
+      '<span style="display:inline-flex;transform:rotate(' + (App.fullOpen ? 270 : 90) + 'deg)">' + I('chev', 12, 2.8) + '</span></button>';
 
     var lastLabel = Session.isLast() ? '결과 보기' : '다음 문제';
 
@@ -401,7 +423,7 @@ var Screens = (function () {
       head + tiles + wrongLine +
       '<div class="explain" style="margin-top:12px">' + E(q.explanation) + '</div>' +
       more + full +
-      '<div style="margin-top:16px"><button class="btn" data-act="q:next">' + lastLabel + ' ' + I('arrow', 16, 2.4) + '</button></div>' +
+      '<div style="margin-top:16px"><button class="btn" data-act="q:next">' + lastLabel + ' ' + I('arrow', 17, 2.6) + '</button></div>' +
       '</div>';
   }
 
@@ -412,62 +434,68 @@ var Screens = (function () {
     var total = r.total || 10;
     var correct = r.correct || 0;
     var ratio = total ? correct / total : 0;
-    var C = 2 * Math.PI * 58;
+    var C = 2 * Math.PI * 60;
     var rankInfo = Store.rankInfo(Store.state.stats.c);
     var wrongN = r.results.filter(function (x) { return !x.ok; }).length;
 
     var ox = r.results.map(function (x) {
-      return '<span class="' + (x.ok ? 'y' : 'n') + '">' + I(x.ok ? 'check' : 'close', 14, 3) + '</span>';
+      return '<span class="' + (x.ok ? 'y' : 'n') + '">' + I(x.ok ? 'check' : 'close', 15, 3) + '</span>';
     }).join('');
 
     var label = r.kind === 'daily'
       ? (r.date === UI.date.today() ? '오늘의 10문제' : UI.date.shortDate(r.date) + ' 문제')
       : (r.kind === 'stage' ? E(r.cat) + ' ' + Math.ceil(r.stage) + '단계' : (r.kind === 'wrong' ? '오답 다시 풀기' : '지난 문제'));
 
+    var cheer = correct === total ? '완벽해요!' : (correct >= Math.ceil(total * 0.7) ? '잘했어요!' : '한 번 더 해 볼까요?');
+
     var rankBlock = '<div class="card tight" style="margin-top:12px">' +
-      '<div style="display:flex;align-items:center;gap:9px">' +
-        '<span class="medal" style="width:34px;height:34px;font-size:13px">' + rankInfo.rank.mono + '</span>' +
-        '<div><div style="font-size:13px;font-weight:800">' + rankInfo.rank.name + '</div>' +
+      '<div style="display:flex;align-items:center;gap:10px">' +
+        '<span class="medal" style="width:38px;height:38px;font-size:14px">' + rankInfo.rank.mono + '</span>' +
+        '<div><div style="font-size:14px;font-weight:900">' + rankInfo.rank.name + '</div>' +
         '<div class="cap">' + (rankInfo.next ? '다음 등급까지 ' + rankInfo.need + '문제' : '최고 등급이에요') + '</div></div>' +
       '</div>' +
-      '<div class="bar" style="margin-top:9px"><i style="width:' + rankInfo.pct + '%"></i></div>' +
+      '<div class="bar" style="margin-top:10px"><i style="width:' + rankInfo.pct + '%"></i></div>' +
       '<div class="cap" style="margin-top:5px">' + rankInfo.total + (rankInfo.next ? ' / ' + rankInfo.next.min : '') + '문제</div>' +
       '</div>';
 
     var wrongLine = wrongN
-      ? '<div class="card tight" style="margin-top:9px;background:var(--red-t);border-color:#F6DADA">' +
-        '<div style="font-size:11.5px;font-weight:700;color:var(--red-d)">틀린 ' + wrongN + '문제는 오답노트에 저장됐어요</div></div>'
-      : '<div class="card tight" style="margin-top:9px;background:var(--green-t);border-color:#C9EFD8">' +
-        '<div style="font-size:11.5px;font-weight:700;color:var(--green-d)">오늘은 모두 맞혔어요</div></div>';
+      ? '<div class="card tight" style="margin-top:9px;background:var(--red-t);border-color:#F8CFCF">' +
+        '<div style="font-size:12.5px;font-weight:800;color:var(--red-d)">틀린 ' + wrongN + '문제는 오답노트에 저장됐어요</div></div>'
+      : '<div class="card tight" style="margin-top:9px;background:var(--grn-t);border-color:#C9EDAA">' +
+        '<div style="font-size:12.5px;font-weight:800;color:var(--grn-d)">오늘은 모두 맞혔어요</div></div>';
 
-    var retry = wrongN ? '<button class="btn ghost sm" data-act="result:retry">' + I('refresh', 16, 2.2) + ' 오답 다시 풀기</button>' : '';
+    var retry = wrongN ? '<button class="btn ghost sm" data-act="result:retry">' + I('refresh', 16, 2.4) + ' 오답 다시 풀기</button>' : '';
 
     var prog = progressLine();
     var nextStage = '';
     if (r.kind === 'stage' && correct >= Store.STAGE_PASS) {
       nextStage = '<div style="margin-top:9px"><button class="btn ghost sm" data-act="result:nextstage">' +
-        E(stageName(r.cat, r.stage + 1)) + ' ' + (r.stage + 1) + '단계 도전 ' + I('arrow', 15, 2.4) + '</button></div>';
+        E(stageName(r.cat, r.stage + 1)) + ' ' + (r.stage + 1) + '단계 도전 ' + I('arrow', 15, 2.6) + '</button></div>';
     }
 
     return '<section class="scr on">' +
-      nav({ backAct: 'result:home', right: '<button class="iconbtn plain" data-act="result:home" aria-label="닫기">' + I('close', 18, 2.2) + '</button>' }) +
-      '<div class="body" style="padding-top:4px">' +
-        '<div style="text-align:center;font-size:11px;font-weight:700;color:var(--ink3)">' + label + '</div>' +
-        '<div class="ring" style="margin-top:10px">' +
-          '<svg width="132" height="132" viewBox="0 0 132 132">' +
-            '<circle cx="66" cy="66" r="58" fill="none" stroke="#EEF1F6" stroke-width="10"/>' +
-            '<circle cx="66" cy="66" r="58" fill="none" stroke="var(--green)" stroke-width="10" stroke-linecap="round" ' +
-              'stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - ratio)) + '" transform="rotate(-90 66 66)"/>' +
-          '</svg>' +
-          '<div class="num"><b>' + correct + '</b><span>/' + total + '</span></div>' +
+      nav({ backAct: 'result:home', right: '<button class="iconbtn plain" data-act="result:home" aria-label="닫기">' + I('close', 18, 2.6) + '</button>' }) +
+      '<div class="body" style="padding-top:2px">' +
+        '<div class="result-title">' + label + '</div>' +
+        '<div style="position:relative;margin-top:6px">' +
+          '<div class="ring">' +
+            '<svg width="140" height="140" viewBox="0 0 140 140">' +
+              '<circle cx="70" cy="70" r="60" fill="none" stroke="#EFEFEF" stroke-width="12"/>' +
+              '<circle cx="70" cy="70" r="60" fill="none" stroke="var(--grn)" stroke-width="12" stroke-linecap="round" ' +
+                'stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - ratio)) + '" transform="rotate(-90 70 70)"/>' +
+            '</svg>' +
+            '<div class="num"><b>' + correct + '</b><span>/' + total + '</span></div>' +
+          '</div>' +
+          '<div style="position:absolute;right:6px;top:4px">' + M(correct >= Math.ceil(total * 0.7) ? 'ch' : 'green', 58) + '</div>' +
         '</div>' +
+        '<div class="bubble notail" style="margin:10px auto 0;max-width:240px">' + cheer + '</div>' +
         '<div class="score"><b>' + (r.score || 0) + '</b>점</div>' +
         '<div class="ox" style="margin-top:11px">' + ox + '</div>' +
         '<div class="cap" style="text-align:center;margin-top:10px">신규 ' + prog.fresh + '문항 / 전체 ' + prog.total + '문항 정복 · 무한 출제 가동 중</div>' +
         rankBlock + wrongLine + nextStage +
         '<div class="btnrow" style="margin-top:12px">' +
-          (retry || '<button class="btn ghost sm" data-act="result:share">' + I('share', 16, 2.2) + ' 공유하기</button>') +
-          (retry ? '<button class="btn ghost sm" style="flex:0 0 52px" data-act="result:share" aria-label="공유">' + I('share', 17, 2.2) + '</button>' : '') +
+          (retry || '<button class="btn ghost sm" data-act="result:share">' + I('share', 16, 2.4) + ' 공유하기</button>') +
+          (retry ? '<button class="btn ghost sm" style="flex:0 0 54px" data-act="result:share" aria-label="공유">' + I('share', 17, 2.4) + '</button>' : '') +
         '</div>' +
         '<div style="margin-top:9px"><button class="btn" data-act="result:home">홈으로</button></div>' +
         '<div style="height:10px"></div>' +
@@ -492,10 +520,10 @@ var Screens = (function () {
     var list = '';
     cats.forEach(function (cat) {
       if (sel === '전체') {
-        list += '<div style="display:flex;align-items:baseline;gap:8px;padding:12px 4px 7px">' +
-          '<span style="font-size:13px;font-weight:800;letter-spacing:-0.03em">' + E(cat) + '</span>' +
+        list += '<div style="display:flex;align-items:center;gap:8px;padding:13px 4px 8px">' +
+          '<span style="font-size:15px;font-weight:900;letter-spacing:-0.04em">' + E(cat) + '</span>' +
           '<span class="cap">' + Store.topicDone(cat) + '단계 통과 · 무한</span>' +
-          '<button class="linkbtn" style="margin-left:auto" data-act="topic:tab" data-cat="' + E(cat) + '">전체 보기</button></div>';
+          '<button class="linkbtn" style="margin-left:auto" data-act="topic:tab" data-cat="' + E(cat) + '">모아 보기</button></div>';
       }
       for (var n = 1; n <= stageRows(cat); n++) {
         list += stageCard(cat, n);
@@ -506,12 +534,12 @@ var Screens = (function () {
       nav({ center: '<span class="ttl">주제별</span>', right: Store.CATS.length + '개 주제 · 무한 단계' }) +
       '<div class="body" style="padding-top:4px">' +
         '<div class="tabs">' + tabs + '</div>' +
-        '<div class="card tight" style="margin-top:8px">' +
-          '<div style="display:flex;align-items:baseline"><span style="font-size:12.5px;font-weight:800">' + totalSel + '개 중 ' + doneSel + '개 완료</span>' +
-          '<span style="margin-left:auto;font-size:11px;font-weight:800;color:var(--blue-d)">' + pctSel + '%</span></div>' +
-          '<div class="bar thin" style="margin-top:7px"><i style="width:' + pctSel + '%"></i></div>' +
+        '<div class="prog-card" style="margin-top:6px">' +
+          '<div class="prog-line"><span class="t">' + totalSel + '개 중 ' + doneSel + '개 완료</span>' +
+            '<span class="badge green b">' + pctSel + '%</span></div>' +
+          '<div class="bar thin" style="margin-top:8px"><i style="width:' + pctSel + '%"></i></div>' +
         '</div>' +
-        '<div style="margin-top:10px">' + list + '</div>' +
+        '<div style="margin-top:12px">' + list + '</div>' +
         '<div class="cap" style="text-align:center;padding:4px 0 10px">10문제 중 7문제 이상 맞히면 다음 단계가 열려요 · 단계는 끝없이 이어집니다</div>' +
       '</div>' +
       dock('topics') +
@@ -521,18 +549,17 @@ var Screens = (function () {
   function stageCard(cat, n) {
     var st = Store.stageState(cat, n);
     var name = stageName(cat, n);
-    var code = n;
     var sub = st.unlocked
       ? ('10문제 · ' + (st.best === null ? '아직 안 풀었어요' : '최고 ' + st.best + '문제') + (n > STAGES_PER ? ' · 무한 변형' : ''))
       : '앞 단계를 먼저 통과하세요';
     var badge = '';
-    if (!st.unlocked) badge = '<span class="badge" style="background:#EDF1F6;color:#A3ABBA;display:inline-flex;gap:3px">' + I('lock', 11, 2) + '잠김</span>';
-    else if (st.done) badge = '<span class="badge blue">' + st.best + ' / 10</span>';
+    if (!st.unlocked) badge = '<span class="badge" style="background:#F1F1F1;color:#B4B4B4;display:inline-flex;gap:3px">' + I('lock', 11, 2.2) + '잠김</span>';
+    else if (st.done) badge = '<span class="badge green">' + st.best + ' / 10</span>';
     else if (st.best !== null) badge = '<span class="badge">' + st.best + ' / 10</span>';
 
     return '<button class="stage' + (st.unlocked ? '' : ' locked') + '" data-act="stage:play" data-cat="' + E(cat) + '" data-n="' + n + '">' +
-      '<span class="code">' + (st.unlocked ? code : I('lock', 15, 2)) + '</span>' +
-      '<span class="l"><span class="tt">' + E(name) + ' <span class="cap" style="font-weight:700">' + n + '단계</span></span><span class="ss">' + E(sub) + '</span></span>' +
+      '<span class="code">' + (st.unlocked ? n : I('lock', 15, 2.4)) + '</span>' +
+      '<span class="l"><span class="tt">' + E(name) + ' <span class="cap" style="font-weight:800">' + n + '단계</span></span><span class="ss">' + E(sub) + '</span></span>' +
       badge + '</button>';
   }
 
@@ -550,7 +577,7 @@ var Screens = (function () {
 
     var cards = '';
     if (!list.length) {
-      cards = '<div class="empty">' + I('note', 30, 1.8) +
+      cards = '<div class="empty">' + M('green', 82) +
         '<div class="t">' + (all.length ? '이 주제의 오답은 없어요' : '오답노트가 비어 있어요') + '</div>' +
         '<div class="s">문제를 틀리면 여기에 모여 다시 풀 수 있어요</div></div>';
     } else {
@@ -568,14 +595,14 @@ var Screens = (function () {
     }
 
     var cta = all.length
-      ? '<div class="ctasticky"><button class="btn" data-act="wrong:retry">' + I('refresh', 16, 2.2) + ' 오답 ' + Math.min(10, all.length) + '문제 다시 풀기</button></div>'
+      ? '<div class="ctasticky"><button class="btn" data-act="wrong:retry">' + I('refresh', 16, 2.4) + ' 오답 ' + Math.min(10, all.length) + '문제 다시 풀기</button></div>'
       : '';
 
     return '<section class="scr on">' +
       nav({ center: '<span class="ttl">오답노트</span>', right: all.length ? all.length + '문제' : '' }) +
       '<div class="body" style="padding-top:4px">' +
         (all.length ? '<div style="display:flex;align-items:center"><div class="tabs" style="flex:1">' + tabs + '</div>' +
-          '<button class="linkbtn" style="color:var(--ink3)" data-act="wrong:clear">비우기</button></div>' : '') +
+          '<button class="linkbtn" style="color:var(--ink4)" data-act="wrong:clear">비우기</button></div>' : '') +
         '<div style="margin-top:8px">' + cards + '</div>' +
         cta +
       '</div>' +
@@ -604,8 +631,8 @@ var Screens = (function () {
       var k = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(t), -i));
       var on = !!Store.attendance()[k];
       week += '<div class="d' + (on ? ' on' : '') + (i === 0 ? ' today' : '') + '">' +
-        '<div class="b">' + (on ? I('check', 13, 3) : '') + '</div>' +
-        '<div class="lb">' + UI.date.weekday(k) + '</div></div>';
+        '<div class="b">' + (on ? I('check', 14, 3.2) : '') + '</div>' +
+        '<div class="lb">' + (i === 0 ? '오늘' : UI.date.weekday(k)) + '</div></div>';
     }
 
     var cats = Store.CATS.map(function (c) {
@@ -626,15 +653,15 @@ var Screens = (function () {
       '<div class="body" style="padding-top:4px">' +
         '<div class="card">' +
           '<div style="display:flex;align-items:center;gap:12px">' +
-            '<span class="medal" style="width:60px;height:60px;font-size:23px">' + info.rank.mono + '</span>' +
+            '<span class="medal" style="width:62px;height:62px;font-size:24px">' + info.rank.mono + '</span>' +
             '<div style="flex:1">' +
-              '<div style="font-size:16px;font-weight:800;letter-spacing:-0.04em">' + info.rank.name + '</div>' +
+              '<div style="font-size:17px;font-weight:900;letter-spacing:-0.04em">' + info.rank.name + '</div>' +
               '<div class="cap" style="margin-top:2px">누적 정답 ' + totalC + '문제' + (answered ? ' · 정답률 ' + acc + '%' : '') + '</div>' +
             '</div>' +
           '</div>' +
           '<div style="display:flex;align-items:baseline;margin-top:12px">' +
             '<span class="cap">' + (info.next ? '다음 등급까지 ' + info.need + '문제' : '최고 등급이에요') + '</span>' +
-            '<span style="margin-left:auto;font-size:11px;font-weight:800;color:var(--ink3)">' + totalC + (info.next ? ' / ' + info.next.min : '') + '</span></div>' +
+            '<span style="margin-left:auto;font-size:12px;font-weight:800;color:var(--ink4)">' + totalC + (info.next ? ' / ' + info.next.min : '') + '</span></div>' +
           '<div class="bar" style="margin-top:6px"><i style="width:' + info.pct + '%"></i></div>' +
           '<div class="ladder" style="margin-top:14px">' + ladder + '</div>' +
         '</div>' +
@@ -659,7 +686,7 @@ var Screens = (function () {
     var meta = Store.bankMeta();
     var F = (window.Remote && Remote.state) ? Remote.state.flags : { directInput: true, bigText: true, infiniteVariation: true };
 
-    var toggle = function (act, on) {
+    var toggle = function (on) {
       return '<span class="tg' + (on ? ' on' : '') + '" role="switch" aria-checked="' + (on ? 'true' : 'false') + '"><i></i></span>';
     };
     var srow = function (act, title, sub, right) {
@@ -672,21 +699,21 @@ var Screens = (function () {
       '<div class="body" style="padding-top:2px">' +
         '<div class="grp">재생</div>' +
         '<div class="list">' +
-          srow('set:sound', '소리', '정답·오답 효과음', toggle('set:sound', st.sound)) +
-          srow('set:vibrate', '진동', vib ? '정답일 때 짧게' : '이 기기는 진동을 지원하지 않아요', toggle('set:vibrate', st.vibrate)) +
-          srow('set:timer', '타이머', st.timer ? '문제당 25초 · 남은 시간만큼 보너스' : '문제당 25초', toggle('set:timer', st.timer)) +
+          srow('set:sound', '소리', '정답·오답 효과음', toggle(st.sound)) +
+          srow('set:vibrate', '진동', vib ? '정답일 때 짧게' : '이 기기는 진동을 지원하지 않아요', toggle(st.vibrate)) +
+          srow('set:timer', '타이머', st.timer ? '문제당 25초 · 남은 시간만큼 보너스' : '문제당 25초', toggle(st.timer)) +
         '</div>' +
 
         '<div class="grp">알림</div>' +
         '<div class="list">' +
           '<button class="srow" data-act="set:notify"><span class="l"><span class="t">알림 받기</span>' +
             '<span class="s">' + (st.notify ? '오늘의 10문제·공지 푸시를 받아요' : '꺼 두면 푸시가 오지 않아요') + '</span></span>' +
-            toggle('set:notify', st.notify) + '</button>' +
+            toggle(st.notify) + '</button>' +
         '</div>' +
 
         '<div class="grp">표시</div>' +
         '<div class="list">' +
-          (F.bigText === false ? '' : srow('set:big', '큰 글씨', '글자와 칸을 1.12배로', toggle('set:big', st.big))) +
+          (F.bigText === false ? '' : srow('set:big', '큰 글씨', '글자와 칸을 1.12배로', toggle(st.big))) +
           (F.directInput === false ? '' :
           '<div class="srow"><span class="l"><span class="t">입력 방식</span><span class="s">다음 문제부터 적용돼요</span></span>' +
             '<span class="segmented">' +
@@ -694,21 +721,21 @@ var Screens = (function () {
               '<button class="' + (st.input === 'keyboard' ? 'on' : '') + '" data-act="set:input" data-v="keyboard">직접 입력</button>' +
             '</span></div>') +
           (F.infiniteVariation === false ? '' :
-            srow('set:variant', '무한 변형', st.variant === false ? '꺼짐 · 같은 유형으로 반복 출제' : '푼 문항을 반대 유형으로 다시 출제', toggle('set:variant', st.variant !== false))) +
+            srow('set:variant', '무한 변형', st.variant === false ? '꺼짐 · 같은 유형으로 반복 출제' : '푼 문항을 반대 유형으로 다시 출제', toggle(st.variant !== false))) +
         '</div>' +
 
         '<div class="grp">앱 정보</div>' +
         '<div class="list">' +
-          srow('open:privacy', '개인정보처리방침', '앱 전용 방침 · 외부 브라우저로 열기', I('chev', 14, 2.2)) +
-          srow('open:report', '문제 오류 신고', 'jclabkorea@gmail.com', I('mail', 16, 1.8)) +
+          srow('open:privacy', '개인정보처리방침', '앱 전용 방침 · 외부 브라우저로 열기', I('chev', 14, 2.6)) +
+          srow('open:report', '문제 오류 신고', 'jclabkorea@gmail.com', I('mail', 17, 2)) +
           srow('about:version', '버전', '문제은행 ' + meta.count + '문항 · ' + meta.updatedAt, '<span class="v">v' + APP_VERSION + '</span>') +
-          srow('about:removeads', '광고 제거', 'v1.2에서 열려요', '<span class="badge">준비 중</span>') +
+          srow('about:removeads', '광고 제거', '다음 버전에서 열려요', '<span class="badge">준비 중</span>') +
         '</div>' +
 
         '<div class="grp">기타</div>' +
         '<div class="list">' +
           '<button class="srow danger" data-act="data:reset"><span class="l"><span class="t">데이터 초기화</span>' +
-            '<span class="s">오답노트·점수·등급·출석을 모두 지워요</span></span>' + I('trash', 16, 1.8) + '</button>' +
+            '<span class="s">오답노트·점수·등급·출석을 모두 지워요</span></span>' + I('trash', 17, 2) + '</button>' +
         '</div>' +
         '<div class="cap" style="text-align:center;padding:14px 0 8px">초성상식 v' + APP_VERSION + ' · JC Lab</div>' +
       '</div>' +
@@ -741,7 +768,7 @@ var Screens = (function () {
       else if (back > 14) cls += ' past';
       else if (free) cls += ' free';
       if (App.archiveSel === k) cls += ' sel';
-      var dot = done ? '<i></i>' : (openable && !opened && !free ? '<i style="background:#DCE3EB"></i>' : (opened ? '<i></i>' : ''));
+      var dot = done ? '<i></i>' : (openable && !opened && !free ? '<i style="background:#E0E0E0"></i>' : (opened ? '<i></i>' : ''));
       cells += '<button class="' + cls + '" data-act="archive:pick" data-date="' + k + '"' + (openable && !done ? '' : ' disabled') + '>' +
         '<b>' + d + '</b>' + dot + '</button>';
     }
@@ -751,9 +778,9 @@ var Screens = (function () {
     if (sel) {
       var sday = Store.day(sel);
       var sopen = Store.isOpened(sel) || (sday && sday.done);
-      selCard = '<div class="card tight" style="margin-top:10px;background:var(--surf2);border-color:var(--line)">' +
-        '<div style="display:flex;align-items:center"><span style="font-size:13px;font-weight:800">' + UI.date.labelDate(sel) + '</span>' +
-        '<span class="badge blue" style="margin-left:auto">' + (sopen ? '열림' : '광고 1회') + '</span></div>' +
+      selCard = '<div class="card tight" style="margin-top:10px;background:var(--soft);border-color:var(--line2)">' +
+        '<div style="display:flex;align-items:center"><span style="font-size:14px;font-weight:900">' + UI.date.labelDate(sel) + '</span>' +
+        '<span class="badge ' + (sopen ? 'green' : 'amber') + '" style="margin-left:auto">' + (sopen ? '열림' : '광고 1회') + '</span></div>' +
         '<div class="cap" style="margin-top:4px">' + (sopen ? '이 날의 10문제를 바로 풀 수 있어요' : '보상형 광고를 보면 이 날의 10문제가 열려요') + '</div>' +
         '</div>';
     }
@@ -769,10 +796,10 @@ var Screens = (function () {
 
     return '<div class="sh-t">지난 문제</div>' +
       '<div class="sh-s">최근 3일은 무료, 4~14일 전은 광고 1회로 열 수 있어요. 15일이 지난 문제는 제공하지 않아요.</div>' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">' +
-        '<button class="iconbtn plain" data-act="archive:month" data-d="-1" aria-label="이전 달" style="transform:rotate(180deg)">' + I('chev', 16, 2.4) + '</button>' +
-        '<div style="font-size:13px;font-weight:800">' + y + '년 ' + (m + 1) + '월</div>' +
-        '<button class="iconbtn plain" data-act="archive:month" data-d="1" aria-label="다음 달">' + I('chev', 16, 2.4) + '</button>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">' +
+        '<button class="iconbtn plain" data-act="archive:month" data-d="-1" aria-label="이전 달" style="transform:rotate(180deg)">' + I('chev', 16, 2.6) + '</button>' +
+        '<div style="font-size:14px;font-weight:900">' + y + '년 ' + (m + 1) + '월</div>' +
+        '<button class="iconbtn plain" data-act="archive:month" data-d="1" aria-label="다음 달">' + I('chev', 16, 2.6) + '</button>' +
       '</div>' +
       '<div class="cal-h"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>' +
       '<div class="cal-g">' + cells + '</div>' +
@@ -789,15 +816,15 @@ var Screens = (function () {
     if (until) {
       var d = new Date(until);
       if (!isNaN(d.getTime())) {
-        untilTxt = '<div class="cap" style="margin-top:10px">' + d.getMonth() + 1 + '월 ' + d.getDate() + '일 ' +
+        untilTxt = '<div class="cap" style="margin-top:10px">' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' +
           UI.date.pad(d.getHours()) + ':' + UI.date.pad(d.getMinutes()) + ' 까지</div>';
       }
     }
     return '<section class="scr on splash" style="padding-bottom:0">' +
       '<div style="text-align:center;max-width:300px">' +
-        '<div class="logo" style="background:var(--ink3);border-bottom-color:#6B7280"><span class="lt">ㅊ</span><span class="lt">ㅅ</span></div>' +
-        '<div class="nm" style="font-size:22px">점검 중이에요</div>' +
-        '<div class="sb" style="font-size:13px;line-height:1.6;margin-top:12px;color:var(--ink2)">' + E(msg).replace(/\n/g, '<br>') + '</div>' +
+        '<div class="logo" style="background:#9AA0A6;border-bottom-color:#7C8288"><span class="lt">ㅊ</span><span class="lt">ㅅ</span></div>' +
+        '<div class="nm" style="font-size:23px">점검 중이에요</div>' +
+        '<div class="sb" style="font-size:13.5px;line-height:1.65;margin-top:12px;color:var(--ink2)">' + E(msg).replace(/\n/g, '<br>') + '</div>' +
         untilTxt +
         '<div style="margin-top:26px"><button class="btn flat sm" data-act="mt:retry">다시 시도</button></div>' +
         '<div class="cap" style="margin-top:12px">문의 jclabkorea@gmail.com</div>' +
@@ -816,6 +843,7 @@ var Screens = (function () {
         (force ? '지금 버전으로는 더 이상 플레이할 수 없어요. 아래 버튼으로 업데이트해 주세요.'
                : 'v' + E(String(ver || '')) + '에서 더 편해졌어요. 지금 업데이트하면 바로 적용됩니다.') +
       '</div>' +
+      '<div style="display:flex;justify-content:center;margin-top:12px">' + M('ch', 64) + '</div>' +
       (force ? '' : '<div class="btnrow" style="margin-top:16px"><button class="btn flat" data-act="upd:later">나중에</button>' +
         '<button class="btn" data-act="upd:go">업데이트</button></div>') +
       (force ? '<div style="margin-top:16px"><button class="btn" data-act="upd:go">업데이트하기</button></div>' : '');

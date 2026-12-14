@@ -1,15 +1,15 @@
-# 초성상식 (Choseong Quiz) v1.2.0
+# 초성상식 (Choseong Quiz) v1.3.0
 
 초성 퀴즈와 4지선다로 매일 10문제를 푸는 상식 게임입니다.
 **웹 게임 한 벌**이 `app/src/main/assets/www` 안에 들어 있고, 안드로이드 앱은 그 웹 게임을
 WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저에서 바로 돌고 ②APK 안에서도 그대로 돕니다.
 
-- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 버전 **1.2.0 (versionCode 4)**
+- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 버전 **1.3.0 (versionCode 5)**
 - 문제은행: **200문항** (초성형 161 · 4지선다 39), 카테고리 5종 × 40문항 — **오프라인에서도 그대로 동작**
 - **절대 마르지 않는 무한 출제**: 신규 문항 → 유형 자동 교차 변형(초성 ↔ 4지선다), 스테이지는 1, 2, 3, … 끝없이
 - Firebase: Analytics · Crashlytics · Cloud Messaging(FCM) · Firestore(원격 설정/퀴즈/오류 제보/통계)
 - 관리자 사이트: <https://jclabkorea.github.io/choseong-quiz/admin/> — 12개 메뉴(장애 대응·배포 통제, 콘텐츠 검수, 감사·롤백, 이탈·수익화, 푸시·CRM, RBAC·백업 포함)
-- 디자인: **탠터블 플랫(Tactile Flat)** — 흰 바탕 · 쿨 그레이 면 · 코발트/에메랄드/앰버 3색 · 2px 테두리 + 3~4px 입체 보더
+- 디자인: **듀오링고 스타일** — 초록 `#58CC02` · 아래 4~5px 솔리드 보더의 3D 눌림 버튼/타일/카드 · `ㅊ`·`ㅅ` 인라인 SVG 캐릭터 · 불꽃 연속 출석 · 연두 시트형 키패드 · 10분절 진행 바 · Pretendard 로컬 번들(오프라인 안전)
 
 ---
 
@@ -20,11 +20,11 @@ WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저
 | 코드 | 화면 | 하는 일 |
 |---|---|---|
 | Q01 | 스플래시 | ㅊ·ㅅ 타일 로고, 로딩 막대, 1.2초 뒤 홈으로 (점검 중이면 점검 화면으로) |
-| Q02 | 홈 | 오늘의 10문제(이어 풀기·결과 보기), **신규 N문항 / 전체 M문항 정복 · 무한 출제 가동 중**, 메뉴 카드, 지난 문제 배너, 이번 주 출석, 탭바, 배너 자리 |
-| Q03 | 초성 풀이 | 초성 칩 + 빈칸 타일 + 음절 키캡(4×2/4×3) + 지우기 + 직접 입력 + 힌트 + 모르겠어요 |
+| Q02 | 홈 | 날짜·연속 출석(불꽃 7일 스트립), 초록 히어로 카드(`ㅊ`·`ㅅ` 캐릭터 + 10분절 진행 + 흰 CTA), **신규 N문항 / 전체 M문항 정복 · 무한 출제 가동 중**, 메뉴 4줄, 지난 문제 배너, 탭바, 배너 자리 |
+| Q03 | 초성 풀이 | 초성 칩 + 흰 3D 빈칸 타일(다음 칸은 초록 점선) + 연두 시트형 키캡(4×2/4×3) + `ㅅ` 캐릭터 말풍선 + 지우기 + 직접 입력 + 힌트 + 모르겠어 |
 | Q03-b | 채점·해설 시트 | 정답/오답 연출, +160점, 해설 + 전체 해설 더 보기, 다음 문제 |
-| Q04 | 4지선다 | A~D 원형 키캡, 보기 선택 즉시 채점, 힌트가 오답 2개 제거 |
-| Q05 | 결과 | 에메랄드 도넛 링, 점수, 10칸 O/X, 등급 경험치, **다음 단계 도전**, 오답 다시 풀기, 공유, 홈으로 |
+| Q04 | 4지선다 | A~D 3D 선택 카드(누르면 내려앉음), 고르면 정답 초록·내 답 빨강 피드백 + 캐릭터 리액션, 힌트가 오답 2개 제거 |
+| Q05 | 결과 | 초록 도넛 링 + 캐릭터, 점수, 10칸 O/X, 등급 경험치, **다음 단계 도전**, 오답 다시 풀기, 공유, 홈으로 |
 | Q06 | 주제별 | 전체/역사/과학·자연/사회·상식/사자성어/속담 탭, **끝없는 단계**(1, 2, 3, …) |
 | Q07 | 오답노트 | 주제 필터, 카드 펼쳐 전체 해설, 비우기, 오답 최대 10문제 다시 풀기 |
 | Q08 | 등급·기록 | 새싹→전설 7단계, 최근 7일 출석, 총 푼 문제·정답률, 주제별 정답률 |
@@ -34,6 +34,19 @@ WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저
 | — | 업데이트 팝업 | 최소 버전 미만이면 강제, 최신 버전 미만이면 권장 |
 
 화면 캡처는 `doc/screens/` 에 있습니다(테스트 실행 시 `tests/shots/` 에 새로 생성).
+
+### 1-b. 디자인 시스템 (v1.3.0 — 듀오링고 스타일)
+
+| 요소 | 규칙 |
+|---|---|
+| 색 | 초록 `#58CC02`(주) · `#46A302`(아래 보더) · `#E8F9D8`(연한 면) · 하늘 `#1CB0F6` · 노랑 `#FFC800` · 빨강 `#FF4B4B` · 먹 `#3C3C3C` |
+| 입체 | 버튼·카드·타일·보기·키캡 모두 `border-bottom 4~5px`, 누르면 2px 내려앉으며 보더가 줄어든다(`:active`) |
+| 캐릭터 | `ㅊ`(노랑)·`ㅅ`(하늘/초록) 인라인 SVG — 스플래시, 홈 히어로, 풀이 말풍선, 채점 리액션(정답 초록 / 오답 빨강), 오답노트 빈 화면, 결과 |
+| 연속 출석 | 불꽃 아이콘 + 빨간 알약, 7일 스트립(오늘은 초록 점선 원) |
+| 진행 | 문제 세트 = 10분절 진행 바(지난 칸 연한 초록 · 현재 칸 진한 초록), 오늘 진행 = 히어로 안 10칸 |
+| 키패드 | 연두 시트(`#EFF6E4`, 위쪽 26px 라운드 + 손잡이) 안의 흰 3D 키캡 |
+| 폰트 | Pretendard 400/700/900 로컬 `woff2`(한글 전체 서브셋 1.9MB, `font-display:swap`) → 없으면 시스템 한글 폰트 폴백 |
+| 안전 영역 | `WindowInsets`(앱) + `env(safe-area-inset-*)`(웹) — 360×780·378×800에서 겹침·잘림 0건(자동 검증) |
 
 ## 2. 무한 출제 엔진 (`js/store.js` + `js/variants.js`)
 
@@ -63,7 +76,7 @@ WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저
 choseong-quiz/
 ├── app/                                            # ① 안드로이드 앱
 │   ├── google-services.json                        # Firebase Android 구성(콘솔에서 받은 파일)
-│   ├── build.gradle.kts                            # versionCode 4 / versionName 1.2.0 · Firebase BoM · 릴리스 서명
+│   ├── build.gradle.kts                            # versionCode 5 / versionName 1.3.0 · Firebase BoM · 릴리스 서명
 │   └── src/main/
 │       ├── java/com/jclab/choseongquiz/
 │       │   ├── MainActivity.kt                     # WebView · 인셋 · AndroidBridge · AdMob(원격 단위 ID) · 권한 안내
@@ -73,7 +86,8 @@ choseong-quiz/
 │       ├── AndroidManifest.xml                     # 최소 권한(INTERNET·NETWORK_STATE·VIBRATE·POST_NOTIFICATIONS)
 │       └── assets/www/                             # ★ 웹 게임 전체
 │           ├── index.html
-│           ├── css/app.css                         # 디자인 시스템
+│           ├── css/app.css                         # 디자인 시스템(듀오링고 스타일)
+│           ├── fonts/Pretendard-*.woff2            # 로컬 폰트 3종(오프라인 안전, 한글 전체 서브셋)
 │           ├── js/questions-data.js                # 문제은행 번들(자동 생성)
 │           ├── js/variants.js                      # ★ 유형 자동 변형(초성 ↔ 4지선다) — 앱/관리자/검증 공용
 │           ├── js/ui.js                            # 아이콘·토스트·시트·네이티브 브리지
@@ -106,7 +120,7 @@ choseong-quiz/
 | 관리자 | `https://jclabkorea.github.io/choseong-quiz/admin/` |
 | 기획·화면설계서 | `https://jclabkorea.github.io/choseong-quiz/doc/` |
 | 개인정보처리방침 | `https://jclabkorea.github.io/choseong-quiz/privacy/` |
-| APK 직접 다운로드 | `https://jclabkorea.github.io/choseong-quiz/releases/choseong-quiz-1.2.0-release.apk` |
+| APK 직접 다운로드 | `https://jclabkorea.github.io/choseong-quiz/releases/choseong-quiz-1.3.0-release.apk` |
 
 ## 4. Firebase
 
@@ -200,13 +214,17 @@ python3 tests/test_data.py
 # 앱(WebView) 상황 흉내: AndroidBridge·보상형 광고·하드웨어 뒤로가기
 python3 tests/test_native_bridge.py
 
+# v1.3.0 디자인 레이아웃: 360×780·378×800 × 13개 화면 글자 겹침/잘림/이탈 0건
+python3 tests/test_design.py
+python3 tests/test_design.py --shots   # downloads/초성상식-1.3.0-*.png 캡처까지
+
 # 문제은행 검증 CLI (Node)
 npm run validate
 ```
 
 Playwright(Chromium)를 씁니다. `pip install playwright && playwright install chromium` 필요.
 
-### 마지막 검증 결과 (2026-12-14, v1.2.0)
+### 마지막 검증 결과 (2026-12-14, v1.3.0)
 | 항목 | 결과 |
 |---|---|
 | 문제은행 | 200문항 · 초성 161(80.5%) · 4지선다 39 · 검증 오류 0 |
@@ -215,6 +233,7 @@ Playwright(Chromium)를 씁니다. `pip install playwright && playwright install
 | 관리자 | 48/48 통과 (콘솔 오류 0) |
 | 앱 모드(브리지·광고·뒤로가기) | 15/15 통과 |
 | 문제은행 무결성 | 17/17 통과 |
+| 디자인 레이아웃 (360×780 · 378×800) | 48/48 통과 — 13개 화면 × 2뷰포트, 글자 겹침·잘림·화면 밖 이탈 0 · 12칩/직접 입력/큰 글씨 포함 |
 | 보안 규칙 | 콘솔 게시 + 비인증 REST 검증(공개 읽기 200 / reports·admin_users 403 / stats 증가 200 / 허용 외 필드 403) |
 | APK(디버그) | BUILD SUCCESSFUL · `choseong-quiz-1.2.0-debug.apk` 13.2MB |
 | APK(릴리스 서명) | BUILD SUCCESSFUL · `choseong-quiz-1.2.0-release.apk` 10.2MB · apksigner 검증 통과 |

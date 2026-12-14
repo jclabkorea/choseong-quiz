@@ -31,8 +31,41 @@ var UI = (function () {
     info: '<circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.4M12 7.8h.02"/>',
     trash: '<path d="M5.4 7.2h13.2M9.4 7.2V5.4h5.2v1.8M6.8 7.2l.9 12h8.6l.9-12"/>',
     refresh: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19.4 4.6v4.2h-4.2"/>',
-    sparkle: '<path d="M12 3.8l1.9 5.1 5.1 1.9-5.1 1.9L12 17.8l-1.9-5.1L5 10.8l5.1-1.9z"/>'
+    sparkle: '<path d="M12 3.8l1.9 5.1 5.1 1.9-5.1 1.9L12 17.8l-1.9-5.1L5 10.8l5.1-1.9z"/>',
+    /* 불꽃(연속 출석) — 채움형 */
+    flame: '<path d="M12 2.6c3.5 4 5.5 6.6 5.5 9.8a5.5 5.5 0 1 1-11 0c0-1.9.7-3.4 2-5.1.3 1.7 1.1 2.5 2.3 3-.3-2.8.5-5.6 1.2-7.7z" fill="currentColor" stroke="none"/>'
   };
+
+  /* ---------- ㅊ·ㅅ 캐릭터 (인라인 SVG) ---------- */
+  var MASCOT = {
+    ch:    { body: '#FFC800', belly: '#FFDE4D', ring: '#F0B400', txt: '#C58F00', mouth: '#D18A00', letter: 'ㅊ' },
+    si:    { body: '#1CB0F6', belly: '#55C7FF', ring: '#22A7E8', txt: '#0C86C4', mouth: '#0A79B4', letter: 'ㅅ' },
+    green: { body: '#58CC02', belly: '#7EDB37', ring: '#4CA800', txt: '#4CA800', mouth: '#3C8C00', letter: 'ㅅ' },
+    red:   { body: '#FF6B6B', belly: '#FFA3A3', ring: '#E23B3B', txt: '#C0392B', mouth: '#C0392B', letter: 'ㅊ', sad: true }
+  };
+  function mascot(kind, size, cls) {
+    var c = MASCOT[kind] || MASCOT.ch;
+    var s = size || 60;
+    var h = Math.round(s * 58 / 60);
+    var mouth = c.sad
+      ? '<path d="M26.4 33.4c1.5-2.2 2.6-3 3.6-3s2.1.8 3.6 3" fill="none" stroke="' + c.mouth + '" stroke-width="2.1" stroke-linecap="round"/>'
+      : (c.letter === 'ㅅ'
+        ? '<path d="M26.4 29.6c1.5 2.2 2.6 3 3.6 3s2.1-.8 3.6-3" fill="none" stroke="' + c.mouth + '" stroke-width="2.1" stroke-linecap="round"/>'
+        : '<path d="M26.4 29.6c1.5 2.2 2.6 3 3.6 3s2.1-.8 3.6-3" fill="none" stroke="' + c.mouth + '" stroke-width="2.1" stroke-linecap="round"/>');
+    return '<svg class="mascot ' + (cls || '') + '" width="' + s + '" height="' + h + '" viewBox="0 0 60 58" aria-hidden="true">' +
+      '<ellipse cx="30" cy="54.4" rx="16" ry="3.2" fill="rgba(0,0,0,.10)"/>' +
+      '<path d="M6 27C6 14.3 16.7 4.5 30 4.5S54 14.3 54 27s-10.7 22.5-24 22.5S6 39.7 6 27z" fill="' + c.body + '"/>' +
+      '<path d="M13 33c0 7.6 7.6 13 17 13s17-5.4 17-13c0-1.6-1.3-2.5-2.9-2.5H15.9c-1.6 0-2.9.9-2.9 2.5z" fill="' + c.belly + '"/>' +
+      '<ellipse cx="22" cy="22" rx="7.2" ry="7.6" fill="#fff"/><ellipse cx="38" cy="22" rx="7.2" ry="7.6" fill="#fff"/>' +
+      '<ellipse cx="23" cy="23" rx="3.3" ry="3.8" fill="#3C3C3C"/><ellipse cx="39" cy="23" rx="3.3" ry="3.8" fill="#3C3C3C"/>' +
+      '<circle cx="24.3" cy="21.3" r="1.15" fill="#fff"/><circle cx="40.3" cy="21.3" r="1.15" fill="#fff"/>' +
+      mouth +
+      '<ellipse cx="12.6" cy="30" rx="4.2" ry="2.8" fill="#FF9E9E" opacity=".5"/>' +
+      '<ellipse cx="47.4" cy="30" rx="4.2" ry="2.8" fill="#FF9E9E" opacity=".45"/>' +
+      '<circle cx="30" cy="44.5" r="8.6" fill="#fff" stroke="' + c.ring + '" stroke-width="1.6"/>' +
+      '<text x="30" y="48.9" text-anchor="middle" font-family="Pretendard,sans-serif" font-weight="800" font-size="11.6" fill="' + c.txt + '">' + c.letter + '</text>' +
+      '</svg>';
+  }
 
   function icon(name, size, w) {
     var d = P[name] || '';
@@ -211,7 +244,7 @@ var UI = (function () {
   }
 
   return {
-    icon: icon, toast: toast, sheet: sheet, closeSheet: closeSheet, sheetOpen: sheetOpen,
+    icon: icon, mascot: mascot, toast: toast, sheet: sheet, closeSheet: closeSheet, sheetOpen: sheetOpen,
     esc: esc, dots: dots,
     date: { pad: pad, keyOf: keyOf, parseKey: parseKey, today: todayKey, addDays: addDays, weekday: weekday, labelDate: labelDate, shortDate: shortDate, daysBetween: daysBetween },
     bridge: bridge

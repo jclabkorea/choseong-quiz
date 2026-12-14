@@ -1,5 +1,5 @@
 /* ============================================================
-   초성상식 관리자 · admin.js  (v1.2.0)
+   초성상식 관리자 · admin.js  (v1.3.0)
    ------------------------------------------------------------
    GitHub Pages: https://jclabkorea.github.io/choseong-quiz/admin/
    · Firebase Auth (Google / 이메일) — 관리자 계정만 통과
@@ -124,7 +124,7 @@ function defaultConfig() {
     },
     hints: { dailyRewardCount: 5, rewardPerAd: 1 },
     notice: { on: false, title: "", body: "", version: "" },
-    version: { latest: "1.2.0", min: "1.0.0", storeUrl: "" },
+    version: { latest: "1.3.0", min: "1.0.0", storeUrl: "" },
     maintenance: { enabled: false, message: "", until: "" },
     flags: {
       directInput: true, bigText: true, infiniteVariation: true,
@@ -692,7 +692,7 @@ function previewDraft() {
     box.innerHTML = '<div class="bad">문항을 만들지 못했어요: ' + esc(e.message) + "</div>";
     return;
   }
-  const check = Q.validateBank({ schemaVersion: 3, updatedAt: todayKey(), version: "1.2.0", items: [item] });
+  const check = Q.validateBank({ schemaVersion: 3, updatedAt: todayKey(), version: "1.3.0", items: [item] });
 
   let body = "";
   if (item.answerMode === "choseong") {
@@ -757,7 +757,7 @@ async function saveQuiz() {
   const item = Q.deriveItem({ ...prev, ...src, aliases: [src.answer], verified: true, source: "관리자 입력" }, src.addedAt);
   item.status = src.status;
   item.active = src.status === "published";
-  const check = Q.validateBank({ schemaVersion: 3, updatedAt: todayKey(), version: "1.2.0", items: [item] });
+  const check = Q.validateBank({ schemaVersion: 3, updatedAt: todayKey(), version: "1.3.0", items: [item] });
   const errors = check.errors.filter((e) => !/카테고리 누락/.test(e));
   if (errors.length) {
     toast("규칙 검증에 걸렸어요: " + errors[0], "bad");
@@ -1055,7 +1055,7 @@ function analyzeBulk(rows, status = "reviewed") {
             aliases: [answer], verified: true, source: "대량 업로드",
             status, active: status === "published"
           }, todayKey());
-          const check = Q.validateBank({ schemaVersion: 3, updatedAt: todayKey(), version: "1.2.0", items: [item] });
+          const check = Q.validateBank({ schemaVersion: 3, updatedAt: todayKey(), version: "1.3.0", items: [item] });
           const errs = check.errors.filter((e) => !/카테고리 누락/.test(e));
           if (errs.length) { issues.push(...errs.slice(0, 2)); bump("bad"); }
         } catch (e) {
@@ -1331,7 +1331,7 @@ function renderOps() {
     <div class="desc">앱 버전과 비교해 <b>강제 업데이트</b>(최소 버전 미만) 또는 <b>권장 업데이트</b>(최신 버전 미만) 팝업을 띄웁니다.</div>
     <div class="formrow" style="margin-top:12px">
       <label class="fld"><span>최소 지원 버전 (강제)</span><input type="text" id="verMin" value="${esc(v.min || "")}" placeholder="1.0.0"></label>
-      <label class="fld"><span>최신 버전 (권장)</span><input type="text" id="verLatest" value="${esc(v.latest || "")}" placeholder="1.2.0"></label>
+      <label class="fld"><span>최신 버전 (권장)</span><input type="text" id="verLatest" value="${esc(v.latest || "")}" placeholder="1.3.0"></label>
     </div>
     <label class="fld"><span>스토어·배포 주소</span><input type="text" id="verStore" value="${esc(v.storeUrl || "")}" placeholder="https://play.google.com/store/apps/details?id=com.jclab.choseongquiz"></label>
     <div class="btns" style="margin-top:12px"><button class="btn primary" data-act="ops:version">버전 정책 저장</button></div>
@@ -1604,7 +1604,7 @@ function renderConfig() {
     <h2>버전 안내 <span class="chip">config/app</span></h2>
     <div class="desc">강제/권장 업데이트 정책은 <b>배포·점검</b> 메뉴에서 한 곳에 모아 관리합니다.</div>
     <div class="formrow" style="margin-top:14px">
-      <label class="fld"><span>최신 버전</span><input type="text" name="latest" value="${esc(c.version.latest || "")}" placeholder="1.2.0"></label>
+      <label class="fld"><span>최신 버전</span><input type="text" name="latest" value="${esc(c.version.latest || "")}" placeholder="1.3.0"></label>
       <label class="fld"><span>최소 지원 버전</span><input type="text" name="min" value="${esc(c.version.min || "")}" placeholder="1.0.0"></label>
     </div>
     <label class="fld"><span>스토어 주소</span><input type="text" name="storeUrl" value="${esc(c.version.storeUrl || "")}" placeholder="https://play.google.com/store/apps/details?id=com.jclab.choseongquiz"></label>
@@ -1619,10 +1619,10 @@ function renderNotice() {
     <h2>앱 실행 시 공지 팝업 <span class="chip">config/app</span></h2>
     <div class="desc">켜 두면 앱을 열 때 한 번 팝업이 뜹니다. 버전을 바꾸면 같은 공지를 다시 보여 줍니다.</div>
     <div style="margin-top:14px">${sw("on", n.on, "공지 팝업 사용")}</div>
-    <label class="fld"><span>제목</span><input type="text" name="title" value="${esc(n.title || "")}" placeholder="초성상식 1.2.0 업데이트 안내"></label>
+    <label class="fld"><span>제목</span><input type="text" name="title" value="${esc(n.title || "")}" placeholder="초성상식 1.3.0 업데이트 안내"></label>
     <label class="fld"><span>본문</span><textarea name="body" rows="5" placeholder="새로운 기능과 고친 점을 적어 주세요.">${esc(n.body || "")}</textarea></label>
     <div class="formrow">
-      <label class="fld"><span>적용 버전</span><input type="text" name="version" value="${esc(n.version || "")}" placeholder="1.2.0"></label>
+      <label class="fld"><span>적용 버전</span><input type="text" name="version" value="${esc(n.version || "")}" placeholder="1.3.0"></label>
     </div>
     <div class="btns" style="margin-top:16px">
       <button class="btn primary" data-act="notice:save">공지 저장</button>
