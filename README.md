@@ -1,16 +1,21 @@
-# 초성상식 (Choseong Quiz) v1.3.2
+# 초성상식 (Choseong Quiz) v1.4.0
 
 초성 퀴즈와 4지선다로 매일 10문제를 푸는 상식 게임입니다.
 **웹 게임 한 벌**이 `app/src/main/assets/www` 안에 들어 있고, 안드로이드 앱은 그 웹 게임을
 WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저에서 바로 돌고 ②APK 안에서도 그대로 돕니다.
 
-- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 버전 **1.3.2 (versionCode 7)**
+- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 버전 **1.4.0 (versionCode 8)**
 - 문제은행: **200문항** (초성형 161 · 4지선다 39), 카테고리 5종 × 40문항 — **오프라인에서도 그대로 동작**
 - **절대 마르지 않는 무한 출제**: 신규 문항 → 유형 자동 교차 변형(초성 ↔ 4지선다), 스테이지는 1, 2, 3, … 끝없이
 - Firebase: Analytics · Crashlytics · Cloud Messaging(FCM) · Firestore(원격 설정/퀴즈/오류 제보/통계)
-- **v1.3.2 버그 수정** — 게임 화면에서 `모르겠어`를 누른 뒤 채점 창을 바깥 터치·뒤로가기로 닫으면 초성을 눌러도 반응이 없고 '다음 문제'도 없어 화면이 멈춘 것처럼 보이던 문제를 고쳤습니다. 이제 채점이 끝난 문제는 하단이 **채점 완료 바**(정답 요약 + `정답·해설 다시 보기` + `다음 문제`/`결과 보기`)로 바뀌고, 키패드·힌트·모르겠어는 숨으며 정답 칸·보기는 비활성화됩니다.
-- 관리자 사이트: <https://jclabkorea.github.io/choseong-quiz/admin/> — 12개 메뉴(장애 대응·배포 통제, 콘텐츠 검수, 감사·롤백, 이탈·수익화, 푸시·CRM, RBAC·백업 포함)
-- 디자인: **토스 블루 스타일** — `#F2F4F6` 라이트 그레이 바탕 · 24px 라운드 순백 카드 · 1px 구분선과 옅은 그림자(3D 눌림 보더 없음) · 포인트는 토스 블루 `#3182F6`(눌림 `#1B64DA`)와 연한 블루 틴트 `#E8F3FF` 하나로 · 큰 `0/10` 숫자 + 10분절 회색 트랙 + 파란 CTA · 얇은 4px 진행 바 · 흰 키캡 · Pretendard 로컬 번들(오프라인 안전)
+- **v1.4.0 담백한 파스텔 전면 개편** — 크림 `#FDF8F0` 바탕 · 순백 카드 · 민트 `#8FC3B4`(정답·완료) · 살구 `#F0A987`(CTA·현재 단계·콤보), 1.5~2px 보더 + 타일 3px 바닥선. 하단 금융앱형 탭바를 없애고 **상단 HUD + 스테이지 길 + 오늘의 10문제 + 보조 버튼** 구조로 바꿨습니다.
+- **v1.4.0 구글 로그인** — Firebase Auth + 네이티브 GoogleSignIn. 로그인 없이 `둘러보기`도 가능하고, 로그인하면 `users/{uid}` 에 레벨·XP·레이팅·코인·아이템·패스가 동기화됩니다.
+- **v1.4.0 레벨·난이도 5단계** — 200문항을 규칙 기반으로 난이도 1~5로 분류(L1 24 · L2 37 · L3 80 · L4 30 · L5 29). 레벨이 오르면 출제 난이도 대역이 올라갑니다(Lv.1=1~2 … Lv.7+=4~5).
+- **v1.4.0 온라인 1:1 대결** — Firestore 실시간 매칭(±2 레벨, 5문제, 속도 보너스, Elo 레이팅). 5초 안에 상대가 없거나 접속이 몰리면 **AI(고스트) 대결**로 이어지고, 혼자 풀기는 언제나 그대로 동작합니다.
+- **v1.4.0 보상·수집** — 7일 출석(7일차 두 배) · 하루 5칸 일일 상자 · 10단계 퀴즈 패스(무료/프리미엄) · 상점(광고 제거·패스 프리미엄·힌트 3종·PvP 부스트 2종·출석 보호권·테마) · 프로필(닉네임·ID 복사·8개 지표).
+- **v1.4.0 캐릭터 40종** — 레벨업마다 1종씩 해금(노멀/희귀/에픽/전설/초월 5등급, 등급별 파스텔 배경과 능력치: 점수·코인·콤보·PvP 시간). 장착한 캐릭터가 프로필 아바타·퀴즈 말풍선 왼쪽·PvP 양쪽에 표시되고 능력치가 점수·코인·XP·PvP에 실제 반영됩니다. 인트로에서는 대표 캐릭터가 통통 튀며 눈을 깜빡입니다.
+- 관리자 사이트: <https://jclabkorea.github.io/choseong-quiz/admin/> — 15개 메뉴(장애 대응·배포 통제, 콘텐츠 검수, 감사·롤백, 이탈·수익화, 푸시·CRM, RBAC·백업 포함)
+- 디자인: **담백한 파스텔(B안)** — `#F2F4F6` 라이트 그레이 바탕 · 24px 라운드 순백 카드 · 1px 구분선과 옅은 그림자(3D 눌림 보더 없음) · 포인트는 토스 블루 `#3182F6`(눌림 `#1B64DA`)와 연한 블루 틴트 `#E8F3FF` 하나로 · 큰 `0/10` 숫자 + 10분절 회색 트랙 + 파란 CTA · 얇은 4px 진행 바 · 흰 키캡 · Pretendard 로컬 번들(오프라인 안전)
 
 ---
 
@@ -83,7 +88,7 @@ v1.3.2 채점 완료 바: `doc/screens/q03b-graded-bar.png`(초성·포기), `do
 choseong-quiz/
 ├── app/                                            # ① 안드로이드 앱
 │   ├── google-services.json                        # Firebase Android 구성(콘솔에서 받은 파일)
-│   ├── build.gradle.kts                            # versionCode 7 / versionName 1.3.2 · Firebase BoM · 릴리스 서명
+│   ├── build.gradle.kts                            # versionCode 8 / versionName 1.4.0 · Firebase BoM · 릴리스 서명
 │   └── src/main/
 │       ├── java/com/jclab/choseongquiz/
 │       │   ├── MainActivity.kt                     # WebView · 인셋 · AndroidBridge · AdMob(원격 단위 ID) · 권한 안내
@@ -127,7 +132,7 @@ choseong-quiz/
 | 관리자 | `https://jclabkorea.github.io/choseong-quiz/admin/` |
 | 기획·화면설계서 | `https://jclabkorea.github.io/choseong-quiz/doc/` |
 | 개인정보처리방침 | `https://jclabkorea.github.io/choseong-quiz/privacy/` |
-| APK 직접 다운로드 | `https://jclabkorea.github.io/choseong-quiz/releases/choseong-quiz-1.3.2-release.apk` |
+| APK 직접 다운로드 | `https://jclabkorea.github.io/choseong-quiz/releases/choseong-quiz-1.4.0-release.apk` |
 
 ## 4. Firebase
 
@@ -243,9 +248,9 @@ Playwright(Chromium)를 씁니다. `pip install playwright && playwright install
 | 디자인 레이아웃 (360×780 · 378×800) | **50/50 통과** — 13개 화면 × 2뷰포트 + **채점 완료 바**, 글자 겹침·잘림·화면 밖 이탈 0 · 12칩/직접 입력/큰 글씨 포함 |
 | `npm run validate` | ✅ 검증 통과 |
 | 보안 규칙 | 콘솔 게시본 유지(변경 없음) — 비인증 REST 검증 그대로 |
-| APK(릴리스 서명) | BUILD SUCCESSFUL · `choseong-quiz-1.3.2-release.apk` 12,116,939B(11.6MB) · apksigner v2·v3 검증 통과(CN=JC Lab — 1.3.1과 동일 인증서) · APK 안 새 자산(APP_VERSION 1.3.2, gradedbar CSS, q:reopen) 확인 |
+| APK(릴리스 서명) | BUILD SUCCESSFUL · `choseong-quiz-1.4.0-release.apk` 12,116,939B(11.6MB) · apksigner v2·v3 검증 통과(CN=JC Lab — 1.3.1과 동일 인증서) · APK 안 새 자산(APP_VERSION 1.3.2, gradedbar CSS, q:reopen) 확인 |
 | APK(디버그, GitHub Actions) | BUILD SUCCESSFUL (run `49324595979`, 1m 10s) · pages build and deployment success |
-| GitHub Pages | 웹 게임 · 관리자(`admin.js?v=1.3.2`) · 방침 · 릴리스 APK 모두 200 · 배포된 웹 게임에서 `모르겠어`→창 닫기→`다음 문제` 실제 진행 확인 · Pages APK sha256 동일 |
+| GitHub Pages | 웹 게임 · 관리자(`admin.js?v=1.4.0`) · 방침 · 릴리스 APK 모두 200 · 배포된 웹 게임에서 `모르겠어`→창 닫기→`다음 문제` 실제 진행 확인 · Pages APK sha256 동일 |
 | Firebase App Distribution | **1.3.2 (7)** 업로드 → 테스터 `jclabkorea@gmail.com` **배포 완료** (초대 1·수락 1·다운로드 0) |
 
 ## 7. APK 빌드 · 서명

@@ -23,9 +23,13 @@ var Session = (function () {
     s.lastGrade = null;
     s.pending = null;          // 자동 채점 대기
     s.timerLeft = s.timerTotal;
+    s.meaningHint = false;
     if (item && item.answerMode === 'choseong') {
       var n = item.answerLength;
-      for (var i = 0; i < n; i++) { s.tiles.push(''); s.chipUsed.push(false); }
+      for (var i = 0; i < n; i++) s.tiles.push('');
+      /* chipUsed 는 타일이 아니라 '음절 칩' 인덱스다 — 칩 개수만큼 둔다 */
+      var cn = item.chips ? item.chips.length : 0;
+      for (var c = 0; c < cn; c++) s.chipUsed.push(false);
     }
     stopTimer();
   }
@@ -132,6 +136,17 @@ var Session = (function () {
   }
 
   function canHint() { return !!s && s.freeHint > 0; }
+
+  /* 아이템 — 오답 절반 제거(4지선다) · 뜻 힌트 */
+  function removeTwo() {
+    if (!s || s.graded || s.q.answerMode !== 'choice') return false;
+    if (!s.outOptions) s.outOptions = [];
+    var wrongs = s.q.choices.filter(function (c) { return c !== s.q.answer && s.outOptions.indexOf(c) < 0; });
+    if (!wrongs.length) return false;
+    wrongs.slice(0, 2).forEach(function (c) { s.outOptions.push(c); });
+    return true;
+  }
+  function setMeaning(v) { if (!s) return; s.meaningHint = !!v; }
   function applyHint() {
     if (!s || s.graded || s.q.answerMode !== 'choseong') return false;
     var order = s.q.hintOrder || s.q.chips.map(function (_, i) { return i; });
@@ -175,6 +190,24 @@ var Session = (function () {
     s.lastGrade = { ok: ok, how: how || 'submit', value: value, bonus: bonus, hint: s.hinted };
 
     s.results.push({ id: it.id, ok: ok, hint: s.hinted, bonus: bonus, mode: it.answerMode });
+
+    /* XP — 정답일 때만. 난이도·콤보가 높을수록 더 준다. 레벨이 오르면 lastGrade.levelUp 에 담긴다 */
+    var run = 0;
+    for (var r = s.results.length - 1; r >= 0; r--) { if (!s.results[r].ok) break; run += 1; }
+    var gain = 0;
+    if (ok) {
+      /* 장착 캐릭터 능력치 — 점수·XP·코인 보너스 */
+      var mb = Store.mascotBonus ? Store.mascotBonus() : { score: 0, coins: 0 };
+      gain = Math.round(Store.xpForAnswer(it, run) * (1 + (mb.score || 0)));
+      var xp = Store.addXp(gain);
+      s.lastGrade.xp = gain;
+      var coinGain = Math.round(2 * (1 + (mb.coins || 0)));
+      if (coinGain > 0) Store.addCoins(coinGain);
+      s.lastGrade.coins = coinGain;
+      if (xp.up) s.lastGrade.levelUp = { from: xp.from, to: xp.to };
+    }
+    s.lastGrade.combo = run;
+
     Store.recordAnswer(it, ok, how || 'submit');
 
     if (!ok) Store.addWrong(it, s.kind === 'daily' || s.kind === 'archive' ? s.date : null);
@@ -204,11 +237,25 @@ var Session = (function () {
   function correctCount() {
     return s ? s.results.filter(function (r) { return r.ok; }).length : 0;
   }
+  /* 지금 이어지고 있는 콤보(마지막 문제부터 거슬러 올라간 연속 정답) */
+  function combo() {
+    if (!s) return 0;
+    var n = 0;
+    for (var i = s.results.length - 1; i >= 0; i--) { if (!s.results[i].ok) break; n += 1; }
+    return n;
+  }
+  function bestCombo() {
+    if (!s) return 0;
+    var best = 0, run = 0;
+    s.results.forEach(function (r) { run = r.ok ? run + 1 : 0; if (run > best) best = run; });
+    return best;
+  }
   function score() {
     if (!s) return 0;
     var base = s.results.filter(function (r) { return r.ok; }).length * Store.SCORE_PER;
     var bonus = s.results.reduce(function (n, r) { return n + (r.ok ? (r.bonus || 0) : 0); }, 0);
-    return base + bonus;
+    var mb = Store.mascotBonus ? Store.mascotBonus() : { score: 0 };
+    return Math.round((base + bonus) * (1 + (mb.score || 0)));
   }
 
   /* 세트 종료 처리: 저장소에 기록 */
@@ -251,7 +298,8 @@ var Session = (function () {
     start: start, get: get, active: active, item: item, index: index, total: total, isLast: isLast,
     mode: mode, word: word, filled: filled, fillChip: fillChip, clearTile: clearTile, erase: erase,
     typeText: typeText, backspace: backspace, setMode: setMode, canHint: canHint, applyHint: applyHint,
-    grade: grade, choose: choose, next: next, correctCount: correctCount, score: score, finish: finish,
+    removeTwo: removeTwo, setMeaning: setMeaning,
+    grade: grade, choose: choose, next: next, correctCount: correctCount, combo: combo, bestCombo: bestCombo, score: score, finish: finish,
     startTimer: startTimer, stopTimer: stopTimer, pauseTimer: pauseTimer, clear: clear
   };
 })();

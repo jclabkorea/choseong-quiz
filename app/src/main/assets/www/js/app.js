@@ -7,18 +7,25 @@ var App = (function () {
   var state = {
     screen: 'splash',
     stack: [],
+    homeCat: null,          /* 홈 스테이지 길에서 보고 있는 주제 */
     topic: '전체',
     wrongFilter: '전체',
     openWrong: null,
+    wordFilter: '전체',
+    openWord: null,
     archiveMonth: null,
     archiveSel: null,
     summary: null,
-    fullOpen: false
+    fullOpen: false,
+    pendingBuy: null,
+    afterUpdate: null,
+    blocked: false
   };
   var autoTimer = null;
   var els = {};
   var updateShown = false;
   var homeStatSent = false;
+  var remoteDown = false;
 
   /* 점검 모드 — 켜져 있으면 어떤 화면으로도 들어갈 수 없다 */
   function maintenance() {
@@ -28,14 +35,26 @@ var App = (function () {
   /* ---------- 렌더 ---------- */
   function render() {
     var html;
+    if (state.blocked) {
+      state.screen = 'blocked';
+      els.screens.innerHTML = Screens.blocked();
+      applyChrome();
+      return;
+    }
     if (maintenance()) state.screen = 'maintenance';
     if (state.screen === 'splash') html = Screens.splash();
+    else if (state.screen === 'login') html = Screens.login();
+    else if (state.screen === 'pvp') html = pvpScreen();
     else if (state.screen === 'maintenance') html = Screens.maintenance();
     else if (state.screen === 'home') html = Screens.home();
     else if (state.screen === 'quiz') html = Screens.quiz();
     else if (state.screen === 'result') html = Screens.result();
     else if (state.screen === 'topics') html = Screens.topics();
     else if (state.screen === 'wrong') html = Screens.wrong();
+    else if (state.screen === 'wordbook') html = Screens.wordbook();
+    else if (state.screen === 'pass') html = Screens.pass();
+    else if (state.screen === 'shop') html = Screens.shop();
+    else if (state.screen === 'profile') html = Screens.profile();
     else if (state.screen === 'rank') html = Screens.rank();
     else if (state.screen === 'settings') html = Screens.settings();
     else html = Screens.home();
@@ -53,12 +72,23 @@ var App = (function () {
     var app = document.getElementById('app');
     app.classList.toggle('big', !!Store.state.settings.big);
     app.classList.toggle('nativebanner', UI.bridge.native);
-    var adsBanner = !(window.Remote && Remote.adsOn && !Remote.adsOn('banner'));
-    var withAds = ['home', 'topics', 'wrong', 'rank'].indexOf(state.screen) >= 0 && adsBanner;
+    app.classList.toggle('theme-paper', Store.state.theme === 'paper');
+    var adsBanner = !Store.state.removeAds && !(window.Remote && Remote.adsOn && !Remote.adsOn('banner'));
+    var withAds = ['home', 'topics', 'wrong', 'rank', 'wordbook'].indexOf(state.screen) >= 0 && adsBanner;
     UI.bridge.showBanner(withAds);
   }
 
+  /* PvP 화면은 한 화면 이름('pvp') 안에서 단계로 나뉜다 */
+  function pvpScreen() {
+    var st = window.Pvp ? Pvp.state : null;
+    if (!st) return Screens.pvpLobby();
+    if (st.phase === 'result') return Screens.pvpResult();
+    if (st.phase === 'battle' || st.phase === 'waiting') return Screens.pvpBattle();
+    return Screens.pvpLobby();
+  }
+
   function mount() {
+    if (state.screen === 'pvp') { mountPvp(); return; }
     if (state.screen !== 'quiz') { Session.stopTimer(); return; }
     var s = Session.get();
     if (!s) return;
@@ -89,6 +119,48 @@ var App = (function () {
     if (keep) {
       var kbd = document.getElementById('kbd');
       if (kbd) { try { kbd.focus({ preventScroll: true }); } catch (e) {} }
+    }
+  }
+
+  /* PvP 직접 입력(PvP 화면에서만 쓰는 #pkbd) */
+  function mountPvp() {
+    var st = window.Pvp ? Pvp.state : null;
+    if (!st) return;
+    var kbd = document.getElementById('pkbd');
+    if (!kbd) return;
+    var composing = false;
+    kbd.focus({ preventScroll: true });
+    kbd.addEventListener('compositionstart', function () { composing = true; });
+    kbd.addEventListener('compositionend', function (e) { composing = false; pvpType(e.target.value); });
+    kbd.addEventListener('input', function (e) { if (!composing) pvpType(e.target.value); });
+    kbd.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); Pvp.submit(); }
+      else if (e.key === 'Backspace' && !kbd.value) {
+        e.preventDefault();
+        for (var i = st.tiles.length - 1; i >= 0; i--) { if (st.tiles[i] && !st.locked[i]) { Pvp.clearTile(i); break; } }
+        render();
+      }
+    });
+  }
+  function pvpType(value) {
+    if (!value) return;
+    var st = window.Pvp ? Pvp.state : null;
+    if (!st || st.graded || !st.q || st.q.answerMode !== 'choseong') return;
+    var chars = Array.from(String(value).replace(/\s/g, ''));
+    var changed = false;
+    chars.forEach(function (ch) {
+      if (!/^[가-힣]$/.test(ch)) return;
+      for (var i = 0; i < st.tiles.length; i++) {
+        if (!st.tiles[i] && !st.locked[i]) { st.tiles[i] = ch; changed = true; break; }
+      }
+    });
+    if (changed) {
+      render();
+      var k = document.getElementById('pkbd');
+      if (k) { try { k.focus({ preventScroll: true }); } catch (e) {} }
+      var full = true;
+      for (var t = 0; t < st.tiles.length; t++) if (!st.tiles[t]) full = false;
+      if (full) setTimeout(function () { if (window.Pvp && Pvp.state && !Pvp.state.graded) Pvp.submit(); }, 220);
     }
   }
 
@@ -195,6 +267,8 @@ var App = (function () {
       if (!g.ok && how === 'giveup') Remote.stat('giveup', { qid: cur ? cur.id : '' });
     }
     openGradeSheet();
+    if (g.levelUp) UI.levelUp(g.levelUp.from, g.levelUp.to);
+    if (window.Sync && Sync.pushUser) Sync.pushUser();
     if (state.screen === 'quiz') render();   // 뒤에 깔린 풀이 화면도 채점 상태로 정리
   }
 
@@ -205,7 +279,8 @@ var App = (function () {
       var box = document.querySelector('#layer .sheet');
       if (box) { box.innerHTML = '<div class="grab"></div>' + html; return; }
     }
-    UI.sheet(html, { onClose: function () { /* 시트를 닫아도 답은 그대로 */ } });
+    /* 채점 시트는 어둡게 덮지 않고 풀이 화면 위로 살짝 올라온다(디자인 ③) */
+    UI.sheet(html, { plain: true, onClose: function () { /* 시트를 닫아도 답은 그대로 */ } });
   }
 
   function renderTimerOnly() {
@@ -279,6 +354,16 @@ var App = (function () {
     go('result');
   }
 
+  /* 한판 더 — 방금 푼 세트를 같은 순서로 한 번 더(기록은 통계·오답노트에만 남는다) */
+  function playAgain() {
+    var sum = state.summary;
+    if (!sum || !sum.items || !sum.items.length) { go('home', { replace: true }); return; }
+    UI.closeSheet(true);
+    Session.start({ kind: 'again', items: sum.items, freeHint: 1, title: '한판 더' });
+    state.stack = [];
+    go('quiz', { replace: true });
+  }
+
   function retryWrong() {
     var sum = state.summary;
     if (!sum) return;
@@ -314,6 +399,42 @@ var App = (function () {
   }
 
   /* ---------- 힌트 ---------- */
+  /* ---------- 힌트·아이템 ---------- */
+  function openHintSheet() {
+    var s = Session.get();
+    if (!s || s.graded) return;
+    UI.sheet(Screens.itemSheet('quiz'));
+  }
+  /* 광고 힌트 — 4지선다는 오답 1개 제거, 초성은 음절 하나 공개 */
+  function adHintFor(mode) {
+    askAdHint(function () {
+      var s = Session.get();
+      if (!s || s.graded) return;
+      if (s.q.answerMode === 'choice') {
+        if (!s.outOptions) s.outOptions = [];
+        var wrongs = s.q.choices.filter(function (c) { return c !== s.q.answer && s.outOptions.indexOf(c) < 0; });
+        if (wrongs.length && s.outOptions.length < 2) s.outOptions.push(wrongs[0]);
+      } else {
+        Session.applyHint();
+      }
+      render();
+      maybeAuto();
+    }, mode === 'choice' ? 'choice' : 'answers');
+  }
+
+  function useQuizItem(kind) {
+    var s = Session.get();
+    if (!s || s.graded) return;
+    if (kind === 'remove' && s.q.answerMode !== 'choice') { UI.toast('4지선다 문제에서 쓸 수 있어요'); return; }
+    if (!Store.useItem(kind)) { UI.toast('아이템이 모자라요 · 상점에서 살 수 있어요'); return; }
+    if (kind === 'syll') { Session.applyHint(); Sound.pop(); }
+    else if (kind === 'remove') { Session.removeTwo(); Sound.pop(); }
+    else if (kind === 'meaning') { Session.setMeaning(true); Sound.pop(); }
+    UI.closeSheet(true);
+    render();
+    maybeAuto();
+  }
+
   function useHint() {
     var s = Session.get();
     if (!s || s.graded) return;
@@ -448,10 +569,142 @@ var App = (function () {
       case 'nav:wrong': go('wrong'); break;
       case 'nav:rank': go('rank'); break;
       case 'nav:settings': go('settings'); break;
+      case 'nav:wordbook': go('wordbook'); break;
+      case 'nav:profile': go('profile'); break;
+
+      /* 보상·수집 */
+      case 'att:open': UI.sheet(Screens.attendanceSheet()); break;
+      case 'att:claim':
+        var ar = Store.claimAttendance();
+        if (ar.ok) {
+          Sound.correct();
+          UI.closeSheet(true);
+          UI.toast('Day ' + ar.day + ' 보상을 받았어요' + (ar.shielded ? ' · 보호권 사용' : ''));
+          render();
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        } else UI.toast('오늘은 이미 받았어요');
+        break;
+      case 'chest:claim':
+        var cr = Store.claimChest(+d.i);
+        if (cr.ok) { Sound.pop(); UI.toast('상자를 열었어요'); render(); if (window.Sync && Sync.pushUser) Sync.pushUser(); }
+        else UI.toast('아직 열 수 없어요 · 한 판 더 풀어 주세요');
+        break;
+      case 'pass:open': go('pass'); break;
+      case 'pass:claim':
+        var pr = Store.claimPass(+d.tier, d.paid === '1');
+        if (pr.ok) { Sound.pop(); UI.toast('보상을 받았어요'); render(); if (window.Sync && Sync.pushUser) Sync.pushUser(); }
+        else UI.toast(pr.reason === 'premium' ? '프리미엄 패스가 필요해요' : (pr.reason === 'level' ? '레벨이 더 올라야 열려요' : '이미 받았어요'));
+        break;
+      case 'pass:premium':
+        confirmSheet({
+          title: '퀴즈 패스 프리미엄',
+          body: '₩4,900 · 스토어 등록 전이라 지금은 테스트 결제로 바로 열려요.',
+          ok: '테스트 구매', act: 'pass:premiumok'
+        });
+        break;
+      case 'pass:premiumok':
+        Store.setPremium(true); UI.closeSheet(true); render();
+        UI.toast('프리미엄 패스가 열렸어요');
+        if (window.Sync && Sync.pushUser) Sync.pushUser();
+        break;
+      case 'shop:open': go('shop'); break;
+      case 'shop:buy':
+        var prod = Store.shopItems().filter(function (x) { return x.id === d.id; })[0];
+        if (!prod) break;
+        var priceTxt = prod.currency === 'coin'
+          ? '코인 ' + (prod.coinPrice || prod.price)
+          : '₩' + Number(prod.price).toLocaleString('ko-KR');
+        confirmSheet({
+          title: prod.name,
+          body: priceTxt + ' · ' + prod.desc + (prod.currency === 'krw' ? '\n스토어 등록 전이라 테스트 구매로 동작해요.' : ''),
+          ok: '구매하기', act: 'shop:buyok'
+        });
+        state.pendingBuy = d.id;
+        break;
+      case 'shop:buyok':
+        var br = Store.buyProduct(state.pendingBuy);
+        UI.closeSheet(true);
+        if (br.ok) {
+          Sound.pop(); render();
+          UI.toast(br.simulated ? '테스트 구매가 완료됐어요' : '구매했어요');
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        } else UI.toast(br.reason === 'coins' ? '코인이 모자라요' : '구매하지 못했어요');
+        break;
+      case 'profile:nick':
+        UI.sheet('<div class="sh-t">닉네임 바꾸기</div>' +
+          '<div class="sh-s">12자까지 쓸 수 있어요</div>' +
+          '<input class="rep-in" id="nickIn" type="text" maxlength="12" value="' + UI.esc(Store.state.nick || '') + '">' +
+          '<div class="btnrow" style="margin-top:14px"><button class="btn flat" data-act="sheet:close">취소</button>' +
+          '<button class="btn" data-act="profile:nickok">저장</button></div>');
+        break;
+      case 'profile:nickok':
+        var ni = document.getElementById('nickIn');
+        Store.setNick(ni ? ni.value : '');
+        UI.closeSheet(true); render(); UI.toast('닉네임을 바꿨어요');
+        if (window.Sync && Sync.pushUser) Sync.pushUser();
+        break;
+      case 'profile:equip':
+        if (Store.setMascot(d.id)) {
+          Sound.pop(); render();
+          UI.toast((window.Mascot ? Mascot.get(d.id).name : '캐릭터') + ' 장착했어요');
+        } else UI.toast('레벨이 더 올라야 열려요');
+        break;
+      case 'profile:hero':
+        Store.setHero(Store.mascotId()); render();
+        UI.toast('대표 캐릭터로 정했어요');
+        break;
+      case 'profile:copy':
+        var uid = Store.identity().uid || 'guest';
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(uid);
+          else if (window.AndroidBridge && AndroidBridge.copyText) AndroidBridge.copyText(uid);
+        } catch (e) {}
+        UI.toast('ID를 복사했어요');
+        break;
+
+      /* 아이템 사용 */
+      case 'q:item': useQuizItem(d.k); break;
+      case 'pvp:item':
+        if (Pvp.useItem(d.k)) { Sound.pop(); UI.closeSheet(true); render(); }
+        else UI.toast('지금은 쓸 수 없어요');
+        break;
+
+      /* 계정 */
+      case 'auth:google': case 'auth:signin': Auth.signIn(); break;
+      case 'auth:guest': Auth.guest(); break;
+      case 'auth:signout': Auth.signOut(); break;
+
+      /* 1:1 대결 */
+      case 'pvp:start':
+        Pvp.begin();
+        state.stack = [];
+        go('pvp', { replace: true });
+        break;
+      case 'pvp:cancel': Pvp.cancel(); break;
+      case 'pvp:home': Pvp.cancel(); break;
+      case 'pvp:again': Pvp.again(); break;
+      case 'pvp:ghost': Pvp.ghostNow(); break;
+      case 'pvp:chip': if (Pvp.fillChip(+d.i)) { Sound.tap(); render(); } break;
+      case 'pvp:tile': if (Pvp.clearTile(+d.i)) { Sound.tap(); render(); } break;
+      case 'pvp:erase': Pvp.erase(); render(); break;
+      case 'pvp:mode':
+        var ps = Pvp.state;
+        if (ps) Pvp.setMode(ps.mode === 'chips' ? 'keyboard' : 'chips');
+        render();
+        break;
+      case 'pvp:opt': Pvp.choose(d.v); break;
+      case 'pvp:submit': Pvp.submit(); break;
+      case 'pvp:giveup': Pvp.giveup(); break;
+      case 'pvp:next': Pvp.next(); break;
 
       /* 홈 */
+      case 'home:cat': state.homeCat = d.cat; render(); break;
       case 'daily:start': startDaily(UI.date.today()); break;
       case 'result:today': openResultFor(UI.date.today()); break;
+
+      /* 단어 도감 */
+      case 'wb:filter': state.wordFilter = d.cat; state.openWord = null; render(); break;
+      case 'wb:toggle': state.openWord = (state.openWord === d.id) ? null : d.id; render(); break;
 
       /* 풀이 */
       case 'q:exit': leaveQuiz(); break;
@@ -466,7 +719,9 @@ var App = (function () {
         var s = Session.get();
         if (s) { Session.setMode(s.mode === 'chips' ? 'keyboard' : 'chips'); render(); }
         break;
-      case 'q:hint': useHint(); break;
+      case 'q:hint': openHintSheet(); break;
+      case 'q:hintfree': UI.closeSheet(true); useHint(); break;
+      case 'q:hintad': UI.closeSheet(true); adHintFor(Session.get() ? Session.get().q.answerMode : 'choseong'); break;
       case 'q:giveup':
         if (Session.active() && !Session.get().graded) doGrade('giveup');
         break;
@@ -487,6 +742,8 @@ var App = (function () {
             });
           }
           openGradeSheet();
+          if (g.levelUp) UI.levelUp(g.levelUp.from, g.levelUp.to);
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
           if (state.screen === 'quiz') render();   // 보기 카드에 정답 초록 / 오답 빨강 피드백
         }
         break;
@@ -503,6 +760,7 @@ var App = (function () {
 
       /* 결과 */
       case 'result:home': goHomeFromResult(); break;
+      case 'result:again': playAgain(); break;
       case 'result:retry': retryWrong(); break;
       case 'result:share': shareResult(); break;
       case 'result:nextstage':
@@ -518,7 +776,11 @@ var App = (function () {
       case 'upd:go':
         UI.bridge.openExternal((window.Remote && Remote.storeUrl) ? Remote.storeUrl() : 'https://jclabkorea.github.io/choseong-quiz/releases/');
         break;
-      case 'upd:later': UI.closeSheet(true); break;
+      case 'upd:later':
+        UI.closeSheet(true);
+        var au = state.afterUpdate; state.afterUpdate = null;
+        if (au) au();
+        break;
 
       /* 주제 */
       case 'topic:tab': state.topic = d.cat; render(); break;
@@ -610,28 +872,40 @@ var App = (function () {
     }
   }
 
-  /* ---------- 원격 설정 반영: 점검·업데이트 ---------- */
+  /* ---------- 원격 설정 반영: 점검·업데이트·공지(인트로 순서) ---------- */
   function onRemote() {
     if (maintenance()) { state.stack = []; render(); return; }
     var status = (window.Remote && Remote.updateStatus) ? Remote.updateStatus() : 'none';
-    if (status === 'none' || updateShown) return;
-    showUpdate(status);
+    if (status === 'force') { showUpdate('force'); return; }
+    if (status === 'soft') { showUpdate('soft', function () { introNotice(); }); return; }
+    introNotice();
   }
 
-  function showUpdate(status) {
-    if (!status || status === 'none') return;
+  /* 앱 인트로: 강제 업데이트 → 선택 업데이트 → 공지 순서로 한 번에 하나만 띄운다 */
+  function introNotice() {
+    if (!window.Remote || !Remote.showNoticeOnce) return;
+    Remote.showNoticeOnce();
+  }
+
+  function showUpdate(status, after) {
+    if (!status || status === 'none') { if (after) after(); return; }
     updateShown = true;
+    state.afterUpdate = after || null;
     if (UI.sheetOpen()) UI.closeSheet(true);
     UI.sheet(Screens.updateSheet(status), {
       onClose: function () {
-        if (status !== 'force') return;
-        /* 강제 업데이트는 닫아도 다시 뜬다 */
-        setTimeout(function () {
-          if (window.Remote && Remote.updateStatus && Remote.updateStatus() === 'force' && !UI.sheetOpen()) {
-            updateShown = false;
-            showUpdate('force');
-          }
-        }, 80);
+        if (status === 'force') {
+          /* 강제 업데이트는 닫아도 다시 뜬다 */
+          setTimeout(function () {
+            if (window.Remote && Remote.updateStatus && Remote.updateStatus() === 'force' && !UI.sheetOpen()) {
+              updateShown = false;
+              showUpdate('force');
+            }
+          }, 80);
+          return;
+        }
+        var f = state.afterUpdate; state.afterUpdate = null;
+        if (f) f();
       }
     });
   }
@@ -650,6 +924,8 @@ var App = (function () {
     /* 네이티브(안드로이드) 뒤로가기 */
     window.AndroidBack = function () {
       if (UI.sheetOpen()) { UI.closeSheet(); return true; }
+      if (state.screen === 'pvp') { Pvp.cancel(); return true; }
+      if (state.screen === 'login') return false;
       if (state.screen === 'quiz') { leaveQuiz(); return true; }
       if (state.screen !== 'home' && state.screen !== 'splash') { go('home', { replace: true }); return true; }
       return false;
@@ -665,6 +941,39 @@ var App = (function () {
         Store.setSetting('notify', !!granted);
         if (state.screen === 'settings') render();
         UI.toast(granted ? '알림을 켰어요' : '알림을 끈 상태로 이용해요');
+      },
+      /* Firestore 연결 상태 — 무료 한도 초과·접속 장애를 화면 먹통으로 만들지 않는다 */
+      onUserState: function (json) {
+        var o = null;
+        try { o = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { o = null; }
+        if (!o) return;
+        if (o.blocked === true) {
+          state.blocked = true;
+          render();
+          return;
+        }
+        /* 관리자 지급 반영 — 로컬보다 많을 때만 올린다 */
+        if (typeof o.coins === 'number' && o.coins > Store.coins()) {
+          Store.state.coins = o.coins;
+        }
+        if (o.items && typeof o.items === 'object') {
+          Object.keys(o.items).forEach(function (k) {
+            if (typeof o.items[k] === 'number' && o.items[k] > Store.itemCount(k)) Store.state.items[k] = o.items[k];
+          });
+        }
+        if (o.passPremium === true) Store.state.passPremium = true;
+        if (o.removeAds === true) Store.state.removeAds = true;
+        Store.save();
+        if (state.screen === 'home' || state.screen === 'settings') render();
+      },
+      onRemoteStatus: function (json) {
+        var o = null;
+        try { o = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { o = null; }
+        remoteDown = !!(o && o.ok === false);
+        if (remoteDown) {
+          UI.toast('서버 연결이 잠시 끊겼어요 · 혼자 풀기는 그대로 이용할 수 있어요', 2600);
+          if (state.screen === 'pvp' && window.Pvp && Pvp.fail) Pvp.fail(o && o.code);
+        }
       }
     };
 
@@ -683,13 +992,16 @@ var App = (function () {
       var t = document.getElementById('timer');
       if (!t) return;
       t.textContent = left + '초';
-      t.style.color = left <= 5 ? 'var(--red)' : 'var(--ink3)';
+      t.style.color = left <= 5 ? 'var(--peach-d)' : 'var(--ink3)';
     };
 
     state.screen = 'splash';
     render();
     setTimeout(function () {
-      if (state.screen === 'splash' && !maintenance()) go('home', { replace: true });
+      if (state.screen !== 'splash' || maintenance()) return;
+      var u = window.Auth ? Auth.restore() : null;
+      if (u || Store.state.guest) go('home', { replace: true });
+      else go('login', { replace: true });
     }, 1200);
   }
 
@@ -699,11 +1011,16 @@ var App = (function () {
     get summary() { return state.summary; },
     set summary(v) { state.summary = v; },
     get topic() { return state.topic; },
+    get homeCat() { return state.homeCat; },
     get wrongFilter() { return state.wrongFilter; },
     get openWrong() { return state.openWrong; },
+    get wordFilter() { return state.wordFilter; },
+    get openWord() { return state.openWord; },
     get archiveMonth() { return state.archiveMonth; },
     get archiveSel() { return state.archiveSel; },
     get fullOpen() { return state.fullOpen; },
+    get pendingBuy() { return state.pendingBuy; },
+    get remoteDown() { return remoteDown; },
     go: go, back: back, boot: boot, render: render, onRemote: onRemote, showUpdate: showUpdate
   };
 })();

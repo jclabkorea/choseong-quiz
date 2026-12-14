@@ -124,6 +124,22 @@ def main():
         check(not variant["wrongMode"], "요청한 유형으로 변형됨(불가능한 정답은 건너뜀)", variant["wrongMode"][:3])
         check(not variant["answerLost"], "정답은 그대로 보존", variant["answerLost"][:3])
 
+        print("\n[6] 난이도 1~5 분류")
+        diff = page.evaluate("""(b) => {
+          const bad = b.items.filter(q => !(Number.isInteger(q.difficulty) && q.difficulty >= 1 && q.difficulty <= 5));
+          const by = {};
+          b.items.forEach(q => { by[q.difficulty] = (by[q.difficulty] || 0) + 1; });
+          const avgLen = (lv) => {
+            const arr = b.items.filter(q => q.difficulty === lv);
+            return arr.length ? arr.reduce((n, q) => n + Array.from(q.answer).length, 0) / arr.length : 0;
+          };
+          return { bad: bad.map(q => q.id), by, l1: avgLen(1), l5: avgLen(5) };
+        }""", bank)
+        check(not diff["bad"], "모든 문항이 1~5 정수 난이도", diff["bad"][:5])
+        check(all(diff["by"].get(str(i), diff["by"].get(i, 0)) >= 1 for i in range(1, 6)), "난이도 1~5 모두 존재", diff["by"])
+        check(diff["l1"] < diff["l5"], "Lv.1 평균 답 길이 < Lv.5 (쉬운 낱말이 낮은 난이도)", [diff["l1"], diff["l5"]])
+        check(all(diff["by"].get(str(i), diff["by"].get(i, 0)) >= 4 for i in range(1, 6)), "난이도별 최소 4문항", diff["by"])
+
         b.close()
 
     ok = sum(1 for c in checks if c)

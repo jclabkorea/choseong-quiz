@@ -49,7 +49,14 @@ import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInClient
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes
+import com.google.android.gms.common.api.ApiException
 import com.jclab.choseongquiz.databinding.ActivityMainBinding
 import org.json.JSONObject
 
@@ -97,6 +104,45 @@ class MainActivity : AppCompatActivity() {
     private var pageReady = false
     private var guideShown = false
 
+    /* 구글 로그인 · 1:1 대결 */
+    private lateinit var googleClient: GoogleSignInClient
+    private var pvp: PvpManager? = null
+
+    /** Google 로그인 결과 → Firebase Auth → JS */
+    private val googleSignInLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+            if (!task.isSuccessful) {
+                val e = task.exception as? ApiException
+                val canceled = e?.statusCode == GoogleSignInStatusCodes.SIGN_IN_CANCELLED
+                authResult(false, canceled, e?.statusCode, e?.message)
+                return@registerForActivityResult
+            }
+            val account = task.result
+            val idToken = account?.idToken
+            if (idToken.isNullOrBlank()) {
+                authResult(false, false, null, "id-token 없음")
+                return@registerForActivityResult
+            }
+            val credential = GoogleAuthProvider.getCredential(idToken, null)
+            FirebaseAuth.getInstance().signInWithCredential(credential).addOnCompleteListener { t ->
+                if (t.isSuccessful) {
+                    val u = t.result?.user
+                    val o = JSONObject().apply {
+                        put("ok", true)
+                        put("uid", u?.uid ?: "")
+                        put("email", u?.email ?: "")
+                        put("nick", (u?.displayName ?: "").ifBlank { account?.displayName ?: "" })
+                        put("photo", u?.photoUrl?.toString() ?: "")
+                    }
+                    runJs("window.ChoseongNative && window.ChoseongNative.onAuthResult($o);")
+                    injectUserState()
+                } else {
+                    authResult(false, false, null, t.exception?.message)
+                }
+            }
+        }
+
     /** Android 13+ 알림 권한 요청 결과 */
     private val notifPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -123,6 +169,8 @@ class MainActivity : AppCompatActivity() {
         setupInsets()
         setupWebView()
         setupFirebase()
+        setupAuth()
+        pvp = PvpManager(this) { event, json -> pvpEmit(event, json) }
 
         adUnitBanner = getString(R.string.ad_banner)
         adUnitInterstitial = getString(R.string.ad_interstitial)
@@ -224,6 +272,7 @@ class MainActivity : AppCompatActivity() {
                 super.onPageFinished(view, url)
                 pageReady = true
                 injectRemote()
+                injectUserState()
                 maybeShowPermissionGuide()
             }
 
@@ -267,10 +316,71 @@ class MainActivity : AppCompatActivity() {
         if (notificationsAllowed()) ChoseongFirebaseMessagingService.subscribeTopics(this)
 
         // 원격 설정(config/app, config/daily_schedule, questions) → 웹에 적용. 실패해도 번들 문항으로 동작.
-        FirebaseSync.load(this) { payload ->
+        FirebaseSync.load(this, onStatus = { ok, code ->
+            if (!ok) {
+                runJs("window.ChoseongNative && window.ChoseongNative.onRemoteStatus && window.ChoseongNative.onRemoteStatus('{\"ok\":false,\"code\":\"$code\"}');")
+            }
+        }) { payload ->
             remotePayload = payload.toString()
             injectRemote()
         }
+    }
+
+    /* ── 구글 로그인 ────────────────────────────────────────── */
+
+    private fun setupAuth() {
+        val webClientId = getString(R.string.google_web_client_id)
+        val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken(webClientId)
+            .requestEmail()
+            .build()
+        googleClient = GoogleSignIn.getClient(this, options)
+    }
+
+    private fun startGoogleSignIn() {
+        if (!pageReady) return
+        try {
+            googleSignInLauncher.launch(googleClient.signInIntent)
+        } catch (e: Exception) {
+            authResult(false, false, null, e.message)
+        }
+    }
+
+    private fun signOutGoogleNow() {
+        runCatching { FirebaseAuth.getInstance().signOut() }
+        runCatching { googleClient.signOut() }
+    }
+
+    private fun authStateJson(): String {
+        val u = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() ?: return "{}"
+        return JSONObject().apply {
+            put("uid", u.uid)
+            put("email", u.email ?: "")
+            put("nick", u.displayName ?: "")
+            put("photo", u.photoUrl?.toString() ?: "")
+        }.toString()
+    }
+
+    private fun authResult(ok: Boolean, canceled: Boolean, code: Int?, message: String?) {
+        val o = JSONObject().apply {
+            put("ok", ok)
+            put("canceled", canceled)
+            if (code != null) put("code", code)
+            if (!message.isNullOrBlank()) put("message", message.take(200))
+        }
+        runJs("window.ChoseongNative && window.ChoseongNative.onAuthResult($o);")
+    }
+
+    /* ── PvP 이벤트 → JS ───────────────────────────────────── */
+
+    private fun pvpEmit(event: String, json: String) {
+        val fn = when (event) {
+            "matched" -> "onPvpMatched"
+            "opponent" -> "onPvpOpponent"
+            else -> "onPvpError"
+        }
+        val safe = json.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ")
+        runJs("window.ChoseongNative && window.ChoseongNative.$fn && window.ChoseongNative.$fn('$safe');")
     }
 
     private fun injectRemote() {
@@ -278,6 +388,16 @@ class MainActivity : AppCompatActivity() {
         if (!pageReady) return
         runJs("window.ChoseongRemote && window.ChoseongRemote.applyAll($payload);")
         applyRemoteAdUnits(payload)
+    }
+
+    /** 로그인 사용자의 users/{uid} (차단·지급 아이템) 를 읽어 웹에 알린다. */
+    private fun injectUserState() {
+        if (!pageReady) return
+        FirebaseSync.loadUserState(this) { data ->
+            if (data == null) return@loadUserState
+            val safe = data.toString().replace("\\", "\\\\").replace("'", "\\'")
+            runJs("window.ChoseongNative && window.ChoseongNative.onUserState && window.ChoseongNative.onUserState('$safe');")
+        }
     }
 
     /**
@@ -598,6 +718,38 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun toastMessage(msg: String) = runOnUiThread { toast(msg) }
+
+        /* ── 구글 로그인 ── */
+
+        @JavascriptInterface
+        fun signInGoogle() = runOnUiThread { this@MainActivity.startGoogleSignIn() }
+
+        @JavascriptInterface
+        fun signOutGoogle() = runOnUiThread { this@MainActivity.signOutGoogleNow() }
+
+        /** 현재 FirebaseAuth 사용자(없으면 "{}") */
+        @JavascriptInterface
+        fun authState(): String = authStateJson()
+
+        /** users/{uid} 동기화 (닉네임·레벨·XP·레이팅·전적) */
+        @JavascriptInterface
+        fun syncUser(json: String?) {
+            val data = runCatching { JSONObject(json ?: "{}") }.getOrDefault(JSONObject())
+            FirebaseSync.upsertUser(this@MainActivity, data)
+        }
+
+        /* ── 1:1 대결 ── */
+
+        @JavascriptInterface
+        fun pvpJoin(level: Int, nick: String, rating: Int, idsJson: String?) =
+            runOnUiThread { pvp?.join(level, nick, rating, idsJson ?: "[]") }
+
+        @JavascriptInterface
+        fun pvpSubmit(matchId: String?, score: Int, progress: Int, done: Boolean) =
+            runOnUiThread { pvp?.submit(matchId ?: "", score, progress, done) }
+
+        @JavascriptInterface
+        fun pvpLeave(matchId: String?) = runOnUiThread { pvp?.leave() }
     }
 
     private fun runJs(script: String) {
@@ -649,6 +801,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        runCatching { pvp?.leave() }
         binding.bannerContainer.removeAllViews()
         bannerAd?.destroy()
         bannerAd = null

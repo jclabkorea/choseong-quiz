@@ -1,0 +1,450 @@
+/* ============================================================
+   pvp.js — 온라인 1:1 초성 대결 (Firestore 실시간 + 고스트 폴백)
+   ------------------------------------------------------------
+   · 앱(안드로이드)에서는 AndroidBridge.pvpJoin/pvpSubmit/pvpLeave 로
+     Firestore 리스너가 붙는다(PvpManager.kt). 매칭·상대 점수는 네이티브가
+     window.ChoseongNative.onPvpMatched / onPvpOpponent 로 밀어 준다.
+   · 브리지가 없는 웹 미리보기에서는 5초 뒤 같은 방식의 고스트(AI) 상대와 붙는다.
+   · 다섯 문제를 같은 순서로 풀고 점수(정답 100 + 빠른 정답 보너스 최대 50)를 비교한다.
+   ============================================================ */
+var Pvp = (function () {
+  'use strict';
+
+  var QCOUNT = 5;
+  var QTIME = 15;                 /* 문제당 15초 */
+  var GHOST_WAIT_MS = 5000;       /* 5초 안에 실제 상대가 없으면 고스트(관리자 설정이 있으면 그 값) */
+  var WAIT_OVERRIDE = 0;          /* 테스트용 대기 시간 지정 */
+  var GHOST_SPEED = 1;            /* 고스트가 답하는 속도 배율(테스트용) */
+  var GHOST_NICKS = ['초성고수', '상식왕', '낱말친구', '퀴즈달인', '한걸음', '명조체', '파스텔', '담백한'];
+
+  var s = null;
+  var transport = null;
+  var timers = { tick: null, ghost: null, wait: null, next: null, auto: null };
+  var ghoster = null;
+
+  function now() { return Date.now(); }
+  function rand(n) { return Math.floor(Math.random() * n); }
+  function pick(arr) { return arr[rand(arr.length)]; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  function clearTimers() {
+    Object.keys(timers).forEach(function (k) { if (timers[k]) { clearInterval(timers[k]); clearTimeout(timers[k]); timers[k] = null; } });
+  }
+
+  /* ---------- 전송 계층 ---------- */
+  function bridgeTransport() {
+    var b = window.AndroidBridge;
+    if (!b || typeof b.pvpJoin !== 'function') return null;
+    return {
+      join: function (opts, onMatch, onOpp, onErr) {
+        window.ChoseongNative = window.ChoseongNative || {};
+        window.ChoseongNative.onPvpMatched = function (json) {
+          var m = null;
+          try { m = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { m = null; }
+          if (m) onMatch(m);
+        };
+        window.ChoseongNative.onPvpOpponent = function (json) {
+          var o = null;
+          try { o = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { o = null; }
+          if (o) onOpp(o);
+        };
+        window.ChoseongNative.onPvpError = function (msg) { onErr(String(msg || '')); };
+        try { b.pvpJoin(opts.level, opts.nick, opts.rating, JSON.stringify(opts.ids || [])); }
+        catch (e) { onErr('pvpJoin 실패'); }
+      },
+      submit: function (score, progress, done) {
+        try { if (b.pvpSubmit) b.pvpSubmit(s.matchId || '', score, progress, !!done); } catch (e) {}
+      },
+      leave: function (matchId) {
+        try { if (b.pvpLeave) b.pvpLeave(matchId || ''); } catch (e) {}
+      }
+    };
+  }
+
+  /* ---------- 고스트(오프라인/AI) 상대 ---------- */
+  function makeGhost(level) {
+    var prm = (window.Remote && Remote.pvpParams) ? Remote.pvpParams() : { aiSpeed: 1, aiAccuracy: 55 };
+    var lv = clamp(level + rand(5) - 2, 1, 30);
+    var base = 1000 + (lv - 1) * 40;
+    var acc = clamp((prm.aiAccuracy || 55) / 100 + (lv - level) * 0.02, 0.15, 0.95);
+    return {
+      nick: pick(GHOST_NICKS),
+      level: lv,
+      rating: base + rand(160) - 80,
+      ghost: true,
+      plan: new Array(QCOUNT).fill(0).map(function () {
+        return {
+          after: Math.round((3800 + rand(3600) - lv * 90) * (prm.aiSpeed || 1) * GHOST_SPEED),
+          ok: Math.random() < acc,
+          bonus: 10 + rand(36)
+        };
+      })
+    };
+  }
+
+  function startGhostPlan() {
+    var plan = ghoster.plan;
+    var step = 0;
+    timers.ghost = setInterval(function () {
+      if (!s || s.phase !== 'battle') return;
+      var elapsed = now() - s.battleAt;
+      while (step < plan.length && elapsed >= plan[step].after) {
+        if (plan[step].ok) s.oppScore += 100 + plan[step].bonus;
+        s.oppProgress = step + 1;
+        s.oppDone = s.oppProgress >= QCOUNT;
+        step += 1;
+        paintLive();
+        if (s.oppDone && s.done) finish();
+      }
+      if (step >= plan.length && s.oppDone && s.done) { clearInterval(timers.ghost); finish(); }
+    }, 300);
+  }
+
+  /* ---------- 시작: 대기실 ---------- */
+  function begin() {
+    clearTimers();
+    if (s) { try { if (transport) transport.leave(s.matchId); } catch (e) {} }
+    var id = Store.identity();
+    s = {
+      phase: 'lobby', level: id.level, nick: id.nick || '나', rating: id.rating,
+      matchId: null, opp: null, ghost: false, items: [],
+      i: 0, score: 0, correct: 0, oppScore: 0, oppProgress: 0, oppDone: false, done: false,
+      result: null, delta: 0, ratingAfter: 0, xpGain: 0, error: '',
+      q: null, tiles: [], chipUsed: [], locked: {}, graded: false, chosen: null, lastGrade: null,
+      mode: Store.state.settings.input === 'keyboard' ? 'keyboard' : 'chips',
+      qAt: 0, left: QTIME, qTime: QTIME, battleAt: 0, started: now(), answers: [],
+      meaningHint: false, scoreMul: 1, outOptions: []
+    };
+    ghoster = null;
+
+    var ids = Store.pvpSet(QCOUNT).map(function (q) { return q.id; });
+    var seed = { ids: ids, level: s.level };
+    s.ids = ids;
+
+    /* 앱이 이미 Firestore 장애를 확인했으면 대기 없이 안내 상태로 시작한다 */
+    if (window.App && App.remoteDown) {
+      s.error = 'busy';
+      timers.wait = setTimeout(function () { if (s && s.phase === 'lobby') goGhost(seed); }, 5000);
+      return s;
+    }
+
+    transport = bridgeTransport();
+    if (transport) {
+      transport.join({
+        level: s.level, nick: s.nick, rating: s.rating, ids: ids
+      }, onMatched, onOpponent, fail);
+    }
+
+    timers.wait = setTimeout(function () {
+      if (!s || s.phase !== 'lobby') return;
+      goGhost(seed);
+    }, WAIT_OVERRIDE || ((window.Remote && Remote.pvpParams) ? Remote.pvpParams().waitMs : GHOST_WAIT_MS));
+    return s;
+  }
+
+  function goGhost(seed) {
+    if (!s || s.phase !== 'lobby') return;
+    ghoster = makeGhost(s.level);
+    startBattle({
+      matchId: 'ghost-' + Date.now(),
+      ghost: true,
+      opponent: { nick: ghoster.nick, level: ghoster.level, rating: ghoster.rating },
+      questionIds: seed.ids
+    });
+    if (window.App) App.render();
+  }
+
+  function onMatched(m) {
+    if (!s || s.phase !== 'lobby') return;
+    if (timers.wait) { clearTimeout(timers.wait); timers.wait = null; }
+    startBattle({
+      matchId: m.matchId,
+      ghost: false,
+      opponent: m.opponent || { nick: '상대', level: s.level, rating: s.rating },
+      questionIds: m.questions || m.questionIds || []
+    });
+    if (window.App) App.render();
+  }
+
+  /* Firestore 무료 한도 초과·접속 장애 — 에러 화면 대신 담백한 안내 상태로 */
+  function isBusyMessage(msg) {
+    var t = String(msg || '').toLowerCase();
+    return /resource-exhausted|quota|exhaust|unavailable|network|offline|timeout|deadline|한도|접속/.test(t);
+  }
+  function fail(msg) {
+    if (!s || s.phase !== 'lobby') return;
+    s.error = isBusyMessage(msg) ? 'busy' : 'error';
+    if (!timers.wait) {
+      timers.wait = setTimeout(function () {
+        if (s && s.phase === 'lobby') goGhost({ ids: s.ids || [] });
+      }, 5000);
+    }
+    if (window.App) App.render();
+  }
+  function ghostNow() {
+    if (!s) return;
+    if (timers.wait) { clearTimeout(timers.wait); timers.wait = null; }
+    if (s.phase === 'lobby') { goGhost({ ids: s.ids || [] }); App.render(); }
+  }
+
+  function onOpponent(o) {
+    if (!s) return;
+    if (typeof o.score === 'number') s.oppScore = o.score;
+    if (typeof o.progress === 'number') s.oppProgress = clamp(o.progress, 0, QCOUNT);
+    s.oppDone = !!o.done || s.oppProgress >= QCOUNT;
+    paintLive();
+    if (s.done && s.oppDone && s.phase === 'battle') finish();
+  }
+
+  function startBattle(match) {
+    var items = (match.questionIds || []).map(function (id) { return Store.q(id); }).filter(Boolean).slice(0, QCOUNT);
+    if (items.length < QCOUNT) {
+      var extra = Store.pvpSet(QCOUNT, 'pvpfill|' + match.matchId);
+      extra.forEach(function (q) { if (items.length < QCOUNT && !items.some(function (x) { return x.id === q.id; })) items.push(q); });
+    }
+    s.phase = 'battle';
+    s.matchId = match.matchId;
+    s.ghost = !!match.ghost;
+    s.opp = match.opponent;
+    s.items = items;
+    s.battleAt = now();
+    s.oppScore = 0; s.oppProgress = 0; s.oppDone = false;
+    s.i = 0; s.score = 0; s.correct = 0; s.done = false;
+    loadQuestion();
+    timers.tick = setInterval(onTick, 250);
+    if (s.ghost) startGhostPlan();
+  }
+
+  function loadQuestion() {
+    s.q = s.items[s.i];
+    s.tiles = []; s.chipUsed = []; s.locked = {}; s.graded = false; s.chosen = null; s.lastGrade = null;
+    var mb = Store.mascotBonus ? Store.mascotBonus() : { pvpTime: 0 };
+    s.qTime = QTIME + (mb.pvpTime || 0);
+    s.left = s.qTime; s.qAt = now(); s.meaningHint = false; s.outOptions = [];
+    if (s.q && s.q.answerMode === 'choseong') {
+      for (var i = 0; i < s.q.answerLength; i++) s.tiles.push('');
+      var cn = s.q.chips ? s.q.chips.length : 0;
+      for (var c = 0; c < cn; c++) s.chipUsed.push(false);
+    }
+  }
+
+  function onTick() {
+    if (!s || s.phase !== 'battle') return;
+    if (!s.graded) {
+      var left = s.qTime - Math.floor((now() - s.qAt) / 1000);
+      if (left !== s.left) {
+        s.left = Math.max(0, left);
+        paintTimer();
+        if (s.left <= 0) grade('timeout');
+      }
+    }
+  }
+
+  /* ---------- 입력 ---------- */
+  function filled() {
+    if (!s || !s.q || s.q.answerMode !== 'choseong') return false;
+    for (var i = 0; i < s.tiles.length; i++) if (!s.tiles[i]) return false;
+    return true;
+  }
+  function fillChip(idx) {
+    if (!s || s.graded || !s.q || s.q.answerMode !== 'choseong' || s.chipUsed[idx]) return false;
+    for (var i = 0; i < s.tiles.length; i++) {
+      if (!s.tiles[i] && !s.locked[i]) { s.tiles[i] = s.q.chips[idx]; s.chipUsed[idx] = true; auto(); return true; }
+    }
+    return false;
+  }
+  /* 칸을 다 채우면 잠깐 뒤 자동으로 채점한다(본 게임과 같은 규칙) */
+  function auto() {
+    if (timers.auto) { clearTimeout(timers.auto); timers.auto = null; }
+    if (!s || s.graded || !filled()) return;
+    timers.auto = setTimeout(function () { if (s && !s.graded && filled()) grade('submit'); }, 220);
+  }
+  function clearTile(i) {
+    if (!s || s.graded || i < 0 || i >= s.tiles.length || s.locked[i] || !s.tiles[i]) return false;
+    var ch = s.tiles[i];
+    s.tiles[i] = '';
+    for (var k = 0; k < s.chipUsed.length; k++) {
+      if (s.chipUsed[k] && s.q.chips[k] === ch) { s.chipUsed[k] = false; break; }
+    }
+    return true;
+  }
+  function erase() {
+    if (!s || s.graded) return;
+    for (var i = 0; i < s.tiles.length; i++) if (!s.locked[i]) s.tiles[i] = '';
+    for (var k = 0; k < s.chipUsed.length; k++) s.chipUsed[k] = false;
+  }
+  function setMode(m) { if (!s) return; s.mode = m; Store.setSetting('input', m); }
+
+  /* ---------- 아이템 사용 (PvP) ---------- */
+  function useItem(kind) {
+    if (!s || s.graded || s.phase !== 'battle') return false;
+    if (kind === 'time') {
+      if (!Store.useItem('time')) return false;
+      s.left += 5;
+      s.qAt += 5000;
+      paintTimer();
+      return true;
+    }
+    if (kind === 'double') {
+      if (s.scoreMul) return false;
+      if (!Store.useItem('double')) return false;
+      s.scoreMul = 2;
+      if (window.App) App.render();
+      return true;
+    }
+    if (kind === 'meaning') {
+      if (s.meaningHint) return false;
+      if (!Store.useItem('meaning')) return false;
+      s.meaningHint = true;
+      if (window.App) App.render();
+      return true;
+    }
+    if (kind === 'syll') {
+      if (s.q.answerMode !== 'choseong') return false;
+      if (!Store.useItem('syll')) return false;
+      var ans = Array.from(s.q.answer);
+      for (var i = 0; i < s.tiles.length; i++) {
+        if (s.tiles[i] !== ans[i]) { s.tiles[i] = ans[i]; break; }
+      }
+      auto();
+      if (window.App) App.render();
+      return true;
+    }
+    if (kind === 'remove') {
+      if (s.q.answerMode !== 'choice') return false;
+      if (!Store.useItem('remove')) return false;
+      var out = s.outOptions || (s.outOptions = []);
+      var wrongs = s.q.choices.filter(function (c) { return c !== s.q.answer && out.indexOf(c) < 0; });
+      wrongs.slice(0, 2).forEach(function (c) { out.push(c); });
+      if (window.App) App.render();
+      return true;
+    }
+    return false;
+  }
+  function combo() {
+    if (!s) return 0;
+    var n = 0;
+    for (var i = s.answers.length - 1; i >= 0; i--) { if (!s.answers[i].ok) break; n += 1; }
+    return n;
+  }
+
+  function grade(how) {
+    if (!s || s.graded || !s.q) return;
+    var q = s.q;
+    var ok;
+    if (q.answerMode === 'choseong') ok = s.tiles.join('') === q.answer;
+    else ok = !!s.chosen && s.chosen === q.answer;
+    if (how === 'giveup' || how === 'timeout') ok = false;
+
+    var speed = Math.max(0, Math.round((s.qTime * 1000 - (now() - s.qAt)) / (s.qTime * 1000) * 50));
+    var mul = s.scoreMul || 1;
+    var gain = ok ? (100 + speed) * mul : 0;
+    s.score += gain;
+    if (ok) s.correct += 1;
+    s.answers.push({ id: q.id, ok: ok, gain: gain });
+
+    /* 학습 기록에도 남긴다 — 오답노트·단어 도감·XP */
+    Store.recordAnswer(q, ok, ok ? 'pvp' : (how || 'submit'));
+    if (!ok) Store.addWrong(q, null);
+    if (ok) Store.addXp(8 + (q.difficulty || 2) * 2);
+
+    s.graded = true;
+    s.lastGrade = { ok: ok, how: how || 'submit', gain: gain, speed: speed };
+    if (transport) transport.submit(s.score, s.answers.length, s.answers.length >= QCOUNT);
+
+    if (s.answers.length >= QCOUNT) {
+      s.done = true;
+      if (transport) transport.submit(s.score, QCOUNT, true);
+      timers.next = setTimeout(function () {
+        if (s && s.oppDone) finish();
+        else if (s) { s.phase = 'waiting'; if (window.App) App.render(); }
+      }, 700);
+    }
+    if (window.App) App.render();
+  }
+
+  function next() {
+    if (!s) return;
+    if (s.done) {
+      if (s.oppDone) finish();
+      else { s.phase = 'waiting'; App.render(); }
+      return;
+    }
+    s.i += 1;
+    loadQuestion();
+    if (window.App) App.render();
+  }
+
+  function submit() { if (s && !s.graded && filled()) grade('submit'); }
+  function giveup() { if (s && !s.graded) grade('giveup'); }
+  function choose(v) {
+    if (!s || s.graded) return;
+    if (s.outOptions && s.outOptions.indexOf(v) >= 0) return;
+    s.chosen = v;
+    grade('submit');
+  }
+
+  /* ---------- 결과 ---------- */
+  function finish() {
+    if (!s || s.phase === 'result') return;
+    clearTimers();
+    if (transport && !s.ghost) transport.leave(s.matchId);
+    var mb = Store.mascotBonus ? Store.mascotBonus() : { score: 0 };
+    if (mb.score) s.score = Math.round(s.score * (1 + mb.score));
+    var res = s.score > s.oppScore ? 'win' : (s.score < s.oppScore ? 'lose' : 'draw');
+    var r = Store.applyPvpResult(res, s.opp ? s.opp.rating : 1000, s.ghost);
+    var xp = res === 'win' ? 40 : res === 'draw' ? 20 : 10;
+    var xpInfo = Store.addXp(xp);
+    s.result = res;
+    s.delta = r.delta;
+    s.ratingAfter = r.rating;
+    s.xpGain = xp;
+    s.levelUp = xpInfo.up ? { from: xpInfo.from, to: xpInfo.to } : null;
+    s.phase = 'result';
+    if (window.Sync && Sync.pushUser) Sync.pushUser();
+    if (window.App) App.render();
+  }
+
+  function cancel() {
+    clearTimers();
+    if (transport) transport.leave(s.matchId);
+    s = null;
+    if (window.App) App.go('home', { replace: true });
+  }
+
+  function again() { begin(); if (window.App) App.render(); }
+
+  /* ---------- 화면 갱신 도우미 ---------- */
+  function paintLive() {
+    var el = document.getElementById('pvplive');
+    if (!el || !s) return;
+    var me = el.querySelector('.me b');
+    var you = el.querySelector('.you b');
+    if (me) me.textContent = s.score;
+    if (you) you.textContent = s.oppScore;
+    var p = document.getElementById('pvpbar');
+    if (p) p.style.width = Math.round(s.answers.length / QCOUNT * 100) + '%';
+    var o = document.getElementById('pvpbar2');
+    if (o) o.style.width = Math.round(s.oppProgress / QCOUNT * 100) + '%';
+    var dots = el.querySelectorAll('.pd');
+    for (var i = 0; i < dots.length; i++) {
+      dots[i].classList.toggle('on', i < s.answers.length);
+      dots[i].classList.toggle('won', i < s.oppProgress);
+    }
+  }
+  function paintTimer() {
+    var t = document.getElementById('pvptime');
+    if (t) t.textContent = s.left + '초';
+    var b = document.getElementById('pvptimebar');
+    if (b) b.style.width = Math.round(s.left / (s.qTime || QTIME) * 100) + '%';
+  }
+
+  return {
+    begin: begin, cancel: cancel, again: again, next: next, submit: submit, giveup: giveup, choose: choose,
+    fillChip: fillChip, clearTile: clearTile, erase: erase, setMode: setMode, combo: combo, ghostNow: ghostNow, fail: fail, useItem: useItem, finish: finish,
+    get state() { return s; },
+    QCOUNT: QCOUNT, QTIME: QTIME,
+    set ghostWaitMs(v) { WAIT_OVERRIDE = v; },
+    set ghostSpeed(v) { GHOST_SPEED = v > 0 ? v : 1; }
+  };
+})();

@@ -32,6 +32,16 @@ var UI = (function () {
     trash: '<path d="M5.4 7.2h13.2M9.4 7.2V5.4h5.2v1.8M6.8 7.2l.9 12h8.6l.9-12"/>',
     refresh: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19.4 4.6v4.2h-4.2"/>',
     sparkle: '<path d="M12 3.8l1.9 5.1 5.1 1.9-5.1 1.9L12 17.8l-1.9-5.1L5 10.8l5.1-1.9z"/>',
+    swords: '<path d="M4.6 4.6 12 12M19.4 4.6 12 12"/><path d="M6.4 15.4 4.4 19.6l4.2-2M17.6 15.4l2 4.2-4.2-2"/>',
+    gift: '<rect x="3.6" y="8.6" width="16.8" height="4" rx="1.4"/><path d="M5.2 12.6v7.4h13.6v-7.4M12 8.6v11.4"/><path d="M12 8.4c-1.2-3-5.4-2.6-4.4.2.6 1.6 4.4.2 4.4.2zM12 8.4c1.2-3 5.4-2.6 4.4.2-.6 1.6-4.4.2-4.4.2z"/>',
+    coin: '<circle cx="12" cy="12" r="8"/><path d="M14.2 9.2c-.6-.8-3.6-1-3.6.8 0 1.8 3.6.8 3.6 2.6 0 1.8-3.2 1.6-3.9.8"/>',
+    cal: '<rect x="3.6" y="5.6" width="16.8" height="14.8" rx="2.4"/><path d="M8 3.6v4M16 3.6v4M3.8 10.4h16.4"/>',
+    ticket: '<path d="M4 8.4h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M13.4 9.4v8.2"/>',
+    bag: '<path d="M5 8.4h14l-1.2 11.2H6.2z"/><path d="M9 8.4V6.8a3 3 0 0 1 6 0v1.6"/>',
+    copy: '<rect x="8.4" y="8.4" width="11.2" height="11.2" rx="2"/><path d="M15.6 8.2V6.4a2 2 0 0 0-2-2H6.4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 2 2h1.8"/>',
+    pencil: '<path d="M4.6 19.4l4.2-1 9.4-9.4-3.2-3.2-9.4 9.4z"/><path d="M13.6 7.2l3.2 3.2"/>',
+    user: '<circle cx="12" cy="8.6" r="3.8"/><path d="M4.8 20.4c0-3.6 3.2-5.6 7.2-5.6s7.2 2 7.2 5.6"/>',
+    xp: '<path d="M12 3.6 14.6 9l5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.8 9.4 9z"/>',
     /* 불꽃(연속 출석) — 채움형 */
     flame: '<path d="M12 2.6c3.5 4 5.5 6.6 5.5 9.8a5.5 5.5 0 1 1-11 0c0-1.9.7-3.4 2-5.1.3 1.7 1.1 2.5 2.3 3-.3-2.8.5-5.6 1.2-7.7z" fill="currentColor" stroke="none"/>'
   };
@@ -107,6 +117,7 @@ var UI = (function () {
   function sheet(html, opts) {
     opts = opts || {};
     var layer = document.getElementById('layer');
+    layer.classList.toggle('plain', !!opts.plain);
     layer.innerHTML = '<div class="scrim" data-act="sheet:close"></div><div class="sheet" role="dialog" aria-modal="true">' +
       '<div class="grab"></div>' + html + '</div>';
     sheetState.onClose = opts.onClose || null;
@@ -120,7 +131,7 @@ var UI = (function () {
     if (!layer || !layer.classList.contains('on')) return false;
     layer.classList.remove('on');
     var cb = sheetState.onClose; sheetState.onClose = null;
-    setTimeout(function () { if (!layer.classList.contains('on')) layer.innerHTML = ''; }, 220);
+    setTimeout(function () { if (!layer.classList.contains('on')) { layer.innerHTML = ''; layer.classList.remove('plain'); } }, 220);
     if (!silent && cb) cb();
     return true;
   }
@@ -227,6 +238,22 @@ var UI = (function () {
     }
   };
 
+  /* ---------- 레벨 업 배지 ---------- */
+  function levelUp(from, to) {
+    var app = document.getElementById('app');
+    if (!app) return;
+    var el = document.createElement('div');
+    el.className = 'lvlup';
+    el.innerHTML = '<div class="lvcard">' +
+      '<div class="lvk">LEVEL UP</div>' +
+      '<div class="lvn">Lv.' + esc(to) + '</div>' +
+      '<div class="lvs">Lv.' + esc(from) + ' → 더 어려운 문제가 나와요</div>' +
+      '</div>';
+    app.appendChild(el);
+    setTimeout(function () { el.classList.add('out'); }, 1500);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1950);
+  }
+
   /* ---------- 문자열 ---------- */
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -245,7 +272,7 @@ var UI = (function () {
 
   return {
     icon: icon, mascot: mascot, toast: toast, sheet: sheet, closeSheet: closeSheet, sheetOpen: sheetOpen,
-    esc: esc, dots: dots,
+    esc: esc, dots: dots, levelUp: levelUp,
     date: { pad: pad, keyOf: keyOf, parseKey: parseKey, today: todayKey, addDays: addDays, weekday: weekday, labelDate: labelDate, shortDate: shortDate, daysBetween: daysBetween },
     bridge: bridge
   };

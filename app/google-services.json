@@ -12,7 +12,28 @@
           "package_name": "com.jclab.choseongquiz"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "741927787357-bk8m1d81pmc8s007fdl1e32noh8thm5l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.jclab.choseongquiz",
+            "certificate_hash": "911f9d9b9a228f0cf4923c9ce55fbfad16026348"
+          }
+        },
+        {
+          "client_id": "741927787357-ja1a2fbn294g4slo6bfj0m1jv7qnia08.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.jclab.choseongquiz",
+            "certificate_hash": "24fa4273e8c7318d35f04395959aa7e03133c837"
+          }
+        },
+        {
+          "client_id": "741927787357-p9jh4htalvb4m9jjsvrv23gmimkutu1p.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyD485NJEuUHWIzpuOL3kgmb1dglgv9tRnU"
@@ -20,7 +41,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "741927787357-p9jh4htalvb4m9jjsvrv23gmimkutu1p.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

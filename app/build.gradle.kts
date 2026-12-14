@@ -42,8 +42,8 @@ android {
         applicationId = "com.jclab.choseongquiz"
         minSdk = 24
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.3.2"
+        versionCode = 8
+        versionName = "1.4.0"
 
         resourceConfigurations += listOf("ko")
     }
@@ -101,6 +101,7 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("com.google.android.gms:play-services-ads:23.6.0")
+    implementation("com.google.android.gms:play-services-auth:21.2.0")
 
     /* ─ Firestore가 java.time 계열 API를 쓰므로 코어 라이브러리 디슈가링이 필요하다 ─ */
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.3")
@@ -113,4 +114,5 @@ dependencies {
     implementation("com.google.firebase:firebase-crashlytics")
     implementation("com.google.firebase:firebase-messaging")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-auth")
 }

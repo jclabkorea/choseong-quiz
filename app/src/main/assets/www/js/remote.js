@@ -31,6 +31,12 @@ var Remote = (function () {
     },
     hints: { dailyRewardCount: 5, rewardPerAd: 1 },
     notice: { on: false, title: '', body: '', version: '' },
+    pvp: {
+      busyTitle: '현재 접속자가 많아 온라인 대결이 잠시 대기 중이에요',
+      busyBody: '혼자 푸는 스테이지·오늘의 10문제는 바로 이용하실 수 있어요',
+      waitMs: 5000, aiSpeed: 1, aiAccuracy: 55, levelRange: 2
+    },
+    shop: [],
     version: { latest: '', min: '', storeUrl: '' },
     maintenance: { enabled: false, message: '', until: '' },
     flags: { directInput: true, bigText: true, infiniteVariation: true, abTest: { on: true, everyA: 2, everyB: 4 } },
@@ -62,21 +68,37 @@ var Remote = (function () {
     state.hints.dailyRewardCount = Math.max(0, num(hints.dailyRewardCount, state.hints.dailyRewardCount));
     state.hints.rewardPerAd = Math.max(1, num(hints.rewardPerAd, state.hints.rewardPerAd));
 
-    var notice = cfg.notice || {};
-    state.notice.on = bool(notice.on, false);
-    state.notice.title = str(notice.title, '');
-    state.notice.body = str(notice.body, '');
-    state.notice.version = str(notice.version, '');
+    if (cfg.notice) {
+      var notice = cfg.notice;
+      state.notice.on = bool(notice.on, false);
+      state.notice.title = str(notice.title, '');
+      state.notice.body = str(notice.body, '');
+      state.notice.version = str(notice.version, '');
+    }
 
-    var ver = cfg.version || {};
-    state.version.latest = str(ver.latest, '');
-    state.version.min = str(ver.min, '');
-    state.version.storeUrl = str(ver.storeUrl, '');
+    var pvp = cfg.pvp || {};
+    if (pvp.busyTitle) state.pvp.busyTitle = str(pvp.busyTitle, state.pvp.busyTitle);
+    if (pvp.busyBody) state.pvp.busyBody = str(pvp.busyBody, state.pvp.busyBody);
+    state.pvp.waitMs = Math.max(1000, Math.min(30000, num(pvp.waitMs, state.pvp.waitMs)));
+    state.pvp.aiSpeed = Math.max(0.2, Math.min(3, num(pvp.aiSpeed, state.pvp.aiSpeed)));
+    state.pvp.aiAccuracy = Math.max(10, Math.min(95, num(pvp.aiAccuracy, state.pvp.aiAccuracy)));
+    state.pvp.levelRange = Math.max(1, Math.min(10, num(pvp.levelRange, state.pvp.levelRange)));
 
-    var mt = cfg.maintenance || {};
-    state.maintenance.enabled = bool(mt.enabled, false);
-    state.maintenance.message = str(mt.message, '');
-    state.maintenance.until = str(mt.until, '');
+    if (Array.isArray(cfg.shop)) state.shop = cfg.shop.slice(0, 30);
+
+    if (cfg.version) {
+      var ver = cfg.version;
+      state.version.latest = str(ver.latest, '');
+      state.version.min = str(ver.min, '');
+      state.version.storeUrl = str(ver.storeUrl, '');
+    }
+
+    if (cfg.maintenance) {
+      var mt = cfg.maintenance;
+      state.maintenance.enabled = bool(mt.enabled, false);
+      state.maintenance.message = str(mt.message, '');
+      state.maintenance.until = str(mt.until, '');
+    }
 
     var fl = cfg.flags || {};
     state.flags.directInput = bool(fl.directInput, state.flags.directInput);
@@ -159,7 +181,7 @@ var Remote = (function () {
     try {
       if (window.AndroidBridge && window.AndroidBridge.appVersion) return String(window.AndroidBridge.appVersion());
     } catch (e) {}
-    return (window.APP_VERSION || '1.3.2');
+    return (window.APP_VERSION || '1.4.0');
   }
   /** 'force' | 'soft' | 'none' */
   function updateStatus(ver) {
@@ -214,22 +236,33 @@ var Remote = (function () {
 
   /* ---------- 공지 팝업(버전별 1회) ---------- */
   function noticeSeenKey() { return NOTICE_KEY + '.' + (state.notice.version || 'all'); }
-  function showNoticeOnce() {
-    if (!state.notice.on || !state.notice.title) return false;
+  function showNoticeOnce(after) {
+    if (!state.notice.on || !state.notice.title) { if (after) after(); return false; }
     var seen = null;
     try { seen = localStorage.getItem(noticeSeenKey()); } catch (e) {}
-    if (seen) return false;
-    if (!window.UI) return false;
+    if (seen) { if (after) after(); return false; }
+    if (!window.UI) { if (after) after(); return false; }
     var body = String(state.notice.body || '').replace(/\n/g, '<br>');
     UI.sheet(
       '<div class="sh-t">' + UI.esc(state.notice.title) + '</div>' +
       '<div class="explain" style="margin-top:8px">' + body + '</div>' +
       (state.notice.version ? '<div class="cap" style="margin-top:8px">적용 버전 v' + UI.esc(state.notice.version) + '</div>' : '') +
       '<div style="margin-top:16px"><button class="btn" data-act="notice:close">확인</button></div>',
-      { onClose: function () { try { localStorage.setItem(noticeSeenKey(), '1'); } catch (e) {} } }
+      { onClose: function () { try { localStorage.setItem(noticeSeenKey(), '1'); } catch (e) {} if (after) after(); } }
     );
     return true;
   }
+
+  /* ---------- PvP 혼잡 안내 문구 (관리자 config/app.pvp) ---------- */
+  function pvpBusyTitle() { return state.pvp.busyTitle; }
+  function pvpBusyBody() { return state.pvp.busyBody; }
+  function pvpParams() {
+    return {
+      waitMs: state.pvp.waitMs, aiSpeed: state.pvp.aiSpeed,
+      aiAccuracy: state.pvp.aiAccuracy, levelRange: state.pvp.levelRange
+    };
+  }
+  function shopConfig() { return state.shop; }
 
   /* ---------- 경량 일일 통계 (stats_daily / stats_questions) ----------
      네이티브에서는 AndroidBridge.logStat → Firestore increment.
@@ -268,7 +301,7 @@ var Remote = (function () {
     mergeQuestions(payload.questions);
     if (window.App && App.render) App.render();
     if (window.App && App.onRemote) App.onRemote();
-    setTimeout(showNoticeOnce, 450);
+    else setTimeout(function () { showNoticeOnce(); }, 450);
   }
 
   return {
@@ -297,6 +330,10 @@ var Remote = (function () {
     canRewardHint: canRewardHint,
     markRewardHint: markRewardHint,
     showNoticeOnce: showNoticeOnce,
+    pvpBusyTitle: pvpBusyTitle,
+    pvpBusyBody: pvpBusyBody,
+    pvpParams: pvpParams,
+    shopConfig: shopConfig,
     stat: stat,
     localStats: localStats
   };

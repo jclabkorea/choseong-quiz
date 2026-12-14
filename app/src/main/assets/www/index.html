@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FDF8F0">
 <meta name="description" content="초성으로 푸는 오늘의 상식 — 매일 10문제, 초성 퀴즈와 4지선다">
 <meta name="format-detection" content="telephone=no">
 <title>초성상식</title>
@@ -21,10 +21,15 @@
 <!-- 문제 유형 자동 변형(초성 ↔ 4지선다) — 앱·관리자·검증 공용 -->
 <script src="js/variants.js"></script>
 <script src="js/ui.js"></script>
-<script src="js/store.js"></script>
+<script src="js/mascots.js"></script>
+  <script src="js/store.js"></script>
 <!-- Firebase 원격 설정(관리자 사이트 admin/ 과 계약). 앱이 없으면 기본값으로 동작 -->
 <script src="js/remote.js"></script>
 <script src="js/sound.js"></script>
+<!-- 구글 로그인(Firebase Auth) · users/{uid} 동기화 -->
+<script src="js/auth.js"></script>
+<!-- 1:1 대결(PvP) — Firestore 실시간 + 고스트 폴백 -->
+<script src="js/pvp.js"></script>
 <script src="js/quiz.js"></script>
 <script src="js/screens.js"></script>
 <script src="js/app.js"></script>

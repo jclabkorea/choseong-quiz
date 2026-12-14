@@ -5,9 +5,13 @@
 
 앱 안에서는 window.AndroidBridge 가 있고 navigator.vibrate 가 없다.
 이 스크립트는 그 조건을 만들고 다음을 확인한다.
+  · 구글 로그인 브리지(signInGoogle) → onAuthResult → 홈 + users/{uid} 동기화(syncUser)
+  · 로그인된 상태로 다시 열면 로그인 화면 없이 홈
   · 부팅·홈·풀이·채점·결과가 오류 없이 돈다
   · 웹 광고 자리(placeholder)는 숨고, 네이티브 배너 호출이 화면별로 맞게 들어온다
   · 보상형 광고 콜백(window.__onRewarded)으로 지난 문제가 열린다
+  · PvP: pvpJoin/pvpSubmit/pvpLeave 브리지 호출과 onPvpMatched 로 대전 시작
+  · onUserState(blocked) 로 이용 제한 화면
   · 하드웨어 뒤로가기(window.AndroidBack)가 시트→화면→홈 순서로 처리된다
 """
 import http.server
@@ -59,10 +63,24 @@ window.AndroidBridge = {
   vibrate: function (ms) { window.__calls.push(['vibrate', ms]); },
   shareText: function (t) { window.__calls.push(['share', t]); },
   openExternal: function (u) { window.__calls.push(['open', u]); },
-  appVersion: function () { return '1.0.0'; }
+  appVersion: function () { return '1.4.0'; },
+  authState: function () { return window.__auth || '{}'; },
+  signInGoogle: function () { window.__calls.push(['signin']); },
+  signOutGoogle: function () { window.__auth = '{}'; window.__calls.push(['signout']); },
+  syncUser: function (json) { window.__calls.push(['sync', json]); },
+  pvpJoin: function (level, nick, rating, ids) { window.__calls.push(['pvpjoin', level, ids]); },
+  pvpSubmit: function (matchId, score, progress, done) { window.__calls.push(['pvpsubmit', score, progress, done]); },
+  pvpLeave: function (matchId) { window.__calls.push(['pvpleave']); },
+  copyText: function (t) { window.__calls.push(['copy', t]); }
 };
 navigator.vibrate = undefined;
+window.__auth = '{"uid":"u-test-1","nick":"테스터","email":"tester@example.com"}';
 """
+
+
+def state(page):
+    return page.evaluate("""() => { const s = Session.get(); return s ? {mode:s.q.answerMode, answer:s.q.answer,
+      chips:s.q.chips, choices:s.q.choices, len:s.q.answerLength, i:s.i} : null; }""")
 
 
 def main():
@@ -78,35 +96,35 @@ def main():
             page.on("pageerror", lambda e: console.append(str(e)))
             page.add_init_script(FAKE_BRIDGE)
             page.goto(url)
-            page.wait_for_timeout(1600)
+            page.wait_for_timeout(1800)
 
-            print("\n[앱 모드] 부팅·홈")
-            check(page.is_visible(".hero"), "홈이 그려진다")
-            check(not page.is_visible(".adslot"), "웹 광고 자리(placeholder)는 숨는다")
+            print("\n[앱 모드] 로그인된 사용자")
+            check(page.is_visible(".hm"), "로그인된 상태면 홈으로 바로")
             calls = page.evaluate("() => window.__calls")
             check(any(c[0] == "banner" and c[1] is True for c in calls), "홈에서 네이티브 배너 표시 요청", calls[:3])
+            check(not page.is_visible(".adslot"), "웹 광고 자리(placeholder)는 숨는다")
 
             print("\n[앱 모드] 풀이")
             page.click('[data-act="daily:start"]')
-            page.wait_for_timeout(300)
+            page.wait_for_timeout(320)
             calls = page.evaluate("() => window.__calls")
             check(any(c[0] == "banner" and c[1] is False for c in calls), "풀이 화면에서 배너 숨김")
-            ans = page.evaluate("() => Session.get().q.answer")
-            chips = page.evaluate("() => Session.get().q.chips")
+            s = state(page)
+            ans, chips = s["answer"], s["chips"]
             used = [False] * len(chips)
             for ch in ans:
                 i = next(k for k, c in enumerate(chips) if c == ch and not used[k])
                 used[i] = True
                 page.click('[data-act="q:chip"][data-i="%d"]' % i)
-                page.wait_for_timeout(10)
-            page.wait_for_timeout(400)
+                page.wait_for_timeout(15)
+            page.wait_for_timeout(500)
             check(page.is_visible(".sheet"), "채점 시트")
             calls = page.evaluate("() => window.__calls")
             check(any(c[0] == "vibrate" for c in calls), "정답에 진동 요청")
 
             print("\n[앱 모드] 뒤로가기")
             r1 = page.evaluate("() => window.AndroidBack()")
-            page.wait_for_timeout(320)
+            page.wait_for_timeout(340)
             check(r1 is True and not page.is_visible(".layer.on"), "뒤로가기 → 시트 닫힘")
             r2 = page.evaluate("() => window.AndroidBack()")
             check(r2 is True and page.evaluate("() => App.screen") == "home", "뒤로가기 → 홈")
@@ -116,32 +134,82 @@ def main():
             print("\n[앱 모드] 보상형 광고")
             page.evaluate("""() => {
               Store.state.first = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -20));
+              Store.save();
             }""")
-            page.evaluate("() => { App.state.topic = '전체'; }")
             page.evaluate("() => UI.sheet(Screens.archiveSheet())")
-            page.wait_for_timeout(250)
+            page.wait_for_timeout(280)
             page.evaluate("""() => {
               const d = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -6));
               document.querySelector('.cd[data-date="' + d + '"]').click();
             }""")
-            page.wait_for_timeout(250)
+            page.wait_for_timeout(280)
             page.click('[data-act="archive:ad"]')
-            page.wait_for_timeout(600)
+            page.wait_for_timeout(700)
             calls = page.evaluate("() => window.__calls")
             check(any(c[0] == "rewarded" for c in calls), "보상형 광고 요청")
             check(page.evaluate("() => App.screen") == "quiz", "보상을 받으면 그 날짜 세트가 열린다")
             check(page.evaluate("() => Session.get().kind") == "archive", "kind=archive 세션")
 
-            print("\n[앱 모드] 설정 링크")
-            page.evaluate("() => { Session.clear(); App.go('settings'); }")
+            print("\n[앱 모드] 1:1 대결 브리지")
+            page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); Pvp.ghostWaitMs = 30000; }")
+            page.wait_for_timeout(300)
+            page.click('[data-act="pvp:start"]')
+            page.wait_for_timeout(400)
+            calls = page.evaluate("() => window.__calls")
+            joined = [c for c in calls if c[0] == "pvpjoin"]
+            check(bool(joined), "pvpJoin 브리지 호출", calls[-3:])
+            check(page.is_visible(".lobby"), "대기실 표시")
+            page.evaluate("""() => {
+              const ids = Store.pvpSet(5).map(q => q.id);
+              window.ChoseongNative.onPvpMatched(JSON.stringify({
+                matchId: 'u-test-1_u-other', ghost: false,
+                opponent: { nick: '상대', level: 2, rating: 1010 }, questions: ids
+              }));
+              window.ChoseongNative.onPvpOpponent(JSON.stringify({ score: 180, progress: 2, done: false }));
+            }""")
+            page.wait_for_timeout(400)
+            check(page.is_visible(".pvp-head"), "onPvpMatched 로 대전 시작")
+            check(page.evaluate("() => Pvp.state.ghost") is False, "실제 상대(ghost=false)")
+            page.evaluate("() => Pvp.giveup()")
+            page.wait_for_timeout(300)
+            calls = page.evaluate("() => window.__calls")
+            check(any(c[0] == "pvpsubmit" for c in calls), "점수 제출(pvpSubmit)")
+            page.evaluate("() => Pvp.cancel()")
+            page.wait_for_timeout(300)
+            calls = page.evaluate("() => window.__calls")
+            check(any(c[0] == "pvpleave" for c in calls), "나가면 pvpLeave")
+
+            print("\n[앱 모드] 로그인 브리지")
+            page.evaluate("() => { App.go('home', {replace:true}); }")
+            page.wait_for_timeout(200)
+            page.evaluate("() => { localStorage.removeItem('choseong.v1'); App.go('home', {replace:true}); }")
+            page.evaluate("() => Auth.signIn()")
+            page.wait_for_timeout(150)
+            calls = page.evaluate("() => window.__calls")
+            check(any(c[0] == "signin" for c in calls), "Google로 시작하기 → signInGoogle 브리지")
+            page.evaluate("""() => {
+              window.__auth = '{}';
+              window.ChoseongNative.onAuthResult(JSON.stringify({ ok: true, uid: 'u-2', nick: '새사용자', email: 'a@b.c' }));
+            }""")
+            page.wait_for_timeout(350)
+            calls = page.evaluate("() => window.__calls")
+            check(any(c[0] == "sync" for c in calls), "로그인 결과 → users 동기화(syncUser)")
+
+            print("\n[앱 모드] 이용 제한")
+            page.evaluate("() => window.ChoseongNative.onUserState(JSON.stringify({ blocked: true }))")
+            page.wait_for_timeout(300)
+            check("이용이 제한" in page.inner_text(".scr.on"), "차단된 사용자는 제한 화면")
+            page.evaluate("() => { window.ChoseongNative.onUserState(JSON.stringify({ blocked: false })); App.state.blocked = false; App.go('home', {replace:true}); }")
+            page.wait_for_timeout(250)
+
+            print("\n[앱 모드] 설정 링크·좁은 화면")
+            page.evaluate("() => App.go('settings')")
             page.wait_for_timeout(250)
             page.click('[data-act="open:privacy"]')
             page.wait_for_timeout(150)
             calls = page.evaluate("() => window.__calls")
             opened = [c[1] for c in calls if c[0] == "open"]
             check(opened and opened[-1].rstrip("/").endswith("/choseong-quiz/privacy"), "방침 링크가 앱 전용 주소", opened[-1:])
-
-            print("\n[좁은 화면] 가로 넘침·오류")
             check(not page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth + 1"),
                   "360px 폭에서 가로 넘침 없음")
             check(not console, "콘솔 오류 0건", "; ".join(console[:3]))

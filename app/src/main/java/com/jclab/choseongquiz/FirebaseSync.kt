@@ -3,6 +3,7 @@ package com.jclab.choseongquiz
 import android.content.Context
 import android.util.Log
 import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -56,7 +57,9 @@ object FirebaseSync {
                    "bannerUnitId": "", "interstitialUnitId": "", "rewardedUnitId": "" },
           "hints": { "dailyRewardCount": 5, "rewardPerAd": 1 },
           "notice": { "on": false, "title": "", "body": "", "version": "" },
-          "version": { "latest": "1.3.0", "min": "1.0.0", "storeUrl": "" },
+          "pvp": { "busyTitle": "현재 접속자가 많아 온라인 대결이 잠시 대기 중이에요",
+                   "busyBody": "혼자 푸는 스테이지·오늘의 10문제는 바로 이용하실 수 있어요" },
+          "version": { "latest": "1.4.0", "min": "1.0.0", "storeUrl": "" },
           "maintenance": { "enabled": false, "message": "", "until": "" },
           "flags": { "directInput": true, "bigText": true, "infiniteVariation": true,
                      "abTest": { "on": true, "everyA": 2, "everyB": 4 } }
@@ -102,12 +105,13 @@ object FirebaseSync {
      * questions 는 updatedAt 증분 동기화 후 로컬 캐시와 병합한다.
      * 콜백은 항상 한 번 호출된다(실패해도 캐시 또는 기본값 payload).
      */
-    fun load(context: Context, onReady: (JSONObject) -> Unit) {
+    fun load(context: Context, onStatus: (Boolean, String) -> Unit = { _, _ -> }, onReady: (JSONObject) -> Unit) {
         val appContext = context.applicationContext
         val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val db = runCatching { FirebaseFirestore.getInstance() }.getOrNull()
         val cachedPayload = cached(appContext)
         if (db == null) {
+            onStatus(false, "unavailable")
             onReady(cachedPayload ?: emptyPayload())
             return
         }
@@ -116,6 +120,7 @@ object FirebaseSync {
         var remaining = 3
         val lock = Any()
         var delivered = false
+        var errorCode: String? = null
 
         /* 캐시된 문항을 먼저 담아 두고, 새로 받은 것만 덮어쓴다 */
         val questionsById = LinkedHashMap<String, JSONObject>()
@@ -140,6 +145,7 @@ object FirebaseSync {
                     .putString(KEY_PAYLOAD, payload.toString())
                     .putLong(KEY_SYNC_MS, lastSync)
                     .apply()
+                onStatus(errorCode == null, errorCode ?: "")
                 onReady(payload)
             }
         }
@@ -152,7 +158,10 @@ object FirebaseSync {
                     payload.put("config", merged)
                 }
             }
-            .addOnFailureListener { e -> Log.w(TAG, "config/app 읽기 실패: ${e.message}") }
+            .addOnFailureListener { e ->
+                errorCode = codeOf(e)
+                Log.w(TAG, "config/app 읽기 실패: ${e.message}")
+            }
             .addOnCompleteListener { finish() }
 
         db.document("config/daily_schedule").get()
@@ -162,7 +171,10 @@ object FirebaseSync {
                     payload.put("schedule", JSONObject(dates as Map<*, *>))
                 }
             }
-            .addOnFailureListener { e -> Log.w(TAG, "daily_schedule 읽기 실패: ${e.message}") }
+            .addOnFailureListener { e ->
+                errorCode = codeOf(e)
+                Log.w(TAG, "daily_schedule 읽기 실패: ${e.message}")
+            }
             .addOnCompleteListener { finish() }
 
         val query = if (lastSync > 0L) {
@@ -189,8 +201,17 @@ object FirebaseSync {
                 }
                 lastSync = maxMs
             }
-            .addOnFailureListener { e -> Log.w(TAG, "questions 읽기 실패: ${e.message}") }
+            .addOnFailureListener { e ->
+                errorCode = codeOf(e)
+                Log.w(TAG, "questions 읽기 실패: ${e.message}")
+            }
             .addOnCompleteListener { finish() }
+    }
+
+    /** Firestore 오류 코드 — resource-exhausted(무료 한도) / unavailable(접속 장애) 등을 JS 에 그대로 알린다. */
+    private fun codeOf(e: Exception): String = when (e) {
+        is com.google.firebase.firestore.FirebaseFirestoreException -> e.code.name.lowercase()
+        else -> "unavailable"
     }
 
     /** 기본값 위에 문서 값을 얕게 덮어쓴다(중첩 한 단계까지). */
@@ -204,6 +225,59 @@ object FirebaseSync {
                 target.put(key, value)
             }
         }
+    }
+
+    /* ── users/{uid} 동기화 (로그인 사용자) ────────────────────── */
+
+    /**
+     * 로그인한 사용자의 닉네임·레벨·XP·레이팅·전적을 users/{uid} 에 merge 로 쓴다.
+     * 실패해도 로컬 기록은 그대로이므로 게임에는 영향이 없다.
+     */
+    fun upsertUser(context: Context, data: JSONObject) {
+        val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() ?: return
+        val db = runCatching { FirebaseFirestore.getInstance() }.getOrNull() ?: return
+        val uid = user.uid
+        val doc = hashMapOf<String, Any>(
+            "uid" to uid,
+            "nick" to data.optString("nick", user.displayName ?: "이용자").take(20),
+            "level" to data.optInt("level", 1),
+            "xp" to data.optInt("xp", 0),
+            "rating" to data.optInt("rating", 1000),
+            "wins" to data.optInt("wins", 0),
+            "losses" to data.optInt("losses", 0),
+            "draws" to data.optInt("draws", 0),
+            "solved" to data.optInt("solved", 0),
+            "answered" to data.optInt("total", 0),
+            "coins" to data.optInt("coins", 0),
+            "trophies" to data.optInt("trophies", 0),
+            "removeAds" to data.optBoolean("removeAds", false),
+            "passPremium" to data.optBoolean("passPremium", false),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        val items = data.optJSONObject("items")
+        if (items != null) {
+            val inv = hashMapOf<String, Any>()
+            listOf("syll", "remove", "meaning", "time", "double", "shield").forEach { k ->
+                if (items.has(k)) inv[k] = items.optInt(k, 0)
+            }
+            if (inv.isNotEmpty()) doc["items"] = inv
+        }
+        runCatching {
+            db.collection("users").document(uid).set(doc, SetOptions.merge())
+        }.onFailure { Log.w(TAG, "users 쓰기 실패: ${it.message}") }
+    }
+
+    /** 본인 users/{uid} 읽기 — 차단 여부·지급된 아이템을 앱에 반영한다. */
+    fun loadUserState(context: Context, onResult: (JSONObject?) -> Unit) {
+        val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
+        if (user == null) { onResult(null); return }
+        val db = runCatching { FirebaseFirestore.getInstance() }.getOrNull()
+        if (db == null) { onResult(null); return }
+        db.collection("users").document(user.uid).get()
+            .addOnSuccessListener { snap ->
+                onResult(if (snap.exists()) copyToJson(snap.data ?: HashMap<String, Any>()) else null)
+            }
+            .addOnFailureListener { onResult(null) }
     }
 
     /** 문제 오류 제보 → reports (앱 클라이언트는 '생성'만 가능). */

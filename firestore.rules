@@ -1,8 +1,9 @@
 rules_version = '2';
 /* ============================================================
-   초성상식 Firestore 보안 규칙 (v1.2.0)
+   초성상식 Firestore 보안 규칙 (v1.4.0)
    ------------------------------------------------------------
    앱(비로그인)  : config · questions 읽기, reports 생성, stats_* 카운터 증가만
+   앱(로그인)    : users/{uid} 본인 문서, pvp_queue · pvp_matches 참여
    관리자(로그인) : admin_users 의 역할로 쓰기 범위를 나눈다(RBAC)
        super_admin : 모든 쓰기 + admin_users 관리
        editor      : 콘텐츠·설정·푸시·감사 로그 쓰기
@@ -110,6 +111,68 @@ service cloud.firestore {
                     && !badStat(request.resource.data.get('hint_free', 0))
                     && !badStat(request.resource.data.get('hint_ad', 0));
       allow delete: if isSuper();
+    }
+
+    /* ---------- 로그인 사용자 프로필 (본인 + 관리자) ---------- */
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isEditor();
+      allow create, update: if ((signedIn() && request.auth.uid == uid) || isEditor())
+                    && request.resource.data.uid == uid
+                    && request.resource.data.nick is string
+                    && request.resource.data.nick.size() <= 20
+                    && request.resource.data.keys().hasOnly(
+                        ['uid', 'nick', 'level', 'xp', 'rating', 'wins', 'losses',
+                         'draws', 'solved', 'answered', 'coins', 'items',
+                         'removeAds', 'passPremium', 'trophies', 'blocked', 'updatedAt']);
+      allow delete: if isSuper();
+    }
+
+    /* ---------- 1:1 대결 대기열 ----------
+       로그인한 사람만 자기 문서를 쓰고, 상대를 찾기 위해 대기열은 서로 읽는다.
+       (닉네임·레벨·레이팅만 들어 있고 개인정보는 없다) */
+    match /pvp_queue/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.uid == uid
+                    && request.resource.data.keys().hasOnly(['uid', 'level', 'nick', 'rating', 'at', 'matchId'])
+                    && request.resource.data.level is int
+                    && request.resource.data.level >= 1
+                    && request.resource.data.level <= 99
+                    && request.resource.data.nick is string
+                    && request.resource.data.nick.size() <= 20
+                    && request.resource.data.matchId is string
+                    && request.resource.data.matchId.size() <= 60;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    /* ---------- 1:1 대결 매치 ----------
+       참여자만 만들 수 있고, 매치 문서 id 는 두 uid 를 사전순으로 이은 값이어야 한다.
+       점수는 각자 players/{uid} 에만 쓰고 서로 읽어 실시간으로 맞춘다. */
+    match /pvp_matches/{matchId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+                    && request.resource.data.a is string
+                    && request.resource.data.b is string
+                    && (request.auth.uid == request.resource.data.a || request.auth.uid == request.resource.data.b)
+                    && matchId == request.resource.data.a + '_' + request.resource.data.b
+                    && request.resource.data.questions is list
+                    && request.resource.data.questions.size() == 5;
+      allow update: if false;
+      allow delete: if isSuper();
+
+      match /players/{playerId} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && request.auth.uid == playerId
+                      && request.resource.data.uid == playerId
+                      && request.resource.data.keys().hasOnly(
+                          ['uid', 'score', 'progress', 'done', 'result', 'ratingAfter', 'at'])
+                      && request.resource.data.score is int
+                      && request.resource.data.score >= 0
+                      && request.resource.data.score <= 1000
+                      && request.resource.data.progress is int
+                      && request.resource.data.progress >= 0
+                      && request.resource.data.progress <= 20;
+      }
     }
 
     /* ---------- 그 밖의 모든 경로는 차단 ---------- */

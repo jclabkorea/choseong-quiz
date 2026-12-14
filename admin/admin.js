@@ -1,5 +1,5 @@
 /* ============================================================
-   초성상식 관리자 · admin.js  (v1.3.2)
+   초성상식 관리자 · admin.js  (v1.4.0)
    ------------------------------------------------------------
    GitHub Pages: https://jclabkorea.github.io/choseong-quiz/admin/
    · Firebase Auth (Google / 이메일) — 관리자 계정만 통과
@@ -61,6 +61,9 @@ const state = {
   view: "dash",
   config: null,          // config/app
   configExists: null,
+  users: [],
+  usersLoaded: false,
+  userQuery: "",
   schedule: {},          // config/daily_schedule.dates
   questions: [],         // 번들 + Firestore 병합
   bundleMeta: null,
@@ -124,7 +127,13 @@ function defaultConfig() {
     },
     hints: { dailyRewardCount: 5, rewardPerAd: 1 },
     notice: { on: false, title: "", body: "", version: "" },
-    version: { latest: "1.3.2", min: "1.0.0", storeUrl: "" },
+    pvp: {
+      busyTitle: "현재 접속자가 많아 온라인 대결이 잠시 대기 중이에요",
+      busyBody: "혼자 푸는 스테이지·오늘의 10문제는 바로 이용하실 수 있어요",
+      waitMs: 5000, aiSpeed: 1, aiAccuracy: 55, levelRange: 2
+    },
+    shop: [],
+    version: { latest: "1.4.0", min: "1.0.0", storeUrl: "" },
     maintenance: { enabled: false, message: "", until: "" },
     flags: {
       directInput: true, bigText: true, infiniteVariation: true,
@@ -362,6 +371,9 @@ const VIEWS = {
   analytics: { title: "이탈·수익화 지표", render: renderAnalytics },
   config: { title: "광고·아이템", render: renderConfig },
   notice: { title: "공지·업데이트", render: renderNotice },
+  pvp: { title: "PvP 매칭·AI", render: renderPvp },
+  users: { title: "유저 CS·지급", render: renderUsers },
+  shopcfg: { title: "상점·가격", render: renderShopConfig },
   reports: { title: "오류 제보함", render: renderReports },
   push: { title: "푸시·CRM", render: renderPush },
   system: { title: "보안·권한·백업", render: renderSystem }
@@ -384,6 +396,7 @@ function render() {
   if (state.view === "ops") bindOpsForm();
   if (state.view === "notice") bindNoticeForm();
   if (state.view === "push") bindCrmForm();
+  if (state.view === "users" && !state.usersLoaded && state.user) loadUsers();
 }
 function updateBadges() {
   const open = state.reports.filter((r) => (r.status || "open") === "open").length;
@@ -1331,7 +1344,7 @@ function renderOps() {
     <div class="desc">앱 버전과 비교해 <b>강제 업데이트</b>(최소 버전 미만) 또는 <b>권장 업데이트</b>(최신 버전 미만) 팝업을 띄웁니다.</div>
     <div class="formrow" style="margin-top:12px">
       <label class="fld"><span>최소 지원 버전 (강제)</span><input type="text" id="verMin" value="${esc(v.min || "")}" placeholder="1.0.0"></label>
-      <label class="fld"><span>최신 버전 (권장)</span><input type="text" id="verLatest" value="${esc(v.latest || "")}" placeholder="1.3.2"></label>
+      <label class="fld"><span>최신 버전 (권장)</span><input type="text" id="verLatest" value="${esc(v.latest || "")}" placeholder="1.4.0"></label>
     </div>
     <label class="fld"><span>스토어·배포 주소</span><input type="text" id="verStore" value="${esc(v.storeUrl || "")}" placeholder="https://play.google.com/store/apps/details?id=com.jclab.choseongquiz"></label>
     <div class="btns" style="margin-top:12px"><button class="btn primary" data-act="ops:version">버전 정책 저장</button></div>
@@ -1604,7 +1617,7 @@ function renderConfig() {
     <h2>버전 안내 <span class="chip">config/app</span></h2>
     <div class="desc">강제/권장 업데이트 정책은 <b>배포·점검</b> 메뉴에서 한 곳에 모아 관리합니다.</div>
     <div class="formrow" style="margin-top:14px">
-      <label class="fld"><span>최신 버전</span><input type="text" name="latest" value="${esc(c.version.latest || "")}" placeholder="1.3.2"></label>
+      <label class="fld"><span>최신 버전</span><input type="text" name="latest" value="${esc(c.version.latest || "")}" placeholder="1.4.0"></label>
       <label class="fld"><span>최소 지원 버전</span><input type="text" name="min" value="${esc(c.version.min || "")}" placeholder="1.0.0"></label>
     </div>
     <label class="fld"><span>스토어 주소</span><input type="text" name="storeUrl" value="${esc(c.version.storeUrl || "")}" placeholder="https://play.google.com/store/apps/details?id=com.jclab.choseongquiz"></label>
@@ -1622,7 +1635,7 @@ function renderNotice() {
     <label class="fld"><span>제목</span><input type="text" name="title" value="${esc(n.title || "")}" placeholder="초성상식 1.3.2 업데이트 안내"></label>
     <label class="fld"><span>본문</span><textarea name="body" rows="5" placeholder="새로운 기능과 고친 점을 적어 주세요.">${esc(n.body || "")}</textarea></label>
     <div class="formrow">
-      <label class="fld"><span>적용 버전</span><input type="text" name="version" value="${esc(n.version || "")}" placeholder="1.3.2"></label>
+      <label class="fld"><span>적용 버전</span><input type="text" name="version" value="${esc(n.version || "")}" placeholder="1.4.0"></label>
     </div>
     <div class="btns" style="margin-top:16px">
       <button class="btn primary" data-act="notice:save">공지 저장</button>
@@ -1630,9 +1643,245 @@ function renderNotice() {
     </div>
     <div class="sep"></div>
     <div class="hint">인앱 공지는 앱이 Firestore를 읽는 순간 바로 뜨므로, 푸시 없이도 전체 사용자에게 알릴 수 있어요.</div>
+  </div>
+
+  <div class="card">
+    <h2>1:1 대결 혼잡 안내 <span class="chip">config/app.pvp</span></h2>
+    <div class="desc">Firestore 무료 한도 초과·접속 장애로 온라인 대결이 막힐 때 앱이 보여 주는 안내 문구입니다. 혼자 풀기(오늘의 10문제·스테이지)는 그대로 동작합니다.</div>
+    <label class="fld"><span>제목</span><input type="text" name="busyTitle" value="${esc((state.config.pvp && state.config.pvp.busyTitle) || "")}" placeholder="현재 접속자가 많아 온라인 대결이 잠시 대기 중이에요"></label>
+    <label class="fld"><span>본문</span><textarea name="busyBody" rows="3" placeholder="혼자 푸는 스테이지·오늘의 10문제는 바로 이용하실 수 있어요">${esc((state.config.pvp && state.config.pvp.busyBody) || "")}</textarea></label>
+    <div class="btns" style="margin-top:14px">
+      <button class="btn primary" data-act="pvp:save">대기 안내 저장</button>
+    </div>
   </div>`;
 }
 function bindNoticeForm() { /* 저장 시점에 읽는다 */ }
+
+/* ============================================================
+   11-b. PvP 매칭·AI 조절
+   ============================================================ */
+function renderPvp() {
+  const c = state.config.pvp || {};
+  return `
+  <div class="card">
+    <h2>AI 매칭 · 난이도 <span class="chip">config/app.pvp</span></h2>
+    <div class="desc">실제 상대를 기다리는 시간과 AI(고스트) 상대의 속도·정답률, 레벨 매칭 범위를 정합니다. 앱은 다음 실행 때 이 값을 읽어 바로 적용합니다.</div>
+    <div class="formrow" style="margin-top:14px">
+      <label class="fld"><span>AI 매칭 대기(초)</span><input type="number" name="waitSec" min="1" max="30" value="${Math.max(1, Math.round(num(c.waitMs, 5000) / 1000))}"><div class="hint">이 시간 안에 실제 상대가 없으면 AI와 시작</div></label>
+      <label class="fld"><span>레벨 매칭 범위 (±)</span><input type="number" name="levelRange" min="1" max="10" value="${num(c.levelRange, 2)}"></label>
+    </div>
+    <div class="formrow">
+      <label class="fld"><span>AI 정답 속도(배율)</span><input type="number" step="0.1" name="aiSpeed" min="0.2" max="3" value="${num(c.aiSpeed, 1)}"><div class="hint">1 = 보통, 작을수록 빠름</div></label>
+      <label class="fld"><span>AI 정답률(%)</span><input type="number" name="aiAccuracy" min="10" max="95" value="${num(c.aiAccuracy, 55)}"></label>
+    </div>
+    <div class="btns" style="margin-top:14px"><button class="btn primary" data-act="pvp:save">AI 설정 저장</button></div>
+  </div>
+
+  <div class="card">
+    <h2>혼잡·한도 초과 안내 문구</h2>
+    <div class="desc">Firestore 무료 한도 초과·접속 장애 때 앱이 보여 주는 문구입니다. 혼자 풀기는 그대로 동작합니다.</div>
+    <label class="fld"><span>제목</span><input type="text" name="busyTitle" value="${esc(c.busyTitle || "")}" placeholder="현재 접속자가 많아 온라인 대결이 잠시 대기 중이에요"></label>
+    <label class="fld"><span>본문</span><textarea name="busyBody" rows="3" placeholder="혼자 푸는 스테이지·오늘의 10문제는 바로 이용하실 수 있어요">${esc(c.busyBody || "")}</textarea></label>
+    <div class="btns" style="margin-top:14px"><button class="btn primary" data-act="pvp:save">안내 문구 저장</button></div>
+  </div>`;
+}
+
+async function savePvp() {
+  if (!guardWrite()) return;
+  const view = $("#view");
+  const val = (n) => { const el = view.querySelector(`[name="${n}"]`); return el ? String(el.value).trim() : ""; };
+  const before = clone(state.config.pvp || {});
+  const pvp = {
+    waitMs: Math.max(1, Math.min(30, Number(val("waitSec")) || 5)) * 1000,
+    levelRange: Math.max(1, Math.min(10, Number(val("levelRange")) || 2)),
+    aiSpeed: Math.max(0.2, Math.min(3, Number(val("aiSpeed")) || 1)),
+    aiAccuracy: Math.max(10, Math.min(95, Number(val("aiAccuracy")) || 55)),
+    busyTitle: val("busyTitle") || before.busyTitle || "현재 접속자가 많아 온라인 대결이 잠시 대기 중이에요",
+    busyBody: val("busyBody") || before.busyBody || "혼자 푸는 스테이지·오늘의 10문제는 바로 이용하실 수 있어요"
+  };
+  try {
+    await setDoc(doc(db, "config", "app"), { pvp, updatedAt: serverTimestamp(), updatedBy: state.user.email }, { merge: true });
+    state.config.pvp = pvp;
+    await logAudit({ action: "pvp.config", target: "config/app", docPath: "config/app", label: `PvP 설정 · 대기 ${pvp.waitMs / 1000}s · AI ${pvp.aiAccuracy}%`, before, after: pvp });
+    toast("PvP 설정을 저장했어요", "ok");
+    render();
+  } catch (e) { toast("저장하지 못했어요: " + (e.message || e), "bad"); }
+}
+
+/* ============================================================
+   11-c. 유저 CS — 코인·힌트·프리미엄 지급 / 닉네임 초기화 / 차단
+   ============================================================ */
+async function loadUsers() {
+  try {
+    const snap = await getDocs(query(collection(db, "users"), limit(100)));
+    state.users = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+    state.usersLoaded = true;
+  } catch (e) {
+    state.users = [];
+    toast("유저 목록을 읽지 못했어요: " + (e.message || e), "bad");
+  }
+  render();
+}
+
+function renderUsers() {
+  const q = String(state.userQuery || "").toLowerCase();
+  const list = (state.users || []).filter((u) =>
+    !q || String(u.nick || "").toLowerCase().includes(q) || String(u.uid || "").toLowerCase().includes(q));
+  const rows = list.map((u) => `
+    <tr>
+      <td class="id">${esc(String(u.uid || "").slice(0, 10))}</td>
+      <td>${esc(u.nick || "—")}</td>
+      <td>${esc(num(u.level, 1))}</td>
+      <td>${esc(num(u.coins, 0))}</td>
+      <td>${esc(num(u.rating, 1000))}</td>
+      <td>${u.blocked ? '<span class="chip red">차단</span>' : '<span class="chip green">정상</span>'}</td>
+      <td><div class="btns">
+        <button class="btn ghost sm" data-act="users:grant" data-id="${esc(u.uid)}" data-kind="coins">코인+100</button>
+        <button class="btn ghost sm" data-act="users:grant" data-id="${esc(u.uid)}" data-kind="syll">음절+3</button>
+        <button class="btn ghost sm" data-act="users:grant" data-id="${esc(u.uid)}" data-kind="remove">오답+3</button>
+        <button class="btn ghost sm" data-act="users:grant" data-id="${esc(u.uid)}" data-kind="pass">프리미엄</button>
+        <button class="btn ghost sm" data-act="users:grant" data-id="${esc(u.uid)}" data-kind="ads">광고제거</button>
+        <button class="btn ghost sm" data-act="users:reset" data-id="${esc(u.uid)}">닉네임 초기화</button>
+        <button class="btn ghost sm" data-act="users:block" data-id="${esc(u.uid)}" data-blocked="${u.blocked ? "1" : "0"}">${u.blocked ? "차단 해제" : "이용 차단"}</button>
+      </div></td>
+    </tr>`).join("");
+  return `
+  <div class="card">
+    <h2>유저 CS·지급 <span class="chip">users</span></h2>
+    <div class="desc">로그인한 사용자의 코인·힌트·프리미엄 패스·광고 제거를 바로 지급하고, 코인·힌트 지급, 닉네임 초기화, 이용 차단을 바로 할 수 있습니다.</div>
+    <div class="formrow" style="margin-top:12px">
+      <label class="fld"><span>검색</span><input type="text" name="userq" value="${esc(state.userQuery || "")}" placeholder="닉네임 또는 UID"><div class="hint">엔터를 누르면 필터됩니다</div></label>
+    </div>
+    <div class="btns" style="margin-top:10px"><button class="btn" data-act="users:reload">목록 새로고침</button>
+      <button class="btn ghost" data-act="users:search">검색</button></div>
+    <table class="table" style="margin-top:14px">
+      <thead><tr><th>UID</th><th>닉네임</th><th>레벨</th><th>코인</th><th>레이팅</th><th>상태</th><th>지급·제재</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="7" class="muted">유저가 없어요 (로그인한 사용자만 표시됩니다)</td></tr>'}</tbody>
+    </table>
+    <div class="hint" style="margin-top:10px">차단된 사용자는 앱에서 "이용이 제한되었습니다" 화면을 보고 혼자 풀기도 할 수 없습니다. 해제하면 바로 다시 이용할 수 있어요.</div>
+  </div>`;
+}
+
+async function grantUser(uid, kind) {
+  if (!guardWrite()) return;
+  const u = (state.users || []).find((x) => x.uid === uid);
+  if (!u) return;
+  const patch = {};
+  if (kind === "coins") patch.coins = num(u.coins, 0) + 100;
+  else if (kind === "syll") patch.items = { ...(u.items || {}), syll: num((u.items || {}).syll, 0) + 3 };
+  else if (kind === "remove") patch.items = { ...(u.items || {}), remove: num((u.items || {}).remove, 0) + 3 };
+  else if (kind === "pass") patch.passPremium = true;
+  else if (kind === "ads") patch.removeAds = true;
+  try {
+    await setDoc(doc(db, "users", uid), { ...patch, updatedAt: serverTimestamp() }, { merge: true });
+    await logAudit({ action: "user.grant", target: "users", docPath: `users/${uid}`, label: `지급 ${kind} → ${u.nick || uid}`, before: { coins: u.coins, items: u.items }, after: patch });
+    toast("지급했어요", "ok");
+    await loadUsers();
+  } catch (e) { toast("지급하지 못했어요: " + (e.message || e), "bad"); }
+}
+
+async function resetUserNick(uid) {
+  if (!guardWrite()) return;
+  try {
+    await setDoc(doc(db, "users", uid), { nick: "이용자", updatedAt: serverTimestamp() }, { merge: true });
+    await logAudit({ action: "user.nick_reset", target: "users", docPath: `users/${uid}`, label: "닉네임 초기화", before: {}, after: { nick: "이용자" } });
+    toast("닉네임을 초기화했어요", "ok");
+    await loadUsers();
+  } catch (e) { toast("변경하지 못했어요", "bad"); }
+}
+
+async function blockUser(uid, blocked) {
+  if (!guardWrite()) return;
+  try {
+    await setDoc(doc(db, "users", uid), { blocked: blocked, updatedAt: serverTimestamp() }, { merge: true });
+    await logAudit({ action: blocked ? "user.block" : "user.unblock", target: "users", docPath: `users/${uid}`, label: blocked ? "이용 차단" : "차단 해제", before: {}, after: { blocked } });
+    toast(blocked ? "이용을 차단했어요" : "차단을 해제했어요", "ok");
+    await loadUsers();
+  } catch (e) { toast("변경하지 못했어요", "bad"); }
+}
+
+/* ============================================================
+   11-d. 상점·가격 실시간 제어
+   ============================================================ */
+const SHOP_BASE = [
+  { id: "removeads", name: "광고 제거 패스", desc: "모든 배너·전면 광고를 끕니다", price: 3900, coinPrice: 0, currency: "krw" },
+  { id: "pass", name: "퀴즈 패스 프리미엄", desc: "프리미엄 보상 10단계 해금", price: 4900, coinPrice: 0, currency: "krw" },
+  { id: "syll1", name: "음절 공개권 1개", desc: "정답 한 글자를 공개해요", price: 150, coinPrice: 150, currency: "coin" },
+  { id: "syll5", name: "음절 공개권 5개", desc: "정답 한 글자를 공개해요", price: 600, coinPrice: 600, currency: "coin" },
+  { id: "remove5", name: "오답 절반 제거권 5개", desc: "4지선다 오답 2개를 지워요", price: 600, coinPrice: 600, currency: "coin" },
+  { id: "meaning5", name: "뜻 힌트권 5개", desc: "해설을 먼저 볼 수 있어요", price: 500, coinPrice: 500, currency: "coin" },
+  { id: "time5", name: "시간 +5초 연장 5개", desc: "1:1 대결에서 시간을 늘려요", price: 450, coinPrice: 450, currency: "coin" },
+  { id: "double3", name: "점수 2배 3개", desc: "1:1 대결 한 판 점수를 2배로", price: 600, coinPrice: 600, currency: "coin" },
+  { id: "shield2", name: "연속 출석 보호권 2개", desc: "하루 걸러도 출석이 이어져요", price: 400, coinPrice: 400, currency: "coin" },
+  { id: "theme-paper", name: "테마 · 종이와 먹", desc: "담백한 종이 질감 스킨", price: 2500, coinPrice: 0, currency: "krw" }
+];
+
+function shopRows() {
+  const cfg = Array.isArray(state.config.shop) && state.config.shop.length ? state.config.shop : [];
+  const map = {};
+  cfg.forEach((x) => { if (x && x.id) map[x.id] = x; });
+  return SHOP_BASE.map((b, i) => {
+    const r = map[b.id] || {};
+    return {
+      id: b.id, name: r.name || b.name, desc: r.desc || b.desc,
+      price: typeof r.price === "number" ? r.price : b.price,
+      coinPrice: typeof r.coinPrice === "number" ? r.coinPrice : b.coinPrice,
+      currency: r.currency || b.currency,
+      badge: r.badge || "", order: typeof r.order === "number" ? r.order : i + 1,
+      active: r.active !== false
+    };
+  });
+}
+
+function renderShopConfig() {
+  const rows = shopRows().map((r, i) => `
+    <tr data-id="${r.id}">
+      <td class="id">${esc(r.id)}</td>
+      <td><input type="text" class="mini-in" data-f="name" value="${esc(r.name)}"></td>
+      <td><input type="number" class="mini-in" data-f="price" value="${num(r.price, 0)}"></td>
+      <td><input type="number" class="mini-in" data-f="coinPrice" value="${num(r.coinPrice, 0)}"></td>
+      <td><input type="text" class="mini-in" data-f="badge" value="${esc(r.badge)}" placeholder="할인"></td>
+      <td><input type="number" class="mini-in" data-f="order" value="${num(r.order, i + 1)}"></td>
+      <td><input type="checkbox" data-f="active" ${r.active ? "checked" : ""}></td>
+    </tr>`).join("");
+  return `
+  <div class="card">
+    <h2>상점·가격 <span class="chip">config/app.shop</span></h2>
+    <div class="desc">원화 가격·코인 가격·할인 배지·노출 순서·판매 여부를 바로 바꿉니다. 앱은 다음 실행 때 이 값을 읽습니다.</div>
+    <table class="table" style="margin-top:12px">
+      <thead><tr><th>상품 ID</th><th>이름</th><th>원화(₩)</th><th>코인</th><th>배지</th><th>순서</th><th>판매</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="btns" style="margin-top:14px"><button class="btn primary" data-act="shopcfg:save">상점 설정 저장</button>
+      <button class="btn ghost" data-act="shopcfg:reset">기본값으로</button></div>
+  </div>`;
+}
+
+async function saveShopConfig() {
+  if (!guardWrite()) return;
+  const rows = $$("#view tr[data-id]");
+  const shop = [];
+  rows.forEach((tr) => {
+    const get = (f) => tr.querySelector(`[data-f="${f}"]`);
+    shop.push({
+      id: tr.dataset.id,
+      name: String(get("name").value || "").trim(),
+      price: Math.max(0, Number(get("price").value) || 0),
+      coinPrice: Math.max(0, Number(get("coinPrice").value) || 0),
+      badge: String(get("badge").value || "").trim(),
+      order: Number(get("order").value) || 99,
+      active: !!get("active").checked
+    });
+  });
+  const before = clone(state.config.shop || []);
+  try {
+    await setDoc(doc(db, "config", "app"), { shop, updatedAt: serverTimestamp(), updatedBy: state.user.email }, { merge: true });
+    state.config.shop = shop;
+    await logAudit({ action: "shop.update", target: "config/app", docPath: "config/app", label: `상점 ${shop.filter(s => s.active).length}종 판매`, before, after: shop });
+    toast("상점 설정을 저장했어요", "ok");
+    render();
+  } catch (e) { toast("저장하지 못했어요: " + (e.message || e), "bad"); }
+}
 
 /* ============================================================
    10. 오류 제보함
@@ -2043,6 +2292,27 @@ async function saveNotice() {
   }
 }
 
+async function savePvpNotice() {
+  if (!guardWrite()) return;
+  const view = $("#view");
+  const get = (n) => view.querySelector(`[name="${n}"]`);
+  const pvp = {
+    busyTitle: String((get("busyTitle") || {}).value || "").trim(),
+    busyBody: String((get("busyBody") || {}).value || "").trim()
+  };
+  if (!pvp.busyTitle) { toast("대기 안내 제목을 적어 주세요", "bad"); return; }
+  const before = clone(state.config.pvp || {});
+  try {
+    await setDoc(doc(db, "config", "app"), { pvp, updatedAt: serverTimestamp(), updatedBy: state.user.email }, { merge: true });
+    state.config.pvp = pvp;
+    await logAudit({ action: "pvp.notice", target: "config/app", docPath: "config/app", label: `PvP 대기 안내 · ${pvp.busyTitle}`, before, after: pvp });
+    toast("PvP 대기 안내를 저장했어요", "ok");
+    render();
+  } catch (e) {
+    toast("저장하지 못했어요: " + (e.message || e), "bad");
+  }
+}
+
 async function resolveReport(id) {
   if (!guardWrite()) return;
   try {
@@ -2171,6 +2441,17 @@ document.addEventListener("click", async (e) => {
   /* 설정·공지 */
   if (act === "config:save") return saveConfig();
   if (act === "notice:save") return saveNotice();
+  if (act === "pvp:save") {
+    if ($("#view").querySelector('[name="waitSec"]')) return savePvp();
+    return savePvpNotice();
+  }
+  if (act === "users:reload") return loadUsers();
+  if (act === "users:search") { state.userQuery = String(($('#view [name="userq"]') || {}).value || ""); return render(); }
+  if (act === "users:grant") return grantUser(el.dataset.id, el.dataset.kind);
+  if (act === "users:reset") return resetUserNick(el.dataset.id);
+  if (act === "users:block") return blockUser(el.dataset.id, el.dataset.blocked !== "1");
+  if (act === "shopcfg:save") return saveShopConfig();
+  if (act === "shopcfg:reset") { state.config.shop = []; return render(); }
   if (act === "notice:off") {
     if (!guardWrite()) return;
     try {

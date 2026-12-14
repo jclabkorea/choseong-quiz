@@ -7,7 +7,7 @@
       "id": "HIS-0001",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 4,
       "question": "세종이 1443년에 만들고 1446년에 반포한, '백성을 가르치는 바른 소리'라는 뜻의 글자 이름은?",
       "answer": "훈민정음",
       "aliases": [
@@ -49,7 +49,7 @@
       "id": "HIS-0002",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "기원전 37년 주몽이 세운 나라로, 광개토대왕 때 영토가 가장 넓어졌다.",
       "answer": "고구려",
       "aliases": [
@@ -170,7 +170,7 @@
       "id": "HIS-0005",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 1,
+      "difficulty": 2,
       "question": "1392년 이성계가 세웠고, 1897년 대한제국 선포로 명칭이 바뀐 나라는?",
       "answer": "조선",
       "aliases": [
@@ -210,7 +210,7 @@
       "id": "HIS-0006",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "698년 대조영이 고구려 유민을 이끌고 세운 나라로, '해동성국'이라 불린 곳은?",
       "answer": "발해",
       "aliases": [
@@ -250,7 +250,7 @@
       "id": "HIS-0007",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 4,
       "question": "고구려 영토를 가장 넓힌 왕으로, 신라에 원군을 보내 왜를 물리쳤다.",
       "answer": "광개토대왕",
       "aliases": [
@@ -339,7 +339,7 @@
       "id": "HIS-0009",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "한산도 대첩과 명량 해전에서 승리해 나라를 구한 조선 수군의 장군은?",
       "answer": "이순신",
       "aliases": [
@@ -463,7 +463,7 @@
       "id": "HIS-0012",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 3,
       "question": "세종이 설치해 학술 연구와 인재 양성을 맡긴 기관으로, 《해동제국기》를 편찬한 곳은?",
       "answer": "집현전",
       "aliases": [
@@ -545,7 +545,7 @@
       "id": "HIS-0014",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "태조가 한양 도성 북쪽에 세운 조선의 법궁으로, 임진왜란 때 불탔다가 고종 때 다시 지어진 궁은?",
       "answer": "경복궁",
       "aliases": [
@@ -586,7 +586,7 @@
       "id": "HIS-0015",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "태조가 도읍으로 정한 곳으로, 오늘날 서울의 옛 이름은?",
       "answer": "한양",
       "aliases": [
@@ -626,7 +626,7 @@
       "id": "HIS-0016",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "1592년 일본의 침략으로 시작돼 7년 동안 이어진 전쟁은?",
       "answer": "임진왜란",
       "aliases": [
@@ -710,7 +710,7 @@
       "id": "HIS-0018",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 3,
       "question": "1894년 동학농민운동을 계기로 조선 정부가 추진한 제도 개혁은?",
       "answer": "갑오개혁",
       "aliases": [
@@ -752,7 +752,7 @@
       "id": "HIS-0019",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 4,
       "question": "1894년 전봉준이 이끌었던 농민 봉기로, '보국안민'을 내걸었다.",
       "answer": "동학농민운동",
       "aliases": [
@@ -800,7 +800,7 @@
       "id": "HIS-0020",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 4,
       "question": "1919년 3월 1일 전국에서 일어난 만세 시위로, 임시정부 수립의 계기가 된 일은?",
       "answer": "삼일운동",
       "aliases": [
@@ -842,7 +842,7 @@
       "id": "HIS-0021",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 3,
       "question": "1919년 상하이에서 수립된, 대한민국의 망명 정부는?",
       "answer": "임시정부",
       "aliases": [
@@ -884,7 +884,7 @@
       "id": "HIS-0022",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 4,
       "question": "1950년 6월 25일 북한의 남침으로 시작되어 1953년 휴전으로 끝난 전쟁은?",
       "answer": "한국전쟁",
       "aliases": [
@@ -926,7 +926,7 @@
       "id": "HIS-0023",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 4,
       "question": "1970년대 농촌의 환경 개선과 소득 증대를 이끌어 낸 국민 운동은?",
       "answer": "새마을운동",
       "aliases": [
@@ -973,7 +973,7 @@
       "id": "HIS-0024",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 4,
       "question": "몽골의 침입을 부처의 힘으로 물리치려고 고려가 새긴 목판 불경은?",
       "answer": "팔만대장경",
       "aliases": [
@@ -1062,7 +1062,7 @@
       "id": "HIS-0026",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 3,
       "question": "정조가 아버지의 묘를 옮기며 쌓은 성곽으로 유네스코 세계유산인 곳은?",
       "answer": "수원화성",
       "aliases": [
@@ -1284,7 +1284,7 @@
       "id": "HIS-0031",
       "category": "역사",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "단군이 세웠다고 전해지는 우리 역사상 첫 국가는?",
       "answer": "고조선",
       "aliases": [
@@ -1372,7 +1372,7 @@
       "id": "HIS-0033",
       "category": "역사",
       "answerMode": "choice",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "조선이 건국된 해는?",
       "answer": "1392년",
       "aliases": [
@@ -1405,7 +1405,7 @@
       "id": "HIS-0034",
       "category": "역사",
       "answerMode": "choice",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "임진왜란이 일어난 해는?",
       "answer": "1592년",
       "aliases": [
@@ -1438,7 +1438,7 @@
       "id": "HIS-0035",
       "category": "역사",
       "answerMode": "choice",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "대한민국 정부가 수립된 해는?",
       "answer": "1948년",
       "aliases": [
@@ -1471,7 +1471,7 @@
       "id": "HIS-0036",
       "category": "역사",
       "answerMode": "choice",
-      "difficulty": 3,
+      "difficulty": 4,
       "question": "고구려가 건국된 해는?",
       "answer": "기원전 37년",
       "aliases": [
@@ -1570,7 +1570,7 @@
       "id": "HIS-0039",
       "category": "역사",
       "answerMode": "choice",
-      "difficulty": 4,
+      "difficulty": 2,
       "question": "1919년 대한민국 임시정부가 수립된 도시는?",
       "answer": "상하이",
       "aliases": [
@@ -1636,7 +1636,7 @@
       "id": "IDM-0001",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "늙은이가 잃은 말이 도리어 복이 되었다는 고사에서 나온, 좋고 나쁨은 알 수 없다는 뜻의 사자성어는?",
       "answer": "새옹지마",
       "aliases": [
@@ -1678,7 +1678,7 @@
       "id": "IDM-0002",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 5,
       "question": "한 번의 행동으로 두 가지 이익을 함께 얻는다는 뜻의 사자성어는?",
       "answer": "일석이조",
       "aliases": [
@@ -1720,7 +1720,7 @@
       "id": "IDM-0003",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 5,
       "question": "쓴 것이 다하면 단 것이 온다는 뜻으로, 고생 끝에 즐거움이 온다는 사자성어는?",
       "answer": "고진감래",
       "aliases": [
@@ -1762,7 +1762,7 @@
       "id": "IDM-0004",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 4,
       "question": "아무리 많아도 지나침이 없다는 뜻의 사자성어는?",
       "answer": "다다익선",
       "aliases": [
@@ -1804,7 +1804,7 @@
       "id": "IDM-0005",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "옛것을 익히고 그것을 바탕으로 새것을 안다는 뜻의 사자성어는?",
       "answer": "온고지신",
       "aliases": [
@@ -1846,7 +1846,7 @@
       "id": "IDM-0006",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "물건을 눈으로 보면 갖고 싶은 마음이 저절로 생긴다는 뜻의 사자성어는?",
       "answer": "견물생심",
       "aliases": [
@@ -1888,7 +1888,7 @@
       "id": "IDM-0007",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "같은 잠을 자면서 다른 꿈을 꾼다는 뜻으로, 겉은 같아도 속마음이 다름을 이르는 사자성어는?",
       "answer": "동상이몽",
       "aliases": [
@@ -1930,7 +1930,7 @@
       "id": "IDM-0008",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 5,
       "question": "말하지 않아도 마음이 서로 통한다는 뜻의 사자성어는?",
       "answer": "이심전심",
       "aliases": [
@@ -1972,7 +1972,7 @@
       "id": "IDM-0009",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 5,
       "question": "좋은 일에 좋은 일이 더해져 더욱 좋아진다는 뜻의 사자성어는?",
       "answer": "금상첨화",
       "aliases": [
@@ -2014,7 +2014,7 @@
       "id": "IDM-0010",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 5,
       "question": "엎친 데 덮친 격으로 어려운 일이 거듭 생긴다는 뜻의 사자성어는?",
       "answer": "설상가상",
       "aliases": [
@@ -2056,7 +2056,7 @@
       "id": "IDM-0011",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "사방이 적에게 둘러싸여 꼼짝할 수 없는 처지를 이르는 사자성어는?",
       "answer": "사면초가",
       "aliases": [
@@ -2098,7 +2098,7 @@
       "id": "IDM-0012",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "안개 속에 싸여 앞이 보이지 않는다는 뜻으로, 일의 형세를 알 수 없음을 이르는 사자성어는?",
       "answer": "오리무중",
       "aliases": [
@@ -2140,7 +2140,7 @@
       "id": "IDM-0013",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 4,
       "question": "미리 준비하면 걱정할 일이 없다는 뜻의 사자성어는?",
       "answer": "유비무환",
       "aliases": [
@@ -2182,7 +2182,7 @@
       "id": "IDM-0014",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "일을 맺은 사람이 스스로 풀어야 한다는 뜻의 사자성어는?",
       "answer": "결자해지",
       "aliases": [
@@ -2224,7 +2224,7 @@
       "id": "IDM-0015",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "자기가 만든 그물에 자기가 걸린다는 뜻의 사자성어는?",
       "answer": "자승자박",
       "aliases": [
@@ -2266,7 +2266,7 @@
       "id": "IDM-0016",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "양쪽이 다투는 사이에 제삼자가 이익을 얻는다는 뜻의 사자성어는?",
       "answer": "어부지리",
       "aliases": [
@@ -2308,7 +2308,7 @@
       "id": "IDM-0017",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 5,
       "question": "까마귀가 늙은 부모를 먹여 살린다는 뜻으로, 부모의 은혜에 보답함을 이르는 사자성어는?",
       "answer": "반포지효",
       "aliases": [
@@ -2350,7 +2350,7 @@
       "id": "IDM-0018",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "제자가 스승보다 뛰어남을 이르는, 쪽에서 뽑은 색이 원래보다 더 푸르다는 사자성어는?",
       "answer": "청출어람",
       "aliases": [
@@ -2392,7 +2392,7 @@
       "id": "IDM-0019",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 5,
       "question": "맹자의 어머니가 아들의 교육을 위해 세 번 이사를 했다는 고사에 나오는 사자성어는?",
       "answer": "맹모삼천",
       "aliases": [
@@ -2434,7 +2434,7 @@
       "id": "IDM-0020",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "누운 땔감 위에서 자며 쓸개를 맛본다는 뜻으로, 원수를 갚기 위해 고생을 참는 것을 이르는 사자성어는?",
       "answer": "와신상담",
       "aliases": [
@@ -2476,7 +2476,7 @@
       "id": "IDM-0021",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 5,
       "question": "반딧불과 눈빛으로 공부해 이룬 공이라는 뜻으로, 어려운 형편에서 이룬 노력의 결실을 이르는 사자성어는?",
       "answer": "형설지공",
       "aliases": [
@@ -2518,7 +2518,7 @@
       "id": "IDM-0022",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "꾸준히 노력하면 큰일도 이룰 수 있다는 뜻으로, 노인이 집 앞의 산을 파 옮기자고 한 고사에서 나온 사자성어는?",
       "answer": "우공이산",
       "aliases": [
@@ -2560,7 +2560,7 @@
       "id": "IDM-0023",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "말이 동풍으로 날아간다는 뜻으로, 남의 말을 귀담아듣지 않음을 이르는 사자성어는?",
       "answer": "마이동풍",
       "aliases": [
@@ -2602,7 +2602,7 @@
       "id": "IDM-0024",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 5,
       "question": "큰 그릇은 늦게 이루어진다는 뜻으로, 사람이 늦게 크게 성공함을 이르는 사자성어는?",
       "answer": "대기만성",
       "aliases": [
@@ -2644,7 +2644,7 @@
       "id": "IDM-0025",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 4,
       "question": "쏘는 대로 모두 명중한다는 뜻의 사자성어는?",
       "answer": "백발백중",
       "aliases": [
@@ -2686,7 +2686,7 @@
       "id": "IDM-0026",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 5,
       "question": "물이 천 리를 거침없이 흐른다는 뜻으로, 일이 아주 빠르게 진행됨을 이르는 사자성어는?",
       "answer": "일사천리",
       "aliases": [
@@ -2728,7 +2728,7 @@
       "id": "IDM-0027",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 5,
       "question": "하늘은 높고 말은 살찐다는 뜻으로, 가을철을 일컫는 사자성어는?",
       "answer": "천고마비",
       "aliases": [
@@ -2770,7 +2770,7 @@
       "id": "IDM-0028",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 5,
       "question": "하늘과 땅 사이에 가득 찬 큰 기운을 이르며, 원대한 기상을 뜻하는 사자성어는?",
       "answer": "호연지기",
       "aliases": [
@@ -2812,7 +2812,7 @@
       "id": "IDM-0029",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "이제 막 들은 소문이라는 뜻으로, 처음 듣는 이야기를 이르는 사자성어는?",
       "answer": "금시초문",
       "aliases": [
@@ -2854,7 +2854,7 @@
       "id": "IDM-0030",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 5,
       "question": "아홉 번 죽을 뻔하고 한 번 살아남는다는 뜻으로, 가까스로 목숨을 건짐을 이르는 사자성어는?",
       "answer": "구사일생",
       "aliases": [
@@ -2896,7 +2896,7 @@
       "id": "IDM-0031",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "모든 일은 결국 바른 데로 돌아간다는 뜻의 사자성어는?",
       "answer": "사필귀정",
       "aliases": [
@@ -2938,7 +2938,7 @@
       "id": "IDM-0032",
       "category": "사자성어",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 5,
       "question": "잘못을 고치고 마음을 새로이 하여 좋은 사람이 된다는 뜻의 사자성어는?",
       "answer": "개과천선",
       "aliases": [
@@ -2980,7 +2980,7 @@
       "id": "IDM-0033",
       "category": "사자성어",
       "answerMode": "choice",
-      "difficulty": 2,
+      "difficulty": 4,
       "question": "'전화위복'의 뜻으로 알맞은 것은?",
       "answer": "화가 바뀌어 오히려 복이 된다",
       "aliases": [
@@ -3013,7 +3013,7 @@
       "id": "IDM-0034",
       "category": "사자성어",
       "answerMode": "choice",
-      "difficulty": 3,
+      "difficulty": 4,
       "question": "'과유불급'의 뜻으로 알맞은 것은?",
       "answer": "지나침은 모자람과 같다",
       "aliases": [
@@ -3046,7 +3046,7 @@
       "id": "IDM-0035",
       "category": "사자성어",
       "answerMode": "choice",
-      "difficulty": 3,
+      "difficulty": 4,
       "question": "'타산지석'의 뜻으로 알맞은 것은?",
       "answer": "남의 잘못을 거울삼아 자신을 닦음",
       "aliases": [
@@ -3079,7 +3079,7 @@
       "id": "IDM-0036",
       "category": "사자성어",
       "answerMode": "choice",
-      "difficulty": 3,
+      "difficulty": 4,
       "question": "'오십보백보'의 뜻으로 알맞은 것은?",
       "answer": "조금 나은 것과 크게 나쁜 것이 별 차이 없다",
       "aliases": [
@@ -3145,7 +3145,7 @@
       "id": "IDM-0038",
       "category": "사자성어",
       "answerMode": "choice",
-      "difficulty": 3,
+      "difficulty": 4,
       "question": "'배수진'의 뜻으로 알맞은 것은?",
       "answer": "물을 등지고 진을 쳐 결사적으로 싸우는 것",
       "aliases": [
@@ -3244,7 +3244,7 @@
       "id": "PRV-0001",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "작은 것도 꾸준히 모으면 크게 된다는 뜻으로, 작은 흙먼지가 큰 산이 된다는 속담은?",
       "answer": "티끌모아태산",
       "aliases": [
@@ -3292,7 +3292,7 @@
       "id": "PRV-0002",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "넓은 세상을 보지 못하고 좁은 곳에서만 생각하는 사람을 이르는 속담은?",
       "answer": "우물안개구리",
       "aliases": [
@@ -3340,7 +3340,7 @@
       "id": "PRV-0003",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 4,
       "question": "누워서 얼굴을 향해 내뱉은 침은 자기에게 떨어진다는 뜻으로, 남에게 해를 끼치려다 자기에게 되돌아옴을 이르는 속담은?",
       "answer": "누워서침뱉기",
       "aliases": [
@@ -3585,7 +3585,7 @@
       "id": "PRV-0008",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "아주 이루기 어려운 일을 이르는 속담으로, 밤하늘의 무엇을 따는 일에 비유했나?",
       "answer": "하늘의별따기",
       "aliases": [
@@ -3633,7 +3633,7 @@
       "id": "PRV-0009",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 1,
+      "difficulty": 3,
       "question": "그림에 그려진 음식처럼 겉으로만 있어 보이고 실제로는 얻을 수 없는 것을 이르는 속담은?",
       "answer": "그림의떡",
       "aliases": [
@@ -3675,7 +3675,7 @@
       "id": "PRV-0010",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "이미 식은 죽을 먹는 것처럼 아주 손쉬운 일을 이르는 속담은?",
       "answer": "식은죽먹기",
       "aliases": [
@@ -3921,7 +3921,7 @@
       "id": "PRV-0015",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 4,
       "question": "김칫국을 남보다 먼저 마셔 버린다는 뜻으로, 일이 일어나기도 전에 지레 겁먹거나 앞서 나감을 이르는 속담은?",
       "answer": "김칫국부터마신다",
       "aliases": [
@@ -3971,7 +3971,7 @@
       "id": "PRV-0016",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 3,
       "question": "정성을 다해 쌓은 탑은 무너지지 않는다는 뜻으로, 꾸준히 노력한 일은 결실을 맺는다는 속담은?",
       "answer": "공든탑이무너지랴",
       "aliases": [
@@ -4021,7 +4021,7 @@
       "id": "PRV-0017",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 4,
       "question": "짚으로 만든 보잘것없는 신발도 한 짝이 있다는 뜻으로, 아무리 변변치 않은 사람도 인연이 있음을 이르는 속담은?",
       "answer": "짚신도짝이있다",
       "aliases": [
@@ -4118,7 +4118,7 @@
       "id": "PRV-0019",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "도토리끼리 누가 더 큰지 견준다는 뜻으로, 비슷한 사람끼리 서로 잘났다고 다툼을 이르는 속담은?",
       "answer": "도토리키재기",
       "aliases": [
@@ -4166,7 +4166,7 @@
       "id": "PRV-0020",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "수박을 겉만 핥는다는 뜻으로, 일의 핵심을 건드리지 못하고 겉만 다룸을 이르는 속담은?",
       "answer": "수박겉핥기",
       "aliases": [
@@ -4213,7 +4213,7 @@
       "id": "PRV-0021",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 1,
+      "difficulty": 3,
       "question": "꿩이 없을 때는 닭이라도 쓴다는 뜻으로, 원하던 것이 없으면 비슷한 것으로 대신함을 이르는 속담은?",
       "answer": "꿩대신닭",
       "aliases": [
@@ -4304,7 +4304,7 @@
       "id": "PRV-0023",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "값이 싼 떡에는 비지가 많이 섞인다는 뜻으로, 싼 물건에는 그만한 흠이 있음을 이르는 속담은?",
       "answer": "싼게비지떡",
       "aliases": [
@@ -4490,7 +4490,7 @@
       "id": "PRV-0027",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "소 귀에 경을 읽어 준다는 뜻으로, 아무리 좋은 말도 알아듣지 못하는 사람에게 함을 이르는 속담은?",
       "answer": "소귀에경읽기",
       "aliases": [
@@ -4587,7 +4587,7 @@
       "id": "PRV-0029",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 4,
       "question": "산을 넘었더니 또 산이 나온다는 뜻으로, 어려움을 해결해도 계속 새로운 어려움이 닥침을 이르는 속담은?",
       "answer": "산넘어산",
       "aliases": [
@@ -4676,7 +4676,7 @@
       "id": "PRV-0031",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "가재를 두고 게가 편을 든다는 뜻으로, 붙어 있는 사람들끼리 서로 감싸는 것을 이르는 속담은?",
       "answer": "가재는게편",
       "aliases": [
@@ -4723,7 +4723,7 @@
       "id": "PRV-0032",
       "category": "속담",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 3,
       "question": "먹어도 간에 기별이 가지 않을 만큼 양이 적다는 뜻으로, 먹은 것이 너무 적음을 이르는 속담은?",
       "answer": "간에기별도안간다",
       "aliases": [
@@ -4773,7 +4773,7 @@
       "id": "PRV-0033",
       "category": "속담",
       "answerMode": "choice",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "'낮 말은 새가 듣고 밤 말은 쥐가 듣는다'가 뜻하는 바로 알맞은 것은?",
       "answer": "말은 조심해야 한다",
       "aliases": [
@@ -4806,7 +4806,7 @@
       "id": "PRV-0034",
       "category": "속담",
       "answerMode": "choice",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "'소 잃고 외양간 고친다'가 뜻하는 바로 알맞은 것은?",
       "answer": "일이 크게 틀어진 뒤에야 손을 쓴다",
       "aliases": [
@@ -4839,7 +4839,7 @@
       "id": "PRV-0035",
       "category": "속담",
       "answerMode": "choice",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "'원숭이도 나무에서 떨어진다'가 뜻하는 바로 알맞은 것은?",
       "answer": "아무리 익숙한 사람도 실수할 수 있다",
       "aliases": [
@@ -4971,7 +4971,7 @@
       "id": "PRV-0039",
       "category": "속담",
       "answerMode": "choice",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "'우는 아이 떡 하나 더 준다'가 뜻하는 바로 알맞은 것은?",
       "answer": "떼를 쓰는 사람이 이득을 본다",
       "aliases": [
@@ -5118,7 +5118,7 @@
       "id": "SCI-0003",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 4,
       "question": "탄소가 완전히 연소하면 생기는 기체로, 온실 효과의 주범으로 꼽히는 것은?",
       "answer": "이산화탄소",
       "aliases": [
@@ -5165,7 +5165,7 @@
       "id": "SCI-0004",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 1,
       "question": "우주에서 가장 흔하고 원자 번호가 1번인 가장 가벼운 원소는?",
       "answer": "수소",
       "aliases": [
@@ -5205,7 +5205,7 @@
       "id": "SCI-0005",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 1,
       "question": "지구 대기의 약 78%를 차지해 가장 많은 비중을 차지하는 기체는?",
       "answer": "질소",
       "aliases": [
@@ -5326,7 +5326,7 @@
       "id": "SCI-0008",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 1,
       "question": "표면의 산화철 때문에 붉게 보여 '붉은 행성'이라 불리는 곳은?",
       "answer": "화성",
       "aliases": [
@@ -5366,7 +5366,7 @@
       "id": "SCI-0009",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 1,
       "question": "태양계에서 부피와 질량이 가장 큰 행성은?",
       "answer": "목성",
       "aliases": [
@@ -5406,7 +5406,7 @@
       "id": "SCI-0010",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 1,
       "question": "태양계에서 태양에 가장 가까운 행성은?",
       "answer": "수성",
       "aliases": [
@@ -5446,7 +5446,7 @@
       "id": "SCI-0011",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 1,
       "question": "아름다운 고리를 가진 것으로 유명한, 태양계의 여섯 번째 행성은?",
       "answer": "토성",
       "aliases": [
@@ -5486,7 +5486,7 @@
       "id": "SCI-0012",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 1,
       "question": "지구와 크기와 질량이 비슷해 '자매 행성'이라 불리는, 두 번째 행성은?",
       "answer": "금성",
       "aliases": [
@@ -5526,7 +5526,7 @@
       "id": "SCI-0013",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 1,
       "question": "얼음과 먼지로 이루워져 태양에 가까워지면 코마와 꼬리가 생기는 천체는?",
       "answer": "혜성",
       "aliases": [
@@ -5566,7 +5566,7 @@
       "id": "SCI-0014",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "빛조차 빠져나올 수 없을 만큼 강한 중력을 가진 천체는?",
       "answer": "블랙홀",
       "aliases": [
@@ -5607,7 +5607,7 @@
       "id": "SCI-0015",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "우리 은하를 안쪽에서 바라보아 밤하늘에 띠처럼 보이는 것은?",
       "answer": "은하수",
       "aliases": [
@@ -5689,7 +5689,7 @@
       "id": "SCI-0017",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 1,
       "question": "생물체를 이루는, 살아 있는 기능을 가진 가장 작은 단위는?",
       "answer": "세포",
       "aliases": [
@@ -5729,7 +5729,7 @@
       "id": "SCI-0018",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "유전 정보를 담은 DNA와 단백질이 뭉쳐 있는, 세포핵 속의 구조는?",
       "answer": "염색체",
       "aliases": [
@@ -5818,7 +5818,7 @@
       "id": "SCI-0020",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 1,
       "question": "약해지거나 죽인 병원체를 넣어 몸의 면역 기억을 미리 만들어 주는 것은?",
       "answer": "백신",
       "aliases": [
@@ -5858,7 +5858,7 @@
       "id": "SCI-0021",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "세균의 생장을 막는 약으로, 남용하면 내성균이 생기는 것은?",
       "answer": "항생제",
       "aliases": [
@@ -6019,7 +6019,7 @@
       "id": "SCI-0025",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 1,
       "question": "쌓인 눈이 오래 압축되어 만들어진, 육지 위의 두꺼운 얼음 덩어리는?",
       "answer": "빙하",
       "aliases": [
@@ -6059,7 +6059,7 @@
       "id": "SCI-0026",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 1,
       "question": "지하의 뜨거운 물질이 지표 밖으로 분출하며 산 모양을 이룬 지형은?",
       "answer": "화산",
       "aliases": [
@@ -6099,7 +6099,7 @@
       "id": "SCI-0027",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 1,
       "question": "지구의 판이 서로 부딪치거나 어긋나며 땅이 흔들리는 현상은?",
       "answer": "지진",
       "aliases": [
@@ -6139,7 +6139,7 @@
       "id": "SCI-0028",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "지하에서 암석이 녹아 만들어진 뜨거운 액체 상태의 물질은?",
       "answer": "마그마",
       "aliases": [
@@ -6180,7 +6180,7 @@
       "id": "SCI-0029",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "탄산칼슘이 쌓여 만들어지고, 석회 동굴을 이루는 퇴적암은?",
       "answer": "석회암",
       "aliases": [
@@ -6221,7 +6221,7 @@
       "id": "SCI-0030",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 1,
       "question": "옛 생물의 몸이나 흔적이 암석 속에 남은 것은?",
       "answer": "화석",
       "aliases": [
@@ -6261,7 +6261,7 @@
       "id": "SCI-0031",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 1,
       "question": "중생대에 번성했으며 약 6,600만 년 전에 멸종한 파충류 무리는?",
       "answer": "공룡",
       "aliases": [
@@ -6301,7 +6301,7 @@
       "id": "SCI-0032",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 1,
       "question": "생물이 오랜 시간 환경에 적응하며 조금씩 변해 가는 과정은?",
       "answer": "진화",
       "aliases": [
@@ -6341,7 +6341,7 @@
       "id": "SCI-0033",
       "category": "과학·자연",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "지구를 감싸 자외선을 막아 주는, 대기권의 한 층에 모여 있는 것은?",
       "answer": "오존층",
       "aliases": [
@@ -6415,7 +6415,7 @@
       "id": "SCI-0035",
       "category": "과학·자연",
       "answerMode": "choice",
-      "difficulty": 1,
+      "difficulty": 3,
       "question": "사람의 정상 체온은 대략 몇 도일까?",
       "answer": "36.5℃",
       "aliases": [
@@ -6448,7 +6448,7 @@
       "id": "SCI-0036",
       "category": "과학·자연",
       "answerMode": "choice",
-      "difficulty": 3,
+      "difficulty": 4,
       "question": "지구에서 태양까지의 거리는 약 얼마인가?",
       "answer": "1억 5천만 km",
       "aliases": [
@@ -6481,7 +6481,7 @@
       "id": "SCI-0037",
       "category": "과학·자연",
       "answerMode": "choice",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "성인의 몸속에 있는 뼈의 개수는?",
       "answer": "206개",
       "aliases": [
@@ -6547,7 +6547,7 @@
       "id": "SCI-0039",
       "category": "과학·자연",
       "answerMode": "choice",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "지구가 한 번 자전하는 데 걸리는 시간은?",
       "answer": "약 24시간",
       "aliases": [
@@ -6580,7 +6580,7 @@
       "id": "SCI-0040",
       "category": "과학·자연",
       "answerMode": "choice",
-      "difficulty": 2,
+      "difficulty": 1,
       "question": "ABO식에 없는 혈액형은?",
       "answer": "C형",
       "aliases": [
@@ -6653,7 +6653,7 @@
       "id": "SOC-0002",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 1,
+      "difficulty": 2,
       "question": "행정부를 이끌며 임기가 5년이고 다시 할 수 없는 국가 원수는?",
       "answer": "대통령",
       "aliases": [
@@ -6694,7 +6694,7 @@
       "id": "SOC-0003",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 3,
       "question": "법률이 헌법에 어긋나는지 판단하고 탄핵 심판을 맡는 기관은?",
       "answer": "헌법재판소",
       "aliases": [
@@ -6741,7 +6741,7 @@
       "id": "SOC-0004",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "우리나라 법원 가운데 가장 위에 있는 최고 법원은?",
       "answer": "대법원",
       "aliases": [
@@ -6996,7 +6996,7 @@
       "id": "SOC-0010",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "자동차를 운전하려면 시험을 거쳐 받아야 하는 증서는?",
       "answer": "운전면허",
       "aliases": [
@@ -7038,7 +7038,7 @@
       "id": "SOC-0011",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 1,
+      "difficulty": 2,
       "question": "불을 끄고 인명을 구조하며 구급 활동을 하는 기관은?",
       "answer": "소방서",
       "aliases": [
@@ -7079,7 +7079,7 @@
       "id": "SOC-0012",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 1,
+      "difficulty": 2,
       "question": "치안 유지와 범죄 수사를 맡는 공무원 조직은?",
       "answer": "경찰서",
       "aliases": [
@@ -7120,7 +7120,7 @@
       "id": "SOC-0013",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 1,
+      "difficulty": 2,
       "question": "편지와 소포를 보내고 등기를 떼는 곳은?",
       "answer": "우체국",
       "aliases": [
@@ -7161,7 +7161,7 @@
       "id": "SOC-0014",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "물건을 사면서 돈을 바로 내지 않고 나중에 결제하는 수단은?",
       "answer": "신용카드",
       "aliases": [
@@ -7203,7 +7203,7 @@
       "id": "SOC-0015",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 3,
       "question": "물건을 살 때 가격에 붙어 함께 내는, 소비자가 부담하는 세금은?",
       "answer": "부가가치세",
       "aliases": [
@@ -7250,7 +7250,7 @@
       "id": "SOC-0016",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "개인이 벌어들인 소득에 매겨지는 세금은?",
       "answer": "소득세",
       "aliases": [
@@ -7333,7 +7333,7 @@
       "id": "SOC-0018",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "집주인에게 큰 보증금을 맡기고 2년 동안 사는 주거 방식은?",
       "answer": "전세",
       "aliases": [
@@ -7373,7 +7373,7 @@
       "id": "SOC-0019",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 3,
       "question": "배출한 만큼 다시 흡수해 실질 배출량을 0으로 만드는 것을 이르는 말은?",
       "answer": "탄소중립",
       "aliases": [
@@ -7415,7 +7415,7 @@
       "id": "SOC-0020",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 1,
+      "difficulty": 2,
       "question": "쓰레기를 종류별로 나누어 버리는 일은?",
       "answer": "분리수거",
       "aliases": [
@@ -7457,7 +7457,7 @@
       "id": "SOC-0021",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "대가 없이 공동체를 위해 시간과 노력을 내놓는 활동은?",
       "answer": "자원봉사",
       "aliases": [
@@ -7541,7 +7541,7 @@
       "id": "SOC-0023",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "자동차 앞좌석과 뒷좌석 모두에서 꼭 매야 하는 안전 장치는?",
       "answer": "안전벨트",
       "aliases": [
@@ -7713,7 +7713,7 @@
       "id": "SOC-0027",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "1년 이상 일한 근로자가 그만둘 때 받는, 노후 대비 성격의 목돈은?",
       "answer": "퇴직금",
       "aliases": [
@@ -7754,7 +7754,7 @@
       "id": "SOC-0028",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 3,
       "question": "일주일에 15시간 이상 일한 근로자가 유급 휴일에 받는 수당은?",
       "answer": "주휴수당",
       "aliases": [
@@ -7885,7 +7885,7 @@
       "id": "SOC-0031",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 4,
+      "difficulty": 3,
       "question": "컴퓨터 파일을 암호화해 돈을 내야 풀어 주는 악성 프로그램은?",
       "answer": "랜섬웨어",
       "aliases": [
@@ -7927,7 +7927,7 @@
       "id": "SOC-0032",
       "category": "사회·상식",
       "answerMode": "choseong",
-      "difficulty": 3,
+      "difficulty": 2,
       "question": "한 사회 안에서 여러 문화가 함께 어우러져 살아가는 현상은?",
       "answer": "다문화",
       "aliases": [
@@ -7968,7 +7968,7 @@
       "id": "SOC-0033",
       "category": "사회·상식",
       "answerMode": "choice",
-      "difficulty": 2,
+      "difficulty": 1,
       "question": "우리나라 국회의원의 임기는?",
       "answer": "4년",
       "aliases": [
@@ -8001,7 +8001,7 @@
       "id": "SOC-0034",
       "category": "사회·상식",
       "answerMode": "choice",
-      "difficulty": 2,
+      "difficulty": 1,
       "question": "우리나라 대통령의 임기는?",
       "answer": "5년",
       "aliases": [
@@ -8133,7 +8133,7 @@
       "id": "SOC-0038",
       "category": "사회·상식",
       "answerMode": "choice",
-      "difficulty": 2,
+      "difficulty": 3,
       "question": "우리나라의 인구는 대략 얼마인가?",
       "answer": "약 5천만 명",
       "aliases": [

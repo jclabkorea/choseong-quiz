@@ -18,6 +18,11 @@
 
     <string name="banner_placeholder">광고 영역</string>
 
+    <!-- ── 구글 로그인 (Firebase Auth) ──
+         google_web_client_id 는 google-services.json 의 oauth_client(client_type 3) 값이다.
+         SHA-1 지문은 Firebase 콘솔에 등록되어 있다(릴리스·디버그 둘 다). -->
+    <string name="google_web_client_id" translatable="false">741927787357-p9jh4htalvb4m9jjsvrv23gmimkutu1p.apps.googleusercontent.com</string>
+
     <!-- ── 푸시 알림 채널 ── -->
     <string name="notification_channel_id" translatable="false">choseong_notice</string>
     <string name="notification_channel_name">초성상식 알림</string>

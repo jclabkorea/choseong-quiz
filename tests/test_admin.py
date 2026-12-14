@@ -117,10 +117,10 @@ def main():
         }""")
         check(bundle.get("ok") and bundle.get("count") == 200, "문제은행 200문항", bundle)
 
-        print("[v1.2.0] 12개 메뉴·RBAC")
+        print("[v1.4.0] 15개 메뉴·RBAC")
         nav = page.evaluate("() => Array.from(document.querySelectorAll('#nav button')).map(b => b.dataset.view)")
-        check(len(nav) == 12, "메뉴 12개", nav)
-        for v in ["content", "audit", "ops", "analytics", "system"]:
+        check(len(nav) == 15, "메뉴 15개", nav)
+        for v in ["content", "audit", "ops", "analytics", "pvp", "users", "shopcfg", "system"]:
             check(v in nav, f"{v} 메뉴 존재")
         rbac = page.evaluate("""() => {
             const A = window.__choseongAdmin;
@@ -155,7 +155,7 @@ def main():
             A.state.admins = [{ id: 'jclabkorea@gmail.com', email: 'jclabkorea@gmail.com', role: 'super_admin', virtual: true }];
             A.state.role = 'super_admin';
             const out = {};
-            for (const v of ['dash', 'quiz', 'content', 'audit', 'daily', 'ops', 'analytics', 'config', 'notice', 'reports', 'push', 'system']) {
+            for (const v of ['dash', 'quiz', 'content', 'audit', 'daily', 'ops', 'analytics', 'config', 'notice', 'pvp', 'users', 'shopcfg', 'reports', 'push', 'system']) {
                 A.go(v);
                 out[v] = document.querySelector('#view').innerText;
             }
@@ -171,6 +171,10 @@ def main():
         check("오답률" in views["analytics"], "문항별 오답률 랭킹")
         check("세그먼트" in views["push"] and "예약 시각" in views["push"], "푸시·CRM 예약·세그먼트")
         check("권한 분리 (RBAC)" in views["system"] and "전체 DB 백업" in views["system"], "보안·권한·백업 화면")
+        check("AI 매칭" in views["pvp"] and "레벨 매칭 범위" in views["pvp"], "PvP 매칭·AI 설정 화면")
+        check("혼잡·한도 초과 안내 문구" in views["pvp"], "PvP 혼잡 문구 설정")
+        check("유저 CS" in views["users"] and "이용 차단" in views["users"], "유저 CS·지급·제재 화면")
+        check("상점·가격" in views["shopcfg"] and "원화(₩)" in views["shopcfg"], "상점·가격 제어 화면")
 
         print("[v1.2.0] 대량 업로드 검사")
         bulk = page.evaluate("""async () => {

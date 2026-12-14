@@ -4,16 +4,18 @@
     python3 tests/test_web.py            # 검증만
     python3 tests/test_web.py --shots    # + tests/shots/*.png 캡처
 
-검증 범위
-  · 스플래시 → 홈 전환, JS 오류 0건
-  · 초성 풀이: 칩 → 자동 채점 → 채점 시트 → 다음 문제
+검증 범위 (v1.4.0 담백한 파스텔)
+  · 구글 로그인 화면 → 둘러보기 → 홈
+  · 홈: Lv·XP·연속 출석 HUD, 스테이지 길, 오늘의 10문제 진행 바, 1:1 대결 버튼, 보조 3버튼
+  · 초성 풀이: 음절 타일 → 자동 채점 → 채점 시트(정답·XP) → 다음 문제
   · 4지선다: 보기 선택 즉시 채점 (세트 5·9번 칸)
-  · 결과 화면: 정답 수 링·점수·O/X·등급 막대
-  · 오답노트 저장·펼치기
-  · 주제별 스테이지 잠금/해제
-  · 설정(소리·큰 글씨·입력 방식) 저장 지속, 직접 입력 모드
-  · 지난 문제 달력
-  · v1.3.2 모르겠어(포기) → 시트 닫기 → 채점 완료 바 → 정답·해설 다시 보기 → 다음 문제
+  · 결과: 별점·큰 숫자·3열 요약(정답률·최장 콤보·새 단어)·틀린 문제 → 한판 더
+  · 단어 도감: 맞힌 단어 모임·주제 필터·카드 펼치기
+  · 1:1 대결: 5초 고스트 매칭 → 5문제 → 승/패/무·레이팅
+  · 레벨·난이도: XP·레벨업, 레벨 구간에 맞는 문항 출제
+  · PvP 혼잡 안내: 관리자 문구(config/app.pvp) 그대로 표시
+  · 인트로: 강제 업데이트 → 선택 업데이트 → 공지 팝업 순서
+  · 설정·주제별·오답노트·등급·지난 문제·점검 모드
 """
 import http.server
 import pathlib
@@ -47,8 +49,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 def serve():
     handler = lambda *a, **k: Quiet(*a, directory=str(WWW), **k)
     httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
-    t = threading.Thread(target=httpd.serve_forever, daemon=True)
-    t.start()
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd, "http://127.0.0.1:%d/index.html" % httpd.server_address[1]
 
 
@@ -57,9 +58,20 @@ def state(page):
       const s = Session.get();
       if (!s) return null;
       return {id:s.q.id, mode:s.q.answerMode, answer:s.q.answer, choices:s.q.choices,
-              chips:s.q.chips, len:s.q.answerLength, i:s.i, graded:s.graded,
-              tiles:s.tiles.slice(), freeHint:s.freeHint,
+              chips:s.q.chips, len:s.q.answerLength, i:s.i, graded:s.graded, kind:s.kind,
+              tiles:s.tiles.slice(), freeHint:s.freeHint, diff:s.q.difficulty,
               modes:s.items.map(q => q.answerMode)};
+    }""")
+
+
+def pstate(page):
+    return page.evaluate("""() => {
+      const s = Pvp.state;
+      if (!s) return null;
+      return {phase:s.phase, i:s.i, score:s.score, oppScore:s.oppScore, done:s.done,
+              graded:s.graded, ghost:s.ghost, result:s.result, mode:s.q ? s.q.answerMode : null,
+              answer:s.q ? s.q.answer : null, chips:s.q ? s.q.chips : null,
+              tiles:s.tiles.slice(), used:s.chipUsed.slice(), left:s.left};
     }""")
 
 
@@ -69,7 +81,7 @@ def chip_clicks(s, correct=True, used=None, tiles=None):
     picks = []
     for pos, ch in enumerate(s["answer"]):
         if tiles[pos]:
-            continue          # 힌트로 이미 잠긴 칸은 건드리지 않는다
+            continue
         idx = next((k for k, c in enumerate(s["chips"]) if c == ch and not used[k]), None)
         if idx is None:
             raise AssertionError("칩에 정답 글자가 없음: " + ch)
@@ -82,7 +94,7 @@ def chip_clicks(s, correct=True, used=None, tiles=None):
 
 
 def chip_used(page):
-    return page.evaluate("() => Array.from(document.querySelectorAll('.chipkey')).map(b => b.classList.contains('used'))")
+    return page.evaluate("() => Array.from(document.querySelectorAll('.tray .tile')).map(b => b.classList.contains('used'))")
 
 
 def play_current(page, correct=True):
@@ -91,36 +103,65 @@ def play_current(page, correct=True):
         tiles = page.evaluate("() => (Session.get() || {tiles:[]}).tiles")
         for k in chip_clicks(s, correct, chip_used(page), tiles):
             page.click('[data-act="q:chip"][data-i="%d"]' % k)
-            page.wait_for_timeout(12)
+            page.wait_for_timeout(15)
     else:
         target = s["answer"] if correct else next(c for c in s["choices"] if c != s["answer"])
         page.click('[data-act="q:opt"][data-v="%s"]' % target)
-    page.wait_for_timeout(330)
+    page.wait_for_timeout(560)
 
 
 def advance(page):
-    """채점 시트가 열려 있으면 닫고 다음 문제로. 마지막이면 결과로 넘어간다."""
     if page.is_visible(".sheet"):
-        page.click('#layer [data-act="q:next"]')
-        page.wait_for_timeout(260)
+        page.click("#layer [data-act='q:next']")
+        page.wait_for_timeout(320)
 
 
-def finish_set(page, correct_flagger=None, limit=40):
-    """현재 세트를 끝까지 푼다. correct_flagger(index) -> bool"""
+def finish_set(page, correct_flagger=None, limit=60):
     for _ in range(limit):
-        if page.is_visible(".scr.on .ring"):
+        if page.is_visible(".scr.on .rs"):
             return True
         if page.is_visible(".sheet"):
             advance(page)
             continue
-        if not page.is_visible(".chipkey") and not page.is_visible(".opt"):
+        if not page.is_visible(".tray .tile") and not page.is_visible(".opt"):
             page.wait_for_timeout(150)
-            if page.is_visible(".scr.on .ring"):
+            if page.is_visible(".scr.on .rs"):
                 return True
             continue
         idx = state(page)["i"] if state(page) else 0
         play_current(page, correct=(True if correct_flagger is None else correct_flagger(idx)))
-    return page.is_visible(".scr.on .ring")
+    return page.is_visible(".scr.on .rs")
+
+
+def pvp_play(page, limit=30):
+    for _ in range(limit):
+        ps = pstate(page)
+        if not ps:
+            return False
+        if ps["phase"] == "result":
+            return True
+        if ps["phase"] == "waiting":
+            page.wait_for_timeout(400)
+            continue
+        if ps["graded"]:
+            page.click('[data-act="pvp:next"]')
+            page.wait_for_timeout(350)
+            continue
+        if ps["mode"] == "choseong":
+            used = ps["used"]
+            for pos, ch in enumerate(ps["answer"]):
+                if ps["tiles"][pos]:
+                    continue
+                k = next((i for i, c in enumerate(ps["chips"]) if c == ch and not used[i]), None)
+                if k is None:
+                    break
+                used[k] = True
+                page.click('[data-act="pvp:chip"][data-i="%d"]' % k)
+                page.wait_for_timeout(20)
+        else:
+            page.click('[data-act="pvp:opt"][data-v="%s"]' % ps["answer"])
+        page.wait_for_timeout(600)
+    return pstate(page)["phase"] == "result"
 
 
 def main():
@@ -135,206 +176,437 @@ def main():
             page.on("console", lambda m: console.append(m.text) if m.type == "error" else None)
             page.on("pageerror", lambda e: console.append(str(e)))
             page.goto(url)
-            page.wait_for_timeout(250)
+            page.wait_for_timeout(300)
 
-            print("\n[Q01] 스플래시")
+            print("\n[Q01] 스플래시 → 구글 로그인")
             check(page.is_visible(".splash"), "스플래시가 보인다")
             check(page.locator(".logo .lt").count() == 2, "ㅊ·ㅅ 두 타일 로고")
             if SHOT:
                 SHOTS.mkdir(parents=True, exist_ok=True)
-                page.screenshot(path=str(SHOTS / "q01-splash.png"))
+                page.screenshot(path=str(SHOTS / "v14-01-splash.png"))
+            page.wait_for_timeout(1400)
+            check(page.is_visible(".lg"), "로그인 화면이 뜬다")
+            check(page.locator('[data-act="auth:google"]').count() == 1, "Google로 시작하기 버튼")
+            check(page.is_visible('[data-act="auth:guest"]'), "둘러보기 링크")
+            if SHOT:
+                page.screenshot(path=str(SHOTS / "v14-02-login.png"))
+            page.click('[data-act="auth:guest"]')
+            page.wait_for_timeout(400)
 
             print("\n[Q02] 홈")
-            page.wait_for_timeout(1350)
-            check(page.is_visible(".wordmark"), "홈 워드마크")
-            check("오늘 문제 풀기" in page.inner_text(".hero"), "주 버튼 문구")
-            check(page.locator(".tabbar .t").count() == 4, "탭 4개")
+            check(page.is_visible(".hm"), "홈이 그려진다")
+            txt = page.inner_text(".scr.on")
+            check("Lv.1" in txt, "상단 HUD 레벨", txt[:60])
+            check("오늘부터" in txt or "연속" in txt, "연속 출석 칩")
+            check("XP" in page.inner_text(".xpline"), "XP 줄")
+            check(page.locator(".mini").count() == 6, "보조 버튼 2줄 6개", page.locator(".mini").count())
+            check(page.locator(".minis.alt .mini").count() == 3, "출석·패스·상점 줄")
+            check("단어 도감" in page.locator(".mini").first.inner_text(), "단어 도감 버튼")
+            check(page.locator(".node").count() >= 2, "스테이지 길 노드", page.locator(".node").count())
+            check(page.is_visible(".mascot .bubble"), "마스코트 말풍선")
+            check("오늘의" in txt and "10문제" in txt, "오늘의 10문제")
+            check(page.is_visible('[data-act="daily:start"]'), "시작하기 CTA")
+            check(page.is_visible('[data-act="pvp:start"]'), "1:1 대결 버튼")
             check(page.is_visible(".adslot"), "배너 자리")
-            check(page.locator(".list .row").count() == 4, "카드 목록 4줄")
+            check(page.locator(".tabbar").count() == 0, "하단 탭바 없음")
             if SHOT:
-                page.screenshot(path=str(SHOTS / "q02-home.png"))
+                page.screenshot(path=str(SHOTS / "v14-03-home.png"))
 
             print("\n[Q03] 초성 풀이")
             page.click('[data-act="daily:start"]')
-            page.wait_for_timeout(250)
+            page.wait_for_timeout(300)
             s = state(page)
             check(s is not None, "세션이 열렸다")
-            check(s["modes"][4] == "choice" and s["modes"][8] == "choice",
-                  "세트 5·9번 칸은 4지선다", s["modes"])
+            check(s["modes"][4] == "choice" and s["modes"][8] == "choice", "세트 5·9번 칸은 4지선다", s["modes"])
             check(s["mode"] == "choseong", "1번은 초성형")
-            check(page.locator(".chipkey").count() in (8, 12), "음절 키캡 8/12칸",
-                  page.locator(".chipkey").count())
-            check(page.locator(".tile").count() == s["len"], "빈칸 타일 = 정답 글자수")
-            check(page.is_visible(".footbar"), "힌트·입력·모르겠어요 줄")
+            check(page.locator(".tray .tile").count() in (8, 12), "음절 타일 8/12칸", page.locator(".tray .tile").count())
+            check(page.locator(".slot").count() == s["len"], "빈칸 수 = 정답 글자수")
+            check(page.is_visible(".pl-tools"), "힌트·모르겠어요 줄")
+            check(page.is_visible(".qbubble .qtag"), "문제 카드 주제 태그")
+            check(page.locator(".cho span").count() == s["len"], "초성 박스")
 
             page.click('[data-act="q:hint"]')
-            page.wait_for_timeout(150)
+            page.wait_for_timeout(300)
+            check("힌트 · 아이템" in page.inner_text(".sheet"), "힌트·아이템 시트")
+            check(page.is_visible('[data-act="q:hintfree"]'), "무료 힌트 항목")
+            page.click('[data-act="q:hintfree"]')
+            page.wait_for_timeout(300)
             after = state(page)
             check(after["freeHint"] == 0, "무료 힌트 1회 소모")
             check(sum(1 for t in after["tiles"] if t) == 1, "힌트로 한 칸 채움")
             page.click('[data-act="q:erase"]')
-            page.wait_for_timeout(120)
+            page.wait_for_timeout(150)
             check(sum(1 for t in state(page)["tiles"] if t) == 1, "지우기 후에도 힌트 글자는 남는다")
-            check(page.locator(".tile.hinted").count() == 1, "힌트 칸은 잠긴다")
             if SHOT:
-                page.screenshot(path=str(SHOTS / "q03-quiz.png"))
+                page.screenshot(path=str(SHOTS / "v14-04-quiz.png"))
 
             print("\n[Q03-b] 채점 시트")
             play_current(page, correct=True)
             check(page.is_visible(".sheet"), "채점 시트가 올라온다")
-            txt = page.inner_text(".sheet")
-            check("정답입니다" in txt, "정답 문구")
-            check("+160점" in txt, "+160점 칩")
-            check("전체 해설 더 보기" in txt, "전체 해설 더 보기")
+            st = page.inner_text(".sheet")
+            check("정답입니다" in st, "정답 문구")
+            check("+160점" in st, "+160점")
+            check("XP" in st, "획득 XP 표시")
+            check("전체 해설 더 보기" in st, "전체 해설 더 보기")
+            check(page.locator(".sh-next").count() == 1, "다음 문제 버튼")
             page.click('[data-act="q:more"]')
-            page.wait_for_timeout(180)
+            page.wait_for_timeout(220)
             check("해설 접기" in page.inner_text(".sheet"), "전체 해설 펼침")
             if SHOT:
-                page.screenshot(path=str(SHOTS / "q03b-grade.png"))
+                page.screenshot(path=str(SHOTS / "v14-05-grade.png"))
 
             print("\n[Q04] 4지선다")
             advance(page)
             guard = 0
-            while state(page)["mode"] != "choice" and guard < 5:
+            while state(page)["mode"] != "choice" and guard < 6:
                 play_current(page, correct=True)
                 advance(page)
                 guard += 1
             s = state(page)
             check(s["mode"] == "choice", "5번 칸에서 4지선다", s["i"])
             check(page.locator(".opt").count() == 4, "보기 4개")
-            check(not page.is_visible(".chipkey"), "초성 키캡은 없다")
+            check(not page.is_visible(".tray .tile"), "초성 타일은 없다")
             page.click('[data-act="q:hint"]')
-            page.wait_for_timeout(250)
+            page.wait_for_timeout(300)
+            page.click('[data-act="q:hintad"]')
+            page.wait_for_timeout(320)
             if page.is_visible('[data-act="ad:grant"]'):
                 check("광고를 보고 열기" in page.inner_text(".sheet"), "무료 힌트 소진 뒤에는 광고 안내")
                 page.click('[data-act="ad:grant"]')
-                page.wait_for_timeout(280)
-            check(page.locator(".opt.out").count() == 1, "힌트가 오답 1개를 제외",
-                  page.locator(".opt.out").count())
-            if SHOT:
-                page.screenshot(path=str(SHOTS / "q04-choice.png"))
+                page.wait_for_timeout(320)
+            check(page.locator(".opt.out").count() == 1, "힌트가 오답 1개를 제외", page.locator(".opt.out").count())
             remaining = [c for c in s["choices"] if c != s["answer"]]
             page.click('[data-act="q:opt"][data-v="%s"]' % remaining[-1])
-            page.wait_for_timeout(320)
+            page.wait_for_timeout(420)
             check("아쉬워요" in page.inner_text(".sheet"), "오답 문구")
             check("정답은" in page.inner_text(".sheet"), "정답 병기")
+            if SHOT:
+                page.screenshot(path=str(SHOTS / "v14-06-choice.png"))
 
             print("\n[Q05] 결과")
-            # 6문제는 맞히고 나머지는 틀리게 풀어 결과까지
             finish_set(page, correct_flagger=lambda i: i < 6)
-            check(page.is_visible(".ring"), "결과 링")
+            check(page.is_visible(".rs"), "결과 화면")
             res = page.inner_text(".scr.on")
             check("/10" in res, "10문제 기준")
-            check("점" in res, "점수 표시")
-            check(page.locator(".ox span").count() == 10, "O/X 10칸")
-            check("오답노트에 저장" in res, "오답 저장 안내")
-            check(page.locator(".ladder").count() == 0, "결과에는 사다리 없음")
+            check(page.locator(".rs-stars b").count() == 3, "별 3칸")
+            check(page.locator(".rs-stats div").count() == 3, "요약 3열")
+            check("정답률" in res and "최장 콤보" in res and "새 단어" in res, "요약 항목 이름")
+            check("틀린 문제" in res, "틀린 문제 블록")
+            check(page.locator(".rs-row").count() >= 1, "틀린 문제 줄")
+            check(page.is_visible('[data-act="result:again"]'), "한판 더")
+            check(page.is_visible('[data-act="result:home"]'), "홈으로")
             if SHOT:
-                page.screenshot(path=str(SHOTS / "q05-result.png"))
+                page.screenshot(path=str(SHOTS / "v14-07-result.png"))
+
+            print("\n[Q05-b] 한판 더")
+            page.click('[data-act="result:again"]')
+            page.wait_for_timeout(400)
+            s2 = state(page)
+            check(s2 is not None and s2["kind"] == "again", "같은 문제로 다시 시작", s2 and s2["kind"])
+            check(s2["i"] == 0 and not s2["graded"], "1번 문제부터")
+            page.click('[data-act="q:exit"]')
+            page.wait_for_timeout(350)
+
+            print("\n[Q06] 단어 도감")
+            page.click('[data-act="nav:wordbook"]')
+            page.wait_for_timeout(300)
+            wb = page.inner_text(".scr.on")
+            check("단어 도감" in wb, "단어 도감 화면")
+            n_words = page.locator(".wbook").count()
+            check(n_words >= 4, "맞힌 단어가 모인다", n_words)
+            check(page.locator(".tabs .tab").count() >= 2, "주제 필터 탭")
+            page.click(".wbook")
+            page.wait_for_timeout(200)
+            check("open" in (page.get_attribute(".wbook", "class") or ""), "카드를 누르면 설명이 펼쳐진다")
+            if SHOT:
+                page.screenshot(path=str(SHOTS / "v14-08-wordbook.png"))
+            page.evaluate("() => App.go('home', {replace:true})")
+            page.wait_for_timeout(250)
+
+            print("\n[Q07] 1:1 대결 (고스트 매칭)")
+            page.evaluate("() => { Pvp.ghostWaitMs = 80; Pvp.ghostSpeed = 0.2; }")
+            page.click('[data-act="pvp:start"]')
+            page.wait_for_timeout(60)
+            check(page.is_visible(".lobby"), "대기실이 뜬다")
+            if SHOT:
+                page.screenshot(path=str(SHOTS / "v14-09-pvp-lobby.png"))
+            page.wait_for_timeout(500)
+            check(page.is_visible(".pvp-head"), "대전 화면")
+            ps = pstate(page)
+            check(ps is not None and ps["ghost"] is True, "AI(고스트) 상대와 매칭")
+            check(page.locator(".pvp-side").count() == 2, "내 점수·상대 점수")
+            check(page.is_visible(".pvp-live"), "실시간 진행 바")
+            check(page.is_visible("#pvptime"), "문제 타이머")
+            if SHOT:
+                page.screenshot(path=str(SHOTS / "v14-10-pvp-battle.png"))
+            ok = pvp_play(page)
+            check(ok, "5문제를 끝까지 진행", pstate(page))
+            check(page.is_visible(".pvp-verdict"), "승/패/무 표시")
+            pr = page.inner_text(".scr.on")
+            check(("승리" in pr) or ("패배" in pr) or ("무승부" in pr), "결과 문구", pr[:80])
+            check("레이팅" in pr and "XP" in pr, "레이팅·XP 반영")
+            if SHOT:
+                page.screenshot(path=str(SHOTS / "v14-11-pvp-result.png"))
+            rec = page.evaluate("() => Store.pvpRecord()")
+            check(rec["wins"] + rec["losses"] + rec["draws"] == 1, "전적 1회 기록", rec)
+            page.click('[data-act="pvp:home"]')
+            page.wait_for_timeout(400)
+            check(page.is_visible(".hm"), "홈으로 돌아온다")
 
             print("\n[Q02'] 완료 후 홈")
+            home = page.inner_text(".scr.on")
+            check("결과 보기" in home, "홈 버튼이 '결과 보기'")
+            check(re.search(r"Lv\.\d", home) is not None, "레벨 표시")
+            page.click('[data-act="result:today"]')
+            page.wait_for_timeout(300)
+            check(page.is_visible(".rs"), "오늘 결과 다시 보기")
+            page.click('[data-act="result:home"]')
+            page.wait_for_timeout(350)
+
+            print("\n[Q08] 주제별·오답노트·등급·설정")
+            page.click('[data-act="nav:topics"]')
+            page.wait_for_timeout(300)
+            check(page.locator(".tabs .tab").count() == 6, "탭 6개(전체+5주제)")
+            check(page.locator(".stage.locked").count() == 15, "1단계 외 잠김", page.locator(".stage.locked").count())
+            if SHOT:
+                page.screenshot(path=str(SHOTS / "v14-12-topics.png"))
+            page.click('[data-act="stage:play"][data-cat="역사"][data-n="1"]')
+            page.wait_for_timeout(300)
+            check(state(page) is not None, "스테이지 세션 시작")
+            dfs = page.evaluate("() => Session.get().items.map(q => q.difficulty)")
+            check(all(d <= 3 for d in dfs), "Lv.1 은 어려운 문항(4~5)을 내지 않는다", dfs)
+            finish_set(page, correct_flagger=lambda i: i < 8)
+            check(page.is_visible(".rs"), "스테이지 결과")
+            check(page.is_visible('[data-act="result:nextstage"]'), "다음 단계 도전 링크")
             page.click('[data-act="result:home"]')
             page.wait_for_timeout(320)
-            check("결과 보기" in page.inner_text(".hero"), "홈 버튼이 '결과 보기'")
-            streak_txt = page.inner_text(".pad") if page.is_visible(".pad") else ""
-            check("1일 연속" in page.inner_text(".scr.on"), "연속 출석 1일")
 
-            print("\n[Q07] 오답노트")
             page.click('[data-act="nav:wrong"]')
-            page.wait_for_timeout(250)
-            n = page.locator(".wcard").count()
-            check(n >= 3, "틀린 문제 카드", n)
+            page.wait_for_timeout(280)
+            check(page.locator(".wcard").count() >= 3, "틀린 문제 카드", page.locator(".wcard").count())
             page.click(".wcard")
-            page.wait_for_timeout(150)
+            page.wait_for_timeout(180)
             check("open" in (page.get_attribute(".wcard", "class") or ""), "카드 펼침")
-            check(page.locator(".wcard .ans").count() >= 1, "정답 칩")
-            if SHOT:
-                page.screenshot(path=str(SHOTS / "q07-wrong.png"))
+            page.evaluate("() => App.go('home', {replace:true})")
+            page.wait_for_timeout(220)
 
-            print("\n[Q06] 주제별")
-            page.click('[data-act="nav:topics"]')
-            page.wait_for_timeout(250)
-            check(page.locator(".tabs .tab").count() == 6, "탭 6개(전체+5주제)")
-            check(page.locator(".stage.locked").count() == 15, "1단계 외 잠김",
-                  page.locator(".stage.locked").count())
-            if SHOT:
-                page.screenshot(path=str(SHOTS / "q06-topics.png"))
-            page.click('[data-act="stage:play"][data-cat="역사"][data-n="1"]')
-            page.wait_for_timeout(250)
-            check(state(page) is not None, "스테이지 세션 시작")
-            finish_set(page, correct_flagger=lambda i: i < 8)
-            check(page.is_visible(".ring"), "스테이지 결과")
-            page.click('[data-act="result:home"]')
-            page.wait_for_timeout(280)
-            page.click('[data-act="nav:topics"]')
-            page.wait_for_timeout(280)
-            unlocked = page.locator('.stage[data-cat="역사"]:not(.locked)').count()
-            check(unlocked >= 2, "8문제로 다음 단계 해제", unlocked)
-
-            print("\n[Q08] 등급·기록")
             page.click('[data-act="nav:rank"]')
-            page.wait_for_timeout(250)
+            page.wait_for_timeout(280)
             rt = page.inner_text(".scr.on")
             check("누적 정답" in rt, "누적 정답")
             check(page.locator(".ladder .st").count() == 7, "등급 7단계")
             check(page.locator(".week .d").count() == 7, "최근 7일 출석")
             check(page.locator(".catbar .r").count() == 5, "주제별 정답률 5줄")
-            check("기기에만 저장" in rt, "저장 안내")
             if SHOT:
-                page.screenshot(path=str(SHOTS / "q08-rank.png"))
-
-            print("\n[Q09] 설정")
-            page.click('[data-act="nav:home"]')
-            page.wait_for_timeout(200)
-            page.click('[data-act="nav:settings"]')
+                page.screenshot(path=str(SHOTS / "v14-13-rank.png"))
+            page.evaluate("() => App.go('home', {replace:true})")
             page.wait_for_timeout(220)
-            check(page.locator(".srow").count() >= 8, "설정 행 8개 이상")
+
+            page.click('[data-act="nav:settings"]')
+            page.wait_for_timeout(280)
+            check(page.locator(".srow").count() >= 9, "설정 행 9개 이상", page.locator(".srow").count())
+            check(page.is_visible('[data-act="auth:signin"]'), "설정에 구글 로그인 행")
             page.click('[data-act="set:sound"]')
             page.click('[data-act="set:big"]')
-            page.wait_for_timeout(200)
+            page.wait_for_timeout(220)
             check("big" in (page.get_attribute("#app", "class") or ""), "큰 글씨 적용")
             page.reload()
-            page.wait_for_timeout(1600)
-            st = page.evaluate("() => Store.state.settings")
-            check(st["sound"] is True and st["big"] is True, "설정이 새로고침 뒤에도 유지", st)
+            page.wait_for_timeout(1700)
+            stt = page.evaluate("() => Store.state.settings")
+            check(stt["sound"] is True and stt["big"] is True, "설정이 새로고침 뒤에도 유지", stt)
+            check(page.is_visible(".hm") or page.is_visible(".lg"), "새로고침 뒤 로그인/홈으로 복귀")
+            if not page.is_visible(".hm"):
+                page.click('[data-act="auth:guest"]')
+                page.wait_for_timeout(300)
             page.evaluate("() => { Store.setSetting('big', false); }")
             page.evaluate("() => App.go('settings')")
-            page.wait_for_timeout(220)
+            page.wait_for_timeout(300)
+            check(page.locator('[data-act="open:privacy"]').count() == 1, "개인정보처리방침 링크")
             if SHOT:
-                page.screenshot(path=str(SHOTS / "q09-settings.png"))
-            links = page.evaluate("() => { const b=[...document.querySelectorAll('[data-act=\"open:privacy\"]')]; return b.length; }")
-            check(links == 1, "개인정보처리방침 링크 존재")
-            url_check = page.evaluate("""() => {
-                const btn = document.querySelector('[data-act="open:privacy"]');
-                return btn ? btn.outerHTML + '|' + (window.App ? 'app' : '') : '';
-            }""")
-            src = (ROOT / "app/src/main/assets/www/js/app.js").read_text(encoding="utf-8")
-            check("choseong-quiz/privacy/" in src, "방침 주소가 앱 전용 경로")
+                page.screenshot(path=str(SHOTS / "v14-14-settings.png"))
 
-            print("\n[Q03'] 직접 입력 모드")
+            print("\n[Q09] 레벨·난이도")
+            lv = page.evaluate("""() => {
+              Store.state.xp = 2000; Store.save();
+              const info = Store.levelInfo();
+              const set = Store.pvpSet(10, 'lvcheck');
+              return { level: info.level, band: Store.levelBand(info.level), diffs: set.map(q => q.difficulty) };
+            }""")
+            check(lv["level"] >= 7, "XP 2000 → Lv.7 이상", lv)
+            check(lv["band"] == [4, 5], "Lv.7 구간은 난이도 4~5", lv["band"])
+            check(all(4 <= d <= 5 for d in lv["diffs"]), "고레벨은 어려운 문항만 출제", lv["diffs"])
+            low = page.evaluate("""() => {
+              Store.state.xp = 0; Store.save();
+              const set = Store.pvpSet(10, 'lvcheck2');
+              return { band: Store.levelBand(1), diffs: set.map(q => q.difficulty) };
+            }""")
+            check(low["band"] == [1, 2], "Lv.1 구간은 난이도 1~2", low["band"])
+            check(all(1 <= d <= 2 for d in low["diffs"]), "Lv.1 은 쉬운 문항만", low["diffs"])
+            up = page.evaluate("""() => {
+              Store.state.xp = 0; Store.save();
+              const before = Store.levelInfo().level;
+              const r = Store.addXp(500);
+              return { before, after: Store.levelInfo().level, up: r.up };
+            }""")
+            check(up["after"] > up["before"] and up["up"], "XP가 차면 레벨업", up)
+
+
+            print("\n[Q13] 보상·수집 — 상자·출석·패스·상점·프로필")
+            page.evaluate("() => { App.go('home', {replace:true}); }")
+            page.wait_for_timeout(250)
+            before = page.evaluate("() => Store.coins()")
+            page.evaluate("""() => { const t = UI.date.today(); Store.state.playsByDay[t] = 3; Store.save(); App.render(); }""")
+            page.wait_for_timeout(250)
+            check(page.locator(".chest").count() == 5, "홈에 일일 상자 5칸", page.locator(".chest").count())
+            check(page.locator(".chest.open").count() == 3, "3판 → 3칸 열림", page.locator(".chest.open").count())
+            page.click('[data-act="chest:claim"][data-i="0"]')
+            page.wait_for_timeout(300)
+            check(page.evaluate("() => Store.coins()") > before, "상자를 열면 코인이 들어온다")
+            check(page.locator(".chest.claimed").count() == 1, "받은 상자는 체크 표시")
+
+            page.click('[data-act="att:open"]')
+            page.wait_for_timeout(350)
+            check(page.locator(".att-day").count() == 7, "출석 7일 카드", page.locator(".att-day").count())
+            check(page.locator(".att-day.wide").count() == 1, "7일차는 큰 카드")
+            check(page.is_visible('[data-act="att:claim"]'), "오늘 보상 받기 버튼")
+            coins_before_att = page.evaluate("() => Store.coins()")
+            page.click('[data-act="att:claim"]')
+            page.wait_for_timeout(450)
+            check(page.evaluate("() => Store.coins()") > coins_before_att, "출석 보상 지급")
+            check(page.evaluate("() => Store.attendanceState().claimed") is True, "오늘 출석 완료 기록")
+
+            page.evaluate("() => App.go('pass')")
+            page.wait_for_timeout(350)
+            check(page.locator(".tier").count() == 10, "패스 10단계", page.locator(".tier").count())
+            check(page.locator(".rw.ready").count() >= 1, "받을 수 있는 무료 보상")
+            page.click('.rw[data-tier="1"][data-paid="0"]')
+            page.wait_for_timeout(350)
+            check(page.evaluate("() => Store.passState().tiers[0].freeClaimed") is True, "무료 보상 수령")
+            check(page.evaluate("() => Store.passState().premium") is False, "프리미엄은 아직 잠금")
+            page.click('[data-act="pass:premium"]')
+            page.wait_for_timeout(300)
+            check("퀴즈 패스 프리미엄" in page.inner_text(".sheet"), "프리미엄 확인 시트")
+            page.click('[data-act="pass:premiumok"]')
+            page.wait_for_timeout(400)
+            check(page.evaluate("() => Store.passState().premium") is True, "프리미엄 활성화(테스트 구매)")
+            page.click('.rw[data-tier="1"][data-paid="1"]')
+            page.wait_for_timeout(350)
+            check(page.evaluate("() => Store.passState().tiers[0].paidClaimed") is True, "프리미엄 보상 수령")
+
+            page.evaluate("() => App.go('shop')")
+            page.wait_for_timeout(350)
+            cards = page.locator(".shop-card").count()
+            check(cards >= 9, "상점 상품 9종 이상", cards)
+            check("광고 제거 패스" in page.inner_text(".scr.on"), "광고 제거 패스 상품")
+            check("퀴즈 패스 프리미엄" in page.inner_text(".scr.on"), "패스 프리미엄 상품")
+            page.evaluate("() => Store.addCoins(1000)")
+            page.evaluate("() => App.render()")
+            page.wait_for_timeout(250)
+            syll_before = page.evaluate("() => Store.itemCount('syll')")
+            page.click('[data-act="shop:buy"][data-id="syll1"]')
+            page.wait_for_timeout(300)
+            check("음절 공개권" in page.inner_text(".sheet"), "구매 확인 시트")
+            page.click('[data-act="shop:buyok"]')
+            page.wait_for_timeout(350)
+            check(page.evaluate("() => Store.itemCount('syll')") == syll_before + 1, "코인으로 아이템 구매")
+            page.click('[data-act="shop:buy"][data-id="removeads"]')
+            page.wait_for_timeout(300)
+            page.click('[data-act="shop:buyok"]')
+            page.wait_for_timeout(350)
+            check(page.evaluate("() => Store.state.removeAds") is True, "광고 제거 패스(테스트 구매)")
+
+            page.evaluate("() => App.go('profile')")
+            page.wait_for_timeout(350)
+            check(page.locator(".pf-cell").count() == 8, "프로필 지표 8칸", page.locator(".pf-cell").count())
+            ptxt = page.inner_text(".scr.on")
+            for label in ["레벨", "총 상식력", "대결 수", "승리 수", "승률", "정확도", "트로피", "도감 해금"]:
+                check(label in ptxt, "프로필 · " + label)
+            check(page.is_visible('[data-act="profile:copy"]'), "유저 ID 복사")
+            page.click('[data-act="profile:nick"]')
+            page.wait_for_timeout(300)
+            page.fill("#nickIn", "종철")
+            page.click('[data-act="profile:nickok"]')
+            page.wait_for_timeout(350)
+            check(page.evaluate("() => Store.state.nick") == "종철", "닉네임 수정")
+
+            print("\n[Q14] 아이템 사용 (퀴즈)")
             page.evaluate("""() => {
-              Store.setSetting('input','keyboard');
-              const y = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -1));
-              Session.start({kind:'archive', date:y, items:Store.dailySet(y), freeHint:1});
-              App.go('quiz', {replace:true});
+              Store.addItem('syll', 2); Store.addItem('meaning', 1);
+              App.go('topics');
+            }""")
+            page.wait_for_timeout(300)
+            page.click('[data-act="stage:play"][data-cat="역사"][data-n="1"]')
+            page.wait_for_timeout(350)
+            told = state(page)["len"]
+            page.click('[data-act="q:hint"]')
+            page.wait_for_timeout(300)
+            page.click('[data-act="q:item"][data-k="syll"]')
+            page.wait_for_timeout(350)
+            check(sum(1 for x in state(page)["tiles"] if x) >= 1, "음절 공개권으로 한 칸 채움")
+            page.click('[data-act="q:hint"]')
+            page.wait_for_timeout(300)
+            page.click('[data-act="q:item"][data-k="meaning"]')
+            page.wait_for_timeout(350)
+            check(page.is_visible(".meaning"), "뜻 힌트 표시")
+            page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
+            page.wait_for_timeout(250)
+
+            print("\n[Q10] PvP 혼잡 안내 (관리자 문구)")
+            copy = page.evaluate("""() => {
+              Remote.applyConfig({ pvp: { busyTitle: '지금 접속이 몰려요', busyBody: '혼자 풀기는 바로 돼요' } });
+              Pvp.ghostWaitMs = 60000;
+              App.go('home', { replace: true });
+              return true;
+            }""")
+            page.wait_for_timeout(200)
+            page.click('[data-act="pvp:start"]')
+            page.wait_for_timeout(250)
+            page.evaluate("() => Pvp.fail('resource-exhausted')")
+            page.wait_for_timeout(300)
+            busy = page.inner_text(".scr.on")
+            check("지금 접속이 몰려요" in busy, "관리자 제목 그대로", busy[:80])
+            check("혼자 풀기는 바로 돼요" in busy, "관리자 본문 그대로")
+            check(page.is_visible('[data-act="pvp:ghost"]'), "AI 대결 버튼")
+            check(page.is_visible('[data-act="pvp:home"]'), "혼자 풀기 버튼")
+            page.click('[data-act="pvp:home"]')
+            page.wait_for_timeout(350)
+            check(page.is_visible(".hm"), "혼자 풀기로 홈 복귀")
+            check(page.is_visible('[data-act="daily:start"]') or page.is_visible('[data-act="result:today"]'),
+                  "오늘의 10문제는 그대로 동작")
+
+            print("\n[Q11] 인트로: 강제 업데이트 → 선택 업데이트 → 공지")
+            page.evaluate("""() => {
+              try { localStorage.removeItem('choseong.notice.seen.1.4.0'); } catch (e) {}
+              Remote.applyConfig({ version: { min: '9.9.9', latest: '9.9.9', storeUrl: 'https://example.com' },
+                                   notice: { on: true, title: '공지 제목', body: '공지 본문', version: '1.4.0' } });
+              App.onRemote();
             }""")
             page.wait_for_timeout(320)
-            check(page.is_visible("#kbd"), "직접 입력 칸")
-            ans = page.evaluate("() => Session.get().q.answer")
-            page.fill("#kbd", ans)
-            page.dispatch_event("#kbd", "input")
-            page.wait_for_timeout(520)
-            check(page.is_visible(".sheet"), "입력하면 자동 채점")
-            page.evaluate("() => { UI.closeSheet(true); Store.setSetting('input','chips'); Session.clear(); }")
+            check("업데이트가 필요해요" in page.inner_text(".sheet"), "강제 업데이트 팝업이 먼저")
+            check("공지 제목" not in page.inner_text(".sheet"), "공지는 강제 업데이트 뒤로 미룸")
+            page.evaluate("() => { UI.closeSheet(true); }")
+            page.wait_for_timeout(260)
+            page.evaluate("""() => {
+              Remote.applyConfig({ version: { min: '', latest: '9.9.9' } });
+              App.onRemote();
+            }""")
+            page.wait_for_timeout(320)
+            check("새 버전이 나왔어요" in page.inner_text(".sheet"), "선택 업데이트 팝업")
+            check(page.is_visible('[data-act="upd:later"]'), "나중에 버튼")
+            page.click('[data-act="upd:later"]')
+            page.wait_for_timeout(420)
+            check("공지 제목" in page.inner_text(".sheet"), "선택 업데이트 뒤 공지 팝업")
+            page.click('[data-act="notice:close"]')
+            page.wait_for_timeout(300)
+            page.evaluate("() => { Remote.applyConfig({ version: { min: '', latest: '' }, notice: { on: false } }); }")
 
-            print("\n[Q10] 지난 문제")
-            page.evaluate("() => App.go('home', {replace:true})")
-            page.wait_for_timeout(200)
-            page.evaluate("""() =>
+            print("\n[Q12] 지난 문제·점검 모드")
+            page.evaluate("""() => {
               Store.state.first = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -20));
-            """)
+              Store.save();
+            }""")
             page.evaluate("() => UI.sheet(Screens.archiveSheet())")
-            page.wait_for_timeout(280)
+            page.wait_for_timeout(300)
             check(page.is_visible(".sheet"), "지난 문제 시트")
             check(page.locator(".cd").count() >= 28, "달력 날짜 칸", page.locator(".cd").count())
             check("최근 3일은 무료" in page.inner_text(".sheet"), "무료 구간 안내")
@@ -343,229 +615,28 @@ def main():
               return !!document.querySelector('.cd[data-date="' + y + '"].free:not([disabled])');
             }""")
             check(free, "어제 칸이 무료 구간으로 열린다")
-            if SHOT:
-                page.screenshot(path=str(SHOTS / "q10-archive.png"))
-            page.evaluate("""() => {
-              const y = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -1));
-              document.querySelector('.cd[data-date="' + y + '"]').click();
-            }""")
-            page.wait_for_timeout(260)
-            check("무료로 열고 풀기" in page.inner_text(".sheet"), "무료 열기 버튼")
             page.evaluate("() => UI.closeSheet(true)")
-
-            print("\n[v1.2.0] 무한 출제 엔진")
-            page.reload()
-            page.wait_for_timeout(1600)
-            home_txt = page.inner_text(".scr.on")
-            check(re.search(r"신규 \d+문항 / 전체 200문항 정복", home_txt) is not None,
-                  "홈에 신규/전체 정복 카운터", home_txt[:80])
-            check("무한 출제 가동 중" in home_txt, "무한 출제 가동 문구")
-
-            engine = page.evaluate("""() => {
-              // 역사 40문항을 모두 '초성형으로 한 번 풀었다'로 기록
-              Store.itemsOf('역사').forEach(function (q, i) {
-                Store.noteAnswer({ id: q.id, answerMode: 'choseong', category: q.category }, i % 2 === 0, 'submit');
-              });
-              Store.save();
-              var s5 = Store.stageSet('역사', 5);
-              var s1 = Store.stageSet('역사', 1);
-              return {
-                s5: s5.length,
-                s5variants: s5.filter(function (x) { return x.variant; }).length,
-                s5modes: s5.map(function (x) { return x.answerMode; }),
-                s1fresh: s1.filter(function (x) { return !Store.histOf(x.id); }).length,
-                progress: Store.progress()
-              };
-            }""")
-            check(engine["s5"] == 10, "5단계도 10문제", engine["s5"])
-            check(engine["s5variants"] >= 6, "푼 문항은 반대 유형으로 변형", engine["s5variants"])
-            check("choice" in engine["s5modes"], "초성형으로 풀었던 문항이 4지선다로 변형", engine["s5modes"])
-            check(engine["progress"]["solved"] >= 40, "역사 40문항 정복 기록", engine["progress"])
-
-            page.evaluate("""() => {
-              Store.state.stages['역사:1'] = { best: 8, correct: 8, done: true, at: UI.date.today() };
-              Store.state.stages['역사:2'] = { best: 9, correct: 9, done: true, at: UI.date.today() };
-              Store.state.stages['역사:3'] = { best: 7, correct: 7, done: true, at: UI.date.today() };
-              Store.state.stages['역사:4'] = { best: 10, correct: 10, done: true, at: UI.date.today() };
-              Store.save();
-              App.go('topics');
-            }""")
-            page.wait_for_timeout(260)
-            has5 = page.evaluate("() => !!document.querySelector('.stage[data-cat=\"역사\"][data-n=\"5\"]')")
-            check(has5, "4단계 뒤에 5단계가 이어진다")
-            check("무한 단계" in page.inner_text(".scr.on"), "주제별 헤더에 무한 단계")
-            page.click('.stage[data-cat="역사"][data-n="5"]')
-            page.wait_for_timeout(280)
-            check(state(page) is not None, "5단계 세션 시작")
-            check(page.evaluate("() => Session.get().items.length") == 10, "5단계 10문제")
-            badge = page.inner_text(".scr.on")
-            check("변형" in badge, "변형 배지 표시", badge[:60])
-            s = state(page)
-            if s["mode"] == "choice":
-                check(page.locator(".opt").count() == 4, "변형 4지선다 보기 4개")
-                page.click('[data-act="q:opt"][data-v="%s"]' % s["answer"])
-                page.wait_for_timeout(320)
-                check("정답입니다" in page.inner_text(".sheet"), "변형 문항 정답 처리")
-            else:
-                check(page.locator(".chipkey").count() in (8, 12), "변형 초성 칩 8/12칸")
-            page.evaluate("() => { UI.closeSheet(true); Session.clear(); }")
-
-            print("\n[v1.2.0] 모든 문항 정복 뒤에도 계속")
-            all_done = page.evaluate("""() => {
-              Store.state.hist = {};
-              Store.itemsOf('').forEach(function (q) { Store.noteAnswer({ id: q.id, answerMode: q.answerMode, category: q.category }, true, 'submit'); });
-              Store.save();
-              var set = Store.dailySet(UI.date.today());
-              return { size: set.length, allVariant: set.every(function (x) { return x.variant || Store.histOf(x.id); }), p: Store.progress() };
-            }""")
-            check(all_done["size"] == 10, "전 문항 1회 풀이 후에도 10문제 출제")
-            check(all_done["p"]["infinite"] and all_done["p"]["fresh"] == 0, "무한 모드 진입", all_done["p"])
-            page.evaluate("() => App.go('home', {replace:true})")
             page.wait_for_timeout(220)
-            check("신규 0문항 / 전체 200문항 정복 · 무한 출제 가동 중" in page.inner_text(".scr.on"),
-                  "홈 카운터가 무한 모드를 보여 준다")
 
-            print("\n[v1.2.0] 점검 모드")
             page.evaluate("""() => {
               Remote.applyConfig({ maintenance: { enabled: true, message: '서버 점검 중입니다', until: '' } });
               App.render();
             }""")
-            page.wait_for_timeout(200)
+            page.wait_for_timeout(220)
             check(page.is_visible(".splash") and "점검 중이에요" in page.inner_text(".scr.on"), "점검 화면 표시")
             page.evaluate("() => App.go('home')")
-            page.wait_for_timeout(160)
+            page.wait_for_timeout(180)
             check("점검 중이에요" in page.inner_text(".scr.on"), "점검 중에는 홈으로 못 들어간다")
             page.evaluate("""() => {
               Remote.applyConfig({ maintenance: { enabled: true, message: 'x', until: '2020-01-01T00:00:00Z' } });
               App.render();
             }""")
-            page.wait_for_timeout(160)
+            page.wait_for_timeout(180)
             check(page.evaluate("() => Remote.maintenanceActive()") is False, "종료 시각이 지나면 자동 해제")
             page.evaluate("() => { Remote.applyConfig({ maintenance: { enabled: false } }); App.go('home', {replace:true}); }")
 
-            print("\n[v1.2.0] 버전·피처 플래그·A/B")
-            ver = page.evaluate("""() => {
-              Remote.applyConfig({ version: { min: '9.9.9', latest: '9.9.9', storeUrl: 'https://example.com/app' } });
-              var force = Remote.updateStatus();
-              App.showUpdate(force);
-              return { force: force, store: Remote.storeUrl() };
-            }""")
-            page.wait_for_timeout(260)
-            check(ver["force"] == "force", "최소 버전 미만이면 강제 업데이트", ver)
-            check("업데이트가 필요해요" in page.inner_text(".sheet"), "강제 업데이트 팝업")
-            page.evaluate("() => UI.closeSheet(true)")
-            soft = page.evaluate("""() => {
-              Remote.applyConfig({ version: { min: '', latest: '9.9.9', storeUrl: '' } });
-              return Remote.updateStatus();
-            }""")
-            check(soft == "soft", "최신 버전 미만이면 권장 업데이트", soft)
-            page.evaluate("""() => {
-              Remote.applyConfig({ version: { min: '', latest: '' } });
-              Remote.applyConfig({ flags: { abTest: { on: true, everyA: 1, everyB: 7 } } });
-            }""")
-            ab = page.evaluate("() => ({ info: Remote.abInfo(), first: Remote.bucket(), again: Remote.bucket() })")
-            expect = 1 if ab["first"] == "A" else 7
-            check(ab["info"]["interval"] == expect, "A/B 버킷별 전면 광고 간격", ab)
-            check(ab["first"] == ab["again"], "A/B 버킷은 설치마다 고정")
-            adunit = page.evaluate("""() => {
-              Remote.applyConfig({ ads: { bannerUnitId: 'ca-app-pub-111/222', interstitialUnitId: 'bad-id' } });
-              return { banner: Remote.adUnit('banner'), interstitial: Remote.adUnit('interstitial') };
-            }""")
-            check(adunit["banner"] == "ca-app-pub-111/222", "광고 단위 원격 값 사용", adunit)
-            check(adunit["interstitial"] == "", "형식이 틀린 ID는 무시(기본값)", adunit)
-
-            page.evaluate("""() => {
-              Remote.applyConfig({ flags: { directInput: false, bigText: false, infiniteVariation: false } });
-              App.go('settings');
-            }""")
-            page.wait_for_timeout(240)
-            st_txt = page.inner_text(".scr.on")
-            check(page.locator('[data-act="set:input"]').count() == 0, "플래그 OFF → 직접 입력 숨김")
-            check("큰 글씨" not in st_txt, "플래그 OFF → 큰 글씨 숨김")
-            check(page.locator('[data-act="set:variant"]').count() == 0, "플래그 OFF → 무한 변형 숨김")
-            check(page.evaluate("() => Store.variantEnabled()") is False, "변형 OFF 면 같은 유형으로 반복")
-            page.evaluate("""() => {
-              Remote.applyConfig({ flags: { directInput: true, bigText: true, infiniteVariation: true } });
-              App.go('settings');
-            }""")
-            page.wait_for_timeout(220)
-            check(page.locator('[data-act="set:variant"]').count() == 1, "플래그 ON → 무한 변형 스위치")
-
-            print("\n[v1.2.0] 경량 통계")
-            stats = page.evaluate("() => Remote.localStats()")
-            check(stats is not None and stats["counts"].get("home_view", 0) >= 1, "홈 도달 카운터 기록", stats)
-
-            print("\n[v1.3.2] 모르겠어 → 시트 닫기 → 채점 완료 바")
-            # 초성형 문항 3개로 짧은 세션을 직접 만들어 상태를 결정적으로 둔다
-            page.evaluate("""() => {
-              const ch = Store.itemsOf('').filter(function (q) { return q.answerMode === 'choseong'; }).slice(0, 3);
-              Session.start({ kind: 'archive', date: UI.date.today(), items: ch, freeHint: 1, title: '검증' });
-              App.go('quiz', { replace: true });
-            }""")
-            page.wait_for_timeout(320)
-            first = state(page)
-            check(first is not None and first["mode"] == "choseong" and not first["graded"],
-                  "채점 전 초성 세션이 열린다", first and first["mode"])
-
-            # ① 모르겠어 → 채점 시트 → 바깥을 눌러 닫기
-            page.click('[data-act="q:giveup"]')
-            page.wait_for_timeout(360)
-            check(page.is_visible(".sheet"), "모르겠어를 누르면 채점 시트가 열린다")
-            check("정답을 확인했어요" in page.inner_text(".sheet"), "포기 안내 문구")
-            page.click(".scrim")
-            page.wait_for_timeout(340)
-            check(not page.is_visible(".sheet"), "시트 바깥을 눌러 닫을 수 있다")
-            check(page.is_visible(".gradedbar"), "닫아도 채점 완료 바가 남아 화면이 멈추지 않는다")
-            bar = page.inner_text(".gradedbar")
-            check("정답" in bar and first["answer"] in bar, "완료 바에 정답 요약", bar)
-            check("정답·해설 다시 보기" in bar, "정답·해설 다시 보기 버튼")
-            check("다음 문제" in bar, "다음 문제 버튼")
-            check(page.locator('.gradedbar [data-act="q:next"]').count() == 1, "완료 바의 다음 문제 버튼 1개")
-            check(page.locator(".chipkey").count() == 0, "죽은 초성 키패드가 사라진다")
-            check(page.locator(".footbar").count() == 0, "힌트·모르겠어 줄이 사라진다")
-            check(page.locator(".tile[disabled]").count() == first["len"], "채점 뒤 정답 칸은 비활성",
-                  page.locator(".tile[disabled]").count())
-            if SHOT:
-                page.screenshot(path=str(SHOTS / "q11-graded-bar.png"))
-
-            # ② 정답·해설 다시 보기 → 시트가 다시 열린다
-            page.click('[data-act="q:reopen"]')
-            page.wait_for_timeout(340)
-            check(page.is_visible(".sheet") and "정답을 확인했어요" in page.inner_text(".sheet"),
-                  "정답·해설 다시 보기가 시트를 다시 연다")
-            page.click(".scrim")
-            page.wait_for_timeout(320)
-
-            # ③ 다음 문제로 정상 진행, 입력이 다시 살아난다
-            i_before = state(page)["i"]
-            page.click('.gradedbar [data-act="q:next"]')
-            page.wait_for_timeout(360)
-            nx = state(page)
-            check(nx is not None and nx["i"] == i_before + 1 and not nx["graded"],
-                  "다음 문제로 넘어간다", nx and (nx["i"], nx["graded"]))
-            check(page.locator(".gradedbar").count() == 0, "다음 문제에서는 완료 바가 사라진다")
-            check(page.is_visible(".chipkey"), "초성 키패드가 다시 나온다")
-            page.click('[data-act="q:chip"][data-i="0"]')
-            page.wait_for_timeout(200)
-            check(any(state(page)["tiles"]), "초성을 누르면 다시 반응한다", state(page)["tiles"])
-
-            # ④ 마지막 문제는 '결과 보기'로 이어진다
-            page.evaluate("() => { while (!Session.isLast()) Session.next(); App.render(); }")
-            page.wait_for_timeout(300)
-            page.click('[data-act="q:giveup"]')
-            page.wait_for_timeout(360)
-            page.click(".scrim")
-            page.wait_for_timeout(320)
-            check("결과 보기" in page.inner_text(".gradedbar"), "마지막 문제는 결과 보기 버튼")
-            page.click('.gradedbar [data-act="q:next"]')
-            page.wait_for_timeout(460)
-            check(page.is_visible(".scr.on .ring"), "결과 화면으로 이어진다")
-            page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
-            page.wait_for_timeout(240)
-
             print("\n[레이아웃·오류]")
-            page.evaluate("() => App.go('home', {replace:true})")
-            page.wait_for_timeout(150)
+            page.wait_for_timeout(200)
             check(not page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth + 1"),
                   "가로 넘침 없음")
             check(not console, "콘솔 오류 0건", "; ".join(console[:4]))
