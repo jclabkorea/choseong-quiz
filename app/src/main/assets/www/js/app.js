@@ -226,13 +226,13 @@ var App = (function () {
     if (!st.unlocked) { UI.toast('앞 단계를 7문제 이상 맞히면 열려요'); return; }
     UI.bridge.logEvent('stage_start', { category: cat, stage: n });
     if (window.Remote && Remote.stat) Remote.stat('quiz_start', { kind: 'stage', category: cat, stage: n });
-    Session.start({ kind: 'stage', cat: cat, stage: n, items: Store.stageSet(cat, n), freeHint: 1, title: cat + ' ' + n + '단계' });
+    Session.start({ kind: 'stage', cat: cat, stage: n, items: Store.stageSet(cat, n), freeHint: 1 + (Store.mascotBonus().freeHint || 0), title: cat + ' ' + n + '단계' });
     go('quiz', { replace: true });
   }
   function startWrong(ids) {
     var items = ids.map(function (id) { return Store.q(id); }).filter(Boolean).slice(0, 10);
     if (!items.length) { UI.toast('다시 풀 오답이 없어요'); return; }
-    Session.start({ kind: 'wrong', items: items, freeHint: 1, title: '오답 다시 풀기' });
+    Session.start({ kind: 'wrong', items: items, freeHint: 1 + (Store.mascotBonus().freeHint || 0), title: '오답 다시 풀기' });
     go('quiz', { replace: true });
   }
   function startArchive(dateKey) {
@@ -241,7 +241,7 @@ var App = (function () {
     if (back_ < 1 || back_ > 14) { UI.toast('14일 전까지만 열 수 있어요'); return; }
     Store.markOpened(dateKey);
     Store.beginDay(dateKey);
-    Session.start({ kind: 'archive', date: dateKey, items: Store.dailySet(dateKey), freeHint: 1, title: UI.date.shortDate(dateKey) + ' 문제' });
+    Session.start({ kind: 'archive', date: dateKey, items: Store.dailySet(dateKey), freeHint: 1 + (Store.mascotBonus().freeHint || 0), title: UI.date.shortDate(dateKey) + ' 문제' });
     go('quiz', { replace: true });
   }
 
@@ -359,7 +359,7 @@ var App = (function () {
     var sum = state.summary;
     if (!sum || !sum.items || !sum.items.length) { go('home', { replace: true }); return; }
     UI.closeSheet(true);
-    Session.start({ kind: 'again', items: sum.items, freeHint: 1, title: '한판 더' });
+    Session.start({ kind: 'again', items: sum.items, freeHint: 1 + (Store.mascotBonus().freeHint || 0), title: '한판 더' });
     state.stack = [];
     go('quiz', { replace: true });
   }
@@ -626,7 +626,7 @@ var App = (function () {
         UI.closeSheet(true);
         if (br.ok) {
           Sound.pop(); render();
-          UI.toast(br.simulated ? '테스트 구매가 완료됐어요' : '구매했어요');
+          UI.toast(br.character ? (br.character.name + ' 해금!') : (br.simulated ? '테스트 구매가 완료됐어요' : '구매했어요'));
           if (window.Sync && Sync.pushUser) Sync.pushUser();
         } else UI.toast(br.reason === 'coins' ? '코인이 모자라요' : '구매하지 못했어요');
         break;

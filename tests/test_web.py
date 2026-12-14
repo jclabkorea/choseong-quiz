@@ -514,6 +514,13 @@ def main():
             page.click('[data-act="shop:buyok"]')
             page.wait_for_timeout(350)
             check(page.evaluate("() => Store.state.removeAds") is True, "광고 제거 패스(테스트 구매)")
+            check("캐릭터 소환" in page.inner_text(".scr.on"), "캐릭터 소환 상품(에픽·전설·초월)")
+            before_unlock = page.evaluate("() => Store.mascotUnlockedCount()")
+            page.click('[data-act="shop:buy"][data-id="char_epic"]')
+            page.wait_for_timeout(300)
+            page.click('[data-act="shop:buyok"]')
+            page.wait_for_timeout(400)
+            check(page.evaluate("() => Store.mascotUnlockedCount()") > before_unlock, "에픽 캐릭터 소환으로 해금")
 
             page.evaluate("() => App.go('profile')")
             page.wait_for_timeout(350)
@@ -522,6 +529,23 @@ def main():
             for label in ["레벨", "총 상식력", "대결 수", "승리 수", "승률", "정확도", "트로피", "도감 해금"]:
                 check(label in ptxt, "프로필 · " + label)
             check(page.is_visible('[data-act="profile:copy"]'), "유저 ID 복사")
+            check("밀크 곰이" in ptxt, "대표 캐릭터는 3번 밀크 곰이")
+            check(page.evaluate("() => Store.heroId()") == "char_03", "hero = char_03")
+            check(page.evaluate("() => Store.isMascotUnlocked('char_03')") is True, "char_03 은 Lv.1 기본 해금")
+            check(page.locator(".pet-cell").count() == 40, "캐릭터 도감 40칸", page.locator(".pet-cell").count())
+            tier = page.evaluate("""() => ({
+              n1: Mascot.tier('char_01').key, n10: Mascot.tier(Mascot.list()[9].id).key,
+              n11: Mascot.tier(Mascot.list()[10].id).key, n28: Mascot.tier(Mascot.list()[27].id).key,
+              n29: Mascot.tier(Mascot.list()[28].id).key, n35: Mascot.tier(Mascot.list()[34].id).key,
+              n36: Mascot.tier(Mascot.list()[35].id).key, n40: Mascot.tier(Mascot.list()[39].id).key,
+              myth: Mascot.bonus(Mascot.list()[39].id), epic: Mascot.bonus(Mascot.list()[20].id)
+            })""")
+            check(tier["n1"] == "normal" and tier["n10"] == "normal", "1~10 노멀", tier["n1"])
+            check(tier["n11"] == "rare" and tier["n28"] == "epic" and tier["n29"] == "legend" and tier["n36"] == "myth",
+                  "등급 경계 11·28·29·36", [tier["n11"], tier["n28"], tier["n29"], tier["n36"]])
+            check(tier["myth"]["score"] == 0.5 and tier["myth"]["freeHint"] == 1 and tier["myth"]["pvpTime"] == 5,
+                  "초월 능력치(점수 50%·힌트+1·PvP+5초)", tier["myth"])
+            check(tier["epic"]["score"] == 0.22 and tier["epic"]["pvpTime"] == 2, "에픽 능력치", tier["epic"])
             page.click('[data-act="profile:nick"]')
             page.wait_for_timeout(300)
             page.fill("#nickIn", "종철")

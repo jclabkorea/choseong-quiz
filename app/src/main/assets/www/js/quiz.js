@@ -198,7 +198,7 @@ var Session = (function () {
     if (ok) {
       /* 장착 캐릭터 능력치 — 점수·XP·코인 보너스 */
       var mb = Store.mascotBonus ? Store.mascotBonus() : { score: 0, coins: 0 };
-      gain = Math.round(Store.xpForAnswer(it, run) * (1 + (mb.score || 0)));
+      gain = Math.round(Store.xpForAnswer(it, run) * (1 + (mb.score || 0) + (mb.xp || 0)));
       var xp = Store.addXp(gain);
       s.lastGrade.xp = gain;
       var coinGain = Math.round(2 * (1 + (mb.coins || 0)));

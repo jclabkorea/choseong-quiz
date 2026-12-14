@@ -65,8 +65,9 @@ var Store = (function () {
     chests: [],
     playsByDay: {},
     trophies: 0,
-    mascot: 'cat_1',
-    hero: 'cat_1'
+    mascot: 'char_03',
+    hero: 'char_03',
+    extraUnlocks: []
   };
 
   var mem = null;
@@ -108,8 +109,9 @@ var Store = (function () {
     if (!Array.isArray(S.chests)) S.chests = [];
     if (!S.playsByDay || typeof S.playsByDay !== 'object') S.playsByDay = {};
     if (typeof S.trophies !== 'number') S.trophies = 0;
-    if (typeof S.mascot !== 'string') S.mascot = 'cat_1';
-    if (typeof S.hero !== 'string') S.hero = 'cat_1';
+    if (typeof S.mascot !== 'string') S.mascot = 'char_03';
+    if (typeof S.hero !== 'string') S.hero = 'char_03';
+    if (!Array.isArray(S.extraUnlocks)) S.extraUnlocks = [];
     if (!S.first) { S.first = FIRST; writeRaw(S); }
   })();
   function save() { writeRaw(S); }
@@ -776,8 +778,22 @@ var Store = (function () {
     { id: 'time5', name: '시간 +5초 연장 5개', desc: '1:1 대결에서 시간을 늘려요', price: 450, currency: 'coin', item: 'time', n: 5 },
     { id: 'double3', name: '점수 2배 3개', desc: '1:1 대결 한 판 점수를 2배로', price: 600, currency: 'coin', item: 'double', n: 3 },
     { id: 'shield2', name: '연속 출석 보호권 2개', desc: '하루 걸러도 출석이 이어져요', price: 400, currency: 'coin', item: 'shield', n: 2 },
-    { id: 'theme-paper', name: '테마 · 종이와 먹', desc: '담백한 종이 질감 스킨', price: 2500, currency: 'krw', theme: 'paper' }
+    { id: 'theme-paper', name: '테마 · 종이와 먹', desc: '담백한 종이 질감 스킨', price: 2500, currency: 'krw', theme: 'paper' },
+    { id: 'char_epic', name: '에픽 캐릭터 소환', desc: '에픽 등급 캐릭터 1종 즉시 해금', price: 4900, currency: 'krw', character: 'epic' },
+    { id: 'char_legend', name: '전설 캐릭터 소환', desc: '전설 등급 캐릭터 1종 즉시 해금', price: 9900, currency: 'krw', character: 'legend' },
+    { id: 'char_myth', name: '초월 캐릭터 소환', desc: '초월 등급 캐릭터 1종 즉시 해금', price: 19900, currency: 'krw', character: 'myth' }
   ];
+  function grantCharacter(tierKey) {
+    var M = cat(); if (!M) return null;
+    var pool = M.list().filter(function (m) {
+      return M.tier(m.id).key === tierKey && !isMascotUnlocked(m.id);
+    });
+    if (!pool.length) return null;
+    S.extraUnlocks = S.extraUnlocks || [];
+    S.extraUnlocks.push(pool[0].id);
+    save();
+    return pool[0];
+  }
   function shopItems() {
     var remote = (window.Remote && Remote.shopConfig) ? Remote.shopConfig() : null;
     if (!Array.isArray(remote) || !remote.length) return SHOP.slice();
@@ -792,7 +808,7 @@ var Store = (function () {
         coinPrice: (typeof r.coinPrice === 'number' ? r.coinPrice : (base.currency === 'coin' ? base.price : 0)),
         currency: r.currency || base.currency,
         badge: r.badge || '', order: (typeof r.order === 'number' ? r.order : 99),
-        item: base.item, n: base.n, theme: base.theme
+        item: base.item, n: base.n, theme: base.theme, character: base.character
       });
     });
     out.sort(function (a, b) { return a.order - b.order; });
@@ -813,37 +829,49 @@ var Store = (function () {
     if (id === 'removeads') S.removeAds = true;
     if (id === 'pass') S.passPremium = true;
     if (p.theme) S.theme = p.theme;
+    var got = null;
+    if (p.character) got = grantCharacter(p.character);
     save();
-    return { ok: true, product: p, simulated: true };
+    return { ok: true, product: p, simulated: true, character: got };
   }
 
   /* ---------- 캐릭터(40종) ---------- */
   function cat() { return window.Mascot || null; }
   function levelNow() { return levelInfo().level; }
   function mascotList() { var M = cat(); return M ? M.list() : []; }
-  function mascotUnlockedCount() { var M = cat(); return M ? M.unlockedCount(levelNow()) : 1; }
+  function mascotUnlockedCount() {
+    var M = cat(); if (!M) return 1;
+    var ids = {};
+    M.unlocked(levelNow()).forEach(function (m) { ids[m.id] = 1; });
+    if (M.DEFAULT_ID) ids[M.DEFAULT_ID] = 1;                 /* 대표 캐릭터는 처음부터 */
+    (S.extraUnlocks || []).forEach(function (id) { ids[id] = 1; });
+    return Object.keys(ids).length;
+  }
   function isMascotUnlocked(id) {
     var M = cat(); if (!M) return true;
-    var m = M.get(id); return !!m && m.unlockLevel <= levelNow();
+    var m = M.get(id); if (!m) return false;
+    if (m.id === M.DEFAULT_ID) return true;                  /* 대표 캐릭터는 처음부터 */
+    if ((S.extraUnlocks || []).indexOf(m.id) >= 0) return true;  /* 상점 소환권 */
+    return m.unlockLevel <= levelNow();
   }
   function mascotId() {
-    var M = cat(); if (!M) return 'cat_1';
+    var M = cat(); if (!M) return 'char_03';
     var m = M.get(S.mascot);
-    return (m && m.unlockLevel <= levelNow()) ? m.id : 'cat_1';
+    return (m && isMascotUnlocked(m.id)) ? m.id : M.DEFAULT_ID;
   }
   function setMascot(id) {
     var M = cat(); if (!M) return false;
     if (!isMascotUnlocked(id)) return false;
     S.mascot = M.get(id).id; save(); return true;
   }
-  function heroId() { var M = cat(); return M ? M.get(S.hero || 'cat_1').id : 'cat_1'; }
+  function heroId() { var M = cat(); return M ? M.get(S.hero || (M.DEFAULT_ID || 'char_03')).id : 'char_03'; }
   function setHero(id) {
     var M = cat(); if (!M) return false;
     if (!isMascotUnlocked(id)) return false;
     S.hero = M.get(id).id; save(); return true;
   }
   function mascotBonus() {
-    var M = cat(); if (!M) return { score: 0, coins: 0, combo: 0, pvpTime: 0 };
+    var M = cat(); if (!M) return { score: 0, coins: 0, xp: 0, combo: 0, pvpTime: 0, freeHint: 0 };
     return M.bonus(mascotId());
   }
   function mascotTier() {
@@ -925,6 +953,7 @@ var Store = (function () {
     shopItems: shopItems, buyProduct: buyProduct,
     setNick: setNick, profileStats: profileStats, bumpTrophy: bumpTrophy,
     mascotList: mascotList, mascotId: mascotId, setMascot: setMascot, heroId: heroId, setHero: setHero,
+    grantCharacter: grantCharacter,
     mascotBonus: mascotBonus, mascotTier: mascotTier, mascotUnlockedCount: mascotUnlockedCount,
     isMascotUnlocked: isMascotUnlocked, score: score, setTheme: setTheme, setAdsOff: setAdsOff,
     variantEnabled: variantEnabled

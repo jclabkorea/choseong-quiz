@@ -1813,7 +1813,10 @@ const SHOP_BASE = [
   { id: "time5", name: "시간 +5초 연장 5개", desc: "1:1 대결에서 시간을 늘려요", price: 450, coinPrice: 450, currency: "coin" },
   { id: "double3", name: "점수 2배 3개", desc: "1:1 대결 한 판 점수를 2배로", price: 600, coinPrice: 600, currency: "coin" },
   { id: "shield2", name: "연속 출석 보호권 2개", desc: "하루 걸러도 출석이 이어져요", price: 400, coinPrice: 400, currency: "coin" },
-  { id: "theme-paper", name: "테마 · 종이와 먹", desc: "담백한 종이 질감 스킨", price: 2500, coinPrice: 0, currency: "krw" }
+  { id: "theme-paper", name: "테마 · 종이와 먹", desc: "담백한 종이 질감 스킨", price: 2500, coinPrice: 0, currency: "krw" },
+  { id: "char_epic", name: "에픽 캐릭터 소환", desc: "에픽 등급 캐릭터 1종 즉시 해금", price: 4900, coinPrice: 0, currency: "krw" },
+  { id: "char_legend", name: "전설 캐릭터 소환", desc: "전설 등급 캐릭터 1종 즉시 해금", price: 9900, coinPrice: 0, currency: "krw" },
+  { id: "char_myth", name: "초월 캐릭터 소환", desc: "초월 등급 캐릭터 1종 즉시 해금", price: 19900, coinPrice: 0, currency: "krw" }
 ];
 
 function shopRows() {

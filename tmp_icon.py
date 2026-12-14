@@ -4,7 +4,8 @@ from PIL import Image, ImageDraw
 
 ROOT = pathlib.Path('/workspace')
 items = json.load(open(ROOT / 'tmp/mascots/mascots40.json'))
-svg = items[0]['svg']
+hero = next(x for x in items if x['num'] == 3)
+svg = hero['svg']
 pathlib.Path(ROOT / 'choseong-quiz/tmp/hero.svg').write_text('<?xml version="1.0" encoding="UTF-8"?>' + svg)
 
 svg2 = re.sub(r'<svg([^>]*)width="[^"]*"', r'<svg\1', svg)
@@ -68,4 +69,4 @@ for dpi, size in [('mdpi', 108), ('hdpi', 162), ('xhdpi', 216), ('xxhdpi', 324),
 
 # 미리보기 (사용자에게 보여 줄 아이콘 시안)
 tile(512).save(ROOT / 'downloads/초성상식-1.4.0-앱아이콘.png')
-print('icons written')
+print('icons written from', hero['num'], hero['name'])

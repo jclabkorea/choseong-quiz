@@ -860,7 +860,8 @@ var Screens = (function () {
       cards += '<div class="shop-card">' +
         '<div class="sc-l"><div class="sc-n">' + E(p.name) + (p.badge ? '<span class="sc-badge">' + E(p.badge) + '</span>' : '') + '</div>' +
         '<div class="sc-d">' + E(p.desc) + '</div>' +
-        (p.item ? '<div class="sc-own">보유 ' + Store.itemCount(p.item) + '개</div>' : '') + '</div>' +
+        (p.item ? '<div class="sc-own">보유 ' + Store.itemCount(p.item) + '개</div>' : '') +
+        (p.character ? '<div class="sc-own">' + (Store.mascotList().filter(function (m) { return (window.Mascot ? Mascot.tier(m.id).key : '') === p.character && !Store.isMascotUnlocked(m.id); }).length) + '종 남음</div>' : '') + '</div>' +
         '<button class="sc-b ' + (p.currency === 'coin' ? 'coin' : 'krw') + '" data-act="shop:buy" data-id="' + E(p.id) + '">' + price + '</button>' +
         '</div>';
     });

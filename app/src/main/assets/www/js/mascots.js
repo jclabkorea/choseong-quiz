@@ -80,22 +80,22 @@ var Mascot = (function () {
 /* ---------- 5단계 등급 · 배경색 · 능력치 (여기만 바꾸면 앱 전체에 반영) ---------- */
 window.MASCOT_TIERS = {
   normal: { key: 'normal', name: '노멀', bg: '#F4EFE6', edge: '#E4DACA', ink: '#6B6156',
-            score: 0.03, coins: 0, combo: 0, pvpTime: 0 },
+            score: 0.05, coins: 0.05, xp: 0, combo: 0, pvpTime: 0, freeHint: 0 },
   rare:   { key: 'rare',   name: '희귀', bg: '#DFF2EB', edge: '#BCE0D3', ink: '#4A7F70',
-            score: 0.05, coins: 0.05, combo: 0, pvpTime: 0 },
+            score: 0.12, coins: 0.10, xp: 0.10, combo: 0, pvpTime: 0, freeHint: 0 },
   epic:   { key: 'epic',   name: '에픽', bg: '#EAE3F7', edge: '#D2C4EC', ink: '#6A549B',
-            score: 0.08, coins: 0, combo: 0, pvpTime: 1 },
+            score: 0.22, coins: 0.20, xp: 0, combo: 0, pvpTime: 2, freeHint: 0 },
   legend: { key: 'legend', name: '전설', bg: '#FCE9D2', edge: '#EFCFA4', ink: '#9A6A2E',
-            score: 0.12, coins: 0, combo: 0.15, pvpTime: 0 },
+            score: 0.35, coins: 0.30, xp: 0, combo: 0.25, pvpTime: 3, freeHint: 0 },
   myth:   { key: 'myth',   name: '초월', bg: '#FADFE8', edge: '#EFC3D4', ink: '#9C4A69',
-            score: 0.18, coins: 0.15, combo: 0, pvpTime: 2 }
+            score: 0.50, coins: 0.50, xp: 0, combo: 0.40, pvpTime: 5, freeHint: 1 }
 };
 
 /* 번호 → 등급. 사용자가 정해 주면 이 표만 교체한다. */
 window.MASCOT_TIER_MAP = (function () {
   var map = {};
   for (var n = 1; n <= 40; n++) {
-    map[n] = (n <= 16) ? 'normal' : (n <= 26) ? 'rare' : (n <= 33) ? 'epic' : (n <= 38) ? 'legend' : 'myth';
+    map[n] = (n <= 10) ? 'normal' : (n <= 20) ? 'rare' : (n <= 28) ? 'epic' : (n <= 35) ? 'legend' : 'myth';
   }
   return map;
 })();
@@ -107,8 +107,12 @@ Mascot.tier = function (id) {
 };
 Mascot.bonus = function (id) {
   var t = Mascot.tier(id);
-  return { score: t.score || 0, coins: t.coins || 0, combo: t.combo || 0, pvpTime: t.pvpTime || 0 };
+  return {
+    score: t.score || 0, coins: t.coins || 0, xp: t.xp || 0,
+    combo: t.combo || 0, pvpTime: t.pvpTime || 0, freeHint: t.freeHint || 0
+  };
 };
+Mascot.DEFAULT_ID = 'char_03';   /* 대표 캐릭터(1번 밀크 곰이) — Lv.1 기본 해금 */
 Mascot.tierList = function () {
   var T = window.MASCOT_TIERS || {};
   return ['normal', 'rare', 'epic', 'legend', 'myth'].map(function (k) { return T[k]; }).filter(Boolean);
