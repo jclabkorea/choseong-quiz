@@ -2,10 +2,12 @@ package com.jclab.choseongquiz
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -15,6 +17,8 @@ import android.os.VibratorManager
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -24,7 +28,6 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -277,7 +280,12 @@ class MainActivity : AppCompatActivity() {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
-    /** 최초 1회 권한 안내 팝업 → '알림 받기'를 누르면 Android 13+ 시스템 권한 팝업. */
+    /**
+     * 최초 1회 "앱 접근 권한 안내" 팝업.
+     *  · 창 배경은 투명으로 비우고, 루트 카드의 불투명 흰색 둥근 배경(bg_dialog_card)이 실제 배경이 된다.
+     *  · 버튼은 '취소'/'확인' 두 개뿐이며, 뒤로가기·바깥 터치로는 닫히지 않는다.
+     *  · '취소' → 앱 종료(다음 실행 때 다시 안내).  '확인' → 저장 후 Android 13+ 시스템 알림 권한 팝업.
+     */
     private fun maybeShowPermissionGuide() {
         if (guideShown) return
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
@@ -287,21 +295,34 @@ class MainActivity : AppCompatActivity() {
         binding.root.postDelayed({
             if (isFinishing || isDestroyed) return@postDelayed
             val view = layoutInflater.inflate(R.layout.dialog_permission_guide, null)
-            val dialog = AlertDialog.Builder(this)
-                .setView(view)
-                .setCancelable(true)
-                .create()
-            dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
-            view.findViewById<View>(R.id.btn_later).setOnClickListener {
-                prefs.edit().putBoolean(KEY_PERM_GUIDE, true).apply()
-                logEvent("permission_guide", Bundle().apply { putString("action", "later") })
-                dialog.dismiss()
+            val dialog = Dialog(this)
+            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+            dialog.setContentView(view)
+            dialog.setCancelable(false)
+            dialog.setCanceledOnTouchOutside(false)
+            dialog.window?.apply {
+                // 기본 창 배경(사각 회색/투명)을 지우고 카드 배경만 남긴다.
+                setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                setDimAmount(0.6f)
+                val margin = (20 * resources.displayMetrics.density).toInt()
+                val maxWidth = (560 * resources.displayMetrics.density).toInt()
+                val width = (resources.displayMetrics.widthPixels - margin * 2).coerceAtMost(maxWidth)
+                setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
-            view.findViewById<View>(R.id.btn_notify).setOnClickListener {
-                prefs.edit().putBoolean(KEY_PERM_GUIDE, true).apply()
-                logEvent("permission_guide", Bundle().apply { putString("action", "allow") })
+
+            view.findViewById<View>(R.id.btn_cancel).setOnClickListener {
+                // 앱 종료. perm_guide_shown 을 저장하지 않으므로 다음 실행 때 다시 안내가 뜬다.
+                logEvent("permission_guide", Bundle().apply { putString("action", "cancel") })
                 dialog.dismiss()
+                finishAffinity()
+            }
+            view.findViewById<View>(R.id.btn_confirm).setOnClickListener {
+                prefs.edit().putBoolean(KEY_PERM_GUIDE, true).apply()
+                logEvent("permission_guide", Bundle().apply { putString("action", "confirm") })
+                dialog.dismiss()
+                // 허용·거부와 관계없이 앱은 그대로 진행한다.
                 requestNotificationPermission()
             }
             dialog.show()
