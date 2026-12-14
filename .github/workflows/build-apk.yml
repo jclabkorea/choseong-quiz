@@ -1,0 +1,69 @@
+# 이 파일은 .github/workflows/build-apk.yml 과 같은 내용입니다.
+#
+# Pickle의 GitHub 연결에 'Workflows' 권한이 없어 .github/workflows/ 아래 파일은
+# 자동으로 푸시할 수 없습니다. 저장소 Settings → Actions → General 에서 권한을 켜거나,
+# GitHub 웹 편집기에서 이 내용을 복사해 .github/workflows/build-apk.yml 로 붙여 넣으면
+# 다음 푸시부터 APK가 자동으로 빌드됩니다.
+
+name: APK 빌드
+
+# main에 푸시할 때마다, 그리고 손으로 돌릴 때마다 디버그 APK를 만들어 올린다.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: assembleDebug
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 소스 받기
+        uses: actions/checkout@v4
+
+      - name: JDK 17 준비
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle 준비
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 웹 스크립트 문법 검사
+        run: |
+          set -e
+          for f in app/src/main/assets/www/js/*.js; do
+            node --check "$f"
+            echo "ok $f"
+          done
+
+      - name: 문제은행 검증 (초성·칩·구성)
+        run: node tools/validate-questions.mjs app/src/main/assets/www/data/questions.json
+
+      - name: 디버그 APK 빌드
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: APK 업로드
+        uses: actions/upload-artifact@v4
+        with:
+          name: choseong-quiz-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 요약
+        if: always()
+        run: |
+          {
+            echo "### 초성상식 디버그 APK"
+            echo ""
+            echo "- 워크플로: ${{ github.workflow }} / ${{ github.ref_name }}"
+            echo "- 커밋: ${{ github.sha }}"
+            echo "- 산출물: \`choseong-quiz-debug-apk\` (app-debug.apk)"
+          } >> "$GITHUB_STEP_SUMMARY"
