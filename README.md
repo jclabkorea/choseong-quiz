@@ -82,11 +82,28 @@ python3 -m http.server 8000
 python3 tests/test_web.py
 python3 tests/test_web.py --shots     # tests/shots/*.png 캡처까지
 
-# 문제은행 검증 (초성 일치·칩 포함·구성 비율)
+# 문제은행 무결성 + 검증기 음성 테스트 + 번들 일치
+python3 tests/test_data.py
+
+# 앱(WebView) 상황 흉내: AndroidBridge·보상형 광고·하드웨어 뒤로가기
+python3 tests/test_native_bridge.py
+
+# 문제은행 검증 CLI (Node)
 npm run validate
 ```
 
-`tests/test_web.py` 는 Playwright(Chromium)를 씁니다. `pip install playwright && playwright install chromium` 필요.
+세 스크립트 모두 Playwright(Chromium)를 씁니다. `pip install playwright && playwright install chromium` 필요.
+
+### 마지막 검증 결과 (2026-12-14)
+| 항목 | 결과 |
+|---|---|
+| 문제은행 | 200문항 · 초성 161(80.5%) · 4지선다 39 · 검증 오류 0 · 경고 0 |
+| 초성-정답 일치 / 칩 포함 | 161건 / 161건 전부 통과 |
+| 웹 전 흐름 | 64/64 통과 (콘솔 오류 0) |
+| 앱 모드(브리지·광고·뒤로가기) | 15/15 통과 |
+| 문제은행 무결성 | 11/11 통과 |
+| APK 빌드(로컬) | BUILD SUCCESSFUL · app-debug.apk 6.8MB |
+| APK 빌드(GitHub Actions) | success · 아티팩트 `choseong-quiz-debug-apk` |
 
 ## 5. APK 빌드
 
