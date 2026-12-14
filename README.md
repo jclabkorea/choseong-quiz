@@ -236,22 +236,23 @@ npm run validate
 
 Playwright(Chromium)를 씁니다. `pip install playwright && playwright install chromium` 필요.
 
-### 마지막 검증 결과 (2026-12-15, v1.3.2)
+### 마지막 검증 결과 (2026-12-15, v1.4.0)
 | 항목 | 결과 |
 |---|---|
 | 문제은행 | 200문항 · 초성 161(80.5%) · 4지선다 39 · 검증 오류 0 |
+| 난이도 분류 | 1~5 정수 · L1 24 · L2 37 · L3 80 · L4 30 · L5 29 · Lv.1 평균 답 길이 < Lv.5 |
 | 무한 변형 | 200문항 × 반대 유형 변형 → 규칙 오류 0 · 결정적 · 정답 보존 |
-| 웹 전 흐름 | **115/115 통과** (콘솔 오류 0) — v1.3.2 포기→시트 닫기→완료 바→다시 보기→다음 문제 19개 항목 포함 |
-| 관리자 | 48/48 통과 (콘솔 오류 0) |
-| 앱 모드(브리지·광고·뒤로가기) | 15/15 통과 |
-| 문제은행 무결성 | 17/17 통과 |
-| 디자인 레이아웃 (360×780 · 378×800) | **50/50 통과** — 13개 화면 × 2뷰포트 + **채점 완료 바**, 글자 겹침·잘림·화면 밖 이탈 0 · 12칩/직접 입력/큰 글씨 포함 |
+| 웹 전 흐름 | **165/165 통과** (콘솔 오류 0) — 로그인·홈·초성·4지선다·채점·결과·단어 도감·PvP(AI)·레벨/난이도·출석·상자·패스·상점·프로필·아이템·인트로 팝업 순서 포함 |
+| 관리자 | **55/55 통과** (콘솔 오류 0) — 15메뉴, PvP 매칭·AI, 유저 CS, 상점·가격 화면 포함 |
+| 앱 모드(브리지·광고·뒤로가기·차단) | **24/24 통과** |
+| 문제은행 무결성 | 21/21 통과 |
+| 디자인 레이아웃 (360×780 · 378×800) | **66/66 통과** — 33개 화면 × 2뷰포트(로그인·홈·출석·패스·상점·프로필(캐릭터 40칸)·풀이·힌트 시트·채점·4지선다·완료 바·결과·PvP 3종·점검·업데이트·12칩·직접 입력·큰 글씨), 글자 겹침·잘림·화면 밖 이탈 0 |
 | `npm run validate` | ✅ 검증 통과 |
-| 보안 규칙 | 콘솔 게시본 유지(변경 없음) — 비인증 REST 검증 그대로 |
-| APK(릴리스 서명) | BUILD SUCCESSFUL · `choseong-quiz-1.4.0-release.apk` 12,116,939B(11.6MB) · apksigner v2·v3 검증 통과(CN=JC Lab — 1.3.1과 동일 인증서) · APK 안 새 자산(APP_VERSION 1.3.2, gradedbar CSS, q:reopen) 확인 |
-| APK(디버그, GitHub Actions) | BUILD SUCCESSFUL (run `49324595979`, 1m 10s) · pages build and deployment success |
-| GitHub Pages | 웹 게임 · 관리자(`admin.js?v=1.4.0`) · 방침 · 릴리스 APK 모두 200 · 배포된 웹 게임에서 `모르겠어`→창 닫기→`다음 문제` 실제 진행 확인 · Pages APK sha256 동일 |
-| Firebase App Distribution | **1.3.2 (7)** 업로드 → 테스터 `jclabkorea@gmail.com` **배포 완료** (초대 1·수락 1·다운로드 0) |
+| 보안 규칙 | v1.4.0 게시 완료 — `users/{uid}` 확장 필드(코인·아이템·패스·차단) + 관리자 CS 읽기/쓰기, `pvp_queue`·`pvp_matches`(players) |
+| APK(릴리스 서명) | BUILD SUCCESSFUL · `choseong-quiz-1.4.0-release.apk` 13,731,920B(13.1MB) · apksigner/jarsigner 검증 통과(CN=JC Lab) · versionCode 8 / versionName 1.4.0 · 앱 아이콘 = 3번 밀크 곰이 |
+| APK(디버그, GitHub Actions) | BUILD SUCCESSFUL (run `49367107735`, 58s) · pages build and deployment success |
+| GitHub Pages | 웹 게임 200(APP_VERSION 1.4.0 · 캐릭터 40 · hero char_03 · 콘솔 오류 0) · 관리자 200(admin.js?v=1.4.0, 15메뉴) · 방침 200 · 릴리스 APK 200 · **Pages APK sha256 = 로컬과 동일**(2cb60ad5…) |
+| Firebase App Distribution | **1.4.0 (8)** 업로드 → 테스터 `jclabkorea@gmail.com` **배포 완료** (초대 1·수락 1·다운로드 0) |
 
 ## 7. APK 빌드 · 서명
 
