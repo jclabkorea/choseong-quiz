@@ -1,8 +1,10 @@
 package com.jclab.choseongquiz
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -10,6 +12,7 @@ import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -20,10 +23,17 @@ import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
+import androidx.webkit.WebResourceErrorCompat
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
@@ -35,23 +45,31 @@ import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.jclab.choseongquiz.databinding.ActivityMainBinding
+import org.json.JSONObject
 
 /**
  * 초성상식 — WebView 껍데기 액티비티.
  *
  * 웹 자산(app/src/main/assets/www)을 WebViewAssetLoader로 https://appassets.androidplatform.net
  * 아래에서 제공한다(file:// 를 쓰지 않으므로 localStorage·fetch·모듈이 모두 정상 동작).
- * 게임 로직·화면·문제은행은 전부 웹 쪽에 있고, 이 클래스는 다음만 담당한다.
- *   · 흰 상태바 + 어두운 아이콘
+ * 게임 로직·화면·문제은행은 전부 웹 쪽에 있고, 이 클래스는 다음을 담당한다.
+ *   · 흰 상태바 + 어두운 아이콘 + 시스템 바(상단·하단) 인셋 패딩 → 하단 버튼/배너가 잘리지 않게
  *   · 하드웨어 뒤로가기 → 웹 라우터(window.AndroidBack)
- *   · window.AndroidBridge: 배너/전면/보상형 광고, 진동, 공유, 외부 링크
+ *   · window.AndroidBridge: 광고, 진동, 공유, 외부 링크, 분석 이벤트, 오류 제보, 알림 권한
+ *   · Firebase: Analytics/Crashlytics 초기화, Firestore 원격 설정 주입, FCM 채널
+ *   · 최초 1회 "앱 접근 권한 안내" 팝업 → 알림 권한 요청(Android 13+)
  */
 class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val HOST = "appassets.androidplatform.net"
         private const val START_URL = "https://$HOST/assets/www/index.html"
+        private const val PREFS = "choseong_prefs"
+        private const val KEY_PERM_GUIDE = "perm_guide_shown"
+        private const val TAG = "ChoseongQuiz"
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -66,13 +84,38 @@ class MainActivity : AppCompatActivity() {
     private var rewardedAd: RewardedAd? = null
     private var rewardedEarned = false
 
+    private var analytics: FirebaseAnalytics? = null
+    private var remotePayload: String? = null
+    private var pageReady = false
+    private var guideShown = false
+
+    /** Android 13+ 알림 권한 요청 결과 */
+    private val notifPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            logEvent(
+                "notification_permission",
+                Bundle().apply { putString("result", if (granted) "granted" else "denied") }
+            )
+            runJs("window.ChoseongNative && window.ChoseongNative.onNotificationPermission($granted);")
+            if (granted) {
+                ChoseongFirebaseMessagingService.ensureChannel(this)
+                ChoseongFirebaseMessagingService.subscribeTopics(this)
+                toast("알림을 받을 수 있어요")
+            } else {
+                toast("알림을 끈 상태로 이용해요")
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         setupWindow()
+        setupInsets()
         setupWebView()
+        setupFirebase()
+
         MobileAds.initialize(this) {
             loadInterstitial()
             loadRewarded()
@@ -95,12 +138,36 @@ class MainActivity : AppCompatActivity() {
     /* ── 화면 ─────────────────────────────────────────────── */
 
     private fun setupWindow() {
+        // Android 15+(targetSdk 35)는 엣지-투-엣지가 강제된다.
+        // 직접 인셋을 다루기 위해 decorFitsSystemWindows를 끄고, 아래 setupInsets()에서 패딩을 준다.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.WHITE
         window.navigationBarColor = Color.WHITE
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = true
             isAppearanceLightNavigationBars = true
         }
+    }
+
+    /**
+     * 시스템 바(상태 표시줄·내비게이션 바·컷아웃) 높이만큼 루트 레이아웃에 패딩을 준다.
+     * 이게 없으면 하단 AdMob 배너가 내비게이션 바에 반쯤 가리고, 퀴즈 화면의
+     * '힌트 / 직접 입력 / 모르겠어요' 버튼 줄이 화면 밖으로 밀린다.
+     */
+    private fun setupInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.updatePadding(
+                left = bars.left,
+                top = bars.top,
+                right = bars.right,
+                bottom = bars.bottom
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.root)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -124,6 +191,7 @@ class MainActivity : AppCompatActivity() {
             useWideViewPort = true
             loadWithOverviewMode = false
         }
+        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
 
         web.addJavascriptInterface(WebAppInterface(), "AndroidBridge")
 
@@ -139,6 +207,116 @@ class MainActivity : AppCompatActivity() {
                 openExternalUrl(url.toString())
                 return true
             }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                super.onPageFinished(view, url)
+                pageReady = true
+                injectRemote()
+                maybeShowPermissionGuide()
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: WebResourceErrorCompat
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request.isForMainFrame) {
+                    FirebaseCrashlytics.getInstance().log("WebView main frame error: ${request.url}")
+                    FirebaseCrashlytics.getInstance().recordException(
+                        IllegalStateException("WebView load failed: ${error.description} (${error.errorCode}) ${request.url}")
+                    )
+                }
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView,
+                request: WebResourceRequest,
+                errorResponse: WebResourceResponse
+            ) {
+                super.onReceivedHttpError(view, request, errorResponse)
+                FirebaseCrashlytics.getInstance().log(
+                    "WebView HTTP ${errorResponse.statusCode}: ${request.url}"
+                )
+            }
+        }
+    }
+
+    /* ── Firebase ─────────────────────────────────────────── */
+
+    private fun setupFirebase() {
+        analytics = runCatching { FirebaseAnalytics.getInstance(this) }.getOrNull()
+        logEvent(FirebaseAnalytics.Event.APP_OPEN, Bundle().apply {
+            putString("app_version", BuildConfig.VERSION_NAME)
+        })
+
+        ChoseongFirebaseMessagingService.ensureChannel(this)
+        if (notificationsAllowed()) ChoseongFirebaseMessagingService.subscribeTopics(this)
+
+        // 원격 설정(config/app, config/daily_schedule, questions) → 웹에 적용. 실패해도 번들 문항으로 동작.
+        FirebaseSync.load(this) { payload ->
+            remotePayload = payload.toString()
+            injectRemote()
+        }
+    }
+
+    private fun injectRemote() {
+        val payload = remotePayload ?: return
+        if (!pageReady) return
+        runJs("window.ChoseongRemote && window.ChoseongRemote.applyAll($payload);")
+    }
+
+    private fun logEvent(name: String, params: Bundle?) {
+        runCatching { analytics?.logEvent(name, params) }
+    }
+
+    private fun notificationsAllowed(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+        return ContextCompat.checkSelfPermission(
+            this, Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    /** 최초 1회 권한 안내 팝업 → '알림 받기'를 누르면 Android 13+ 시스템 권한 팝업. */
+    private fun maybeShowPermissionGuide() {
+        if (guideShown) return
+        val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_PERM_GUIDE, false)) return
+        guideShown = true
+
+        binding.root.postDelayed({
+            if (isFinishing || isDestroyed) return@postDelayed
+            val view = layoutInflater.inflate(R.layout.dialog_permission_guide, null)
+            val dialog = AlertDialog.Builder(this)
+                .setView(view)
+                .setCancelable(true)
+                .create()
+            dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+            view.findViewById<View>(R.id.btn_later).setOnClickListener {
+                prefs.edit().putBoolean(KEY_PERM_GUIDE, true).apply()
+                logEvent("permission_guide", Bundle().apply { putString("action", "later") })
+                dialog.dismiss()
+            }
+            view.findViewById<View>(R.id.btn_notify).setOnClickListener {
+                prefs.edit().putBoolean(KEY_PERM_GUIDE, true).apply()
+                logEvent("permission_guide", Bundle().apply { putString("action", "allow") })
+                dialog.dismiss()
+                requestNotificationPermission()
+            }
+            dialog.show()
+            logEvent("permission_guide", Bundle().apply { putString("action", "shown") })
+        }, 700)
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationsAllowed()) {
+            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            // 이미 허용됐거나 13 미만: 채널만 보장하고 웹에 상태를 알린다.
+            ChoseongFirebaseMessagingService.ensureChannel(this)
+            ChoseongFirebaseMessagingService.subscribeTopics(this)
+            runJs("window.ChoseongNative && window.ChoseongNative.onNotificationPermission(true);")
         }
     }
 
@@ -253,6 +431,7 @@ class MainActivity : AppCompatActivity() {
         rewardedEarned = false
         ad.show(this) {
             rewardedEarned = true
+            logEvent("ad_watched", Bundle().apply { putString("type", "rewarded") })
             runJs("window.__onRewarded && window.__onRewarded();")
         }
     }
@@ -284,10 +463,69 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun appVersion(): String = BuildConfig.VERSION_NAME
+
+        /** 웹 게임의 주요 이벤트를 Firebase Analytics로 보낸다. paramsJson 은 JSON 문자열(없으면 "{}"). */
+        @JavascriptInterface
+        fun logEvent(name: String, paramsJson: String?) {
+            val params = Bundle()
+            if (!paramsJson.isNullOrBlank()) {
+                runCatching {
+                    val o = JSONObject(paramsJson)
+                    o.keys().forEach { k ->
+                        val v = o.opt(k)
+                        when (v) {
+                            is Int -> params.putInt(k, v)
+                            is Long -> params.putLong(k, v)
+                            is Double -> params.putDouble(k, v)
+                            is Boolean -> params.putString(k, v.toString())
+                            else -> params.putString(k, v?.toString() ?: "")
+                        }
+                    }
+                }
+            }
+            logEvent(name.take(40), params)
+        }
+
+        /** 문제 오류 신고 → Firestore reports. 결과는 window.ChoseongNative.onReportResult(success, id)로 돌려준다. */
+        @JavascriptInterface
+        fun submitReport(json: String?) {
+            val data = runCatching { JSONObject(json ?: "{}") }.getOrDefault(JSONObject())
+            FirebaseSync.submitReport(this@MainActivity, data) { ok, idOrError ->
+                runOnUiThread {
+                    val id = (idOrError ?: "").replace("'", " ")
+                    runJs("window.ChoseongNative && window.ChoseongNative.onReportResult($ok, '$id');")
+                }
+            }
+        }
+
+        /** 앱이 시작할 때 받아 둔 원격 설정 payload(JSON). 웹이 필요할 때 직접 읽어 갈 수도 있다. */
+        @JavascriptInterface
+        fun remotePayload(): String = remotePayload ?: "{}"
+
+        /** 설정 화면의 '알림 받기' 스위치 → Android 13+ 시스템 권한 팝업. */
+        @JavascriptInterface
+        fun requestNotificationPermission() = runOnUiThread { this@MainActivity.requestNotificationPermission() }
+
+        @JavascriptInterface
+        fun notificationEnabled(): Boolean = notificationsAllowed()
+
+        /** 설정 화면의 알림 스위치 — FCM 토픽(all_users, daily_quiz) 구독을 끄고 켜다. */
+        @JavascriptInterface
+        fun setNotificationTopics(enabled: Boolean) = runOnUiThread {
+            if (enabled) ChoseongFirebaseMessagingService.subscribeTopics(this@MainActivity)
+            else ChoseongFirebaseMessagingService.unsubscribeTopics(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun toastMessage(msg: String) = runOnUiThread { toast(msg) }
     }
 
     private fun runJs(script: String) {
         runOnUiThread { binding.webview.evaluateJavascript(script, null) }
+    }
+
+    private fun toast(msg: String) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }
 
     private fun vibrate(ms: Int) {

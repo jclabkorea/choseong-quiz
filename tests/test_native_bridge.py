@@ -139,7 +139,7 @@ def main():
             page.wait_for_timeout(150)
             calls = page.evaluate("() => window.__calls")
             opened = [c[1] for c in calls if c[0] == "open"]
-            check(opened and opened[-1].endswith("/choseong-quiz/privacy.html"), "방침 링크가 앱 전용 주소", opened[-1:])
+            check(opened and opened[-1].rstrip("/").endswith("/choseong-quiz/privacy"), "방침 링크가 앱 전용 주소", opened[-1:])
 
             print("\n[좁은 화면] 가로 넘침·오류")
             check(not page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth + 1"),

@@ -122,6 +122,37 @@ var UI = (function () {
       if (bridge.native) { try { window.AndroidBridge.openExternal(url); return; } catch (e) {} }
       window.open(url, '_blank', 'noopener');
     },
+    /* Firebase Analytics 이벤트 — 앱에서만 전송하고 웹 미리보기에서는 조용히 넘어간다 */
+    logEvent: function (name, params) {
+      if (!bridge.native || !window.AndroidBridge.logEvent) return;
+      try { window.AndroidBridge.logEvent(String(name), JSON.stringify(params || {})); } catch (e) {}
+    },
+    /* 문제 오류 제보 → Firestore reports (앱) */
+    submitReport: function (data, done) {
+      if (bridge.native && window.AndroidBridge.submitReport) {
+        window.__onReportDone = done || null;
+        try { window.AndroidBridge.submitReport(JSON.stringify(data || {})); return; } catch (e) {}
+      }
+      if (done) done(false, '앱에서만 전송할 수 있어요');
+    },
+    /* Android 13+ 알림 권한 요청 */
+    requestNotify: function () {
+      if (bridge.native && window.AndroidBridge.requestNotificationPermission) {
+        try { window.AndroidBridge.requestNotificationPermission(); } catch (e) {}
+      }
+    },
+    notifyEnabled: function () {
+      if (bridge.native && window.AndroidBridge.notificationEnabled) {
+        try { return !!window.AndroidBridge.notificationEnabled(); } catch (e) {}
+      }
+      return false;
+    },
+    /* FCM 토픽 구독 on/off (all_users, daily_quiz) */
+    setTopics: function (enabled) {
+      if (bridge.native && window.AndroidBridge.setNotificationTopics) {
+        try { window.AndroidBridge.setNotificationTopics(!!enabled); } catch (e) {}
+      }
+    },
     /* 전면 광고: 닫히면 done() */
     interstitial: function (done) {
       if (bridge.native) {

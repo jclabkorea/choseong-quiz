@@ -12,8 +12,11 @@ captures/
 # 산출물
 *.apk
 *.aab
+
+# 서명 키 — 절대 저장소에 올리지 않는다
 *.keystore
 *.jks
+keystore.properties
 
 # Node / 테스트
 node_modules/
@@ -24,3 +27,7 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
+
+# JVM 크래시 로그
+hs_err_pid*.log
+replay_pid*.log

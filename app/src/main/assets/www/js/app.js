@@ -40,7 +40,8 @@ var App = (function () {
     var app = document.getElementById('app');
     app.classList.toggle('big', !!Store.state.settings.big);
     app.classList.toggle('nativebanner', UI.bridge.native);
-    var withAds = ['home', 'topics', 'wrong', 'rank'].indexOf(state.screen) >= 0;
+    var adsBanner = !(window.Remote && Remote.adsOn && !Remote.adsOn('banner'));
+    var withAds = ['home', 'topics', 'wrong', 'rank'].indexOf(state.screen) >= 0 && adsBanner;
     UI.bridge.showBanner(withAds);
   }
 
@@ -123,6 +124,7 @@ var App = (function () {
     var start = day ? Math.min(day.results.length, 9) : 0;
     var results = day ? day.results.slice() : [];
     Store.beginDay(dateKey);
+    UI.bridge.logEvent('daily_start', { date: dateKey, resume: start > 0 ? 1 : 0 });
     Session.start({
       kind: 'daily', date: dateKey, items: Store.dailySet(dateKey),
       start: start, results: results, freeHint: results.length ? 0 : 1,
@@ -133,6 +135,7 @@ var App = (function () {
   function startStage(cat, n) {
     var st = Store.stageState(cat, n);
     if (!st.unlocked) { UI.toast('앞 단계를 7문제 이상 맞히면 열려요'); return; }
+    UI.bridge.logEvent('stage_start', { category: cat, stage: n });
     Session.start({ kind: 'stage', cat: cat, stage: n, items: Store.stageSet(cat, n), freeHint: 1, title: cat + ' ' + n + '단계' });
     go('quiz', { replace: true });
   }
@@ -154,11 +157,18 @@ var App = (function () {
 
   /* ---------- 채점 ---------- */
   function doGrade(how) {
+    var s = Session.get();
+    var cur = s ? s.q : null;
     var g = Session.grade(how);
     if (!g) return;
     state.fullOpen = false;
     if (g.ok) { Sound.correct(); UI.bridge.vibrate(18); }
     else Sound.wrong();
+    UI.bridge.logEvent('answer', {
+      ok: g.ok ? 1 : 0, how: how || 'submit',
+      mode: cur ? cur.answerMode : '', category: cur ? cur.category : '',
+      hint: g.hint ? 1 : 0, qid: cur ? cur.id : ''
+    });
     openGradeSheet();
     if (state.screen === 'quiz') render();   // 뒤에 깔린 풀이 화면도 채점 상태로 정리
   }
@@ -217,6 +227,11 @@ var App = (function () {
     Session.clear();
     state.stack = [];
     if (sum) Sound.finish();
+    if (sum) {
+      UI.bridge.logEvent('set_complete', {
+        kind: sum.kind, correct: sum.correct, total: sum.total, score: sum.score
+      });
+    }
     /* 홈에 돌아가면 상태가 바뀌어 있어야 하므로 결과 화면으로 */
     go('result', { replace: true });
   }
@@ -255,7 +270,9 @@ var App = (function () {
 
   function goHomeFromResult() {
     var plays = Store.state.plays;
-    if (plays > 0 && plays % 2 === 0) {
+    var interval = (window.Remote && Remote.interstitialInterval) ? Remote.interstitialInterval() : 2;
+    var adsOn = !(window.Remote && Remote.adsOn && !Remote.adsOn('interstitial'));
+    if (adsOn && interval > 0 && plays > 0 && plays % interval === 0) {
       UI.bridge.interstitial(function () { go('home', { replace: true }); });
     } else {
       go('home', { replace: true });
@@ -272,7 +289,7 @@ var App = (function () {
       if (s.outOptions.length >= 2) { UI.toast('이미 오답 2개를 지웠어요'); return; }
       var pick = wrongOpts.filter(function (c) { return s.outOptions.indexOf(c) < 0; })[0];
       if (!pick) return;
-      if (s.freeHint > 0) { s.freeHint -= 1; s.outOptions.push(pick); Sound.pop(); render(); }
+      if (s.freeHint > 0) { s.freeHint -= 1; s.outOptions.push(pick); Sound.pop(); UI.bridge.logEvent('hint_used', { type: 'free', mode: 'choice' }); render(); }
       else askAdHint(function () { s.outOptions.push(pick); render(); });
       return;
     }
@@ -280,6 +297,7 @@ var App = (function () {
       s.freeHint -= 1;
       Session.applyHint();
       Sound.pop();
+      UI.bridge.logEvent('hint_used', { type: 'free', mode: 'answers' });
       render();
       maybeAuto();
       return;
@@ -292,8 +310,14 @@ var App = (function () {
   }
 
   function askAdHint(after) {
+    if (window.Remote && Remote.canRewardHint && !Remote.canRewardHint()) {
+      UI.toast('오늘은 광고 힌트를 다 썼어요');
+      return;
+    }
     UI.bridge.rewarded('hint', function (rewarded) {
       if (!rewarded) { UI.toast('지금은 광고를 열 수 없어요'); return; }
+      if (window.Remote && Remote.markRewardHint) Remote.markRewardHint();
+      UI.bridge.logEvent('hint_used', { type: 'ad', mode: 'answers' });
       after();
     });
   }
@@ -310,8 +334,65 @@ var App = (function () {
     );
   }
 
-  function openArchive(sel) {
-    state.archiveSel = sel || null;
+  /* ---------- 문제 오류 신고 (Firestore reports) ---------- */
+  function reportTarget() {
+    var s = Session.get();
+    if (s && s.q) return s.q;
+    var w = Store.wrongList()[0];
+    return w ? Store.q(w.id) : null;
+  }
+
+  function reportSheet() {
+    var item = reportTarget();
+    var head = item
+      ? '<div class="sh-s">' + UI.esc(item.category) + ' · ' + UI.esc(item.id) + '</div>' +
+        '<div class="rep-q">' + UI.esc(item.question) + '</div>'
+      : '<div class="sh-s">어떤 문제가 잘못됐는지 알려 주세요. 풀던 문제나 오답노트의 문항이 자동으로 함께 전송됩니다.</div>';
+    UI.sheet(
+      '<div class="sh-t">문제 오류 신고</div>' + head +
+      '<div class="rep-label">어떤 점이 잘못됐나요?</div>' +
+      '<textarea class="rep-ta" id="repMsg" rows="4" maxlength="1000" placeholder="예: 정답이 ‘훈민정음’인데 ‘훈민정음’이 보기에 없어요"></textarea>' +
+      '<div class="rep-label">연락처(선택)</div>' +
+      '<input class="rep-in" id="repContact" type="text" maxlength="60" placeholder="이메일이나 전화번호">' +
+      '<div class="btnrow" style="margin-top:14px">' +
+        '<button class="btn flat" data-act="sheet:close">취소</button>' +
+        '<button class="btn" data-act="report:send">신고 보내기</button>' +
+      '</div>' +
+      '<div class="cap" style="text-align:center;margin-top:10px">보내 주심 감사합니다. 확인 후 문제를 고칠게요.</div>'
+    );
+  }
+
+  function sendReport() {
+    var msgEl = document.getElementById('repMsg');
+    var contactEl = document.getElementById('repContact');
+    var message = msgEl ? String(msgEl.value || '').trim() : '';
+    if (message.length < 5) { UI.toast('어떤 점이 잘못됐는지 조금만 더 적어 주세요'); return; }
+    var item = reportTarget();
+    var payload = {
+      questionId: item ? item.id : '',
+      questionText: item ? item.question : '',
+      category: item ? item.category : '',
+      answer: item ? item.answer : '',
+      message: message,
+      contact: contactEl ? String(contactEl.value || '').trim() : ''
+    };
+    var btn = document.querySelector('#layer [data-act="report:send"]');
+    if (btn) { btn.classList.add('off'); btn.textContent = '보내는 중…'; }
+    UI.bridge.submitReport(payload, function (ok, info) {
+      if (ok) {
+        UI.closeSheet(true);
+        var body = '제보가 접수됐어요. 확인하고 더 나은 문제로 고칠게요.';
+        UI.sheet('<div class="sh-t">감사합니다</div><div class="sh-s" style="margin-top:6px">' + body + '</div>' +
+          '<div style="margin-top:16px"><button class="btn" data-act="sheet:close">확인</button></div>');
+        UI.bridge.logEvent('report_submitted', { qid: item ? item.id : '' });
+      } else {
+        if (btn) { btn.classList.remove('off'); btn.textContent = '신고 보내기'; }
+        UI.toast(info && info.length ? '전송에 실패했어요: ' + info : '전송에 실패했어요');
+      }
+    });
+  }
+
+  function openArchive(sel) {    state.archiveSel = sel || null;
     if (!state.archiveMonth) state.archiveMonth = UI.date.today().slice(0, 7) + '-01';
     UI.sheet(Screens.archiveSheet());
   }
@@ -356,8 +437,13 @@ var App = (function () {
       case 'q:opt':
         var g = Session.choose(d.v);
         if (g) {
+          var cq = Session.get() ? Session.get().q : null;
           if (g.ok) { Sound.correct(); UI.bridge.vibrate(18); } else Sound.wrong();
           state.fullOpen = false;
+          UI.bridge.logEvent('answer', {
+            ok: g.ok ? 1 : 0, how: 'choice', mode: 'choice',
+            category: cq ? cq.category : '', qid: cq ? cq.id : ''
+          });
           openGradeSheet();
         }
         break;
@@ -391,13 +477,28 @@ var App = (function () {
         startWrong(Store.wrongList().map(function (w) { return w.id; }).slice(0, 10)); break;
 
       /* 설정 */
+      case 'set:notify':
+        var on = !Store.state.settings.notify;
+        Store.setSetting('notify', on);
+        render();
+        if (on) {
+          UI.bridge.requestNotify();
+          UI.bridge.setTopics(true);
+          UI.toast('알림을 켰어요');
+        } else {
+          UI.bridge.setTopics(false);
+          UI.toast('알림을 껐어요');
+        }
+        break;
       case 'set:sound': Store.setSetting('sound', !Store.state.settings.sound); render(); if (Store.state.settings.sound) Sound.pop(); break;
       case 'set:vibrate': Store.setSetting('vibrate', !Store.state.settings.vibrate); render(); UI.bridge.vibrate(20); break;
       case 'set:timer': Store.setSetting('timer', !Store.state.settings.timer); render(); break;
       case 'set:big': Store.setSetting('big', !Store.state.settings.big); render(); break;
       case 'set:input': Store.setSetting('input', d.v); render(); break;
-      case 'open:privacy': UI.bridge.openExternal('https://jclabkorea.github.io/choseong-quiz/privacy.html'); break;
-      case 'open:report': UI.bridge.openExternal('mailto:jclabkorea@gmail.com?subject=' + encodeURIComponent('[초성상식] 문제 오류 신고')); break;
+      case 'open:privacy': UI.bridge.logEvent('open_privacy'); UI.bridge.openExternal('https://jclabkorea.github.io/choseong-quiz/privacy/'); break;
+      case 'open:report': reportSheet(); break;
+      case 'report:send': sendReport(); break;
+      case 'notice:close': UI.closeSheet(); break;
       case 'about:version':
         var meta = Store.bankMeta();
         UI.sheet('<div class="sh-t">문제은행 정보</div><div class="sh-s">문항 ' + meta.count + '개 · 갱신 ' + meta.updatedAt +
@@ -457,13 +558,28 @@ var App = (function () {
       handle(el.dataset.act, el);
     });
 
-    /* 네이티브 뒤로가기 (안드로이드) */
+    /* 네이티브(안드로이드) 뒤로가기 */
     window.AndroidBack = function () {
       if (UI.sheetOpen()) { UI.closeSheet(); return true; }
       if (state.screen === 'quiz') { leaveQuiz(); return true; }
       if (state.screen !== 'home' && state.screen !== 'splash') { go('home', { replace: true }); return true; }
       return false;
     };
+
+    /* 네이티브에서 돌려주는 결과 처리 */
+    window.ChoseongNative = {
+      onReportResult: function (ok, info) {
+        var cb = window.__onReportDone; window.__onReportDone = null;
+        if (cb) cb(!!ok, info || '');
+      },
+      onNotificationPermission: function (granted) {
+        Store.setSetting('notify', !!granted);
+        if (state.screen === 'settings') render();
+        UI.toast(granted ? '알림을 켰어요' : '알림을 끈 상태로 이용해요');
+      }
+    };
+
+    UI.bridge.logEvent('app_launch', { version: (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : 'web' });
 
     /* 앱이 백그라운드로 가면 타이머를 멈추고, 돌아오면 남은 시간에서 다시 센다 */
     document.addEventListener('visibilitychange', function () {

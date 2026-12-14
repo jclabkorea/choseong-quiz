@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#FFFFFF">
+<title>초성상식 개인정보처리방침</title>
+<meta name="description" content="초성상식 앱의 개인정보처리방침 — Firebase Analytics·Crashlytics·FCM·AdMob 수집 항목 안내 (제이씨랩)">
+<link rel="canonical" href="https://jclabkorea.github.io/choseong-quiz/privacy/">
+<style>
+:root{
+  --ink:#111827; --ink2:#4B5563; --ink3:#8B95A5; --line:#EDF1F6; --surf:#F4F6F9;
+  --blue:#2563EB; --blue-d:#1D4ED8; --blue-t:#EFF6FF; --green:#16A34A;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#F7F9FC;color:var(--ink)}
+body{
+  font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",Roboto,sans-serif;
+  letter-spacing:-0.02em;line-height:1.62;-webkit-text-size-adjust:100%;
+}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 72px}
+header{display:flex;align-items:center;gap:12px;padding-bottom:18px;border-bottom:2px solid var(--line)}
+.mark{width:46px;height:46px;border-radius:14px;background:var(--blue);border-bottom:3px solid var(--blue-d);
+  display:flex;align-items:center;justify-content:center;gap:3px;flex:0 0 46px}
+.mark span{width:17px;height:20px;border:1.6px solid rgba(255,255,255,.92);border-radius:5px;
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:800;letter-spacing:0}
+h1{font-size:22px;font-weight:800;letter-spacing:-0.045em;margin:0}
+.sub{font-size:12px;font-weight:600;color:var(--ink3);margin-top:2px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+.chip{height:26px;padding:0 10px;border-radius:8px;background:var(--blue-t);color:var(--blue-d);
+  font-size:11px;font-weight:800;display:inline-flex;align-items:center}
+.chip.gray{background:var(--surf);color:#5B6472}
+section{margin-top:26px}
+h2{font-size:15.5px;font-weight:800;letter-spacing:-0.03em;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+h2 .n{width:22px;height:22px;border-radius:7px;background:var(--blue-t);color:var(--blue-d);
+  font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:0 0 22px}
+p{margin:6px 0;font-size:13.5px;color:#26303F}
+ul{margin:8px 0;padding-left:18px}
+li{font-size:13.5px;color:#26303F;margin:3px 0}
+.card{background:#fff;border:1.5px solid var(--line);border-bottom:3px solid #E8EDF4;border-radius:16px;padding:14px 16px}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+th,td{text-align:left;padding:9px 8px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--ink3);font-weight:800;font-size:11px;letter-spacing:0}
+tr:first-child th{border-top:0}
+td b{font-weight:800}
+.note{font-size:12px;color:var(--ink3);margin-top:8px}
+a{color:var(--blue-d);text-decoration:none;border-bottom:1px solid #C7D9FC}
+a:hover{border-bottom-color:var(--blue)}
+footer{margin-top:34px;padding-top:16px;border-top:2px solid var(--line);font-size:12px;color:var(--ink3)}
+.eff{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:9px;
+  background:#ECFDF5;color:#15803D;font-size:11.5px;font-weight:800}
+@media (prefers-color-scheme:dark){
+  html,body{background:#0F1420;color:#E5E9F0}
+  .card{background:#161C29;border-color:#232B3B;border-bottom-color:#1B2230}
+  p,li{color:#C3CBDA}
+  th,td{border-color:#232B3B}
+  header,footer{border-color:#232B3B}
+  .chip{background:#16233A;color:#93B4F5}
+  .chip.gray{background:#1B2230;color:#9AA4B3}
+  h2 .n{background:#16233A;color:#93B4F5}
+  .eff{background:#12291F;color:#4ADE80}
+  a{color:#93B4F5;border-bottom-color:#2B3F63}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark" aria-hidden="true"><span>ㅊ</span><span>ㅅ</span></div>
+    <div>
+      <h1>초성상식 개인정보처리방침</h1>
+      <div class="sub">제이씨랩(JC Lab) · Android 앱 «초성상식» 전용</div>
+    </div>
+  </header>
+
+  <div class="meta">
+    <span class="chip">시행일 2026-12-15</span>
+    <span class="chip gray">버전 1.1.0</span>
+    <span class="chip gray">회원가입 없음</span>
+    <span class="chip gray">학습 기록은 기기 안</span>
+    <span class="chip gray">광고: Google AdMob</span>
+  </div>
+
+  <p>제이씨랩(이하 "개발자")은 Android 앱 <b>초성상식</b>(패키지명 <b>com.jclab.choseongquiz</b>, 이하 "앱")을 제공하면서
+  이용자의 개인정보를 소중히 다룹니다. 이 방침은 앱이 어떤 정보를 다루고, 어디에 저장하며, 누구와 공유되는지를 설명합니다.
+  1.1.0부터는 앱 품질 개선을 위해 <b>Firebase Analytics·Crashlytics</b>, 공지 전달을 위해 <b>Firebase Cloud Messaging</b>을 사용합니다.</p>
+
+  <section>
+    <h2><span class="n">1</span>한눈에 보기</h2>
+    <div class="card">
+      <ul>
+        <li><b>회원가입이 없습니다.</b> 이름·전화번호·이메일·생년월일을 받지 않습니다. 앱은 로그인 없이 동작합니다.</li>
+        <li><b>학습 기록은 기기 안(localStorage)에만</b> 저장됩니다. 앱을 지우면 함께 사라지며, 개발자가 복구할 수 없습니다.</li>
+        <li><b>이용 통계는 익명으로</b> Firebase Analytics에 전송됩니다(앱 실행, 정답/오답 같은 사건과 기기·앱 정보). 개인을 식별하는 값은 보내지 않습니다.</li>
+        <li><b>오류 제보는 이용자가 보낼 때만</b> 전송됩니다(문항 내용·제보 내용·연락처는 선택).</li>
+        <li><b>푸시 알림은 선택</b>입니다. 허용하지 않아도 게임은 그대로 이용할 수 있습니다.</li>
+        <li><b>광고는 Google AdMob</b>으로 표시되며, 이 과정에서 광고 식별자 등이 Google에 의해 처리될 수 있습니다(6항).</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span>앱이 기기에 저장하는 정보</h2>
+    <p>아래 정보는 앱 내부 저장소(WebView <code>localStorage</code>)에만 저장되고 외부로 전송되지 않습니다.</p>
+    <table>
+      <tr><th>항목</th><th>내용</th><th>목적</th><th>보관</th></tr>
+      <tr><td><b>학습 기록</b></td><td>푼 문제 수, 정답 수, 점수, 등급, 연속 출석일, 주제별 정답률</td><td>등급·기록 화면 표시</td><td>앱 삭제 시까지(기기 내)</td></tr>
+      <tr><td><b>오답노트</b></td><td>틀린 문항 번호와 날짜</td><td>오답 복습 기능</td><td>앱 삭제 시까지(기기 내)</td></tr>
+      <tr><td><b>설정</b></td><td>소리·진동·타이머·큰 글씨·입력 방식·알림 여부</td><td>이용자 설정 유지</td><td>앱 삭제 시까지(기기 내)</td></tr>
+      <tr><td><b>원격 설정 캐시</b></td><td>공지·광고 설정·추가 문항의 마지막 사본</td><td>오프라인에서도 동작</td><td>다음 동기화까지(기기 내)</td></tr>
+    </table>
+    <p class="note">앱의 [설정 → 데이터 초기화]를 누르면 위 기록이 즉시 삭제됩니다. 설정값은 유지됩니다.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">3</span>Firebase Analytics — 익명 이용 통계</h2>
+    <p>앱은 어떤 화면이 쓰이고 문제가 적절한지 판단하기 위해 Google Firebase Analytics를 사용합니다.</p>
+    <table>
+      <tr><th>수집 항목</th><th>내용</th></tr>
+      <tr><td><b>앱 사용 사건</b></td><td>앱 실행, 오늘의 문제 시작, 정답/오답(문항 ID·주제·유형), 세트 완료(정답 수·점수), 힌트 사용(무료/광고), 광고 시청, 오류 제보 전송, 알림 권한 결과</td></tr>
+      <tr><td><b>기기·앱 정보</b></td><td>기기 모델, Android 버전, 앱 버전, 언어/국가, 대략적인 지역(IP 기반), 앱 인스턴스 ID</td></tr>
+      <tr><td><b>수집하지 않는 것</b></td><td>이름·이메일·전화번호·주소·연락처·위치(GPS)·사진·통화 기록</td></tr>
+    </table>
+    <p>이 정보는 통계 집계 목적으로만 사용되고 개별 이용자를 식별하는 데 쓰지 않습니다.
+    Google의 데이터 보관 기간은 기본 <b>14개월</b>이며, 자세한 내용은
+    <a href="https://policies.google.com/privacy?hl=ko" target="_blank" rel="noopener">Google 개인정보처리방침</a>에서 확인할 수 있습니다.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">4</span>Firebase Crashlytics — 오류(충돌) 진단</h2>
+    <p>앱이 비정상 종료되거나 화면을 불러오지 못할 때 원인을 찾기 위해 Crashlytics가 아래 정보를 수집합니다.</p>
+    <div class="card">
+      <ul>
+        <li>오류 발생 시점의 스택 트레이스, 오류 메시지, 앱 버전</li>
+        <li>기기 모델, Android 버전, 앱 실행 상태(메모리·저장 공간 등 요약 정보)</li>
+        <li>오류 직전의 앱 내부 로그(문항 ID·화면 이름 수준)</li>
+      </ul>
+      <p>이 정보에는 이용자가 입력한 이름·연락처 같은 개인정보가 포함되지 않습니다. 오류 대응 목적으로만 사용하며 보관 기간은 90일입니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">5</span>Firebase Cloud Messaging — 푸시 알림(선택)</h2>
+    <p>오늘의 문제와 공지를 알려 드리기 위해 FCM을 사용합니다.</p>
+    <table>
+      <tr><th>항목</th><th>내용</th></tr>
+      <tr><td><b>FCM 등록 토큰</b></td><td>기기별로 발급되는 익명 식별자(개인정보 아님). 앱 삭제·재설치 시 새로 발급됩니다.</td></tr>
+      <tr><td><b>구독 토픽</b></td><td><code>all_users</code>(전체 공지), <code>daily_quiz</code>(오늘의 문제 알림)</td></tr>
+      <tr><td><b>알림 권한</b></td><td>Android 13 이상에서 최초 실행 시 한 번 요청합니다. 허용하지 않아도 앱의 모든 기능을 쓸 수 있습니다.</td></tr>
+    </table>
+    <p>알림은 [설정 → 알림 받기] 스위치로 언제든 끌 수 있고, 기기 설정 → 앱 → 초성상식 → 알림에서도 끌 수 있습니다.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">6</span>광고(Google AdMob)</h2>
+    <p>앱은 무료 제공을 위해 <b>Google AdMob</b> 광고를 표시합니다. 광고 표시 과정에서 Google 및 그 파트너가 다음 정보를 처리할 수 있습니다.</p>
+    <table>
+      <tr><th>항목</th><th>내용</th><th>처리 주체</th></tr>
+      <tr><td><b>광고 식별자</b></td><td>Android 광고 ID(AAID) — 기기 설정에서 재설정·삭제할 수 있는 값</td><td>Google</td></tr>
+      <tr><td><b>기기·앱 정보</b></td><td>기기 모델, OS 버전, 앱 버전, 대략적인 지역(IP 기반)</td><td>Google</td></tr>
+      <tr><td><b>광고 상호작용</b></td><td>광고 노출·클릭 등의 기록</td><td>Google</td></tr>
+      <tr><td><b>진단 정보</b></td><td>광고 SDK 오류·성능 정보</td><td>Google</td></tr>
+    </table>
+    <p>이 정보는 광고 게재·측정·부정 클릭 방지에 사용되며, 개발자는 개별 이용자를 식별할 수 있는 형태로 제공받지 않습니다.
+    <b>맞춤 광고를 원하지 않는 경우</b> Android 설정 → Google → 광고에서 <b>광고 ID 삭제</b> 또는 <b>맞춤 광고 사용 중지</b>를 선택할 수 있습니다.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">7</span>문제 오류 신고(Firestore)</h2>
+    <p>[설정 → 문제 오류 신고]로 이용자가 직접 보낸 내용만 저장됩니다.</p>
+    <table>
+      <tr><th>항목</th><th>내용</th></tr>
+      <tr><td><b>제보 내용</b></td><td>어떤 점이 잘못됐는지 이용자가 적은 글</td></tr>
+      <tr><td><b>문항 정보</b></td><td>문항 ID, 문항 지문, 주제, 정답(문제를 고치기 위한 정보)</td></tr>
+      <tr><td><b>연락처(선택)</b></td><td>이용자가 적은 경우에만 저장(이메일·전화번호 등). 답변이 필요한 경우에만 사용합니다.</td></tr>
+      <tr><td><b>앱 버전·플랫폼</b></td><td>예: 1.1.0, android</td></tr>
+    </table>
+    <p>제보는 문제를 고치는 목적으로만 사용하며, 처리(수정완료) 후에도 관련 기록을 최대 1년 보관한 뒤 파기합니다.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">8</span>원격 설정과 문제은행 업데이트</h2>
+    <p>앱은 관리자 페이지(<a href="https://jclabkorea.github.io/choseong-quiz/admin/" target="_blank" rel="noopener">jclabkorea.github.io/choseong-quiz/admin/</a>)에서
+    설정한 공지·광고 표시 여부·추가/수정 문항을 Firestore에서 읽어 갑니다. 이 과정에서 읽기만 하며, 이용자를 식별하는 값을 보내지 않습니다.
+    관리자 페이지는 개발자 계정(Google 로그인)만 사용할 수 있습니다.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">9</span>개인정보의 제3자 제공·국외 이전</h2>
+    <p>개발자는 이용자의 개인정보를 판매하거나 제3자에게 제공하지 않습니다.
+    다만 3~7항의 정보가 서비스 제공을 위해 <b>Google LLC(미국)</b>의 Firebase·AdMob 서버로 전송·처리될 수 있습니다.</p>
+    <table>
+      <tr><th>이전 받는 자</th><th>이전 항목</th><th>목적</th><th>보관</th></tr>
+      <tr><td>Google LLC (Firebase Analytics)</td><td>앱 사용 사건, 기기·앱 정보, 앱 인스턴스 ID</td><td>이용 통계</td><td>14개월</td></tr>
+      <tr><td>Google LLC (Firebase Crashlytics)</td><td>오류 스택, 기기 상태</td><td>오류 진단</td><td>90일</td></tr>
+      <tr><td>Google LLC (Firebase Cloud Messaging)</td><td>FCM 등록 토큰, 구독 토픽</td><td>푸시 알림 발송</td><td>토큰 유효 기간</td></tr>
+      <tr><td>Google LLC (Firebase Firestore)</td><td>이용자가 보낸 오류 제보</td><td>문제 수정</td><td>최대 1년</td></tr>
+      <tr><td>Google LLC (AdMob)</td><td>광고 식별자, 기기 정보, 광고 상호작용</td><td>광고 게재·측정</td><td>Google 정책</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2><span class="n">10</span>아동의 개인정보</h2>
+    <p>앱은 만 14세 미만 아동을 주 이용자로 하지 않으며, 아동으로부터 개인정보를 수집하지 않습니다.
+    앱은 회원가입·프로필·채팅이 없고 학습 기록은 기기 안에만 남습니다.
+    보호자께서 기기 내 기록을 지우려면 [설정 → 데이터 초기화]를 누르면 됩니다.
+    아동 관련 문의는 아래 연락처로 보내 주세요.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">11</span>이용자의 권리</h2>
+    <div class="card">
+      <ul>
+        <li><b>열람·삭제</b> — [설정 → 데이터 초기화]로 학습 기록을 직접 삭제할 수 있습니다.</li>
+        <li><b>알림 거부·철회</b> — [설정 → 알림 받기]를 끄거나 기기 설정에서 알림을 끕니다.</li>
+        <li><b>광고 식별자 통제</b> — 기기 설정에서 광고 ID를 재설정하거나 맞춤 광고를 끕니다.</li>
+        <li><b>오류 제보 삭제 요청</b> — 제보에 연락처를 남기셨다면 아래 이메일로 삭제를 요청할 수 있습니다.</li>
+        <li><b>앱 삭제</b> — 앱을 삭제하면 기기에 저장된 모든 기록이 함께 삭제됩니다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">12</span>보관 기간과 파기</h2>
+    <p>기기 안의 학습 기록은 앱 삭제 또는 데이터 초기화 시 즉시 파기됩니다.
+    서버(Firebase)에 남는 통계·오류·제보 기록은 위 표의 기간이 지나면 Google의 정책에 따라 자동 삭제되며,
+    개발자가 별도로 백업하거나 개인을 식별하는 형태로 보관하지 않습니다.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">13</span>방침의 변경</h2>
+    <p>기능 추가로 개인정보 처리 내용이 바뀌면 이 페이지를 통해 미리 안내하고 시행일을 갱신합니다.
+    중요한 변경이 있는 경우 앱 업데이트 안내 또는 앱 내 공지로 알립니다.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">14</span>문의처</h2>
+    <div class="card">
+      <p style="margin:0"><b>제이씨랩 (JC Lab)</b><br>
+      개발자: 박종철<br>
+      이메일: <a href="mailto:jclabkorea@gmail.com">jclabkorea@gmail.com</a><br>
+      앱: 초성상식 (com.jclab.choseongquiz)</p>
+    </div>
+    <p class="note">문의 시 앱 버전과 문제가 발생한 화면을 함께 알려 주시면 빠르게 확인할 수 있습니다.</p>
+  </section>
+
+  <footer>
+    <span class="eff">시행일 2026년 12월 15일</span>
+    <p style="margin-top:10px">본 방침은 «초성상식» 앱에만 적용됩니다. 제이씨랩의 다른 앱은 각 앱의 방침을 따릅니다.</p>
+    <p style="margin-top:4px">© 2026 JC Lab. All rights reserved.</p>
+  </footer>
+</div>
+</body>
+</html>

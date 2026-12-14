@@ -5,6 +5,8 @@
 var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
+  /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
+  var APP_VERSION = '1.1.0';
 
   var STAGE_NAMES = {
     '역사': ['선사와 고대', '삼국과 남북국', '고려와 조선', '조선 후기와 개항'],
@@ -54,7 +56,7 @@ var Screens = (function () {
         '<div class="sb">초성으로 푸는 오늘의 상식</div>' +
       '</div>' +
       '<div class="ld"><div class="bar thin"><i style="width:38%"></i></div><div class="lb">문제를 불러오는 중</div></div>' +
-      '<div class="ver">v1.0.0 · JC Lab</div>' +
+      '<div class="ver">v' + APP_VERSION + ' · JC Lab</div>' +
       '</section>';
   }
 
@@ -113,23 +115,44 @@ var Screens = (function () {
             I('arrow', 16, 2.4) + '</div>' +
         '</button>' +
 
-        (miss ? '<div style="margin-top:8px">' + miss + '</div>' : '') +
-
-        '<div class="list" style="margin-top:10px">' +
+        '<div class="list" style="margin-top:12px">' +
           row('nav:topics', 'grid', 'blue', '주제별', '역사 · 과학·자연 · 사자성어', '<span class="badge">' + Store.CATS.length + '개 주제</span>') +
           wrongRow() +
           row('nav:rank', 'medal', 'amber', '등급·기록', '누적 정답 ' + totalCorrect + '문제', '<span class="badge amber">' + rank.name + '</span>') +
           row('nav:settings', 'sliders', 'gray', '설정', '소리 · 진동 · 입력 방식', '') +
         '</div>' +
 
-        '<div style="text-align:center;padding:8px 0 6px;font-size:10px;font-weight:700;color:#B3BCC9">문제는 매일 0시에 바뀝니다</div>' +
+        '<div style="margin-top:10px">' + miss + '</div>' +
+
+        '<div class="card tight" style="margin-top:10px">' +
+          '<div style="display:flex;align-items:center;margin-bottom:9px">' +
+            '<span style="font-size:13.5px;font-weight:800;letter-spacing:-0.03em">이번 주 출석</span>' +
+            (streak > 0 ? '<span class="badge amber" style="margin-left:auto">' + streak + '일 연속</span>'
+                        : '<span class="badge" style="margin-left:auto">오늘부터 시작</span>') +
+          '</div>' + weekStrip() +
+        '</div>' +
+
+        '<div style="text-align:center;padding:18px 0 8px;font-size:11.5px;font-weight:700;color:#B3BCC9">문제는 매일 0시에 바뀝니다</div>' +
       '</div>' +
       dock('home') +
       '</section>';
   }
 
-  function row(act, ic, tone, title, sub, right) {
-    return '<button class="row" data-act="' + act + '">' +
+  /* 홈 '이번 주 출석' — 요일 7칸 */
+  function weekStrip() {
+    var t = UI.date.today();
+    var out = '';
+    for (var i = 6; i >= 0; i--) {
+      var k = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(t), -i));
+      var on = !!(Store.attendance()[k] || (Store.day(k) && Store.day(k).done));
+      out += '<div class="d' + (on ? ' on' : '') + (i === 0 ? ' today' : '') + '">' +
+        '<div class="b">' + (on ? I('check', 14, 3) : '') + '</div>' +
+        '<div class="lb">' + UI.date.weekday(k) + '</div></div>';
+    }
+    return '<div class="week">' + out + '</div>';
+  }
+
+  function row(act, ic, tone, title, sub, right) {    return '<button class="row" data-act="' + act + '">' +
       '<span class="ic ' + tone + '">' + I(ic, 16) + '</span>' +
       '<span class="l"><span class="t">' + E(title) + '</span><span class="s">' + E(sub) + '</span></span>' +
       (right || '') + '<span class="chev">' + I('chev', 14, 2.2) + '</span></button>';
@@ -169,7 +192,17 @@ var Screens = (function () {
         '<span class="txt">지난 문제 달력</span>' +
         '<span class="go">4~14일 전 문제 열기</span><span class="chev" style="color:var(--blue-d)">' + I('chev', 14, 2.4) + '</span></button>';
     }
-    return '';
+    /* 놓친 문제가 없어도 지난 문제로 들어갈 수 있게 함상 둔다(홈 화면 아래쪽이 비지 않게) */
+    var done7 = 0;
+    for (var n = 1; n <= 7; n++) {
+      var kN = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(t), -n));
+      if (Store.day(kN) && Store.day(kN).done) done7++;
+    }
+    return '<button class="missbanner" data-act="archive:sheet">' +
+      '<span class="ic blue" style="width:26px;height:26px;border-radius:8px;background:#fff;border:1.5px solid var(--blue-b)">' + I('clock', 15) + '</span>' +
+      '<span class="txt">지난 문제 다시 풀기</span>' +
+      '<span class="go">최근 7일 중 ' + done7 + '일 완료</span>' +
+      '<span class="chev" style="color:var(--blue-d)">' + I('chev', 14, 2.4) + '</span></button>';
   }
 
   /* ---------- Q03·Q04 풀이 ---------- */
@@ -598,6 +631,13 @@ var Screens = (function () {
           srow('set:timer', '타이머', st.timer ? '문제당 25초 · 남은 시간만큼 보너스' : '문제당 25초', toggle('set:timer', st.timer)) +
         '</div>' +
 
+        '<div class="grp">알림</div>' +
+        '<div class="list">' +
+          '<button class="srow" data-act="set:notify"><span class="l"><span class="t">알림 받기</span>' +
+            '<span class="s">' + (st.notify ? '오늘의 10문제·공지 푸시를 받아요' : '꺼 두면 푸시가 오지 않아요') + '</span></span>' +
+            toggle('set:notify', st.notify) + '</button>' +
+        '</div>' +
+
         '<div class="grp">표시</div>' +
         '<div class="list">' +
           srow('set:big', '큰 글씨', '글자와 칸을 1.12배로', toggle('set:big', st.big)) +
@@ -612,7 +652,7 @@ var Screens = (function () {
         '<div class="list">' +
           srow('open:privacy', '개인정보처리방침', '앱 전용 방침 · 외부 브라우저로 열기', I('chev', 14, 2.2)) +
           srow('open:report', '문제 오류 신고', 'jclabkorea@gmail.com', I('mail', 16, 1.8)) +
-          srow('about:version', '버전', '문제은행 ' + meta.count + '문항 · ' + meta.updatedAt, '<span class="v">v' + Store.bankVersion() + '</span>') +
+          srow('about:version', '버전', '문제은행 ' + meta.count + '문항 · ' + meta.updatedAt, '<span class="v">v' + APP_VERSION + '</span>') +
           srow('about:removeads', '광고 제거', 'v1.1에서 열려요', '<span class="badge">준비 중</span>') +
         '</div>' +
 
@@ -621,7 +661,7 @@ var Screens = (function () {
           '<button class="srow danger" data-act="data:reset"><span class="l"><span class="t">데이터 초기화</span>' +
             '<span class="s">오답노트·점수·등급·출석을 모두 지워요</span></span>' + I('trash', 16, 1.8) + '</button>' +
         '</div>' +
-        '<div class="cap" style="text-align:center;padding:14px 0 8px">초성상식 v' + Store.bankVersion() + ' · JC Lab</div>' +
+        '<div class="cap" style="text-align:center;padding:14px 0 8px">초성상식 v' + APP_VERSION + ' · JC Lab</div>' +
       '</div>' +
       '</section>';
   }

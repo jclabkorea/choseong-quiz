@@ -2,10 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 광고(AdMob) 로드를 위해서만 인터넷을 사용한다. 앱 콘텐츠는 전부 오프라인 번들이다. -->
+    <!--
+      최소 권한 원칙 (구글 플레이 리젝 방지)
+        INTERNET / ACCESS_NETWORK_STATE : Firebase(원격 설정·분석·푸시)와 AdMob 통신에만 사용
+        VIBRATE                         : 정답·오답 진동
+        POST_NOTIFICATIONS              : Android 13+ 알림 표시(선택 권한, 거부해도 게임은 그대로)
+      위치·카메라·연락처·저장소 같은 위험 권한은 쓰지 않는다.
+    -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -22,6 +29,17 @@
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="@string/admob_app_id" />
 
+        <!-- FCM: 알림 채널/아이콘 기본값 (앱이 꺼져 있을 때 오는 알림도 같은 채널로 표시) -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="@string/notification_channel_id" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:value="@mipmap/ic_launcher" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/cobalt" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode"
@@ -35,5 +53,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 초성상식 푸시(오늘의 10문제·공지) 수신 서비스 -->
+        <service
+            android:name=".ChoseongFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

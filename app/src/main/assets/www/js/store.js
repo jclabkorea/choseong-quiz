@@ -23,7 +23,7 @@ var Store = (function () {
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   var DEFAULTS = {
     v: 1,
-    settings: { sound: false, vibrate: true, timer: false, big: false, input: 'chips' },
+    settings: { sound: false, vibrate: true, timer: false, big: false, input: 'chips', notify: false },
     streak: { count: 0, best: 0, last: null },
     attendance: {},
     days: {},
@@ -72,6 +72,30 @@ var Store = (function () {
   function itemsOf(cat) { return cat ? (byCat[cat] || []) : BANK.items; }
   function countOf(cat) { return itemsOf(cat).length; }
 
+  /* ---------- 원격 퀴즈 병합 (Firestore questions) ----------
+     관리자 사이트에서 추가/수정/비활성화한 문항을 번들 문제은행 위에 덮어쓸다.
+     번들에 없는 id는 새 문항으로 넣고, 있는 id는 통째로 교체한다. */
+  function mergeRemote(list) {
+    if (!Array.isArray(list) || !list.length) return 0;
+    var added = 0, updated = 0;
+    list.forEach(function (item) {
+      if (!item || typeof item !== 'object' || !item.id) return;
+      if (!item.category || !item.question || !item.answer || !item.answerMode) return;
+      var idx = -1;
+      for (var i = 0; i < BANK.items.length; i++) { if (BANK.items[i].id === item.id) { idx = i; break; } }
+      if (idx >= 0) { BANK.items[idx] = item; updated++; }
+      else { BANK.items.push(item); added++; }
+    });
+    if (added || updated) {
+      byId = {}; byCat = {};
+      BANK.items.forEach(function (it) {
+        byId[it.id] = it;
+        (byCat[it.category] = byCat[it.category] || []).push(it);
+      });
+    }
+    return added + updated;
+  }
+
   /* ---------- 세트 선택 (날짜·스테이지 시드로 결정) ---------- */
   function seedOf(str) {
     var h = 2166136261;
@@ -110,7 +134,25 @@ var Store = (function () {
     }
     return out;
   }
-  function dailySet(dateKey) { return buildSet(BANK.items, 'daily|' + dateKey); }
+  /* 특정 날짜 데일리 편성(config/daily_schedule)이 있으면 그 문항을 먼저 쓰고,
+     10개가 모자라면 날짜 시드로 뽑은 문항으로 채운다. */
+  function dailySet(dateKey) {
+    var picked = [];
+    var ids = (window.Remote && Remote.scheduleFor) ? Remote.scheduleFor(dateKey) : null;
+    if (ids && ids.length) {
+      var seen = {};
+      ids.forEach(function (id) {
+        var item = byId[id];
+        if (item && !seen[id]) { seen[id] = 1; picked.push(item); }
+      });
+    }
+    if (picked.length >= 10) return picked.slice(0, 10);
+    var base = buildSet(BANK.items, 'daily|' + dateKey);
+    base.forEach(function (item) {
+      if (picked.length < 10 && picked.indexOf(item) < 0) picked.push(item);
+    });
+    return picked.slice(0, 10);
+  }
   function stageSet(cat, n) { return buildSet(itemsOf(cat), 'stage|' + cat + '|' + n); }
   function topicsOfSet(set) {
     var seen = [], out = [];
@@ -251,6 +293,7 @@ var Store = (function () {
     get state() { return S; },
     save: save,
     q: q, itemsOf: itemsOf, countOf: countOf, bankMeta: bankMeta, bankVersion: bankVersion,
+    mergeRemote: mergeRemote,
     dailySet: dailySet, stageSet: stageSet, topicsOfSet: topicsOfSet,
     day: day, beginDay: beginDay, saveDayProgress: saveDayProgress, finishDay: finishDay,
     streak: streakLive, streakRaw: function () { return S.streak; }, attendance: attendance,

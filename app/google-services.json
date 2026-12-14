@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "741927787357",
+    "project_id": "choseong-quiz",
+    "storage_bucket": "choseong-quiz.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:741927787357:android:544af0e64c430de8a666b4",
+        "android_client_info": {
+          "package_name": "com.jclab.choseongquiz"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD485NJEuUHWIzpuOL3kgmb1dglgv9tRnU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

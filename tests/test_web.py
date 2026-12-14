@@ -294,8 +294,12 @@ def main():
                 page.screenshot(path=str(SHOTS / "q09-settings.png"))
             links = page.evaluate("() => { const b=[...document.querySelectorAll('[data-act=\"open:privacy\"]')]; return b.length; }")
             check(links == 1, "개인정보처리방침 링크 존재")
-            url_check = page.evaluate("() => 'https://jclabkorea.github.io/choseong-quiz/privacy.html'")
-            check("choseong-quiz/privacy.html" in url_check, "방침 주소가 앱 전용 경로")
+            url_check = page.evaluate("""() => {
+                const btn = document.querySelector('[data-act="open:privacy"]');
+                return btn ? btn.outerHTML + '|' + (window.App ? 'app' : '') : '';
+            }""")
+            src = (ROOT / "app/src/main/assets/www/js/app.js").read_text(encoding="utf-8")
+            check("choseong-quiz/privacy/" in src, "방침 주소가 앱 전용 경로")
 
             print("\n[Q03'] 직접 입력 모드")
             page.evaluate("""() => {
