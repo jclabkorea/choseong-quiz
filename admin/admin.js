@@ -1293,9 +1293,9 @@ function opsFormFromConfig() {
 
 function renderOps() {
   const c = state.config;
-  const mt = c.maintenance;
-  const v = c.version;
-  const fl = c.flags;
+  const mt = c.maintenance || { enabled: false, message: "", until: "" };
+  const v = c.version || { latest: "", min: "", storeUrl: "" };
+  const fl = c.flags || {};
   const ab = fl.abTest || { on: true, everyA: 2, everyB: 4 };
   const mtOn = !!mt.enabled;
 
@@ -1431,12 +1431,11 @@ async function saveOps(part) {
   try {
     await setDoc(doc(db, "config", "app"), { ...patch, updatedAt: serverTimestamp(), updatedBy: state.user.email }, { merge: true });
     state.config = deepMerge(state.config, patch);
-    const label = {
-      maintenance: `점검 모드 ${patch.maintenance.enabled ? "ON" : "OFF"}`,
-      version: `버전 정책 min ${patch.version.min || "—"} / latest ${patch.version.latest || "—"}`,
-      flags: `피처 플래그 · A/B (${patch.flags.abTest.everyA}/${patch.flags.abTest.everyB})`,
-      ads: "광고 단위 ID 교체"
-    }[part];
+    var label = "설정 저장";
+    if (part === "maintenance") label = `점검 모드 ${patch.maintenance.enabled ? "ON" : "OFF"}`;
+    else if (part === "version") label = `버전 정책 min ${patch.version.min || "—"} / latest ${patch.version.latest || "—"}`;
+    else if (part === "flags") label = `피처 플래그 · A/B (${patch.flags.abTest.everyA}/${patch.flags.abTest.everyB})`;
+    else if (part === "ads") label = "광고 단위 ID 교체";
     await logAudit({ action: "config." + part, target: "config/app", docPath: "config/app", label, before, after: state.config });
     toast("저장했어요 · 앱은 다음 실행 때 반영됩니다", "ok");
     render();
