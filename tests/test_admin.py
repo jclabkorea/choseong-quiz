@@ -117,6 +117,93 @@ def main():
         }""")
         check(bundle.get("ok") and bundle.get("count") == 200, "문제은행 200문항", bundle)
 
+        print("[v1.2.0] 12개 메뉴·RBAC")
+        nav = page.evaluate("() => Array.from(document.querySelectorAll('#nav button')).map(b => b.dataset.view)")
+        check(len(nav) == 12, "메뉴 12개", nav)
+        for v in ["content", "audit", "ops", "analytics", "system"]:
+            check(v in nav, f"{v} 메뉴 존재")
+        rbac = page.evaluate("""() => {
+            const A = window.__choseongAdmin;
+            A.state.role = 'viewer';
+            const viewer = { editor: A.can('editor'), super: A.can('super_admin'), reader: A.can('viewer') };
+            A.state.role = 'editor';
+            const editor = { editor: A.can('editor'), super: A.can('super_admin') };
+            A.state.role = 'super_admin';
+            const sup = { editor: A.can('editor'), super: A.can('super_admin') };
+            return { viewer, editor, sup };
+        }""")
+        check(rbac["viewer"] == {"editor": False, "super": False, "reader": True}, "조회자는 읽기만", rbac["viewer"])
+        check(rbac["editor"] == {"editor": True, "super": False}, "편집자는 쓰기 가능·시스템 제외", rbac["editor"])
+        check(rbac["sup"] == {"editor": True, "super": True}, "총괄은 전부 가능", rbac["sup"])
+
+        print("[v1.2.0] 5대 영역 화면")
+        views = page.evaluate("""async () => {
+            const A = window.__choseongAdmin;
+            const res = await fetch('../app/src/main/assets/www/data/questions.json');
+            const bank = await res.json();
+            A.state.config = A.test.defaultConfig();
+            A.state.config.maintenance = { enabled: true, message: '점검', until: '' };
+            A.state.questions = bank.items.map(q => ({ ...q, status: 'published', _remote: false }));
+            A.state.questions[0].status = 'draft';
+            A.state.schedule = {};
+            A.state.audit = [{ id: 'a1', at: new Date(), action: 'config.flags', target: 'config/app', docPath: 'config/app', label: '플래그 저장', by: 'jclabkorea@gmail.com', role: 'super_admin', before: { x: 1 }, after: { x: 2 }, undoable: true }];
+            A.state.statsDays = [
+              { id: '2026-12-13', date: '2026-12-13', app_open: 120, home_view: 110, quiz_start: 80, q1_done: 75, q10_done: 40, set_complete: 38, answer: 380, correct: 260, wrong: 120, giveup: 20, hint_free: 25, hint_ad: 45, ad_interstitial: 12, ad_rewarded: 15 }
+            ];
+            A.state.statsQuestions = [{ id: bank.items[0].id, shown: 50, correct: 20, wrong: 25, giveup: 5 }];
+            A.state.campaigns = [{ id: 'c1', title: 'A', titleB: 'B', body: '본문', segment: 'inactive', topic: 'inactive_users', scheduledAt: '2026-12-15T09:00', status: 'scheduled', createdAt: new Date() }];
+            A.state.admins = [{ id: 'jclabkorea@gmail.com', email: 'jclabkorea@gmail.com', role: 'super_admin', virtual: true }];
+            A.state.role = 'super_admin';
+            const out = {};
+            for (const v of ['dash', 'quiz', 'content', 'audit', 'daily', 'ops', 'analytics', 'config', 'notice', 'reports', 'push', 'system']) {
+                A.go(v);
+                out[v] = document.querySelector('#view').innerText;
+            }
+            return out;
+        }""")
+        check("긴급 점검 모드가 켜져 있습니다" in views["dash"], "대시보드 점검 경고")
+        check("검수 대기 문항" in views["content"], "콘텐츠 검수 화면")
+        check("이 시점으로 복원" in views["audit"], "감사 로그 원클릭 롤백 버튼")
+        check("긴급 점검 모드" in views["ops"] and "피처 플래그" in views["ops"], "배포·점검 화면")
+        check("광고 단위 ID 원격 교체" in views["ops"], "광고 단위 원격 교체 UI")
+        check("이탈 퍼널" in views["analytics"] and "10번 완료" in views["analytics"], "이탈 퍼널")
+        check("힌트 사용" in views["analytics"] and "광고 힌트" in views["analytics"], "무료 vs 광고 힌트 비율")
+        check("오답률" in views["analytics"], "문항별 오답률 랭킹")
+        check("세그먼트" in views["push"] and "예약 시각" in views["push"], "푸시·CRM 예약·세그먼트")
+        check("권한 분리 (RBAC)" in views["system"] and "전체 DB 백업" in views["system"], "보안·권한·백업 화면")
+
+        print("[v1.2.0] 대량 업로드 검사")
+        bulk = page.evaluate("""async () => {
+            const A = window.__choseongAdmin;
+            const csv = [
+              'id,category,question,answer,answerMode,difficulty,choices,explanation',
+              'HIS-9101,역사,"세종대왕이 만든 글자의 이름은 무엇인가요?",훈민정음,choseong,2,,1443년 창제되었다.',
+              'HIS-0001,역사,"중복되는 문항입니다",중복,choseong,2,,설명',
+              'SCI-9101,과학·자연,물의 화학식은 무엇인가요?,H2O,choice,1,CO2|H2O|O2|NaCl,산소와 수소로 이루어진다.',
+              'SOC-9101,사회·상식,대한민국의 수도는 어디인가요?,서울,choseong,1,,'
+            ].join('\\n');
+            const parsed = A.test.parseBulk(csv);
+            const rows = A.test.analyzeBulk(parsed.rows, 'reviewed');
+            const backup = A.test.buildBackupSync();
+            return {
+              errors: parsed.errors,
+              count: parsed.rows.length,
+              levels: rows.map(r => r.level),
+              ids: rows.map(r => r.id),
+              okCount: rows.filter(r => r.level === 'ok').length,
+              reasons: rows.map(r => r.issues.join('|')),
+              colls: Object.keys(backup.collections),
+              funnel: A.test.funnelOf(A.state.statsDays)
+            };
+        }""")
+        check(not bulk["errors"] and bulk["count"] == 4, "CSV 4행 파싱(따옴표 쉼표 포함)", bulk)
+        check(bulk["levels"][0] == "warn", "기존 문항과 유사하면 확인 필요", bulk["reasons"][0])
+        check(bulk["levels"][1] == "bad", "중복 ID는 등록 불가", bulk["reasons"][1])
+        check(bulk["levels"][2] == "ok" and bulk["levels"][3] == "ok", "정상 문항은 등록 가능", bulk["levels"])
+        check(bulk["okCount"] == 2, "등록 가능 건수", bulk["okCount"])
+        check(len(bulk["colls"]) == 8, "백업 컬렉션 8개", bulk["colls"])
+        check(bulk["funnel"][0]["value"] == 110 and bulk["funnel"][3]["value"] == 40, "퍼널 합산", bulk["funnel"])
+
         print("[레이아웃·오류]")
         overflow = page.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check(overflow <= 1, "가로 넘침 없음", overflow)

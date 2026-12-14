@@ -6,7 +6,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.1.0';
+  var APP_VERSION = '1.2.0';
 
   var STAGE_NAMES = {
     '역사': ['선사와 고대', '삼국과 남북국', '고려와 조선', '조선 후기와 개항'],
@@ -16,6 +16,39 @@ var Screens = (function () {
     '속담': ['일상의 지혜', '노력과 인내', '관계와 말', '경계와 교훈']
   };
   var STAGES_PER = 4;
+
+  /* 단계 이름 — 4단계 뒤로는 같은 이름을 회차로 이어 붙인다(무한 단계) */
+  function stageName(cat, n) {
+    var arr = STAGE_NAMES[cat] || [];
+    var base = arr[(n - 1) % STAGES_PER] || (n + '단계');
+    var round = Math.floor((n - 1) / STAGES_PER);
+    return round > 0 ? base + ' ' + (round + 1) + '회차' : base;
+  }
+  /* 화면에 보여 줄 단계 수: 기본 4단계 + 지금 도전할 다음 단계 */
+  function stageRows(cat) { return Math.max(STAGES_PER, Store.frontier(cat) + 1); }
+
+  /* 무한 출제 현황 한 줄 — 홈·결과 화면 공용 */
+  function progressLine() {
+    var p = Store.progress();
+    return {
+      text: '신규 ' + p.fresh + '문항 / 전체 ' + p.total + '문항 정복 · 무한 출제 가동 중',
+      pct: p.pct,
+      solved: p.solved,
+      total: p.total,
+      fresh: p.fresh
+    };
+  }
+  function progressCard() {
+    var p = progressLine();
+    return '<div class="card tight" style="margin-top:9px">' +
+      '<div style="display:flex;align-items:center;gap:7px">' +
+        '<span class="badge blue">' + I('refresh', 11, 2.4) + '무한</span>' +
+        '<span style="font-size:12.5px;font-weight:800;letter-spacing:-0.03em">' + E(p.text) + '</span>' +
+      '</div>' +
+      '<div class="bar thin" style="margin-top:8px"><i style="width:' + p.pct + '%"></i></div>' +
+      '<div class="cap" style="margin-top:5px">푼 문항은 다음에 유형을 바꿔 다시 나와요 · 문제는 마르지 않습니다</div>' +
+      '</div>';
+  }
 
   /* ---------- 공용 조각 ---------- */
   function nav(opts) {
@@ -114,6 +147,8 @@ var Screens = (function () {
           '<div class="btn white sm" style="margin-top:10px;height:44px">' + btnLabel +
             I('arrow', 16, 2.4) + '</div>' +
         '</button>' +
+
+        progressCard() +
 
         '<div class="list" style="margin-top:12px">' +
           row('nav:topics', 'grid', 'blue', '주제별', '역사 · 과학·자연 · 사자성어', '<span class="badge">' + Store.CATS.length + '개 주제</span>') +
@@ -226,6 +261,7 @@ var Screens = (function () {
     var top = '';
     top += '<div style="display:flex;align-items:center;gap:8px;padding:8px 0 2px">' +
       '<span class="badge">' + E(q.category) + '</span>' +
+      (q.variant ? '<span class="badge amber">' + (q.variantMode === 'choice' ? '4지선다 변형' : '초성 변형') + '</span>' : '') +
       UI.dots(q.difficulty, 5) + '</div>';
     top += '<h1 class="qtext" style="margin-top:6px">' + E(q.question) + '</h1>';
     var bottom = '';
@@ -406,6 +442,13 @@ var Screens = (function () {
 
     var retry = wrongN ? '<button class="btn ghost sm" data-act="result:retry">' + I('refresh', 16, 2.2) + ' 오답 다시 풀기</button>' : '';
 
+    var prog = progressLine();
+    var nextStage = '';
+    if (r.kind === 'stage' && correct >= Store.STAGE_PASS) {
+      nextStage = '<div style="margin-top:9px"><button class="btn ghost sm" data-act="result:nextstage">' +
+        E(stageName(r.cat, r.stage + 1)) + ' ' + (r.stage + 1) + '단계 도전 ' + I('arrow', 15, 2.4) + '</button></div>';
+    }
+
     return '<section class="scr on">' +
       nav({ backAct: 'result:home', right: '<button class="iconbtn plain" data-act="result:home" aria-label="닫기">' + I('close', 18, 2.2) + '</button>' }) +
       '<div class="body" style="padding-top:4px">' +
@@ -420,7 +463,8 @@ var Screens = (function () {
         '</div>' +
         '<div class="score"><b>' + (r.score || 0) + '</b>점</div>' +
         '<div class="ox" style="margin-top:11px">' + ox + '</div>' +
-        rankBlock + wrongLine +
+        '<div class="cap" style="text-align:center;margin-top:10px">신규 ' + prog.fresh + '문항 / 전체 ' + prog.total + '문항 정복 · 무한 출제 가동 중</div>' +
+        rankBlock + wrongLine + nextStage +
         '<div class="btnrow" style="margin-top:12px">' +
           (retry || '<button class="btn ghost sm" data-act="result:share">' + I('share', 16, 2.2) + ' 공유하기</button>') +
           (retry ? '<button class="btn ghost sm" style="flex:0 0 52px" data-act="result:share" aria-label="공유">' + I('share', 17, 2.2) + '</button>' : '') +
@@ -440,27 +484,26 @@ var Screens = (function () {
     }).join('');
 
     var doneAll = Store.CATS.reduce(function (n, c) { return n + Store.topicDone(c); }, 0);
-    var totalStages = Store.CATS.length * STAGES_PER;
-    var pct = Math.round(doneAll / totalStages * 100);
+    var totalStages = Store.CATS.reduce(function (n, c) { return n + stageRows(c); }, 0);
     var doneSel = sel === '전체' ? doneAll : Store.topicDone(sel);
-    var totalSel = sel === '전체' ? totalStages : STAGES_PER;
-    var pctSel = Math.round(doneSel / totalSel * 100);
+    var totalSel = sel === '전체' ? totalStages : stageRows(sel);
+    var pctSel = totalSel ? Math.round(doneSel / totalSel * 100) : 0;
 
     var list = '';
     cats.forEach(function (cat) {
       if (sel === '전체') {
         list += '<div style="display:flex;align-items:baseline;gap:8px;padding:12px 4px 7px">' +
           '<span style="font-size:13px;font-weight:800;letter-spacing:-0.03em">' + E(cat) + '</span>' +
-          '<span class="cap">' + Store.topicDone(cat) + ' / ' + STAGES_PER + ' 완료</span>' +
+          '<span class="cap">' + Store.topicDone(cat) + '단계 통과 · 무한</span>' +
           '<button class="linkbtn" style="margin-left:auto" data-act="topic:tab" data-cat="' + E(cat) + '">전체 보기</button></div>';
       }
-      for (var n = 1; n <= STAGES_PER; n++) {
+      for (var n = 1; n <= stageRows(cat); n++) {
         list += stageCard(cat, n);
       }
     });
 
     return '<section class="scr on">' +
-      nav({ center: '<span class="ttl">주제별</span>', right: Store.CATS.length + '개 주제 · ' + totalStages + '단계' }) +
+      nav({ center: '<span class="ttl">주제별</span>', right: Store.CATS.length + '개 주제 · 무한 단계' }) +
       '<div class="body" style="padding-top:4px">' +
         '<div class="tabs">' + tabs + '</div>' +
         '<div class="card tight" style="margin-top:8px">' +
@@ -469,7 +512,7 @@ var Screens = (function () {
           '<div class="bar thin" style="margin-top:7px"><i style="width:' + pctSel + '%"></i></div>' +
         '</div>' +
         '<div style="margin-top:10px">' + list + '</div>' +
-        '<div class="cap" style="text-align:center;padding:4px 0 10px">10문제 중 7문제 이상 맞히면 다음 단계가 열려요</div>' +
+        '<div class="cap" style="text-align:center;padding:4px 0 10px">10문제 중 7문제 이상 맞히면 다음 단계가 열려요 · 단계는 끝없이 이어집니다</div>' +
       '</div>' +
       dock('topics') +
       '</section>';
@@ -477,9 +520,11 @@ var Screens = (function () {
 
   function stageCard(cat, n) {
     var st = Store.stageState(cat, n);
-    var name = (STAGE_NAMES[cat] || [])[n - 1] || (n + '단계');
+    var name = stageName(cat, n);
     var code = n;
-    var sub = st.unlocked ? ('10문제 · ' + (st.best === null ? '아직 안 풀었어요' : '최고 ' + st.best + '문제')) : '앞 단계를 먼저 통과하세요';
+    var sub = st.unlocked
+      ? ('10문제 · ' + (st.best === null ? '아직 안 풀었어요' : '최고 ' + st.best + '문제') + (n > STAGES_PER ? ' · 무한 변형' : ''))
+      : '앞 단계를 먼저 통과하세요';
     var badge = '';
     if (!st.unlocked) badge = '<span class="badge" style="background:#EDF1F6;color:#A3ABBA;display:inline-flex;gap:3px">' + I('lock', 11, 2) + '잠김</span>';
     else if (st.done) badge = '<span class="badge blue">' + st.best + ' / 10</span>';
@@ -487,7 +532,7 @@ var Screens = (function () {
 
     return '<button class="stage' + (st.unlocked ? '' : ' locked') + '" data-act="stage:play" data-cat="' + E(cat) + '" data-n="' + n + '">' +
       '<span class="code">' + (st.unlocked ? code : I('lock', 15, 2)) + '</span>' +
-      '<span class="l"><span class="tt">' + E(name) + '</span><span class="ss">' + E(sub) + '</span></span>' +
+      '<span class="l"><span class="tt">' + E(name) + ' <span class="cap" style="font-weight:700">' + n + '단계</span></span><span class="ss">' + E(sub) + '</span></span>' +
       badge + '</button>';
   }
 
@@ -612,6 +657,7 @@ var Screens = (function () {
     var st = Store.state.settings;
     var vib = !!(navigator.vibrate || (window.AndroidBridge && window.AndroidBridge.vibrate));
     var meta = Store.bankMeta();
+    var F = (window.Remote && Remote.state) ? Remote.state.flags : { directInput: true, bigText: true, infiniteVariation: true };
 
     var toggle = function (act, on) {
       return '<span class="tg' + (on ? ' on' : '') + '" role="switch" aria-checked="' + (on ? 'true' : 'false') + '"><i></i></span>';
@@ -640,12 +686,15 @@ var Screens = (function () {
 
         '<div class="grp">표시</div>' +
         '<div class="list">' +
-          srow('set:big', '큰 글씨', '글자와 칸을 1.12배로', toggle('set:big', st.big)) +
+          (F.bigText === false ? '' : srow('set:big', '큰 글씨', '글자와 칸을 1.12배로', toggle('set:big', st.big))) +
+          (F.directInput === false ? '' :
           '<div class="srow"><span class="l"><span class="t">입력 방식</span><span class="s">다음 문제부터 적용돼요</span></span>' +
             '<span class="segmented">' +
               '<button class="' + (st.input === 'chips' ? 'on' : '') + '" data-act="set:input" data-v="chips">음절 칩</button>' +
               '<button class="' + (st.input === 'keyboard' ? 'on' : '') + '" data-act="set:input" data-v="keyboard">직접 입력</button>' +
-            '</span></div>' +
+            '</span></div>') +
+          (F.infiniteVariation === false ? '' :
+            srow('set:variant', '무한 변형', st.variant === false ? '꺼짐 · 같은 유형으로 반복 출제' : '푼 문항을 반대 유형으로 다시 출제', toggle('set:variant', st.variant !== false))) +
         '</div>' +
 
         '<div class="grp">앱 정보</div>' +
@@ -653,7 +702,7 @@ var Screens = (function () {
           srow('open:privacy', '개인정보처리방침', '앱 전용 방침 · 외부 브라우저로 열기', I('chev', 14, 2.2)) +
           srow('open:report', '문제 오류 신고', 'jclabkorea@gmail.com', I('mail', 16, 1.8)) +
           srow('about:version', '버전', '문제은행 ' + meta.count + '문항 · ' + meta.updatedAt, '<span class="v">v' + APP_VERSION + '</span>') +
-          srow('about:removeads', '광고 제거', 'v1.1에서 열려요', '<span class="badge">준비 중</span>') +
+          srow('about:removeads', '광고 제거', 'v1.2에서 열려요', '<span class="badge">준비 중</span>') +
         '</div>' +
 
         '<div class="grp">기타</div>' +
@@ -732,10 +781,50 @@ var Screens = (function () {
       '<div class="cap" style="text-align:center;margin-top:8px">지난 문제를 풀어도 연속 출석은 늘지 않아요</div>';
   }
 
+  /* ---------- 점검 모드 ---------- */
+  function maintenance() {
+    var msg = (window.Remote && Remote.maintenanceMessage) ? Remote.maintenanceMessage() : '지금은 서버 점검 중이에요.';
+    var until = (window.Remote && Remote.maintenanceUntil) ? Remote.maintenanceUntil() : '';
+    var untilTxt = '';
+    if (until) {
+      var d = new Date(until);
+      if (!isNaN(d.getTime())) {
+        untilTxt = '<div class="cap" style="margin-top:10px">' + d.getMonth() + 1 + '월 ' + d.getDate() + '일 ' +
+          UI.date.pad(d.getHours()) + ':' + UI.date.pad(d.getMinutes()) + ' 까지</div>';
+      }
+    }
+    return '<section class="scr on splash" style="padding-bottom:0">' +
+      '<div style="text-align:center;max-width:300px">' +
+        '<div class="logo" style="background:var(--ink3);border-bottom-color:#6B7280"><span class="lt">ㅊ</span><span class="lt">ㅅ</span></div>' +
+        '<div class="nm" style="font-size:22px">점검 중이에요</div>' +
+        '<div class="sb" style="font-size:13px;line-height:1.6;margin-top:12px;color:var(--ink2)">' + E(msg).replace(/\n/g, '<br>') + '</div>' +
+        untilTxt +
+        '<div style="margin-top:26px"><button class="btn flat sm" data-act="mt:retry">다시 시도</button></div>' +
+        '<div class="cap" style="margin-top:12px">문의 jclabkorea@gmail.com</div>' +
+      '</div>' +
+      '<div class="ver">v' + APP_VERSION + ' · JC Lab</div>' +
+      '</section>';
+  }
+
+  /* ---------- 업데이트 안내 ---------- */
+  function updateSheet(status) {
+    var v = (window.Remote && Remote.state) ? Remote.state.version : { latest: '', min: '' };
+    var force = status === 'force';
+    var ver = force ? v.min : v.latest;
+    return '<div class="sh-t">' + (force ? '업데이트가 필요해요' : '새 버전이 나왔어요') + '</div>' +
+      '<div class="sh-s" style="margin-top:6px">' +
+        (force ? '지금 버전으로는 더 이상 플레이할 수 없어요. 아래 버튼으로 업데이트해 주세요.'
+               : 'v' + E(String(ver || '')) + '에서 더 편해졌어요. 지금 업데이트하면 바로 적용됩니다.') +
+      '</div>' +
+      (force ? '' : '<div class="btnrow" style="margin-top:16px"><button class="btn flat" data-act="upd:later">나중에</button>' +
+        '<button class="btn" data-act="upd:go">업데이트</button></div>') +
+      (force ? '<div style="margin-top:16px"><button class="btn" data-act="upd:go">업데이트하기</button></div>' : '');
+  }
+
   return {
     splash: splash, home: home, quiz: quiz, result: result, topics: topics,
-    wrong: wrong, rank: rank, settings: settings,
+    wrong: wrong, rank: rank, settings: settings, maintenance: maintenance, updateSheet: updateSheet,
     gradeSheet: gradeSheet, archiveSheet: archiveSheet,
-    STAGE_NAMES: STAGE_NAMES
+    STAGE_NAMES: STAGE_NAMES, stageName: stageName, progressLine: progressLine, APP_VERSION: APP_VERSION
   };
 })();

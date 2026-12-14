@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tests/test_data.py — 문제은행·번들 무결성 검사 (Node 없이 Chromium에서 실행)
+"""tests/test_data.py — 문제은행·번들·무한 변형 무결성 검사 (Chromium에서 실행)
 
     python3 tests/test_data.py
 
@@ -8,6 +8,7 @@
   2. 검증기가 실제로 오류를 잡는다 (칩 삭제·초성 변조·정답 노출 — 음성 테스트)
   3. js/questions-data.js 번들이 questions.json 과 완전히 같은 내용이다
   4. 모든 문항이 8칸/12칸 칩 판에서 풀 수 있다 (정답 글자가 판에 존재)
+  5. v1.2.0 무한 변형: 200문항 × 2유형이 모두 규칙을 통과하고 결정적이다
 """
 import json
 import pathlib
@@ -17,6 +18,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools" / "question-tools.js"
+VARIANTS = ROOT / "app" / "src" / "main" / "assets" / "www" / "js" / "variants.js"
 BANK = ROOT / "app" / "src" / "main" / "assets" / "www" / "data" / "questions.json"
 BUNDLE = ROOT / "app" / "src" / "main" / "assets" / "www" / "js" / "questions-data.js"
 
@@ -37,6 +39,7 @@ def main():
         page = b.new_page()
         page.set_content("<!doctype html><meta charset='utf-8'><body></body>")
         page.evaluate(TOOLS.read_text(encoding="utf-8"))
+        page.evaluate(VARIANTS.read_text(encoding="utf-8"))
 
         print("\n[1] 배포 문제은행 검증")
         res = page.evaluate("(b) => QuestionTools.validateBank(b)", bank)
@@ -88,6 +91,38 @@ def main():
         bundled = json.loads(text[start:end])
         check(bundled == bank, "questions-data.js == questions.json",
               "문항 %d vs %d" % (len(bundled.get("items", [])), len(bank["items"])))
+
+        print("\n[5] 무한 변형 — 초성 ↔ 4지선다")
+        variant = page.evaluate("""(b) => {
+          const V = window.QUIZ_VARIANTS, Q = window.QuestionTools;
+          const out = { made: 0, skipped: 0, errors: [], notDeterministic: [], wrongMode: [], answerLost: [] };
+          for (const item of b.items) {
+            const mode = item.answerMode === 'choice' ? 'choseong' : 'choice';
+            const pool = b.items.filter(x => x.category === item.category);
+            const v = V.make(item, mode, pool);
+            if (!v.variant) {
+              /* 숫자·영문 정답은 초성형으로 변형할 수 없다 — 원본 그대로 돌려야 한다 */
+              out.skipped++;
+              if (item.answerMode !== 'choice' || V.can(item, 'choseong')) out.wrongMode.push(item.id + ':skip');
+              continue;
+            }
+            const v2 = V.make(item, mode, pool);
+            out.made++;
+            if (JSON.stringify(v) !== JSON.stringify(v2)) out.notDeterministic.push(item.id + ':' + mode);
+            if (v.answerMode !== mode) out.wrongMode.push(item.id + ':' + mode);
+            if (v.answer !== item.answer) out.answerLost.push(item.id);
+            const res = Q.validateBank({ schemaVersion: 3, updatedAt: '2026-12-14', version: '1.2.0', items: [v] });
+            const errs = res.errors.filter(e => !/카테고리 누락/.test(e));
+            if (errs.length) out.errors.push(item.id + ':' + mode + ' ' + errs[0]);
+          }
+          return out;
+        }""", bank)
+        check(variant["made"] >= 150, "반대 유형 변형 생성", variant["made"])
+        check(variant["made"] + variant["skipped"] == 200, "200문항 전부 처리", variant)
+        check(not variant["errors"], "모든 변형이 규칙 검증 통과", variant["errors"][:3])
+        check(not variant["notDeterministic"], "같은 입력 → 같은 변형(결정적)", variant["notDeterministic"][:3])
+        check(not variant["wrongMode"], "요청한 유형으로 변형됨(불가능한 정답은 건너뜀)", variant["wrongMode"][:3])
+        check(not variant["answerLost"], "정답은 그대로 보존", variant["answerLost"][:3])
 
         b.close()
 

@@ -6,10 +6,14 @@
    를 호출한다. payload 모양:
 
      {
-       "config":   { "ads":{banner,interstitial,rewarded,interstitialInterval},
+       "config":   { "ads":{banner,interstitial,rewarded,interstitialInterval,
+                            bannerUnitId,interstitialUnitId,rewardedUnitId},
                      "hints":{dailyRewardCount,rewardPerAd},
                      "notice":{on,title,body,version},
-                     "version":{latest,min,storeUrl} },
+                     "version":{latest,min,storeUrl},
+                     "maintenance":{enabled,message,until},
+                     "flags":{directInput,bigText,infiniteVariation,
+                              abTest:{on,everyA,everyB}} },
        "schedule": { "2026-12-15": ["HIS-0001", ...] },
        "questions":[ {id, category, answerMode, ...}, ... ]
      }
@@ -21,15 +25,22 @@ var Remote = (function () {
 
   var state = {
     loaded: false,
-    ads: { banner: true, interstitial: true, rewarded: true, interstitialInterval: 2 },
+    ads: {
+      banner: true, interstitial: true, rewarded: true, interstitialInterval: 2,
+      bannerUnitId: '', interstitialUnitId: '', rewardedUnitId: ''
+    },
     hints: { dailyRewardCount: 5, rewardPerAd: 1 },
     notice: { on: false, title: '', body: '', version: '' },
     version: { latest: '', min: '', storeUrl: '' },
+    maintenance: { enabled: false, message: '', until: '' },
+    flags: { directInput: true, bigText: true, infiniteVariation: true, abTest: { on: true, everyA: 2, everyB: 4 } },
     schedule: {}
   };
 
   var NOTICE_KEY = 'choseong.notice.seen';
   var HINT_KEY = 'choseong.hints.ad';
+  var AB_KEY = 'choseong.ab.bucket';
+  var STAT_KEY = 'choseong.stats.local';
 
   function bool(v, d) { return (v === undefined || v === null) ? d : (v === true || v === 'true' || v === 1); }
   function num(v, d) { var n = Number(v); return isFinite(n) ? n : d; }
@@ -43,6 +54,9 @@ var Remote = (function () {
     state.ads.interstitial = bool(ads.interstitial, state.ads.interstitial);
     state.ads.rewarded = bool(ads.rewarded, state.ads.rewarded);
     state.ads.interstitialInterval = Math.max(0, num(ads.interstitialInterval, state.ads.interstitialInterval));
+    state.ads.bannerUnitId = str(ads.bannerUnitId, state.ads.bannerUnitId);
+    state.ads.interstitialUnitId = str(ads.interstitialUnitId, state.ads.interstitialUnitId);
+    state.ads.rewardedUnitId = str(ads.rewardedUnitId, state.ads.rewardedUnitId);
 
     var hints = cfg.hints || {};
     state.hints.dailyRewardCount = Math.max(0, num(hints.dailyRewardCount, state.hints.dailyRewardCount));
@@ -58,6 +72,20 @@ var Remote = (function () {
     state.version.latest = str(ver.latest, '');
     state.version.min = str(ver.min, '');
     state.version.storeUrl = str(ver.storeUrl, '');
+
+    var mt = cfg.maintenance || {};
+    state.maintenance.enabled = bool(mt.enabled, false);
+    state.maintenance.message = str(mt.message, '');
+    state.maintenance.until = str(mt.until, '');
+
+    var fl = cfg.flags || {};
+    state.flags.directInput = bool(fl.directInput, state.flags.directInput);
+    state.flags.bigText = bool(fl.bigText, state.flags.bigText);
+    state.flags.infiniteVariation = bool(fl.infiniteVariation, state.flags.infiniteVariation);
+    var ab = fl.abTest || {};
+    state.flags.abTest.on = bool(ab.on, state.flags.abTest.on);
+    state.flags.abTest.everyA = Math.max(0, num(ab.everyA, state.flags.abTest.everyA));
+    state.flags.abTest.everyB = Math.max(0, num(ab.everyB, state.flags.abTest.everyB));
 
     state.loaded = true;
   }
@@ -80,10 +108,87 @@ var Remote = (function () {
 
   /* ---------- 조회 ---------- */
   function adsOn(kind) { return state.ads[kind] !== false; }
-  function interstitialInterval() { return state.ads.interstitialInterval; }
   function scheduleFor(dateKey) { return state.schedule[dateKey] || null; }
   function isLoaded() { return state.loaded; }
   function config() { return state; }
+  function flagsOn(name) {
+    if (!name) return true;
+    return state.flags[name] !== false;
+  }
+
+  /* ---------- A/B 버킷 ---------- */
+  function bucket() {
+    var b = null;
+    try { b = localStorage.getItem(AB_KEY); } catch (e) {}
+    if (b !== 'A' && b !== 'B') {
+      b = Math.random() < 0.5 ? 'A' : 'B';
+      try { localStorage.setItem(AB_KEY, b); } catch (e) {}
+    }
+    return b;
+  }
+  /** 전면 광고 노출 간격 — A/B 테스트가 켜져 있으면 버킷별 값 */
+  function interstitialInterval() {
+    var ab = state.flags.abTest;
+    if (ab && ab.on) return bucket() === 'A' ? ab.everyA : ab.everyB;
+    return state.ads.interstitialInterval;
+  }
+  function abInfo() {
+    return { bucket: bucket(), on: !!state.flags.abTest.on, everyA: state.flags.abTest.everyA, everyB: state.flags.abTest.everyB, interval: interstitialInterval() };
+  }
+
+  /* ---------- 광고 단위 ID (비어 있으면 strings.xml 기본값) ---------- */
+  function adUnit(kind) {
+    var map = { banner: 'bannerUnitId', interstitial: 'interstitialUnitId', rewarded: 'rewardedUnitId' };
+    var v = state.ads[map[kind]];
+    return (v && /^ca-app-pub-/.test(v)) ? v : '';
+  }
+
+  /* ---------- 버전 ---------- */
+  function parts(v) {
+    return String(v || '').replace(/^v/i, '').split(/[.\-+]/).map(function (x) { return parseInt(x, 10) || 0; });
+  }
+  function cmpVersion(a, b) {
+    var A = parts(a), B = parts(b);
+    for (var i = 0; i < Math.max(A.length, B.length); i++) {
+      var x = A[i] || 0, y = B[i] || 0;
+      if (x !== y) return x < y ? -1 : 1;
+    }
+    return 0;
+  }
+  function appVersion() {
+    try {
+      if (window.AndroidBridge && window.AndroidBridge.appVersion) return String(window.AndroidBridge.appVersion());
+    } catch (e) {}
+    return (window.APP_VERSION || '1.2.0');
+  }
+  /** 'force' | 'soft' | 'none' */
+  function updateStatus(ver) {
+    var cur = ver || appVersion();
+    if (state.maintenanceActive && state.maintenanceActive()) return 'none';
+    if (state.version.min && cmpVersion(cur, state.version.min) < 0) return 'force';
+    if (state.version.latest && cmpVersion(cur, state.version.latest) < 0) return 'soft';
+    return 'none';
+  }
+  function storeUrl() {
+    return state.version.storeUrl || 'https://jclabkorea.github.io/choseong-quiz/releases/';
+  }
+
+  /* ---------- 점검 모드 ---------- */
+  function maintenanceActive(now) {
+    if (!state.maintenance.enabled) return false;
+    var until = state.maintenance.until;
+    if (!until) return true;
+    var t = now ? new Date(now) : new Date();
+    var end = new Date(until);
+    if (isNaN(end.getTime())) return true;
+    /* 종료 시각이 지났으면 자동 해제 */
+    return t.getTime() < end.getTime();
+  }
+  function maintenanceMessage() {
+    return state.maintenance.message ||
+      '지금은 서버 점검 중이에요.\n조금 뒤에 다시 열어 주세요.';
+  }
+  function maintenanceUntil() { return state.maintenance.until; }
 
   /* ---------- 광고 힌트 일일 한도 ---------- */
   function todayKey() { return (window.UI && UI.date) ? UI.date.today() : new Date().toISOString().slice(0, 10); }
@@ -126,6 +231,32 @@ var Remote = (function () {
     return true;
   }
 
+  /* ---------- 경량 일일 통계 (stats_daily / stats_questions) ----------
+     네이티브에서는 AndroidBridge.logStat → Firestore increment.
+     웹 미리보기에서는 localStorage에만 쌓아 테스트에서 확인한다. */
+  function stat(name, params) {
+    var data = params || {};
+    var handled = false;
+    if (window.UI && UI.bridge && UI.bridge.logStat) handled = UI.bridge.logStat(name, data) === true;
+    if (handled) return;
+    try {
+      var raw = localStorage.getItem(STAT_KEY);
+      var o = raw ? JSON.parse(raw) : { date: todayKey(), counts: {}, questions: {} };
+      if (o.date !== todayKey()) o = { date: todayKey(), counts: {}, questions: {} };
+      o.counts[name] = (o.counts[name] || 0) + 1;
+      if (data.qid) {
+        var qq = o.questions[data.qid] = o.questions[data.qid] || { shown: 0, correct: 0, wrong: 0, giveup: 0 };
+        if (name === 'answer') {
+          if (data.ok) qq.correct += 1; else if (data.how === 'giveup') qq.giveup += 1; else qq.wrong += 1;
+        }
+      }
+      localStorage.setItem(STAT_KEY, JSON.stringify(o));
+    } catch (e) {}
+  }
+  function localStats() {
+    try { return JSON.parse(localStorage.getItem(STAT_KEY) || 'null'); } catch (e) { return null; }
+  }
+
   /* ---------- 진입점 ---------- */
   function applyAll(payload) {
     if (typeof payload === 'string') {
@@ -135,7 +266,8 @@ var Remote = (function () {
     applyConfig(payload.config);
     applySchedule(payload.schedule);
     mergeQuestions(payload.questions);
-    if (window.App && App.render && App.screen) App.render();
+    if (window.App && App.render) App.render();
+    if (window.App && App.onRemote) App.onRemote();
     setTimeout(showNoticeOnce, 450);
   }
 
@@ -147,13 +279,26 @@ var Remote = (function () {
     mergeQuestions: mergeQuestions,
     adsOn: adsOn,
     interstitialInterval: interstitialInterval,
+    abInfo: abInfo,
+    bucket: bucket,
+    adUnit: adUnit,
     scheduleFor: scheduleFor,
     isLoaded: isLoaded,
     config: config,
+    flagsOn: flagsOn,
+    maintenanceActive: maintenanceActive,
+    maintenanceMessage: maintenanceMessage,
+    maintenanceUntil: maintenanceUntil,
+    appVersion: appVersion,
+    cmpVersion: cmpVersion,
+    updateStatus: updateStatus,
+    storeUrl: storeUrl,
     adHintsLeft: adHintsLeft,
     canRewardHint: canRewardHint,
     markRewardHint: markRewardHint,
-    showNoticeOnce: showNoticeOnce
+    showNoticeOnce: showNoticeOnce,
+    stat: stat,
+    localStats: localStats
   };
 })();
 

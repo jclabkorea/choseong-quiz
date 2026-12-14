@@ -1,0 +1,120 @@
+rules_version = '2';
+/* ============================================================
+   초성상식 Firestore 보안 규칙 (v1.2.0)
+   ------------------------------------------------------------
+   앱(비로그인)  : config · questions 읽기, reports 생성, stats_* 카운터 증가만
+   관리자(로그인) : admin_users 의 역할로 쓰기 범위를 나눈다(RBAC)
+       super_admin : 모든 쓰기 + admin_users 관리
+       editor      : 콘텐츠·설정·푸시·감사 로그 쓰기
+       viewer      : 읽기 전용
+   기본 계정 jclabkorea@gmail.com 은 문서가 없어도 super_admin 이다.
+   ============================================================ */
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return signedIn() ? request.auth.token.email : ''; }
+    function isOwner() { return signedIn() && myEmail() == 'jclabkorea@gmail.com'; }
+    function hasAdminDoc() {
+      return signedIn() && exists(/databases/$(database)/documents/admin_users/$(myEmail()));
+    }
+    function myRole() {
+      return hasAdminDoc()
+        ? get(/databases/$(database)/documents/admin_users/$(myEmail())).data.role
+        : '';
+    }
+    function isSuper() { return isOwner() || myRole() == 'super_admin'; }
+    function isEditor() { return isSuper() || myRole() == 'editor'; }
+    function isReader() { return isEditor() || myRole() == 'viewer'; }
+
+    /* ---------- 앱이 읽는 설정·문항 ---------- */
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isEditor();
+    }
+
+    match /questions/{questionId} {
+      allow read: if true;
+      allow write: if isEditor();
+    }
+
+    /* ---------- 오류 제보: 앱은 생성만 ---------- */
+    match /reports/{reportId} {
+      allow create: if request.resource.data.keys().hasOnly(
+                        ['questionId', 'questionText', 'category', 'answer', 'message',
+                         'contact', 'appVersion', 'platform', 'status', 'createdAt'])
+                    && request.resource.data.message is string
+                    && request.resource.data.message.size() <= 2000
+                    && request.resource.data.status == 'open';
+      allow read, update, delete: if isEditor();
+    }
+
+    /* ---------- 푸시 캠페인 이력 ---------- */
+    match /push_campaigns/{id} {
+      allow read: if isReader();
+      allow write: if isEditor();
+    }
+
+    /* ---------- 감사 로그: 추가만, 수정·삭제 금지 ---------- */
+    match /audit_logs/{id} {
+      allow read: if isReader();
+      allow create: if isEditor() && request.resource.data.by == myEmail();
+      allow update, delete: if false;
+    }
+
+    /* ---------- 관리자 역할(RBAC) ---------- */
+    match /admin_users/{docId} {
+      allow read: if isReader() || (signedIn() && docId == myEmail());
+      allow write: if isSuper();
+    }
+
+    /* ---------- 경량 통계: 앱이 카운터만 증가 ---------- */
+    function badStat(v) { return !(v is int) || v < 0 || v > 1000000; }
+
+    match /stats_daily/{day} {
+      allow read: if isReader();
+      allow create, update: if request.resource.data.date is string
+                    && request.resource.data.date.size() == 10
+                    && request.resource.data.keys().hasOnly(
+                        ['date', 'app_open', 'home_view', 'quiz_start', 'answer', 'correct',
+                         'wrong', 'giveup', 'hint_free', 'hint_ad', 'set_complete',
+                         'q1_done', 'q10_done', 'ad_interstitial', 'ad_rewarded'])
+                    && !badStat(request.resource.data.get('app_open', 0))
+                    && !badStat(request.resource.data.get('home_view', 0))
+                    && !badStat(request.resource.data.get('quiz_start', 0))
+                    && !badStat(request.resource.data.get('answer', 0))
+                    && !badStat(request.resource.data.get('correct', 0))
+                    && !badStat(request.resource.data.get('wrong', 0))
+                    && !badStat(request.resource.data.get('giveup', 0))
+                    && !badStat(request.resource.data.get('hint_free', 0))
+                    && !badStat(request.resource.data.get('hint_ad', 0))
+                    && !badStat(request.resource.data.get('set_complete', 0))
+                    && !badStat(request.resource.data.get('q1_done', 0))
+                    && !badStat(request.resource.data.get('q10_done', 0))
+                    && !badStat(request.resource.data.get('ad_interstitial', 0))
+                    && !badStat(request.resource.data.get('ad_rewarded', 0));
+      allow delete: if isSuper();
+    }
+
+    match /stats_questions/{questionId} {
+      allow read: if isReader();
+      allow create, update: if request.resource.data.id == questionId
+                    && request.resource.data.id is string
+                    && request.resource.data.id.size() <= 40
+                    && request.resource.data.keys().hasOnly(
+                        ['id', 'shown', 'correct', 'wrong', 'giveup', 'hint_free', 'hint_ad'])
+                    && !badStat(request.resource.data.get('shown', 0))
+                    && !badStat(request.resource.data.get('correct', 0))
+                    && !badStat(request.resource.data.get('wrong', 0))
+                    && !badStat(request.resource.data.get('giveup', 0))
+                    && !badStat(request.resource.data.get('hint_free', 0))
+                    && !badStat(request.resource.data.get('hint_ad', 0));
+      allow delete: if isSuper();
+    }
+
+    /* ---------- 그 밖의 모든 경로는 차단 ---------- */
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

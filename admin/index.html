@@ -42,14 +42,20 @@
     <nav id="nav">
       <button class="on" data-view="dash"><span>대시보드</span></button>
       <button data-view="quiz"><span>퀴즈 관리</span></button>
+      <button data-view="content"><span>콘텐츠 검수</span></button>
+      <button data-view="audit"><span>감사·롤백</span></button>
       <button data-view="daily"><span>데일리 편성</span></button>
+      <button data-view="ops"><span>배포·점검</span></button>
+      <button data-view="analytics"><span>이탈·수익화</span></button>
       <button data-view="config"><span>광고·아이템</span></button>
       <button data-view="notice"><span>공지·업데이트</span></button>
       <button data-view="reports"><span>오류 제보함</span><b class="dot" id="reportsDot" hidden></b></button>
-      <button data-view="push"><span>푸시 발송</span></button>
+      <button data-view="push"><span>푸시·CRM</span></button>
+      <button data-view="system" data-role="super_admin"><span>보안·백업</span></button>
     </nav>
     <div class="side-foot">
       <div class="who" id="whoEmail">—</div>
+      <div class="who" id="whoRole" style="color:var(--blue-d)"></div>
       <button class="link" id="btnLogout">로그아웃</button>
     </div>
   </aside>
@@ -72,6 +78,8 @@
 
 <!-- 초성 추출·칩 생성·검증 (앱 빌드와 같은 코드) -->
 <script src="../tools/question-tools.js"></script>
+<!-- 문제 유형 자동 변형 (앱과 같은 코드) -->
+<script src="../app/src/main/assets/www/js/variants.js"></script>
 <script type="module" src="admin.js"></script>
 </body>
 </html>

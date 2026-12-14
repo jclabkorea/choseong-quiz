@@ -17,11 +17,20 @@ var App = (function () {
   };
   var autoTimer = null;
   var els = {};
+  var updateShown = false;
+  var homeStatSent = false;
+
+  /* 점검 모드 — 켜져 있으면 어떤 화면으로도 들어갈 수 없다 */
+  function maintenance() {
+    return !!(window.Remote && Remote.maintenanceActive && Remote.maintenanceActive());
+  }
 
   /* ---------- 렌더 ---------- */
   function render() {
     var html;
+    if (maintenance()) state.screen = 'maintenance';
     if (state.screen === 'splash') html = Screens.splash();
+    else if (state.screen === 'maintenance') html = Screens.maintenance();
     else if (state.screen === 'home') html = Screens.home();
     else if (state.screen === 'quiz') html = Screens.quiz();
     else if (state.screen === 'result') html = Screens.result();
@@ -34,6 +43,10 @@ var App = (function () {
     els.screens.innerHTML = html;
     applyChrome();
     mount();
+    if (state.screen === 'home' && !homeStatSent) {
+      homeStatSent = true;
+      if (window.Remote && Remote.stat) Remote.stat('home_view', {});
+    }
   }
 
   function applyChrome() {
@@ -93,6 +106,7 @@ var App = (function () {
   /* ---------- 이동 ---------- */
   function go(name, opts) {
     opts = opts || {};
+    if (maintenance() && name !== 'maintenance') { name = 'maintenance'; opts = { replace: true }; }
     if (!opts.replace && state.screen !== name) state.stack.push(state.screen);
     state.screen = name;
     if (name !== 'quiz') { clearTimeout(autoTimer); }
@@ -119,12 +133,14 @@ var App = (function () {
 
   /* ---------- 세트 시작 ---------- */
   function startDaily(dateKey) {
+    if (maintenance()) { go('maintenance', { replace: true }); return; }
     var day = Store.day(dateKey);
     if (day && day.done) { openResultFor(dateKey); return; }
     var start = day ? Math.min(day.results.length, 9) : 0;
     var results = day ? day.results.slice() : [];
     Store.beginDay(dateKey);
     UI.bridge.logEvent('daily_start', { date: dateKey, resume: start > 0 ? 1 : 0 });
+    if (window.Remote && Remote.stat) Remote.stat('quiz_start', { kind: 'daily' });
     Session.start({
       kind: 'daily', date: dateKey, items: Store.dailySet(dateKey),
       start: start, results: results, freeHint: results.length ? 0 : 1,
@@ -133,9 +149,11 @@ var App = (function () {
     go('quiz', { replace: true });
   }
   function startStage(cat, n) {
+    if (maintenance()) { go('maintenance', { replace: true }); return; }
     var st = Store.stageState(cat, n);
     if (!st.unlocked) { UI.toast('앞 단계를 7문제 이상 맞히면 열려요'); return; }
     UI.bridge.logEvent('stage_start', { category: cat, stage: n });
+    if (window.Remote && Remote.stat) Remote.stat('quiz_start', { kind: 'stage', category: cat, stage: n });
     Session.start({ kind: 'stage', cat: cat, stage: n, items: Store.stageSet(cat, n), freeHint: 1, title: cat + ' ' + n + '단계' });
     go('quiz', { replace: true });
   }
@@ -169,6 +187,13 @@ var App = (function () {
       mode: cur ? cur.answerMode : '', category: cur ? cur.category : '',
       hint: g.hint ? 1 : 0, qid: cur ? cur.id : ''
     });
+    if (window.Remote && Remote.stat) {
+      Remote.stat('answer', {
+        ok: g.ok ? 1 : 0, how: how || 'submit', mode: cur ? cur.answerMode : '',
+        qid: cur ? cur.id : '', idx: s ? s.i : 0, variant: cur && cur.variant ? 1 : 0
+      });
+      if (!g.ok && how === 'giveup') Remote.stat('giveup', { qid: cur ? cur.id : '' });
+    }
     openGradeSheet();
     if (state.screen === 'quiz') render();   // 뒤에 깔린 풀이 화면도 채점 상태로 정리
   }
@@ -213,10 +238,17 @@ var App = (function () {
   function nextQuestion() {
     UI.closeSheet(true);
     if (!Session.isLast()) {
+      var s = Session.get();
+      var wasIndex = s ? s.i : 0;
       Session.next();
+      if (window.Remote && Remote.stat) {
+        if (wasIndex === 0) Remote.stat('q1_done', {});
+        if (wasIndex >= Session.total() - 1) Remote.stat('q10_done', {});
+      }
       render();
       return;
     }
+    if (window.Remote && Remote.stat) Remote.stat('q10_done', {});
     finishSet();
   }
 
@@ -231,6 +263,7 @@ var App = (function () {
       UI.bridge.logEvent('set_complete', {
         kind: sum.kind, correct: sum.correct, total: sum.total, score: sum.score
       });
+      if (window.Remote && Remote.stat) Remote.stat('set_complete', { kind: sum.kind, correct: sum.correct, total: sum.total });
     }
     /* 홈에 돌아가면 상태가 바뀌어 있어야 하므로 결과 화면으로 */
     go('result', { replace: true });
@@ -273,6 +306,7 @@ var App = (function () {
     var interval = (window.Remote && Remote.interstitialInterval) ? Remote.interstitialInterval() : 2;
     var adsOn = !(window.Remote && Remote.adsOn && !Remote.adsOn('interstitial'));
     if (adsOn && interval > 0 && plays > 0 && plays % interval === 0) {
+      if (window.Remote && Remote.stat) Remote.stat('ad_interstitial', {});
       UI.bridge.interstitial(function () { go('home', { replace: true }); });
     } else {
       go('home', { replace: true });
@@ -289,8 +323,8 @@ var App = (function () {
       if (s.outOptions.length >= 2) { UI.toast('이미 오답 2개를 지웠어요'); return; }
       var pick = wrongOpts.filter(function (c) { return s.outOptions.indexOf(c) < 0; })[0];
       if (!pick) return;
-      if (s.freeHint > 0) { s.freeHint -= 1; s.outOptions.push(pick); Sound.pop(); UI.bridge.logEvent('hint_used', { type: 'free', mode: 'choice' }); render(); }
-      else askAdHint(function () { s.outOptions.push(pick); render(); });
+      if (s.freeHint > 0) { s.freeHint -= 1; s.outOptions.push(pick); Sound.pop(); UI.bridge.logEvent('hint_used', { type: 'free', mode: 'choice' }); if (window.Remote && Remote.stat) Remote.stat('hint_free', { mode: 'choice' }); render(); }
+      else askAdHint(function () { s.outOptions.push(pick); render(); }, 'choice');
       return;
     }
     if (s.freeHint > 0) {
@@ -298,6 +332,7 @@ var App = (function () {
       Session.applyHint();
       Sound.pop();
       UI.bridge.logEvent('hint_used', { type: 'free', mode: 'answers' });
+      if (window.Remote && Remote.stat) Remote.stat('hint_free', { mode: 'answers' });
       render();
       maybeAuto();
       return;
@@ -306,10 +341,10 @@ var App = (function () {
       Session.applyHint();
       render();
       maybeAuto();
-    });
+    }, 'answers');
   }
 
-  function askAdHint(after) {
+  function askAdHint(after, mode) {
     if (window.Remote && Remote.canRewardHint && !Remote.canRewardHint()) {
       UI.toast('오늘은 광고 힌트를 다 썼어요');
       return;
@@ -317,7 +352,8 @@ var App = (function () {
     UI.bridge.rewarded('hint', function (rewarded) {
       if (!rewarded) { UI.toast('지금은 광고를 열 수 없어요'); return; }
       if (window.Remote && Remote.markRewardHint) Remote.markRewardHint();
-      UI.bridge.logEvent('hint_used', { type: 'ad', mode: 'answers' });
+      UI.bridge.logEvent('hint_used', { type: 'ad', mode: mode || 'answers' });
+      if (window.Remote && Remote.stat) Remote.stat('hint_ad', { mode: mode || 'answers' });
       after();
     });
   }
@@ -444,6 +480,12 @@ var App = (function () {
             ok: g.ok ? 1 : 0, how: 'choice', mode: 'choice',
             category: cq ? cq.category : '', qid: cq ? cq.id : ''
           });
+          if (window.Remote && Remote.stat) {
+            Remote.stat('answer', {
+              ok: g.ok ? 1 : 0, how: 'choice', mode: 'choice',
+              qid: cq ? cq.id : '', idx: Session.index(), variant: cq && cq.variant ? 1 : 0
+            });
+          }
           openGradeSheet();
         }
         break;
@@ -458,6 +500,20 @@ var App = (function () {
       case 'result:home': goHomeFromResult(); break;
       case 'result:retry': retryWrong(); break;
       case 'result:share': shareResult(); break;
+      case 'result:nextstage':
+        var sm = state.summary;
+        if (sm && sm.kind === 'stage') startStage(sm.cat, sm.stage + 1);
+        break;
+
+      /* 점검·업데이트 */
+      case 'mt:retry':
+        if (maintenance()) { UI.toast('아직 점검이 끝나지 않았어요'); render(); }
+        else { state.stack = []; go('home', { replace: true }); }
+        break;
+      case 'upd:go':
+        UI.bridge.openExternal((window.Remote && Remote.storeUrl) ? Remote.storeUrl() : 'https://jclabkorea.github.io/choseong-quiz/releases/');
+        break;
+      case 'upd:later': UI.closeSheet(true); break;
 
       /* 주제 */
       case 'topic:tab': state.topic = d.cat; render(); break;
@@ -494,6 +550,7 @@ var App = (function () {
       case 'set:vibrate': Store.setSetting('vibrate', !Store.state.settings.vibrate); render(); UI.bridge.vibrate(20); break;
       case 'set:timer': Store.setSetting('timer', !Store.state.settings.timer); render(); break;
       case 'set:big': Store.setSetting('big', !Store.state.settings.big); render(); break;
+      case 'set:variant': Store.setSetting('variant', Store.state.settings.variant === false); render(); break;
       case 'set:input': Store.setSetting('input', d.v); render(); break;
       case 'open:privacy': UI.bridge.logEvent('open_privacy'); UI.bridge.openExternal('https://jclabkorea.github.io/choseong-quiz/privacy/'); break;
       case 'open:report': reportSheet(); break;
@@ -548,8 +605,35 @@ var App = (function () {
     }
   }
 
+  /* ---------- 원격 설정 반영: 점검·업데이트 ---------- */
+  function onRemote() {
+    if (maintenance()) { state.stack = []; render(); return; }
+    var status = (window.Remote && Remote.updateStatus) ? Remote.updateStatus() : 'none';
+    if (status === 'none' || updateShown) return;
+    showUpdate(status);
+  }
+
+  function showUpdate(status) {
+    if (!status || status === 'none') return;
+    updateShown = true;
+    if (UI.sheetOpen()) UI.closeSheet(true);
+    UI.sheet(Screens.updateSheet(status), {
+      onClose: function () {
+        if (status !== 'force') return;
+        /* 강제 업데이트는 닫아도 다시 뜬다 */
+        setTimeout(function () {
+          if (window.Remote && Remote.updateStatus && Remote.updateStatus() === 'force' && !UI.sheetOpen()) {
+            updateShown = false;
+            showUpdate('force');
+          }
+        }, 80);
+      }
+    });
+  }
+
   /* ---------- 부팅 ---------- */
   function boot() {
+    window.APP_VERSION = Screens.APP_VERSION;
     els.screens = document.getElementById('screens');
     document.addEventListener('click', function (e) {
       var el = e.target.closest ? e.target.closest('[data-act]') : null;
@@ -600,7 +684,7 @@ var App = (function () {
     state.screen = 'splash';
     render();
     setTimeout(function () {
-      if (state.screen === 'splash') go('home', { replace: true });
+      if (state.screen === 'splash' && !maintenance()) go('home', { replace: true });
     }, 1200);
   }
 
@@ -615,7 +699,7 @@ var App = (function () {
     get archiveMonth() { return state.archiveMonth; },
     get archiveSel() { return state.archiveSel; },
     get fullOpen() { return state.fullOpen; },
-    go: go, back: back, boot: boot, render: render
+    go: go, back: back, boot: boot, render: render, onRemote: onRemote, showUpdate: showUpdate
   };
 })();
 

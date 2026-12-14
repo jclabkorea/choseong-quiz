@@ -87,6 +87,11 @@ class MainActivity : AppCompatActivity() {
     private var rewardedAd: RewardedAd? = null
     private var rewardedEarned = false
 
+    /* AdMob 광고 단위 — 기본값은 strings.xml, Firestore(config/app.ads.*UnitId)가 있으면 그것을 쓴다. */
+    private var adUnitBanner = ""
+    private var adUnitInterstitial = ""
+    private var adUnitRewarded = ""
+
     private var analytics: FirebaseAnalytics? = null
     private var remotePayload: String? = null
     private var pageReady = false
@@ -118,6 +123,10 @@ class MainActivity : AppCompatActivity() {
         setupInsets()
         setupWebView()
         setupFirebase()
+
+        adUnitBanner = getString(R.string.ad_banner)
+        adUnitInterstitial = getString(R.string.ad_interstitial)
+        adUnitRewarded = getString(R.string.ad_rewarded)
 
         MobileAds.initialize(this) {
             loadInterstitial()
@@ -252,6 +261,7 @@ class MainActivity : AppCompatActivity() {
         logEvent(FirebaseAnalytics.Event.APP_OPEN, Bundle().apply {
             putString("app_version", BuildConfig.VERSION_NAME)
         })
+        FirebaseSync.logStat(this, "app_open", JSONObject().put("version", BuildConfig.VERSION_NAME))
 
         ChoseongFirebaseMessagingService.ensureChannel(this)
         if (notificationsAllowed()) ChoseongFirebaseMessagingService.subscribeTopics(this)
@@ -267,6 +277,48 @@ class MainActivity : AppCompatActivity() {
         val payload = remotePayload ?: return
         if (!pageReady) return
         runJs("window.ChoseongRemote && window.ChoseongRemote.applyAll($payload);")
+        applyRemoteAdUnits(payload)
+    }
+
+    /**
+     * 관리자 사이트가 config/app.ads.{banner,interstitial,rewarded}UnitId 를 채워 두면
+     * 앱을 다시 빌드하지 않고도 AdMob 광고 단위를 바꿀 수 있다.
+     * 값이 비어 있거나 형식이 틀리면 strings.xml 기본값을 그대로 쓴다.
+     */
+    private fun applyRemoteAdUnits(payload: String) {
+        val ads = runCatching {
+            JSONObject(payload).optJSONObject("config")?.optJSONObject("ads")
+        }.getOrNull() ?: return
+
+        val nextBanner = pickUnit(ads.optString("bannerUnitId"), R.string.ad_banner)
+        val nextInterstitial = pickUnit(ads.optString("interstitialUnitId"), R.string.ad_interstitial)
+        val nextRewarded = pickUnit(ads.optString("rewardedUnitId"), R.string.ad_rewarded)
+        if (nextBanner == adUnitBanner && nextInterstitial == adUnitInterstitial && nextRewarded == adUnitRewarded) return
+
+        adUnitBanner = nextBanner
+        adUnitInterstitial = nextInterstitial
+        adUnitRewarded = nextRewarded
+        Log.i(TAG, "원격 광고 단위 적용: $adUnitBanner｜$adUnitInterstitial｜$adUnitRewarded")
+
+        runOnUiThread {
+            val bannerVisible = binding.bannerContainer.visibility == View.VISIBLE
+            binding.bannerContainer.removeAllViews()
+            bannerAd?.destroy()
+            bannerAd = null
+            if (bannerVisible) {
+                binding.bannerContainer.visibility = View.GONE
+                showBanner(true)
+            }
+            interstitialAd = null
+            rewardedAd = null
+            loadInterstitial()
+            loadRewarded()
+        }
+    }
+
+    private fun pickUnit(raw: String?, fallbackRes: Int): String {
+        val v = (raw ?: "").trim()
+        return if (v.startsWith("ca-app-pub-")) v else getString(fallbackRes)
     }
 
     private fun logEvent(name: String, params: Bundle?) {
@@ -356,7 +408,7 @@ class MainActivity : AppCompatActivity() {
             val widthDp = (container.width / resources.displayMetrics.density).toInt().coerceAtLeast(320)
             val adSize = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, widthDp)
             val ad = AdView(this).apply {
-                adUnitId = getString(R.string.ad_banner)
+                adUnitId = adUnitBanner.ifEmpty { getString(R.string.ad_banner) }
                 setAdSize(adSize)
             }
             ad.loadAd(AdRequest.Builder().build())
@@ -372,7 +424,7 @@ class MainActivity : AppCompatActivity() {
     private fun loadInterstitial() {
         InterstitialAd.load(
             this,
-            getString(R.string.ad_interstitial),
+            adUnitInterstitial.ifEmpty { getString(R.string.ad_interstitial) },
             AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: InterstitialAd) {
@@ -412,7 +464,7 @@ class MainActivity : AppCompatActivity() {
     private fun loadRewarded() {
         RewardedAd.load(
             this,
-            getString(R.string.ad_rewarded),
+            adUnitRewarded.ifEmpty { getString(R.string.ad_rewarded) },
             AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) {
@@ -517,6 +569,13 @@ class MainActivity : AppCompatActivity() {
                     runJs("window.ChoseongNative && window.ChoseongNative.onReportResult($ok, '$id');")
                 }
             }
+        }
+
+        /** 웹의 경량 통계 — stats_daily / stats_questions 카운터 증가(보안 규칙 허용 범위). */
+        @JavascriptInterface
+        fun logStat(name: String?, json: String?) {
+            val data = runCatching { JSONObject(json ?: "{}") }.getOrDefault(JSONObject())
+            FirebaseSync.logStat(this@MainActivity, name, data)
         }
 
         /** 앱이 시작할 때 받아 둔 원격 설정 payload(JSON). 웹이 필요할 때 직접 읽어 갈 수도 있다. */

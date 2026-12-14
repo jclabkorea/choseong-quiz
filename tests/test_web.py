@@ -16,6 +16,7 @@
 """
 import http.server
 import pathlib
+import re
 import socketserver
 import sys
 import threading
@@ -61,25 +62,33 @@ def state(page):
     }""")
 
 
-def chip_clicks(s, correct=True):
-    used = [False] * len(s["chips"])
+def chip_clicks(s, correct=True, used=None, tiles=None):
+    used = list(used or [False] * len(s["chips"]))
+    tiles = tiles or [""] * len(s["answer"])
     picks = []
-    for ch in s["answer"]:
+    for pos, ch in enumerate(s["answer"]):
+        if tiles[pos]:
+            continue          # 힌트로 이미 잠긴 칸은 건드리지 않는다
         idx = next((k for k, c in enumerate(s["chips"]) if c == ch and not used[k]), None)
         if idx is None:
             raise AssertionError("칩에 정답 글자가 없음: " + ch)
         used[idx] = True
         picks.append(idx)
     if not correct:
-        alt = next((k for k, c in enumerate(s["chips"]) if c != s["answer"][-1]), 0)
+        alt = next((k for k, c in enumerate(s["chips"]) if c != s["answer"][-1] and not used[k]), 0)
         picks = picks[:-1] + [alt]
     return picks
+
+
+def chip_used(page):
+    return page.evaluate("() => Array.from(document.querySelectorAll('.chipkey')).map(b => b.classList.contains('used'))")
 
 
 def play_current(page, correct=True):
     s = state(page)
     if s["mode"] == "choseong":
-        for k in chip_clicks(s, correct):
+        tiles = page.evaluate("() => (Session.get() || {tiles:[]}).tiles")
+        for k in chip_clicks(s, correct, chip_used(page), tiles):
             page.click('[data-act="q:chip"][data-i="%d"]' % k)
             page.wait_for_timeout(12)
     else:
@@ -342,6 +351,148 @@ def main():
             page.wait_for_timeout(260)
             check("무료로 열고 풀기" in page.inner_text(".sheet"), "무료 열기 버튼")
             page.evaluate("() => UI.closeSheet(true)")
+
+            print("\n[v1.2.0] 무한 출제 엔진")
+            page.reload()
+            page.wait_for_timeout(1600)
+            home_txt = page.inner_text(".scr.on")
+            check(re.search(r"신규 \d+문항 / 전체 200문항 정복", home_txt) is not None,
+                  "홈에 신규/전체 정복 카운터", home_txt[:80])
+            check("무한 출제 가동 중" in home_txt, "무한 출제 가동 문구")
+
+            engine = page.evaluate("""() => {
+              // 역사 40문항을 모두 '초성형으로 한 번 풀었다'로 기록
+              Store.itemsOf('역사').forEach(function (q, i) {
+                Store.noteAnswer({ id: q.id, answerMode: 'choseong', category: q.category }, i % 2 === 0, 'submit');
+              });
+              Store.save();
+              var s5 = Store.stageSet('역사', 5);
+              var s1 = Store.stageSet('역사', 1);
+              return {
+                s5: s5.length,
+                s5variants: s5.filter(function (x) { return x.variant; }).length,
+                s5modes: s5.map(function (x) { return x.answerMode; }),
+                s1fresh: s1.filter(function (x) { return !Store.histOf(x.id); }).length,
+                progress: Store.progress()
+              };
+            }""")
+            check(engine["s5"] == 10, "5단계도 10문제", engine["s5"])
+            check(engine["s5variants"] >= 6, "푼 문항은 반대 유형으로 변형", engine["s5variants"])
+            check("choice" in engine["s5modes"], "초성형으로 풀었던 문항이 4지선다로 변형", engine["s5modes"])
+            check(engine["progress"]["solved"] >= 40, "역사 40문항 정복 기록", engine["progress"])
+
+            page.evaluate("""() => {
+              Store.state.stages['역사:1'] = { best: 8, correct: 8, done: true, at: UI.date.today() };
+              Store.state.stages['역사:2'] = { best: 9, correct: 9, done: true, at: UI.date.today() };
+              Store.state.stages['역사:3'] = { best: 7, correct: 7, done: true, at: UI.date.today() };
+              Store.state.stages['역사:4'] = { best: 10, correct: 10, done: true, at: UI.date.today() };
+              Store.save();
+              App.go('topics');
+            }""")
+            page.wait_for_timeout(260)
+            has5 = page.evaluate("() => !!document.querySelector('.stage[data-cat=\"역사\"][data-n=\"5\"]')")
+            check(has5, "4단계 뒤에 5단계가 이어진다")
+            check("무한 단계" in page.inner_text(".scr.on"), "주제별 헤더에 무한 단계")
+            page.click('.stage[data-cat="역사"][data-n="5"]')
+            page.wait_for_timeout(280)
+            check(state(page) is not None, "5단계 세션 시작")
+            check(page.evaluate("() => Session.get().items.length") == 10, "5단계 10문제")
+            badge = page.inner_text(".scr.on")
+            check("변형" in badge, "변형 배지 표시", badge[:60])
+            s = state(page)
+            if s["mode"] == "choice":
+                check(page.locator(".opt").count() == 4, "변형 4지선다 보기 4개")
+                page.click('[data-act="q:opt"][data-v="%s"]' % s["answer"])
+                page.wait_for_timeout(320)
+                check("정답입니다" in page.inner_text(".sheet"), "변형 문항 정답 처리")
+            else:
+                check(page.locator(".chipkey").count() in (8, 12), "변형 초성 칩 8/12칸")
+            page.evaluate("() => { UI.closeSheet(true); Session.clear(); }")
+
+            print("\n[v1.2.0] 모든 문항 정복 뒤에도 계속")
+            all_done = page.evaluate("""() => {
+              Store.state.hist = {};
+              Store.itemsOf('').forEach(function (q) { Store.noteAnswer({ id: q.id, answerMode: q.answerMode, category: q.category }, true, 'submit'); });
+              Store.save();
+              var set = Store.dailySet(UI.date.today());
+              return { size: set.length, allVariant: set.every(function (x) { return x.variant || Store.histOf(x.id); }), p: Store.progress() };
+            }""")
+            check(all_done["size"] == 10, "전 문항 1회 풀이 후에도 10문제 출제")
+            check(all_done["p"]["infinite"] and all_done["p"]["fresh"] == 0, "무한 모드 진입", all_done["p"])
+            page.evaluate("() => App.go('home', {replace:true})")
+            page.wait_for_timeout(220)
+            check("신규 0문항 / 전체 200문항 정복 · 무한 출제 가동 중" in page.inner_text(".scr.on"),
+                  "홈 카운터가 무한 모드를 보여 준다")
+
+            print("\n[v1.2.0] 점검 모드")
+            page.evaluate("""() => {
+              Remote.applyConfig({ maintenance: { enabled: true, message: '서버 점검 중입니다', until: '' } });
+              App.render();
+            }""")
+            page.wait_for_timeout(200)
+            check(page.is_visible(".splash") and "점검 중이에요" in page.inner_text(".scr.on"), "점검 화면 표시")
+            page.evaluate("() => App.go('home')")
+            page.wait_for_timeout(160)
+            check("점검 중이에요" in page.inner_text(".scr.on"), "점검 중에는 홈으로 못 들어간다")
+            page.evaluate("""() => {
+              Remote.applyConfig({ maintenance: { enabled: true, message: 'x', until: '2020-01-01T00:00:00Z' } });
+              App.render();
+            }""")
+            page.wait_for_timeout(160)
+            check(page.evaluate("() => Remote.maintenanceActive()") is False, "종료 시각이 지나면 자동 해제")
+            page.evaluate("() => { Remote.applyConfig({ maintenance: { enabled: false } }); App.go('home', {replace:true}); }")
+
+            print("\n[v1.2.0] 버전·피처 플래그·A/B")
+            ver = page.evaluate("""() => {
+              Remote.applyConfig({ version: { min: '9.9.9', latest: '9.9.9', storeUrl: 'https://example.com/app' } });
+              var force = Remote.updateStatus();
+              App.showUpdate(force);
+              return { force: force, store: Remote.storeUrl() };
+            }""")
+            page.wait_for_timeout(260)
+            check(ver["force"] == "force", "최소 버전 미만이면 강제 업데이트", ver)
+            check("업데이트가 필요해요" in page.inner_text(".sheet"), "강제 업데이트 팝업")
+            page.evaluate("() => UI.closeSheet(true)")
+            soft = page.evaluate("""() => {
+              Remote.applyConfig({ version: { min: '', latest: '9.9.9', storeUrl: '' } });
+              return Remote.updateStatus();
+            }""")
+            check(soft == "soft", "최신 버전 미만이면 권장 업데이트", soft)
+            page.evaluate("""() => {
+              Remote.applyConfig({ version: { min: '', latest: '' } });
+              Remote.applyConfig({ flags: { abTest: { on: true, everyA: 1, everyB: 7 } } });
+            }""")
+            ab = page.evaluate("() => ({ info: Remote.abInfo(), first: Remote.bucket(), again: Remote.bucket() })")
+            expect = 1 if ab["first"] == "A" else 7
+            check(ab["info"]["interval"] == expect, "A/B 버킷별 전면 광고 간격", ab)
+            check(ab["first"] == ab["again"], "A/B 버킷은 설치마다 고정")
+            adunit = page.evaluate("""() => {
+              Remote.applyConfig({ ads: { bannerUnitId: 'ca-app-pub-111/222', interstitialUnitId: 'bad-id' } });
+              return { banner: Remote.adUnit('banner'), interstitial: Remote.adUnit('interstitial') };
+            }""")
+            check(adunit["banner"] == "ca-app-pub-111/222", "광고 단위 원격 값 사용", adunit)
+            check(adunit["interstitial"] == "", "형식이 틀린 ID는 무시(기본값)", adunit)
+
+            page.evaluate("""() => {
+              Remote.applyConfig({ flags: { directInput: false, bigText: false, infiniteVariation: false } });
+              App.go('settings');
+            }""")
+            page.wait_for_timeout(240)
+            st_txt = page.inner_text(".scr.on")
+            check(page.locator('[data-act="set:input"]').count() == 0, "플래그 OFF → 직접 입력 숨김")
+            check("큰 글씨" not in st_txt, "플래그 OFF → 큰 글씨 숨김")
+            check(page.locator('[data-act="set:variant"]').count() == 0, "플래그 OFF → 무한 변형 숨김")
+            check(page.evaluate("() => Store.variantEnabled()") is False, "변형 OFF 면 같은 유형으로 반복")
+            page.evaluate("""() => {
+              Remote.applyConfig({ flags: { directInput: true, bigText: true, infiniteVariation: true } });
+              App.go('settings');
+            }""")
+            page.wait_for_timeout(220)
+            check(page.locator('[data-act="set:variant"]').count() == 1, "플래그 ON → 무한 변형 스위치")
+
+            print("\n[v1.2.0] 경량 통계")
+            stats = page.evaluate("() => Remote.localStats()")
+            check(stats is not None and stats["counts"].get("home_view", 0) >= 1, "홈 도달 카운터 기록", stats)
 
             print("\n[레이아웃·오류]")
             page.evaluate("() => App.go('home', {replace:true})")

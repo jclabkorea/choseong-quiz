@@ -174,8 +174,8 @@ var Session = (function () {
     s.pending = null;
     s.lastGrade = { ok: ok, how: how || 'submit', value: value, bonus: bonus, hint: s.hinted };
 
-    s.results.push({ id: it.id, ok: ok, hint: s.hinted, bonus: bonus });
-    Store.recordAnswer(it, ok);
+    s.results.push({ id: it.id, ok: ok, hint: s.hinted, bonus: bonus, mode: it.answerMode });
+    Store.recordAnswer(it, ok, how || 'submit');
 
     if (!ok) Store.addWrong(it, s.kind === 'daily' || s.kind === 'archive' ? s.date : null);
     else if (s.kind === 'wrong') Store.removeWrong(it.id);

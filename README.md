@@ -1,13 +1,14 @@
-# 초성상식 (Choseong Quiz) v1.1.0
+# 초성상식 (Choseong Quiz) v1.2.0
 
 초성 퀴즈와 4지선다로 매일 10문제를 푸는 상식 게임입니다.
 **웹 게임 한 벌**이 `app/src/main/assets/www` 안에 들어 있고, 안드로이드 앱은 그 웹 게임을
 WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저에서 바로 돌고 ②APK 안에서도 그대로 돕니다.
 
-- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 버전 **1.1.0 (versionCode 2)**
+- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 버전 **1.2.0 (versionCode 4)**
 - 문제은행: **200문항** (초성형 161 · 4지선다 39), 카테고리 5종 × 40문항 — **오프라인에서도 그대로 동작**
-- Firebase: Analytics · Crashlytics · Cloud Messaging(FCM) · Firestore(원격 설정/퀴즈/오류 제보)
-- 관리자 사이트: <https://jclabkorea.github.io/choseong-quiz/admin/>
+- **절대 마르지 않는 무한 출제**: 신규 문항 → 유형 자동 교차 변형(초성 ↔ 4지선다), 스테이지는 1, 2, 3, … 끝없이
+- Firebase: Analytics · Crashlytics · Cloud Messaging(FCM) · Firestore(원격 설정/퀴즈/오류 제보/통계)
+- 관리자 사이트: <https://jclabkorea.github.io/choseong-quiz/admin/> — 12개 메뉴(장애 대응·배포 통제, 콘텐츠 검수, 감사·롤백, 이탈·수익화, 푸시·CRM, RBAC·백업 포함)
 - 디자인: **탠터블 플랫(Tactile Flat)** — 흰 바탕 · 쿨 그레이 면 · 코발트/에메랄드/앰버 3색 · 2px 테두리 + 3~4px 입체 보더
 
 ---
@@ -18,64 +19,83 @@ WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저
 
 | 코드 | 화면 | 하는 일 |
 |---|---|---|
-| Q01 | 스플래시 | ㅊ·ㅅ 타일 로고, 로딩 막대, 1.2초 뒤 홈으로 |
-| Q02 | 홈 | 오늘의 10문제(이어 풀기·결과 보기), 메뉴 카드, 지난 문제 배너, 이번 주 출석, 탭바, 배너 자리 |
+| Q01 | 스플래시 | ㅊ·ㅅ 타일 로고, 로딩 막대, 1.2초 뒤 홈으로 (점검 중이면 점검 화면으로) |
+| Q02 | 홈 | 오늘의 10문제(이어 풀기·결과 보기), **신규 N문항 / 전체 M문항 정복 · 무한 출제 가동 중**, 메뉴 카드, 지난 문제 배너, 이번 주 출석, 탭바, 배너 자리 |
 | Q03 | 초성 풀이 | 초성 칩 + 빈칸 타일 + 음절 키캡(4×2/4×3) + 지우기 + 직접 입력 + 힌트 + 모르겠어요 |
 | Q03-b | 채점·해설 시트 | 정답/오답 연출, +160점, 해설 + 전체 해설 더 보기, 다음 문제 |
 | Q04 | 4지선다 | A~D 원형 키캡, 보기 선택 즉시 채점, 힌트가 오답 2개 제거 |
-| Q05 | 결과 | 에메랄드 도넛 링, 점수, 10칸 O/X, 등급 경험치, 오답 다시 풀기, 공유, 홈으로 |
-| Q06 | 주제별 | 전체/역사/과학·자연/사회·상식/사자성어/속담 탭, 4단계 × 5주제, 7문제 이상 통과 시 다음 단계 해제 |
+| Q05 | 결과 | 에메랄드 도넛 링, 점수, 10칸 O/X, 등급 경험치, **다음 단계 도전**, 오답 다시 풀기, 공유, 홈으로 |
+| Q06 | 주제별 | 전체/역사/과학·자연/사회·상식/사자성어/속담 탭, **끝없는 단계**(1, 2, 3, …) |
 | Q07 | 오답노트 | 주제 필터, 카드 펼쳐 전체 해설, 비우기, 오답 최대 10문제 다시 풀기 |
 | Q08 | 등급·기록 | 새싹→전설 7단계, 최근 7일 출석, 총 푼 문제·정답률, 주제별 정답률 |
-| Q09 | 설정 | 소리 · 진동 · 타이머 · 큰 글씨 · 입력 방식 · **알림 받기** · 개인정보처리방침 · **문제 오류 신고(Firestore)** · 데이터 초기화 |
+| Q09 | 설정 | 소리 · 진동 · 타이머 · 큰 글씨 · 입력 방식 · **무한 변형** · 알림 받기 · 개인정보처리방침 · 문제 오류 신고 · 데이터 초기화 |
 | Q10 | 지난 문제 | 최근 3일 무료, 4~14일은 보상형 광고 1회, 15일 이상 미제공 |
+| — | 점검 화면 | `maintenance.enabled` 가 켜지면 앱 진입을 막고 안내만 표시 |
+| — | 업데이트 팝업 | 최소 버전 미만이면 강제, 최신 버전 미만이면 권장 |
 
 화면 캡처는 `doc/screens/` 에 있습니다(테스트 실행 시 `tests/shots/` 에 새로 생성).
 
-## 2. 폴더 구조
+## 2. 무한 출제 엔진 (`js/store.js` + `js/variants.js`)
+
+문항별 풀이 이력(`S.hist[qid] = {n, ok, wrong, giveup, last, mode}`)을 남기고, 세트를 만들 때 다음 순서로 고릅니다.
+
+1. **1순위 — 신규**: 아직 한 번도 안 푼 문항(로컬 200문항 + Firestore 신규/팩). 날짜·스테이지 시드로 섞습니다.
+2. **2순위 — 자동 무한 모드**: 전 문항을 한 번 이상 풀면 자동으로 켜집니다.
+   - 예전에 **초성형**으로 풀었던 문항 → **4지선다형**으로 변형 (같은 주제 다른 문항 정답 3개가 오답 보기)
+   - 예전에 **4지선다형**으로 풀었던 문항 → **초성형**으로 변형 (초성·음절 칩 8/12칸 기계적 생성)
+   - 오답·포기 이력이 많은 문항, 오래전에 푼 문항을 먼저 섞습니다.
+   - 숫자·영문 정답처럼 초성형으로 만들 수 없는 문항은 그대로 다시 냅니다.
+3. 주제별 스테이지는 1 → 2 → 3 … 끝없이 이어지고, 4단계 뒤로는 같은 이름에 회차를 붙입니다.
+4. 홈·결과 화면에 **신규 N문항 / 전체 M문항 정복 · 무한 출제 가동 중** 이 표시됩니다.
+
+변형은 **결정적(deterministic)** 입니다. 같은 문항·같은 유형이면 언제나 같은 보기/칩이 나오므로,
+세트가 흔들리지 않고 검증도 재현됩니다. 초성 자동 생성은 `tools/question-tools.js`,
+변형은 `app/src/main/assets/www/js/variants.js` 를 앱·관리자·테스트가 함께 씁니다.
+
+| 설정 | 위치 | 기본값 |
+|---|---|---|
+| 무한 유형 변형 ON/OFF (전체) | `config/app.flags.infiniteVariation` | true |
+| 무한 변형 ON/OFF (사용자) | 설정 → 무한 변형 (`S.settings.variant`) | true |
+
+## 3. 폴더 구조
 
 ```
 choseong-quiz/
 ├── app/                                            # ① 안드로이드 앱
 │   ├── google-services.json                        # Firebase Android 구성(콘솔에서 받은 파일)
-│   ├── build.gradle.kts                            # Firebase BoM·Crashlytics·google-services·릴리스 서명
+│   ├── build.gradle.kts                            # versionCode 4 / versionName 1.2.0 · Firebase BoM · 릴리스 서명
 │   └── src/main/
 │       ├── java/com/jclab/choseongquiz/
-│       │   ├── MainActivity.kt                     # WebView · 인셋 패딩 · AndroidBridge · AdMob · 권한 안내
-│       │   ├── FirebaseSync.kt                     # Firestore 원격 설정·퀴즈·오류 제보
+│       │   ├── MainActivity.kt                     # WebView · 인셋 · AndroidBridge · AdMob(원격 단위 ID) · 권한 안내
+│       │   ├── FirebaseSync.kt                     # Firestore 원격 설정·문항 증분 동기화·오류 제보·경량 통계
 │       │   └── ChoseongFirebaseMessagingService.kt # FCM 토픽·알림 채널
 │       ├── res/                                    # 테마·아이콘·권한 안내 팝업 레이아웃
 │       ├── AndroidManifest.xml                     # 최소 권한(INTERNET·NETWORK_STATE·VIBRATE·POST_NOTIFICATIONS)
 │       └── assets/www/                             # ★ 웹 게임 전체
 │           ├── index.html
-│           ├── css/app.css                         # 디자인 시스템 (v1.1 타이포·레이아웃 보정 포함)
+│           ├── css/app.css                         # 디자인 시스템
 │           ├── js/questions-data.js                # 문제은행 번들(자동 생성)
+│           ├── js/variants.js                      # ★ 유형 자동 변형(초성 ↔ 4지선다) — 앱/관리자/검증 공용
 │           ├── js/ui.js                            # 아이콘·토스트·시트·네이티브 브리지
-│           ├── js/store.js                         # 저장소·세트 선택·등급·통계·원격 문항 병합
-│           ├── js/remote.js                        # Firebase 원격 설정(광고·공지·데일리 편성)
+│           ├── js/store.js                         # 저장소·무한 출제 엔진·등급·통계·원격 문항 병합
+│           ├── js/remote.js                        # 원격 설정(점검·버전·플래그/A-B·광고 단위·공지·통계)
 │           ├── js/quiz.js                          # 풀이 세션 규칙
-│           ├── js/screens.js                       # 화면 렌더러 Q01~Q10
+│           ├── js/screens.js                       # 화면 렌더러 Q01~Q10 · 점검·업데이트
 │           ├── js/sound.js                         # WebAudio 효과음
-│           ├── js/app.js                           # 라우터·이벤트·부팅·오류 신고 시트
+│           ├── js/app.js                           # 라우터·이벤트·부팅·점검/업데이트 게이트
 │           └── data/questions.json                 # 문제은행 원본(검증 대상)
 ├── admin/                                          # ② 관리자 사이트 (GitHub Pages)
 │   ├── index.html · admin.css · admin.js
+├── firestore.rules                                 # ★ Firestore 보안 규칙(콘솔에 게시할 원본)
 ├── doc/                                            # ③ 기획·벤치마킹 문서 (doc/index.html = 화면설계서)
-│   ├── index.html                                  # https://jclabkorea.github.io/choseong-quiz/doc/
-│   ├── 기획서-2-출퇴근-상식초성퀴즈.md
-│   ├── 벤치마킹-퀴즈앱-50선-디자인분석.md
-│   ├── screens/*.png                               # 화면 캡처
-│   └── ci-build-apk.yml                            # 워크플로 사본(권한 없을 때 붙여넣기용)
-├── privacy/                                        # ④ 개인정보처리방침 (privacy/index.html)
-├── privacy.html                                    # 예전 링크 → privacy/ 로 리다이렉트
+├── privacy/                                        # ④ 개인정보처리방침
 ├── data/source/*.json                              # 사람이 쓰는 문항 원본(카테고리별)
 ├── tools/
 │   ├── question-tools.js                           # 초성 분해·칩 생성·검증 (Node/브라우저/관리자 공용)
 │   ├── build-questions.mjs                         # 원본 → questions.json + 번들
 │   └── validate-questions.mjs                      # 문항 검증 CLI
-├── tests/                                          # test_web.py · test_admin.py · test_data.py · test_native_bridge.py
+├── tests/                                          # test_web · test_admin · test_data · test_native_bridge
 ├── releases/                                       # 직접 다운로드용 APK
-├── build.gradle.kts · settings.gradle.kts · gradle/ · gradlew   # 루트 Gradle 빌드 (:app)
 └── .github/workflows/build-apk.yml                 # 푸시하면 APK 자동 빌드
 ```
 
@@ -85,10 +105,10 @@ choseong-quiz/
 | 웹 게임(개발 확인용) | `https://jclabkorea.github.io/choseong-quiz/app/src/main/assets/www/index.html` |
 | 관리자 | `https://jclabkorea.github.io/choseong-quiz/admin/` |
 | 기획·화면설계서 | `https://jclabkorea.github.io/choseong-quiz/doc/` |
-| 개인정보처리방침 | `https://jclabkorea.github.io/choseong-quiz/privacy/` (예전 `privacy.html` 은 리다이렉트) |
-| APK 직접 다운로드 | `https://jclabkorea.github.io/choseong-quiz/releases/choseong-quiz-1.1.0-release.apk` |
+| 개인정보처리방침 | `https://jclabkorea.github.io/choseong-quiz/privacy/` |
+| APK 직접 다운로드 | `https://jclabkorea.github.io/choseong-quiz/releases/choseong-quiz-1.2.0-release.apk` |
 
-## 3. Firebase
+## 4. Firebase
 
 프로젝트: **`choseong-quiz`** (Spark 무료, 프로젝트 번호 `741927787357`)
 
@@ -103,66 +123,78 @@ choseong-quiz/
 | App Distribution | 서명된 릴리스 APK 배포(테스터 `jclabkorea@gmail.com`) |
 
 ### Firestore 데이터 계약 (앱 ↔ 관리자)
+
 ```
-config/app              { ads:{banner,interstitial,rewarded,interstitialInterval},
+config/app              { ads:{banner,interstitial,rewarded,interstitialInterval,
+                               bannerUnitId,interstitialUnitId,rewardedUnitId},
                           hints:{dailyRewardCount,rewardPerAd},
                           notice:{on,title,body,version},
-                          version:{latest,min,storeUrl} }
+                          version:{latest,min,storeUrl},
+                          maintenance:{enabled,message,until},
+                          flags:{directInput,bigText,infiniteVariation,
+                                 abTest:{on,everyA,everyB}},
+                          updatedAt, updatedBy }
 config/daily_schedule   { dates:{ "YYYY-MM-DD":[문항ID …] } }
-questions/{id}          { id, category, answerMode, question, answer, prompt, chips, choices, … , active }
-reports/{autoId}        { questionId, questionText, category, answer, message, contact, appVersion, status:'open' }
-push_campaigns/{id}     { title, body, topic, status, createdAt }
+questions/{id}          { id, category, answerMode, question, answer, prompt, chips, choices, …,
+                          status:'draft|reviewed|published|hidden', active, updatedAt, updatedBy }
+reports/{autoId}        { questionId, questionText, category, answer, message, contact,
+                          appVersion, platform, status:'open', createdAt }
+push_campaigns/{id}     { title, titleB, body, topic, segment, scheduledAt, status, createdAt, createdBy }
+audit_logs/{id}         { at, by, role, action, target, docPath, label, before, after, undoable }
+admin_users/{email}     { email, role:'super_admin|editor|viewer', updatedAt, updatedBy }
+stats_daily/{yyyy-mm-dd}   { date, app_open, home_view, quiz_start, answer, correct, wrong,
+                             giveup, hint_free, hint_ad, set_complete, q1_done, q10_done,
+                             ad_interstitial, ad_rewarded }
+stats_questions/{id}    { id, shown, correct, wrong, giveup, hint_free, hint_ad }
 ```
 
-보안 규칙(콘솔에 게시됨): 관리자(`jclabkorea@gmail.com`, 로그인 상태)만 쓰기,
-앱은 `config`·`questions` 읽기, `reports`는 생성만(상태값 `open`, 2000자 제한), 그 외 경로는 전부 차단.
+앱에는 **`status == 'published'`** 문항만 나갑니다(초안·검수완료·숨김은 제외).
+문항 동기화는 `updatedAt` 기준 증분입니다 — 마지막으로 받은 시각 이후 문서만 다시 읽어 로컬 캐시에 병합합니다.
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    function isAdmin() {
-      return request.auth != null && request.auth.token.email == 'jclabkorea@gmail.com';
-    }
-    match /config/{d}        { allow read: if true;  allow write: if isAdmin(); }
-    match /questions/{d}     { allow read: if true;  allow write: if isAdmin(); }
-    match /reports/{d}       { allow create: if request.resource.data.message is string
-                                 && request.resource.data.message.size() <= 2000
-                                 && request.resource.data.status == 'open';
-                               allow read, update, delete: if isAdmin(); }
-    match /push_campaigns/{d}{ allow read, write: if isAdmin(); }
-    match /admins/{d}        { allow read: if isAdmin(); allow write: if false; }
-    match /{document=**}     { allow read, write: if false; }
-  }
-}
-```
+### 보안 규칙 (`firestore.rules`)
+- 앱(비로그인): `config`·`questions` 읽기, `reports` 생성(2,000자·`status:'open'`), `stats_*` 카운터 증가만
+- 관리자(로그인): `admin_users/{email}.role` 로 쓰기 범위를 나눕니다.
+  - `super_admin` — 모든 쓰기 + `admin_users` 관리 (기본 `jclabkorea@gmail.com`)
+  - `editor` — 콘텐츠·설정·푸시·감사 로그 쓰기
+  - `viewer` — 읽기 전용
+- `audit_logs` 는 추가만 가능(수정·삭제 금지), `reports`·`stats_*` 외 경로는 전부 차단
 
-## 4. 관리자 사이트 (`admin/`)
+콘솔 게시: Firebase Console → Firestore → 규칙 → `firestore.rules` 내용 붙여넣기 → 게시.
+(이 저장소의 `firestore.rules` 가 원본입니다.)
 
-`https://jclabkorea.github.io/choseong-quiz/admin/` — Google 로그인 후 사용합니다(관리자 이메일만 통과).
+## 5. 관리자 사이트 (`admin/`)
 
-1. **대시보드** — 전체 문항 수(번들+원격), 미처리 제보, 푸시 이력, 데일리 편성 수, Analytics/Crashlytics/Firestore/FCM 콘솔 바로가기
-2. **퀴즈 관리** — 번들 200문항 불러오기·검색·주제 필터·원격만 보기, **새 문항(초성 자동 추출 + 칩 자동 생성 + 규칙 검증)**, 수정, 비활성화, 번들 200문항을 Firestore로 일괄 업로드
-3. **데일리 편성** — 날짜별 '오늘의 10문제' 직접 지정(검색해서 담기/빼기, 자동 채우기) → `config/daily_schedule`
-4. **광고·아이템** — 배너·전면·보상형 ON/OFF, 전면 광고 노출 간격, 1일 광고 힌트 횟수, 버전 안내 → `config/app`
-5. **공지·업데이트** — 앱 실행 시 뜨는 공지 제목/본문/버전 ON/OFF
-6. **오류 제보함** — 앱에서 보낸 제보 목록, **문제 수정**으로 바로 편집, **완료**로 상태 변경
-7. **푸시 발송** — 제목/본문/토픽(`all_users`, `daily_quiz`) → `push_campaigns` 이력 저장 + **FCM HTTP v1 Payload 복사** + 콘솔 캠페인 바로가기
+`https://jclabkorea.github.io/choseong-quiz/admin/` — Google 로그인 후 사용합니다(관리자 계정만 통과).
 
-> Spark 플랜에서는 서버 키를 앱/웹에 둘 수 없어, 관리자 페이지는 **Payload를 만들어 주고** 실제 발송은
+| 메뉴 | 하는 일 |
+|---|---|
+| **대시보드** | 전체/운영중/검수중/원격 문항, 미처리 제보, 푸시 캠페인, 오늘 지표, 점검 경고, 최근 감사 로그, 콘솔 바로가기 |
+| **퀴즈 관리** | 번들 200문항 + 원격 목록, 검색·주제·상태 필터, 새 문항(초성·칩 자동 생성 + 규칙 검증 + 변형 미리보기), 수정, 숨김/운영중 전환, 번들 일괄 업로드 |
+| **콘텐츠 검수** | 검수 상태 워크플로(초안→검수완료→운영중→숨김) 대기 목록, **대량 CSV/JSON 업로드**(중복·유사 문항, 초성·칩 오류 자동 검사 후 한 번에 등록) |
+| **감사·롤백** | 설정·문항 변경의 변경 전/후 스냅샷 + 작업자·시각 기록, **이 시점으로 복원** 원클릭 롤백, 전체 DB 백업 |
+| **데일리 편성** | 날짜별 '오늘의 10문제' 직접 지정 → `config/daily_schedule` (비우면 무한 엔진이 채움) |
+| **배포·점검** | **긴급 점검 모드**(message·until, 종료 시각 자동 해제), **최소/최신 버전**(강제·권장 업데이트), **피처 플래그**(직접 입력·큰 글씨·무한 변형), **전면 광고 A/B**(everyA/everyB), **광고 단위 ID 원격 교체** |
+| **이탈·수익화** | 이탈 퍼널(홈→1번→10번→세트 완료), 문항별 오답률·포기율 랭킹, 무료 vs 광고 힌트 비율, 일자별 원장 |
+| **광고·아이템** | 배너·전면·보상형 ON/OFF, 전면 노출 간격, 1일 광고 힌트 횟수, 버전 안내 |
+| **공지·업데이트** | 앱 실행 시 뜨는 공지 제목/본문/버전 ON/OFF |
+| **오류 제보함** | 앱에서 보낸 제보 목록, 문제 수정, 완료 처리 |
+| **푸시·CRM** | 제목 A/B·본문·세그먼트(전체/3일 미접속/오늘 미완료)·예약 시각 → `push_campaigns` 이력 + FCM Payload 복사 |
+| **보안·백업** | `admin_users` 역할 분리(RBAC), 관리자 추가, **전체 DB JSON 다운로드·복구** |
+
+> Spark 플랜에서는 서버 키를 앱/웹에 둘 수 없어, 푸시는 **Payload를 만들어 주고** 실제 발송은
 > Firebase 콘솔 → Cloud Messaging → 새 캠페인(대상: 토픽)에서 합니다. 이력은 Firestore에 남습니다.
 
-## 5. 테스트
+## 6. 테스트
 
 ```bash
-# 웹 전 흐름 (스플래시→홈→초성 풀이→채점→4지선다→결과→오답노트→주제→등급→설정→지난 문제)
+# 웹 전 흐름 + 무한 출제 + 점검/버전/A-B/플래그 + 경량 통계
 python3 tests/test_web.py
 python3 tests/test_web.py --shots     # tests/shots/*.png 캡처까지
 
-# 관리자 사이트 정적 검증 (파일 200 · 로그인 화면 · 초성/칩 로직 · 번들 문항 읽기 · 콘솔 오류 0)
+# 관리자: 정적 검증 + 12개 메뉴 + RBAC + 대량 업로드 검사 + 백업/퍼널
 python3 tests/test_admin.py
 
-# 문제은행 무결성 + 검증기 음성 테스트 + 번들 일치
+# 문제은행 무결성 + 검증기 음성 테스트 + 번들 일치 + 200문항 변형 400개 규칙 검증
 python3 tests/test_data.py
 
 # 앱(WebView) 상황 흉내: AndroidBridge·보상형 광고·하드웨어 뒤로가기
@@ -174,18 +206,20 @@ npm run validate
 
 Playwright(Chromium)를 씁니다. `pip install playwright && playwright install chromium` 필요.
 
-### 마지막 검증 결과 (2026-12-14, v1.1.0)
+### 마지막 검증 결과 (2026-12-14, v1.2.0)
 | 항목 | 결과 |
 |---|---|
 | 문제은행 | 200문항 · 초성 161(80.5%) · 4지선다 39 · 검증 오류 0 |
-| 웹 전 흐름 | 64/64 통과 (콘솔 오류 0) |
-| 관리자 정적 검증 | 22/22 통과 (콘솔 오류 0) |
+| 무한 변형 | 200문항 × 반대 유형 변형 → 규칙 오류 0 · 결정적 · 정답 보존 |
+| 웹 전 흐름 | 96/96 통과 (콘솔 오류 0) |
+| 관리자 | 48/48 통과 (콘솔 오류 0) |
 | 앱 모드(브리지·광고·뒤로가기) | 15/15 통과 |
-| 문제은행 무결성 | 11/11 통과 |
-| APK(디버그) | BUILD SUCCESSFUL · `choseong-quiz-1.1.0-debug.apk` 13.3MB |
-| APK(릴리스 서명) | BUILD SUCCESSFUL · `choseong-quiz-1.1.0-release.apk` 10.2MB · apksigner 검증 통과 |
+| 문제은행 무결성 | 17/17 통과 |
+| 보안 규칙 | 콘솔 게시 + 비인증 REST 검증(공개 읽기 200 / reports·admin_users 403 / stats 증가 200 / 허용 외 필드 403) |
+| APK(디버그) | BUILD SUCCESSFUL · `choseong-quiz-1.2.0-debug.apk` 13.2MB |
+| APK(릴리스 서명) | BUILD SUCCESSFUL · `choseong-quiz-1.2.0-release.apk` 10.2MB · apksigner 검증 통과 |
 
-## 6. APK 빌드 · 서명
+## 7. APK 빌드 · 서명
 
 ### 디버그
 ```bash
@@ -194,7 +228,6 @@ Playwright(Chromium)를 씁니다. `pip install playwright && playwright install
 
 ### 릴리스(서명)
 키스토어와 비밀번호는 **저장소 밖**에 두고, `keystore.properties`(git 제외) 또는 환경변수로 넘깁니다.
-아무것도 없으면 서명 없이 빌드되어 CI가 깨지지 않습니다.
 
 ```properties
 # keystore.properties  (루트 또는 그 상위 폴더, .gitignore 등록됨)
@@ -207,15 +240,29 @@ keyPassword=********
 ./gradlew assembleRelease    # app/build/outputs/apk/release/app-release.apk
 ```
 
+### 이 빌드 환경(2GB 메모리 한도)에서 성공한 명령
+```bash
+JAVA_HOME=/workspace/.cache/jdk/jdk-17.0.21.1+2 \
+ANDROID_HOME=/workspace/.cache/android-sdk \
+ANDROID_USER_HOME=/workspace/.android \
+GRADLE_USER_HOME=/workspace/.cache/gradle \
+HOME=/workspace \
+./gradlew assembleRelease --no-daemon --max-workers=1 -Dorg.gradle.parallel=false \
+  -Dorg.gradle.jvmargs="-Xmx760m -XX:MaxMetaspaceSize=320m -XX:ReservedCodeCacheSize=96m -XX:CompressedClassSpaceSize=96m -Xss512k"
+```
+(`ulimit -d` 가 2GB라 기본 `-Xmx2048m` 으로는 데몬이 죽습니다. 릴리스·디버그 모두 위 조합으로 성공.)
+
 ### Firebase App Distribution
 1. Firebase 콘솔 → 출시 및 모니터링 → **App Distribution**
 2. APK 업로드 → 테스터 추가(`jclabkorea@gmail.com`) → 배포
 3. 테스터는 메일의 초대 링크 또는 **Firebase App Tester** 앱에서 설치
 
-## 7. 실제 광고 ID로 바꾸기
+## 8. 광고 ID
 
-지금은 **Google 공식 테스트 ID** 가 들어 있어 승인 전에도 광고가 뜨고 크래시가 없습니다.
-실제 ID는 **`app/src/main/res/values/strings.xml` 한 파일**만 고치면 됩니다.
+기본값은 **Google 공식 테스트 ID** 입니다. 실제 ID는 두 곳에서 바꿀 수 있습니다.
+1. 앱 기본값 — `app/src/main/res/values/strings.xml`
+2. **앱 빌드 없이** — 관리자 → 배포·점검 → 광고 단위 ID 원격 교체 (`config/app.ads.*UnitId`)
+   비어 있으면 strings.xml 기본값을 쓰고, `ca-app-pub-` 로 시작하지 않으면 무시합니다.
 
 ```xml
 <string name="admob_app_id">ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY</string>
@@ -224,10 +271,10 @@ keyPassword=********
 <string name="ad_rewarded">ca-app-pub-XXXXXXXXXXXXXXXX/3333333333</string>
 ```
 
-## 8. 문제 추가·수정
+## 9. 문제 추가·수정
 
 문항 원본은 **`data/source/*.json`** 에 사람이 쓰고, 파생 값(초성·글자수·칩·힌트 순서)은 스크립트가 계산합니다.
-앱 배포 없이 고치려면 **관리자 사이트 → 퀴즈 관리**에서 수정하세요(Firestore `questions`).
+앱 배포 없이 고치려면 **관리자 → 퀴즈 관리**(한 건) 또는 **콘텐츠 검수 → 대량 업로드**(여러 건)를 쓰세요.
 
 ```bash
 # 1) data/source/his.json 등에 문항 추가
@@ -243,8 +290,19 @@ npm run validate
 - `question` 에 정답이 그대로 노출되면 오류
 - 4지선다: 보기 4개·정답 포함·중복 없음
 - 카테고리 접두(HIS/SCI/SOC/IDM/PRV)와 id 일치, 초성형 비중 75~85%
+- 변형 문항도 같은 규칙을 통과해야 합니다 (`tests/test_data.py` 가 200문항 전부 검사)
 
-## 9. 앱 권한 (플레이 스토어 리젝 방지)
+### 대량 업로드 CSV 형식
+```
+id,category,question,answer,answerMode,difficulty,choices,explanation,explanationFull,tags
+HIS-0301,역사,"세종대왕이 만든 글자의 이름은?",훈민정음,choseong,2,,1443년 창제.,...,조선
+SCI-0301,과학·자연,물의 화학식은?,H2O,choice,1,CO2|H2O|O2|NaCl,...,...,화학
+```
+- `id` 를 비우면 주제 접두로 자동 번호가 붙습니다.
+- `choices` 는 4지선다일 때 `보기1|보기2|보기3|보기4` (정답 포함 필수).
+- 이미 있는 ID·같은 질문은 **등록 불가**, 유사 문항(질문 유사도 85% 이상 또는 같은 주제·같은 정답)은 **확인 필요**로 표시되어 기본 제외됩니다.
+
+## 10. 앱 권한 (플레이 스토어 리젝 방지)
 
 | 권한 | 구분 | 쓰는 곳 |
 |---|---|---|
@@ -252,17 +310,17 @@ npm run validate
 | `VIBRATE` | 필수 | 정답·오답 진동 |
 | `POST_NOTIFICATIONS` | **선택**(Android 13+) | 오늘의 10문제·공지 푸시 |
 
-- 최초 실행 1회 **"앱 접근 권한 안내"** 팝업: 필수 권한 없음 / 선택 권한 알림 — `SharedPreferences` `perm_guide_shown`
-- `알림 받기`를 누르거나 설정 스위치를 켜면 `ActivityResultContracts.RequestPermission`으로 시스템 팝업
+- 최초 실행 1회 **"앱 접근 권한 안내"** 팝업: `취소`=앱 종료(다음 실행 때 다시 안내) / `확인`=저장 후 Android 13+ 시스템 알림 권한 요청
 - 위치·카메라·연락처·저장소 권한은 요청하지 않습니다
 
-## 10. 알려진 제약
+## 11. 알려진 제약
 
 - 앱은 **세로 고정**입니다(가로 레이아웃 미지원).
 - 배너 광고는 앱에서 **탭바 아래 실제 AdMob 뷰**로 표시됩니다. 웹 미리보기에서는 자리 표시자만 있습니다.
 - 광고 제거 결제, 계정·동기화는 아직 없습니다(설정에 "준비 중").
 - 학습 기록은 기기 안에만 저장되므로 앱을 지우거나 기기를 바꾸면 초기화됩니다.
+- 푸시 실제 발송은 Spark 플랜 제약으로 콘솔 캠페인에서 합니다(관리자는 Payload·이력·예약 정보까지 준비).
 
-## 11. 문의
+## 12. 문의
 
 제이씨랩 (JC Lab) · 박종철 · jclabkorea@gmail.com

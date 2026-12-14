@@ -127,6 +127,13 @@ var UI = (function () {
       if (!bridge.native || !window.AndroidBridge.logEvent) return;
       try { window.AndroidBridge.logEvent(String(name), JSON.stringify(params || {})); } catch (e) {}
     },
+    /* 경량 일일 통계 — 앱에서는 Firestore increment, 웹에서는 false를 돌려 Remote가 localStorage에 쌓게 한다 */
+    logStat: function (name, params) {
+      if (bridge.native && window.AndroidBridge.logStat) {
+        try { window.AndroidBridge.logStat(String(name), JSON.stringify(params || {})); return true; } catch (e) {}
+      }
+      return false;
+    },
     /* 문제 오류 제보 → Firestore reports (앱) */
     submitReport: function (data, done) {
       if (bridge.native && window.AndroidBridge.submitReport) {
