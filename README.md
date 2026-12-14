@@ -90,6 +90,11 @@ npm run validate
 `main` 에 푸시하거나 Actions 탭에서 **Run workflow** 를 누르면
 `choseong-quiz-debug-apk` 아티팩트로 `app-debug.apk` 가 올라옵니다.
 
+> **처음 한 번만** 저장소에 워크플로 파일이 있어야 합니다.
+> Pickle의 GitHub 연결에 `Workflows` 쓰기 권한이 없으면 `.github/workflows/build-apk.yml` 이
+> 자동으로 올라가지 않습니다. 그때는 `docs/ci-build-apk.yml` 내용을 GitHub 웹 편집기에서
+> `.github/workflows/build-apk.yml` 로 붙여 넣거나, 연결 권한에서 Workflows를 켜면 됩니다.
+
 ### 로컬
 JDK 17 + Android SDK가 필요합니다.
 
