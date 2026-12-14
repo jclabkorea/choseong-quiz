@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- v1.3.0 듀오링고 스타일 팔레트 (웹 css/app.css 와 같은 값) -->
+    <!-- v1.3.1 토스 블루 팔레트 (웹 css/app.css 와 같은 값) -->
     <color name="white">#FFFFFFFF</color>
-    <color name="ink">#FF3C3C3C</color>
-    <color name="ink2">#FF6B6B6B</color>
-    <color name="ink3">#FF8A8A8A</color>
-    <color name="surface">#FFF7F7F7</color>
-    <color name="line">#FFE5E5E5</color>
-    <color name="blue_t">#FFDDF4FF</color>
-    <color name="blue_b">#FFBFE9FF</color>
-    <color name="cobalt">#FF58CC02</color>
-    <color name="cobalt_dark">#FF46A302</color>
-    <color name="ic_launcher_background">#FF58CC02</color>
+    <color name="ink">#FF191F28</color>
+    <color name="ink2">#FF4E5968</color>
+    <color name="ink3">#FF8B95A1</color>
+    <color name="surface">#FFF2F4F6</color>
+    <color name="line">#FFE5E8EB</color>
+    <color name="blue_t">#FFE8F3FF</color>
+    <color name="blue_b">#FFD3E4FE</color>
+    <color name="cobalt">#FF3182F6</color>
+    <color name="cobalt_dark">#FF1B64DA</color>
+    <color name="ic_launcher_background">#FF3182F6</color>
 </resources>

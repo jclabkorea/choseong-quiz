@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""tests/test_design.py — v1.3.0 듀오링고 디자인 레이아웃 자동 검증
+"""tests/test_design.py — v1.3.1 토스 블루 디자인 레이아웃 자동 검증
 
     python3 tests/test_design.py            # 360×780 · 378×800 두 뷰포트에서 검증
-    python3 tests/test_design.py --shots    # downloads/초성상식-1.3.0-*.png 캡처까지
+    python3 tests/test_design.py --shots    # downloads/초성상식-1.3.1-*.png 캡처까지
 
 검증 항목(모든 화면)
   · 가로 넘침 없음 (documentElement.scrollWidth ≤ innerWidth)
@@ -276,13 +276,13 @@ def main():
                 review(page, "home", "[%d] 홈" % w)
                 if SHOT and w == 378:
                     DOWNLOADS.mkdir(parents=True, exist_ok=True)
-                    page.screenshot(path=str(DOWNLOADS / "초성상식-1.3.0-홈.png"))
+                    page.screenshot(path=str(DOWNLOADS / "초성상식-1.3.1-홈.png"))
 
                 page.click('[data-act="daily:start"]')
                 page.wait_for_timeout(240)
                 review(page, "quiz", "[%d] 초성 퀴즈" % w)
                 if SHOT and w == 378:
-                    page.screenshot(path=str(DOWNLOADS / "초성상식-1.3.0-초성퀴즈.png"))
+                    page.screenshot(path=str(DOWNLOADS / "초성상식-1.3.1-초성퀴즈.png"))
 
                 # 채점 시트
                 play_current(page, True)
@@ -299,7 +299,7 @@ def main():
                 check(s is not None and s["mode"] == "choice", "[%d] 4지선다 화면" % w, s and s["mode"])
                 review(page, "choice", "[%d] 4지선다" % w)
                 if SHOT and w == 378:
-                    page.screenshot(path=str(DOWNLOADS / "초성상식-1.3.0-4지선다.png"))
+                    page.screenshot(path=str(DOWNLOADS / "초성상식-1.3.1-4지선다.png"))
 
                 play_current(page, False)
                 review(page, "choice-graded", "[%d] 4지선다 오답 피드백" % w)
@@ -310,7 +310,7 @@ def main():
                 finish_set(page)
                 review(page, "result", "[%d] 결과" % w)
                 if SHOT and w == 378:
-                    page.screenshot(path=str(DOWNLOADS / "초성상식-1.3.0-결과.png"))
+                    page.screenshot(path=str(DOWNLOADS / "초성상식-1.3.1-결과.png"))
 
                 page.click('[data-act="result:home"]')
                 page.wait_for_timeout(300)
