@@ -207,7 +207,7 @@ def play_current(page, correct=True):
 
 def advance(page):
     if page.is_visible(".sheet"):
-        page.click('[data-act="q:next"]')
+        page.click('#layer [data-act="q:next"]')
         page.wait_for_timeout(220)
 
 
@@ -305,7 +305,12 @@ def main():
                 review(page, "choice-graded", "[%d] 4지선다 오답 피드백" % w)
                 checks_now = page.evaluate("() => ({ok: !!document.querySelector('.opt.ok'), no: !!document.querySelector('.opt.no')})")
                 check(checks_now["ok"] and checks_now["no"], "[%d] 오답 시 정답 초록·내 답 빨강" % w, checks_now)
-                advance(page)
+                # v1.3.2 — 채점 시트를 닫은 뒤 남는 '채점 완료 바' 레이아웃
+                page.evaluate("() => UI.closeSheet(true)")
+                page.wait_for_timeout(320)
+                review(page, "graded-bar", "[%d] 채점 완료 바" % w)
+                page.click('.gradedbar [data-act="q:next"]')
+                page.wait_for_timeout(260)
 
                 finish_set(page)
                 review(page, "result", "[%d] 결과" % w)

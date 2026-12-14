@@ -492,6 +492,10 @@ var App = (function () {
         break;
       case 'q:submit': submit(); break;
       case 'q:next': nextQuestion(); break;
+      /* 채점 완료 바 — 시트를 닫고 돌아온 뒤에도 해설을 다시 열 수 있다 */
+      case 'q:reopen':
+        if (Session.active() && Session.get().graded) openGradeSheet();
+        break;
       case 'q:more':
         state.fullOpen = !state.fullOpen;
         openGradeSheet();

@@ -13,6 +13,7 @@
   · 주제별 스테이지 잠금/해제
   · 설정(소리·큰 글씨·입력 방식) 저장 지속, 직접 입력 모드
   · 지난 문제 달력
+  · v1.3.2 모르겠어(포기) → 시트 닫기 → 채점 완료 바 → 정답·해설 다시 보기 → 다음 문제
 """
 import http.server
 import pathlib
@@ -100,7 +101,7 @@ def play_current(page, correct=True):
 def advance(page):
     """채점 시트가 열려 있으면 닫고 다음 문제로. 마지막이면 결과로 넘어간다."""
     if page.is_visible(".sheet"):
-        page.click('[data-act="q:next"]')
+        page.click('#layer [data-act="q:next"]')
         page.wait_for_timeout(260)
 
 
@@ -493,6 +494,74 @@ def main():
             print("\n[v1.2.0] 경량 통계")
             stats = page.evaluate("() => Remote.localStats()")
             check(stats is not None and stats["counts"].get("home_view", 0) >= 1, "홈 도달 카운터 기록", stats)
+
+            print("\n[v1.3.2] 모르겠어 → 시트 닫기 → 채점 완료 바")
+            # 초성형 문항 3개로 짧은 세션을 직접 만들어 상태를 결정적으로 둔다
+            page.evaluate("""() => {
+              const ch = Store.itemsOf('').filter(function (q) { return q.answerMode === 'choseong'; }).slice(0, 3);
+              Session.start({ kind: 'archive', date: UI.date.today(), items: ch, freeHint: 1, title: '검증' });
+              App.go('quiz', { replace: true });
+            }""")
+            page.wait_for_timeout(320)
+            first = state(page)
+            check(first is not None and first["mode"] == "choseong" and not first["graded"],
+                  "채점 전 초성 세션이 열린다", first and first["mode"])
+
+            # ① 모르겠어 → 채점 시트 → 바깥을 눌러 닫기
+            page.click('[data-act="q:giveup"]')
+            page.wait_for_timeout(360)
+            check(page.is_visible(".sheet"), "모르겠어를 누르면 채점 시트가 열린다")
+            check("정답을 확인했어요" in page.inner_text(".sheet"), "포기 안내 문구")
+            page.click(".scrim")
+            page.wait_for_timeout(340)
+            check(not page.is_visible(".sheet"), "시트 바깥을 눌러 닫을 수 있다")
+            check(page.is_visible(".gradedbar"), "닫아도 채점 완료 바가 남아 화면이 멈추지 않는다")
+            bar = page.inner_text(".gradedbar")
+            check("정답" in bar and first["answer"] in bar, "완료 바에 정답 요약", bar)
+            check("정답·해설 다시 보기" in bar, "정답·해설 다시 보기 버튼")
+            check("다음 문제" in bar, "다음 문제 버튼")
+            check(page.locator('.gradedbar [data-act="q:next"]').count() == 1, "완료 바의 다음 문제 버튼 1개")
+            check(page.locator(".chipkey").count() == 0, "죽은 초성 키패드가 사라진다")
+            check(page.locator(".footbar").count() == 0, "힌트·모르겠어 줄이 사라진다")
+            check(page.locator(".tile[disabled]").count() == first["len"], "채점 뒤 정답 칸은 비활성",
+                  page.locator(".tile[disabled]").count())
+            if SHOT:
+                page.screenshot(path=str(SHOTS / "q11-graded-bar.png"))
+
+            # ② 정답·해설 다시 보기 → 시트가 다시 열린다
+            page.click('[data-act="q:reopen"]')
+            page.wait_for_timeout(340)
+            check(page.is_visible(".sheet") and "정답을 확인했어요" in page.inner_text(".sheet"),
+                  "정답·해설 다시 보기가 시트를 다시 연다")
+            page.click(".scrim")
+            page.wait_for_timeout(320)
+
+            # ③ 다음 문제로 정상 진행, 입력이 다시 살아난다
+            i_before = state(page)["i"]
+            page.click('.gradedbar [data-act="q:next"]')
+            page.wait_for_timeout(360)
+            nx = state(page)
+            check(nx is not None and nx["i"] == i_before + 1 and not nx["graded"],
+                  "다음 문제로 넘어간다", nx and (nx["i"], nx["graded"]))
+            check(page.locator(".gradedbar").count() == 0, "다음 문제에서는 완료 바가 사라진다")
+            check(page.is_visible(".chipkey"), "초성 키패드가 다시 나온다")
+            page.click('[data-act="q:chip"][data-i="0"]')
+            page.wait_for_timeout(200)
+            check(any(state(page)["tiles"]), "초성을 누르면 다시 반응한다", state(page)["tiles"])
+
+            # ④ 마지막 문제는 '결과 보기'로 이어진다
+            page.evaluate("() => { while (!Session.isLast()) Session.next(); App.render(); }")
+            page.wait_for_timeout(300)
+            page.click('[data-act="q:giveup"]')
+            page.wait_for_timeout(360)
+            page.click(".scrim")
+            page.wait_for_timeout(320)
+            check("결과 보기" in page.inner_text(".gradedbar"), "마지막 문제는 결과 보기 버튼")
+            page.click('.gradedbar [data-act="q:next"]')
+            page.wait_for_timeout(460)
+            check(page.is_visible(".scr.on .ring"), "결과 화면으로 이어진다")
+            page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
+            page.wait_for_timeout(240)
 
             print("\n[레이아웃·오류]")
             page.evaluate("() => App.go('home', {replace:true})")

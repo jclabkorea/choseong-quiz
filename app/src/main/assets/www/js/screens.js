@@ -1,12 +1,12 @@
 /* ============================================================
-   screens.js — 화면 렌더러 (Q01~Q10) · v1.3.1 토스 블루 스타일
+   screens.js — 화면 렌더러 (Q01~Q10) · v1.3.2 토스 블루 스타일
    각 화면은 HTML 문자열을 돌려준다. 이벤트는 app.js가 data-act로 위임받는다.
    ============================================================ */
 var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.3.1';
+  var APP_VERSION = '1.3.2';
 
   var STAGE_NAMES = {
     '역사': ['선사와 고대', '삼국과 남북국', '고려와 조선', '조선 후기와 개항'],
@@ -267,14 +267,14 @@ var Screens = (function () {
       '<button class="fbtn skip" data-act="q:giveup">모르겠어</button>' +
       '</div>';
 
+    /* 채점이 끝난 문제는 죽은 버튼 대신 '완료 바'를 보여 준다.
+       채점 시트를 닫고 돌아와도 다음 문제로 넘어갈 길이 항상 남아 있게. */
     var bottom = '';
-    if (q.answerMode === 'choseong') {
-      top += answerBoard(s, q);
-      bottom = answerInput(s, q, foot);
-    } else {
-      top += choicesArea(s, q);
-      bottom = foot;
-    }
+    if (q.answerMode === 'choseong') top += answerBoard(s, q);
+    else top += choicesArea(s, q);
+    if (s.graded) bottom = gradedBar(s, q);
+    else if (q.answerMode === 'choseong') bottom = answerInput(s, q, foot);
+    else bottom = foot;
 
     return '<section class="scr on">' +
       nav({ backAct: 'q:exit', center: (s.i + 1) + ' / ' + s.items.length + headLabel, right: right }) +
@@ -294,13 +294,25 @@ var Screens = (function () {
     var tiles = '';
     var firstEmpty = -1;
     for (var e0 = 0; e0 < s.tiles.length; e0++) { if (!s.tiles[e0] && firstEmpty < 0) firstEmpty = e0; }
+    var ansArr = s.graded ? Array.from(q.answer) : null;
+    /* 포기·시간초과는 맞힌 칸이 없으므로 정답을 중립 색으로 보여 준다 */
+    var reveal = s.graded && s.lastGrade && (s.lastGrade.how === 'giveup' || s.lastGrade.how === 'timeout');
     for (var t = 0; t < s.tiles.length; t++) {
       var cls = 'tile';
-      if (s.tiles[t]) cls += ' filled';
-      else if (t === firstEmpty && !s.graded) cls += ' next';
-      if (s.locked[t]) cls += ' hinted';
-      tiles += '<button class="' + cls + '" data-act="q:tile" data-i="' + t + '" aria-label="' + (t + 1) + '번째 칸">' +
-        E(s.tiles[t] || '') + '</button>';
+      var val = s.tiles[t] || '';
+      if (s.graded) {
+        /* 채점 뒤에는 내가 쓴 글자 대신 정답 글자를 보여 준다(맞힌 칸 초록·틀린 칸 빨강) */
+        if (ansArr[t]) {
+          cls += ' done' + (reveal ? ' revealed' : (s.tiles[t] === ansArr[t] ? ' ok' : ' no'));
+          val = ansArr[t];
+        }
+      } else if (s.tiles[t]) cls += ' filled';
+      else if (t === firstEmpty) cls += ' next';
+      if (s.locked[t] && !s.graded) cls += ' hinted';
+      tiles += '<button class="' + cls + '" data-act="q:tile" data-i="' + t + '"' +
+        (s.graded ? ' disabled aria-disabled="true"' : '') +
+        ' aria-label="' + (t + 1) + '번째 칸">' +
+        E(val) + '</button>';
     }
     var empty = 0;
     for (var e = 0; e < s.tiles.length; e++) if (!s.tiles[e]) empty++;
@@ -350,6 +362,25 @@ var Screens = (function () {
     return CHO[Math.floor((code - 0xAC00) / 588)];
   }
 
+  /* 채점 완료 바 — 정답 요약 + 정답·해설 다시 보기 + 다음 문제(마지막은 결과 보기) */
+  function gradedBar(s, q) {
+    var last = Session.isLast();
+    var mine = '';
+    if (q.answerMode === 'choseong') {
+      var typed = s.tiles.join('');
+      if (typed && typed !== q.answer) mine = '<span class="gmine">내 답 ' + E(typed) + '</span>';
+    } else if (s.chosen && s.chosen !== q.answer) {
+      mine = '<span class="gmine">내 답 ' + E(s.chosen) + '</span>';
+    }
+    return '<div class="gradedbar" role="group" aria-label="채점 완료">' +
+      '<div class="gsum"><span class="gl">정답</span><b>' + E(q.answer) + '</b>' + mine + '</div>' +
+      '<div class="grow">' +
+        '<button class="fbtn gray" data-act="q:reopen">' + I('note', 15, 1.9) + '정답·해설 다시 보기</button>' +
+        '<button class="btn gnext" data-act="q:next">' + (last ? '결과 보기' : '다음 문제') + ' ' + I('arrow', 16, 2.4) + '</button>' +
+      '</div>' +
+      '</div>';
+  }
+
   function choicesArea(s, q) {
     var marks = ['A', 'B', 'C', 'D'];
     var out = '<div class="qfill"></div><div class="opts">';
@@ -363,7 +394,8 @@ var Screens = (function () {
         else cls += ' dim';
       }
       if (s.outOptions && s.outOptions.indexOf(c) >= 0) { cls += ' out'; mark = '힌트 제외'; }
-      out += '<button class="' + cls + '" data-act="q:opt" data-v="' + E(c) + '">' +
+      out += '<button class="' + cls + '" data-act="q:opt" data-v="' + E(c) + '"' +
+        (s.graded ? ' disabled aria-disabled="true"' : '') + '>' +
         '<span class="k">' + marks[i] + '</span><span class="ot">' + E(c) + '</span>' +
         (mark ? '<span class="mark">' + mark + '</span>' : '') +
         '</button>';
@@ -390,10 +422,11 @@ var Screens = (function () {
     var tiles = '';
     if (q.answerMode === 'choseong') {
       var ans = Array.from(q.answer);
+      var reveal = (g.how === 'giveup' || g.how === 'timeout');
       for (var i = 0; i < ans.length; i++) {
         var mine = s.tiles[i] || '';
         var right = (mine === ans[i]);
-        tiles += '<span class="tile done ' + (right ? 'ok' : 'no') + '">' + E(ans[i]) + '</span>';
+        tiles += '<span class="tile done ' + (reveal ? 'revealed' : (right ? 'ok' : 'no')) + '">' + E(ans[i]) + '</span>';
       }
       tiles = '<div class="tiles" style="margin-top:14px">' + tiles + '</div>';
     }
@@ -848,7 +881,7 @@ var Screens = (function () {
   return {
     splash: splash, home: home, quiz: quiz, result: result, topics: topics,
     wrong: wrong, rank: rank, settings: settings, maintenance: maintenance, updateSheet: updateSheet,
-    gradeSheet: gradeSheet, archiveSheet: archiveSheet,
+    gradeSheet: gradeSheet, archiveSheet: archiveSheet, gradedBar: gradedBar,
     STAGE_NAMES: STAGE_NAMES, stageName: stageName, progressLine: progressLine, APP_VERSION: APP_VERSION
   };
 })();
