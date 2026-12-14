@@ -240,8 +240,9 @@ Playwright(Chromium)를 씁니다. `pip install playwright && playwright install
 | 디자인 레이아웃 (360×780 · 378×800) | 48/48 통과 — 13개 화면 × 2뷰포트, 글자 겹침·잘림·화면 밖 이탈 0 · 12칩/직접 입력/큰 글씨 포함 |
 | `npm run validate` | ✅ 검증 통과 |
 | 보안 규칙 | 콘솔 게시본 유지(변경 없음) — 비인증 REST 검증 그대로 |
-| APK(릴리스 서명) | BUILD SUCCESSFUL · `choseong-quiz-1.3.1-release.apk` 12,116,063B(11.6MB) · apksigner v2·v3 검증 통과 |
-| GitHub Pages | 웹 게임 · 관리자 · 방침 · 릴리스 APK 모두 200 |
+| APK(릴리스 서명) | BUILD SUCCESSFUL · `choseong-quiz-1.3.1-release.apk` 12,116,063B(11.6MB) · apksigner v2·v3 검증 통과(CN=JC Lab) |
+| APK(디버그, GitHub Actions) | BUILD SUCCESSFUL (run `49320499562`, 1m 11s) |
+| GitHub Pages | 웹 게임 · 관리자 · 방침 · 릴리스 APK 모두 200 · 배포된 웹 게임에서 홈 렌더·`v1.3.1` 확인 · Pages APK sha256 동일 |
 | Firebase App Distribution | 1.3.1 (6) 업로드 → 테스터 `jclabkorea@gmail.com` **배포 완료** |
 
 ## 7. APK 빌드 · 서명
