@@ -1,13 +1,14 @@
-# 초성상식 (Choseong Quiz) v1.3.1
+# 초성상식 (Choseong Quiz) v1.3.2
 
 초성 퀴즈와 4지선다로 매일 10문제를 푸는 상식 게임입니다.
 **웹 게임 한 벌**이 `app/src/main/assets/www` 안에 들어 있고, 안드로이드 앱은 그 웹 게임을
 WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저에서 바로 돌고 ②APK 안에서도 그대로 돕니다.
 
-- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 버전 **1.3.1 (versionCode 6)**
+- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 버전 **1.3.2 (versionCode 7)**
 - 문제은행: **200문항** (초성형 161 · 4지선다 39), 카테고리 5종 × 40문항 — **오프라인에서도 그대로 동작**
 - **절대 마르지 않는 무한 출제**: 신규 문항 → 유형 자동 교차 변형(초성 ↔ 4지선다), 스테이지는 1, 2, 3, … 끝없이
 - Firebase: Analytics · Crashlytics · Cloud Messaging(FCM) · Firestore(원격 설정/퀴즈/오류 제보/통계)
+- **v1.3.2 버그 수정** — 게임 화면에서 `모르겠어`를 누른 뒤 채점 창을 바깥 터치·뒤로가기로 닫으면 초성을 눌러도 반응이 없고 '다음 문제'도 없어 화면이 멈춘 것처럼 보이던 문제를 고쳤습니다. 이제 채점이 끝난 문제는 하단이 **채점 완료 바**(정답 요약 + `정답·해설 다시 보기` + `다음 문제`/`결과 보기`)로 바뀌고, 키패드·힌트·모르겠어는 숨으며 정답 칸·보기는 비활성화됩니다.
 - 관리자 사이트: <https://jclabkorea.github.io/choseong-quiz/admin/> — 12개 메뉴(장애 대응·배포 통제, 콘텐츠 검수, 감사·롤백, 이탈·수익화, 푸시·CRM, RBAC·백업 포함)
 - 디자인: **토스 블루 스타일** — `#F2F4F6` 라이트 그레이 바탕 · 24px 라운드 순백 카드 · 1px 구분선과 옅은 그림자(3D 눌림 보더 없음) · 포인트는 토스 블루 `#3182F6`(눌림 `#1B64DA`)와 연한 블루 틴트 `#E8F3FF` 하나로 · 큰 `0/10` 숫자 + 10분절 회색 트랙 + 파란 CTA · 얇은 4px 진행 바 · 흰 키캡 · Pretendard 로컬 번들(오프라인 안전)
 
@@ -22,7 +23,8 @@ WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저
 | Q01 | 스플래시 | 토스 블루 라운드 로고(ㅊ·ㅅ 두 타일), 얇은 로딩 막대, 1.2초 뒤 홈으로 (점검 중이면 점검 화면으로) |
 | Q02 | 홈 | 날짜·연속 출석(7일 스트립), 흰 **오늘의 10문제** 카드(큰 `0/10` 숫자 + 10분절 회색 트랙 + 파란 CTA), **신규 N문항 / 전체 M문항 정복 · 무한 출제 가동 중**, 1px 구분선 메뉴 카드 4줄, 지난 문제 배너, 탭바, 배너 자리 |
 | Q03 | 초성 풀이 | 초성 칩 + 둥근 빈칸 타일(채운 칸 파스텔 블루, 다음 칸 파란 링) + 흰 키캡(4×2/4×3, 쓴 칸은 회색) + 회색 힌트 한 줄 + 지우기 + 직접 입력 + 힌트 + 모르겠어 |
-| Q03-b | 채점·해설 시트 | 정답/오답 원형 배지, +160점 파란 알약, 정답 타일(초록)·오답 타일(빨강), 해설 + 전체 해설 더 보기, 다음 문제 |
+| Q03-b | 채점·해설 시트 | 정답/오답 원형 배지, +160점 파란 알약, 정답 타일(초록)·오답 타일(빨강, 포기·시간초과는 중립 색), 해설 + 전체 해설 더 보기, 다음 문제 |
+| Q03-b | 채점 완료 바 (v1.3.2) | 채점 시트를 바깥 터치·뒤로가기로 닫아도 하단에 **정답 요약 + `정답·해설 다시 보기` + `다음 문제`/`결과 보기`** 가 남는다. 키패드·힌트·모르겠어는 숨고 정답 칸·보기는 비활성 |
 | Q04 | 4지선다 | A~D 흰 카드 보기(누르면 블루 틴트), 고르면 정답 초록·내 답 빨강 피드백, 힌트가 오답 1개 제거 |
 | Q05 | 결과 | 파란 도넛 링, 점수, 10칸 O/X(초록·빨강), 흰 등급 카드, **다음 단계 도전**, 오답 다시 풀기, 공유, 파란 홈으로 |
 | Q06 | 주제별 | 전체/역사/과학·자연/사회·상식/사자성어/속담 탭, **끝없는 단계**(1, 2, 3, …) |
@@ -34,6 +36,7 @@ WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저
 | — | 업데이트 팝업 | 최소 버전 미만이면 강제, 최신 버전 미만이면 권장 |
 
 화면 캡처는 `doc/screens/` 에 있습니다(테스트 실행 시 `tests/shots/` 에 새로 생성).
+v1.3.2 채점 완료 바: `doc/screens/q03b-graded-bar.png`(초성·포기), `doc/screens/q03b-graded-choice.png`(4지선다 오답)
 
 ### 1-b. 디자인 시스템 (v1.3.1 — 토스 블루 스타일)
 
@@ -80,7 +83,7 @@ WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저
 choseong-quiz/
 ├── app/                                            # ① 안드로이드 앱
 │   ├── google-services.json                        # Firebase Android 구성(콘솔에서 받은 파일)
-│   ├── build.gradle.kts                            # versionCode 6 / versionName 1.3.1 · Firebase BoM · 릴리스 서명
+│   ├── build.gradle.kts                            # versionCode 7 / versionName 1.3.2 · Firebase BoM · 릴리스 서명
 │   └── src/main/
 │       ├── java/com/jclab/choseongquiz/
 │       │   ├── MainActivity.kt                     # WebView · 인셋 · AndroidBridge · AdMob(원격 단위 ID) · 권한 안내
@@ -124,7 +127,7 @@ choseong-quiz/
 | 관리자 | `https://jclabkorea.github.io/choseong-quiz/admin/` |
 | 기획·화면설계서 | `https://jclabkorea.github.io/choseong-quiz/doc/` |
 | 개인정보처리방침 | `https://jclabkorea.github.io/choseong-quiz/privacy/` |
-| APK 직접 다운로드 | `https://jclabkorea.github.io/choseong-quiz/releases/choseong-quiz-1.3.1-release.apk` |
+| APK 직접 다운로드 | `https://jclabkorea.github.io/choseong-quiz/releases/choseong-quiz-1.3.2-release.apk` |
 
 ## 4. Firebase
 
@@ -205,7 +208,7 @@ stats_questions/{id}    { id, shown, correct, wrong, giveup, hint_free, hint_ad 
 ## 6. 테스트
 
 ```bash
-# 웹 전 흐름 + 무한 출제 + 점검/버전/A-B/플래그 + 경량 통계
+# 웹 전 흐름 + 무한 출제 + 점검/버전/A-B/플래그 + 경량 통계 + 모르겠어(포기) 완료 바
 python3 tests/test_web.py
 python3 tests/test_web.py --shots     # tests/shots/*.png 캡처까지
 
@@ -218,7 +221,7 @@ python3 tests/test_data.py
 # 앱(WebView) 상황 흉내: AndroidBridge·보상형 광고·하드웨어 뒤로가기
 python3 tests/test_native_bridge.py
 
-# v1.3.1 디자인 레이아웃: 360×780·378×800 × 13개 화면 글자 겹침/잘림/이탈 0건
+# v1.3.1 디자인 레이아웃: 360×780·378×800 × 13개 화면 + 채점 완료 바 글자 겹침/잘림/이탈 0건
 python3 tests/test_design.py
 python3 tests/test_design.py --shots   # downloads/초성상식-1.3.1-*.png 캡처까지
 
@@ -228,22 +231,22 @@ npm run validate
 
 Playwright(Chromium)를 씁니다. `pip install playwright && playwright install chromium` 필요.
 
-### 마지막 검증 결과 (2026-12-15, v1.3.1)
+### 마지막 검증 결과 (2026-12-15, v1.3.2)
 | 항목 | 결과 |
 |---|---|
 | 문제은행 | 200문항 · 초성 161(80.5%) · 4지선다 39 · 검증 오류 0 |
 | 무한 변형 | 200문항 × 반대 유형 변형 → 규칙 오류 0 · 결정적 · 정답 보존 |
-| 웹 전 흐름 | 96/96 통과 (콘솔 오류 0) |
+| 웹 전 흐름 | **115/115 통과** (콘솔 오류 0) — v1.3.2 포기→시트 닫기→완료 바→다시 보기→다음 문제 19개 항목 포함 |
 | 관리자 | 48/48 통과 (콘솔 오류 0) |
 | 앱 모드(브리지·광고·뒤로가기) | 15/15 통과 |
 | 문제은행 무결성 | 17/17 통과 |
-| 디자인 레이아웃 (360×780 · 378×800) | 48/48 통과 — 13개 화면 × 2뷰포트, 글자 겹침·잘림·화면 밖 이탈 0 · 12칩/직접 입력/큰 글씨 포함 |
+| 디자인 레이아웃 (360×780 · 378×800) | **50/50 통과** — 13개 화면 × 2뷰포트 + **채점 완료 바**, 글자 겹침·잘림·화면 밖 이탈 0 · 12칩/직접 입력/큰 글씨 포함 |
 | `npm run validate` | ✅ 검증 통과 |
 | 보안 규칙 | 콘솔 게시본 유지(변경 없음) — 비인증 REST 검증 그대로 |
-| APK(릴리스 서명) | BUILD SUCCESSFUL · `choseong-quiz-1.3.1-release.apk` 12,116,063B(11.6MB) · apksigner v2·v3 검증 통과(CN=JC Lab) |
-| APK(디버그, GitHub Actions) | BUILD SUCCESSFUL (run `49320499562`, 1m 11s) |
-| GitHub Pages | 웹 게임 · 관리자 · 방침 · 릴리스 APK 모두 200 · 배포된 웹 게임에서 홈 렌더·`v1.3.1` 확인 · Pages APK sha256 동일 |
-| Firebase App Distribution | 1.3.1 (6) 업로드 → 테스터 `jclabkorea@gmail.com` **배포 완료** |
+| APK(릴리스 서명) | BUILD SUCCESSFUL · `choseong-quiz-1.3.2-release.apk` 12,116,939B(11.6MB) · apksigner v2·v3 검증 통과(CN=JC Lab — 1.3.1과 동일 인증서) · APK 안 새 자산(APP_VERSION 1.3.2, gradedbar CSS, q:reopen) 확인 |
+| APK(디버그, GitHub Actions) | BUILD SUCCESSFUL (run `49324595979`, 1m 10s) · pages build and deployment success |
+| GitHub Pages | 웹 게임 · 관리자(`admin.js?v=1.3.2`) · 방침 · 릴리스 APK 모두 200 · 배포된 웹 게임에서 `모르겠어`→창 닫기→`다음 문제` 실제 진행 확인 · Pages APK sha256 동일 |
+| Firebase App Distribution | **1.3.2 (7)** 업로드 → 테스터 `jclabkorea@gmail.com` **배포 완료** (초대 1·수락 1·다운로드 0) |
 
 ## 7. APK 빌드 · 서명
 
