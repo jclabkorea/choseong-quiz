@@ -160,7 +160,7 @@ var App = (function () {
     if (g.ok) { Sound.correct(); UI.bridge.vibrate(18); }
     else Sound.wrong();
     openGradeSheet();
-    if (state.screen === 'quiz') renderTimerOnly();
+    if (state.screen === 'quiz') render();   // 뒤에 깔린 풀이 화면도 채점 상태로 정리
   }
 
   function openGradeSheet() {
