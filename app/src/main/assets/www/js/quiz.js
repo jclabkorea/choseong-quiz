@@ -1,0 +1,257 @@
+/* ============================================================
+   quiz.js — 풀이 세션(한 세트 10문제)의 상태와 규칙
+   Q03 초성 풀이 · Q03-b 채점 · Q04 4지선다가 모두 이 세션을 쓴다.
+   ============================================================ */
+var Session = (function () {
+  'use strict';
+
+  var s = null;
+  var timerId = null;
+
+  function cloneArr(a) { return a.slice(); }
+
+  function loadQuestion() {
+    var item = s.items[s.i];
+    s.q = item;
+    s.tiles = [];
+    s.chipUsed = [];
+    s.locked = {};
+    s.hinted = false;
+    s.graded = false;
+    s.chosen = null;
+    s.outOptions = [];
+    s.lastGrade = null;
+    s.pending = null;          // 자동 채점 대기
+    s.timerLeft = s.timerTotal;
+    if (item && item.answerMode === 'choseong') {
+      var n = item.answerLength;
+      for (var i = 0; i < n; i++) { s.tiles.push(''); s.chipUsed.push(false); }
+    }
+    stopTimer();
+  }
+
+  function start(opts) {
+    s = {
+      kind: opts.kind,
+      date: opts.date || null,
+      cat: opts.cat || null,
+      stage: opts.stage || null,
+      title: opts.title || '',
+      items: opts.items.slice(),
+      i: opts.start || 0,
+      results: opts.results ? opts.results.slice() : [],
+      freeHint: (opts.freeHint === undefined) ? 1 : opts.freeHint,
+      mode: Store.state.settings.input === 'keyboard' ? 'keyboard' : 'chips',
+      timerTotal: Store.state.settings.timer ? 25 : 0,
+      timerBonus: 0,
+      hintsUsed: 0,
+      startedAt: Date.now()
+    };
+    loadQuestion();
+    return s;
+  }
+  function get() { return s; }
+  function active() { return !!s; }
+  function item() { return s ? s.q : null; }
+  function index() { return s ? s.i : 0; }
+  function total() { return s ? s.items.length : 0; }
+  function isLast() { return s ? s.i >= s.items.length - 1 : true; }
+  function mode() { return s ? s.mode : 'chips'; }
+
+  function word() {
+    if (!s || s.q.answerMode !== 'choseong') return '';
+    return s.tiles.join('');
+  }
+  function filled() {
+    if (!s || s.q.answerMode !== 'choseong') return false;
+    for (var i = 0; i < s.tiles.length; i++) if (!s.tiles[i]) return false;
+    return true;
+  }
+
+  function fillChip(idx) {
+    if (!s || s.graded || s.q.answerMode !== 'choseong') return false;
+    if (s.chipUsed[idx]) return false;
+    var ch = s.q.chips[idx];
+    for (var i = 0; i < s.tiles.length; i++) {
+      if (!s.tiles[i] && !s.locked[i]) {
+        s.tiles[i] = ch;
+        s.chipUsed[idx] = true;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function clearTile(i) {
+    if (!s || s.graded) return false;
+    if (i < 0 || i >= s.tiles.length) return false;
+    if (s.locked[i] || !s.tiles[i]) return false;
+    var ch = s.tiles[i];
+    s.tiles[i] = '';
+    for (var k = 0; k < s.q.chips.length; k++) {
+      if (s.chipUsed[k] && s.q.chips[k] === ch) { s.chipUsed[k] = false; break; }
+    }
+    return true;
+  }
+
+  function erase() {
+    if (!s || s.graded) return;
+    for (var i = 0; i < s.tiles.length; i++) {
+      if (!s.locked[i]) s.tiles[i] = '';
+    }
+    for (var k = 0; k < s.chipUsed.length; k++) s.chipUsed[k] = false;
+    s.pending = null;
+  }
+
+  /* 직접 입력: 문자열의 한글 음절을 빈 칸에 차례로 채운다 */
+  function typeText(text) {
+    if (!s || s.graded || s.q.answerMode !== 'choseong') return false;
+    var chars = Array.from(String(text || '').replace(/\s/g, ''));
+    var changed = false;
+    chars.forEach(function (ch) {
+      if (!/^[가-힣]$/.test(ch)) return;
+      for (var i = 0; i < s.tiles.length; i++) {
+        if (!s.tiles[i] && !s.locked[i]) { s.tiles[i] = ch; changed = true; break; }
+      }
+    });
+    return changed;
+  }
+
+  function backspace() {
+    if (!s || s.graded) return false;
+    for (var i = s.tiles.length - 1; i >= 0; i--) {
+      if (s.tiles[i] && !s.locked[i]) { s.tiles[i] = ''; return true; }
+    }
+    return false;
+  }
+
+  function setMode(m) {
+    if (!s) return;
+    s.mode = m;
+    Store.setSetting('input', m);
+  }
+
+  function canHint() { return !!s && s.freeHint > 0; }
+  function applyHint() {
+    if (!s || s.graded || s.q.answerMode !== 'choseong') return false;
+    var order = s.q.hintOrder || s.q.chips.map(function (_, i) { return i; });
+    for (var k = 0; k < order.length; k++) {
+      var i = order[k];
+      if (s.locked[i]) continue;
+      var ch = Array.from(s.q.answer)[i];
+      /* 이미 그 글자가 채워져 있으면 잠그기만 한다 */
+      s.tiles[i] = ch;
+      s.locked[i] = true;
+      s.hinted = true;
+      s.hintsUsed += 1;
+      /* 칩에서 같은 글자 하나 사용 처리 */
+      for (var c = 0; c < s.q.chips.length; c++) {
+        if (s.q.chips[c] === ch && !s.chipUsed[c]) { s.chipUsed[c] = true; break; }
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function grade(how) {
+    if (!s || s.graded) return null;
+    stopTimer();
+    var it = s.q;
+    var ok, value;
+    if (it.answerMode === 'choseong') {
+      value = s.tiles.join('');
+      ok = (value === it.answer);
+    } else {
+      value = s.chosen || '';
+      ok = (value === it.answer);
+    }
+    if (how === 'giveup' || how === 'timeout') ok = false;
+
+    var bonus = 0;
+    if (ok && s.timerTotal) bonus = Math.min(50, Math.round(s.timerLeft / s.timerTotal * 50));
+
+    s.graded = true;
+    s.pending = null;
+    s.lastGrade = { ok: ok, how: how || 'submit', value: value, bonus: bonus, hint: s.hinted };
+
+    s.results.push({ id: it.id, ok: ok, hint: s.hinted, bonus: bonus });
+    Store.recordAnswer(it, ok);
+
+    if (!ok) Store.addWrong(it, s.kind === 'daily' || s.kind === 'archive' ? s.date : null);
+    else if (s.kind === 'wrong') Store.removeWrong(it.id);
+
+    if (s.kind === 'daily') Store.saveDayProgress(s.date, s.i, s.results);
+
+    return s.lastGrade;
+  }
+
+  function choose(optValue) {
+    if (!s || s.graded) return null;
+    s.chosen = optValue;
+    return grade('submit');
+  }
+
+  function next() {
+    if (!s) return false;
+    s.chosen = null;
+    if (s.i >= s.items.length - 1) return false;
+    s.i += 1;
+    loadQuestion();
+    if (s.kind === 'daily') Store.saveDayProgress(s.date, s.i, s.results);
+    return true;
+  }
+
+  function correctCount() {
+    return s ? s.results.filter(function (r) { return r.ok; }).length : 0;
+  }
+  function score() {
+    if (!s) return 0;
+    var base = s.results.filter(function (r) { return r.ok; }).length * Store.SCORE_PER;
+    var bonus = s.results.reduce(function (n, r) { return n + (r.ok ? (r.bonus || 0) : 0); }, 0);
+    return base + bonus;
+  }
+
+  /* 세트 종료 처리: 저장소에 기록 */
+  function finish() {
+    if (!s) return null;
+    var correct = correctCount(), sc = score();
+    if (s.kind === 'daily') Store.finishDay(s.date, correct, sc);
+    if (s.kind === 'stage') Store.finishStage(s.cat, s.stage, correct, correct);
+    if (s.kind === 'archive') Store.markOpened(s.date);
+    Store.bumpPlay();
+    var summary = {
+      kind: s.kind, date: s.date, cat: s.cat, stage: s.stage,
+      items: s.items, results: s.results.slice(), correct: correct, score: sc,
+      total: s.items.length, title: s.title
+    };
+    return summary;
+  }
+
+  /* ---------- 타이머 ---------- */
+  function startTimer(onExpire) {
+    stopTimer();
+    if (!s || !s.timerTotal || s.graded) return;
+    var deadline = Date.now() + s.timerLeft * 1000;
+    timerId = setInterval(function () {
+      s.timerLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      if (s.timerLeft <= 0) {
+        stopTimer();
+        if (onExpire) onExpire();
+      } else if (window.QuizTimerTick) { window.QuizTimerTick(s.timerLeft); }
+    }, 250);
+  }
+  function stopTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+  }
+  function pauseTimer() { stopTimer(); }
+
+  function clear() { stopTimer(); s = null; }
+
+  return {
+    start: start, get: get, active: active, item: item, index: index, total: total, isLast: isLast,
+    mode: mode, word: word, filled: filled, fillChip: fillChip, clearTile: clearTile, erase: erase,
+    typeText: typeText, backspace: backspace, setMode: setMode, canHint: canHint, applyHint: applyHint,
+    grade: grade, choose: choose, next: next, correctCount: correctCount, score: score, finish: finish,
+    startTimer: startTimer, stopTimer: stopTimer, pauseTimer: pauseTimer, clear: clear
+  };
+})();

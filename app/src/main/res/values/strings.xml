@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">초성상식</string>
+
+    <!-- ─────────────────────────────────────────────────────────────
+         AdMob ID (지금은 Google 공식 테스트 ID)
+         실제 광고를 붙일 때 아래 4개 값만 교체하면 된다.
+           admob_app_id    ← AdMob 앱 ID (ca-app-pub-XXXXXXXX~YYYYYYYY)
+           ad_banner       ← 배너 광고 단위
+           ad_interstitial ← 전면 광고 단위
+           ad_rewarded     ← 보상형 광고 단위
+         자세한 절차는 README.md의 "실제 광고 ID로 바꾸기" 참고.
+         ───────────────────────────────────────────────────────────── -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
+    <string name="ad_banner" translatable="false">ca-app-pub-3940256099942544/6300978111</string>
+    <string name="ad_interstitial" translatable="false">ca-app-pub-3940256099942544/1033173712</string>
+    <string name="ad_rewarded" translatable="false">ca-app-pub-3940256099942544/5224354917</string>
+
+    <string name="banner_placeholder">광고 영역</string>
+</resources>

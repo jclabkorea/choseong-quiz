@@ -1,0 +1,181 @@
+/* ============================================================
+   ui.js — 아이콘·토스트·시트·네이티브 브리지·날짜 도우미
+   ============================================================ */
+var UI = (function () {
+  'use strict';
+
+  /* ---------- 아이콘 (1.6~2px 선, 24 그리드) ---------- */
+  var P = {
+    back: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
+    close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+    chev: '<path d="M9 5.5 16 12l-7 6.5"/>',
+    arrow: '<path d="M4.6 12h13.2M12.4 6.4 18 12l-5.6 5.6"/>',
+    clock: '<circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3.2 2"/>',
+    grid: '<rect x="3.6" y="3.6" width="7" height="7" rx="2.2"/><rect x="13.4" y="3.6" width="7" height="7" rx="2.2"/><rect x="3.6" y="13.4" width="7" height="7" rx="2.2"/><rect x="13.4" y="13.4" width="7" height="7" rx="2.2"/>',
+    note: '<path d="M6 3.6h8.4L19 8.2V20.4H6z"/><path d="M14 3.7v4.8h4.8"/><path d="M9 12.6h7M9 16.2h4.4"/>',
+    medal: '<circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.6"/>',
+    sliders: '<path d="M4 7h8M16.5 7H20M4 12h3.5M11 12h9M4 17h9.5M18 17h2"/><circle cx="14.2" cy="7" r="2.2"/><circle cx="9.2" cy="12" r="2.2"/><circle cx="15.8" cy="17" r="2.2"/>',
+    home: '<path d="M4 11.2 12 4.4l8 6.8V20a1 1 0 0 1-1 1h-4.7v-5.9H9.7V21H5a1 1 0 0 1-1-1z" fill="currentColor" stroke="none"/>',
+    homeL: '<path d="M4 11.2 12 4.4l8 6.8V20a1 1 0 0 1-1 1h-4.7v-5.9H9.7V21H5a1 1 0 0 1-1-1z"/>',
+    chart: '<path d="M5 20.2v-8.4M12 20.2V4.4M19 20.2v-5.4"/>',
+    fire: '<path d="M12 3.2c3.2 3.7 5.1 6.1 5.1 9.1a5.1 5.1 0 1 1-10.2 0c0-1.7.6-3.1 1.8-4.6.3 1.5 1 2.3 2.1 2.7-.3-2.5.5-5.1 1.2-7.2z"/>',
+    check: '<path d="M5 12.6l4.4 4.4L19 6.6"/>',
+    share: '<path d="M12 15.6V4.4M7.6 8.6 12 4.2l4.4 4.4"/><path d="M5.4 13.4v5.2a1.2 1.2 0 0 0 1.2 1.2h10.8a1.2 1.2 0 0 0 1.2-1.2v-5.2"/>',
+    lock: '<rect x="5.2" y="10.4" width="13.6" height="9.4" rx="2.4"/><path d="M8.4 10.4V8a3.6 3.6 0 0 1 7.2 0v2.4"/>',
+    bulb: '<path d="M9.2 17.6h5.6M10 20.2h4"/><path d="M12 3.6a5.6 5.6 0 0 0-3.3 10.1c.5.4.8 1 .8 1.6v.5h5v-.5c0-.6.3-1.2.8-1.6A5.6 5.6 0 0 0 12 3.6z"/>',
+    keyboard: '<rect x="2.8" y="6.6" width="18.4" height="10.8" rx="2.4"/><path d="M6.4 10h.02M9.6 10h.02M12.8 10h.02M16 10h.02M8 13.8h8"/>',
+    eraser: '<path d="M8.4 19.2H19M4.8 14.4l5-5a2 2 0 0 1 2.8 0l4.4 4.4a2 2 0 0 1 0 2.8l-3 3H8.6l-3.8-3.8a2 2 0 0 1 0-2.8z"/>',
+    speaker: '<path d="M4.6 9.6h3l4.2-3.4v11.6l-4.2-3.4h-3z"/><path d="M15.6 9.2a4 4 0 0 1 0 5.6"/>',
+    mail: '<rect x="3.4" y="5.4" width="17.2" height="13.2" rx="2.4"/><path d="M4 7l8 5.6L20 7"/>',
+    shield: '<path d="M12 3.6 5 6.2v5.6c0 4.2 2.9 7.4 7 8.6 4.1-1.2 7-4.4 7-8.6V6.2z"/>',
+    info: '<circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.4M12 7.8h.02"/>',
+    trash: '<path d="M5.4 7.2h13.2M9.4 7.2V5.4h5.2v1.8M6.8 7.2l.9 12h8.6l.9-12"/>',
+    refresh: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19.4 4.6v4.2h-4.2"/>',
+    sparkle: '<path d="M12 3.8l1.9 5.1 5.1 1.9-5.1 1.9L12 17.8l-1.9-5.1L5 10.8l5.1-1.9z"/>'
+  };
+
+  function icon(name, size, w) {
+    var d = P[name] || '';
+    return '<svg width="' + (size || 18) + '" height="' + (size || 18) + '" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="' + (w || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      d + '</svg>';
+  }
+
+  /* ---------- 날짜 ---------- */
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function keyOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseKey(k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function todayKey() { return keyOf(new Date()); }
+  function addDays(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  function weekday(k) { return WD[parseKey(k).getDay()]; }
+  function labelDate(k) {
+    var d = parseKey(k);
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WD[d.getDay()] + '요일';
+  }
+  function shortDate(k) {
+    var d = parseKey(k);
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+  function daysBetween(a, b) { return Math.round((parseKey(b) - parseKey(a)) / 86400000); }
+
+  /* ---------- 토스트 ---------- */
+  var toastTimer = null;
+  function toast(msg, ms) {
+    var box = document.getElementById('toasts');
+    if (!box) return;
+    box.innerHTML = '<div class="toast">' + esc(msg) + '</div>';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { box.innerHTML = ''; }, ms || 1900);
+  }
+
+  /* ---------- 시트 ---------- */
+  var sheetState = { onClose: null };
+  function sheet(html, opts) {
+    opts = opts || {};
+    var layer = document.getElementById('layer');
+    layer.innerHTML = '<div class="scrim" data-act="sheet:close"></div><div class="sheet" role="dialog" aria-modal="true">' +
+      '<div class="grab"></div>' + html + '</div>';
+    sheetState.onClose = opts.onClose || null;
+    void layer.offsetHeight;      // 트랜지션 시작점 강제
+    layer.classList.add('on');
+    var first = layer.querySelector('[data-focus]');
+    if (first) { try { first.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function closeSheet(silent) {
+    var layer = document.getElementById('layer');
+    if (!layer || !layer.classList.contains('on')) return false;
+    layer.classList.remove('on');
+    var cb = sheetState.onClose; sheetState.onClose = null;
+    setTimeout(function () { if (!layer.classList.contains('on')) layer.innerHTML = ''; }, 220);
+    if (!silent && cb) cb();
+    return true;
+  }
+  function sheetOpen() {
+    var layer = document.getElementById('layer');
+    return !!(layer && layer.classList.contains('on'));
+  }
+
+  /* ---------- 네이티브 브리지 ---------- */
+  var bridge = {
+    native: !!(window.AndroidBridge && window.AndroidBridge.showBanner),
+    showBanner: function (v) {
+      if (bridge.native) { try { window.AndroidBridge.showBanner(!!v); } catch (e) {} }
+    },
+    vibrate: function (ms) {
+      if (!Store.state.settings.vibrate) return;
+      if (bridge.native) { try { window.AndroidBridge.vibrate(ms || 20); return; } catch (e) {} }
+      if (navigator.vibrate) { try { navigator.vibrate(ms || 20); } catch (e) {} }
+    },
+    share: function (text, onDone) {
+      if (bridge.native) {
+        try { window.AndroidBridge.shareText(text); if (onDone) onDone(true); return; } catch (e) {}
+      }
+      if (navigator.share) {
+        navigator.share({ text: text }).then(function () { if (onDone) onDone(true); })
+          .catch(function () { if (onDone) onDone(false); });
+        return;
+      }
+      if (onDone) onDone(false);
+    },
+    openExternal: function (url) {
+      if (bridge.native) { try { window.AndroidBridge.openExternal(url); return; } catch (e) {} }
+      window.open(url, '_blank', 'noopener');
+    },
+    /* 전면 광고: 닫히면 done() */
+    interstitial: function (done) {
+      if (bridge.native) {
+        window.__onInterstitialClosed = function () { window.__onInterstitialClosed = null; if (done) done(); };
+        try { window.AndroidBridge.showInterstitial(); } catch (e) { if (done) done(); }
+        return;
+      }
+      if (done) done();
+    },
+    /* 보상형 광고: 보상을 받았으면 done(true) */
+    rewarded: function (type, done) {
+      var settled = false;
+      function once(v) { if (settled) return; settled = true; done(v); }
+      if (bridge.native) {
+        window.__onRewarded = function () { window.__onRewarded = null; once(true); };
+        window.__onAdClosed = function (kind) {
+          window.__onAdClosed = null;
+          if (kind === 'rewarded') once(false);
+        };
+        try { window.AndroidBridge.showRewarded(type); } catch (e) { once(false); }
+        return;
+      }
+      /* 웹 미리보기: 광고 자리를 흉내 낸 시트 */
+      sheet(
+        '<div class="sh-t">광고를 보고 열기</div>' +
+        '<div class="sh-s">앱에서는 보상형 광고가 재생돼요. 웹 미리보기에서는 광고 없이 바로 열립니다.</div>' +
+        '<div class="adslot" style="margin:14px 0 4px"><span class="adt">AD</span><span class="adx">보상형 광고 자리</span></div>' +
+        '<div style="margin-top:14px"><button class="btn" data-act="ad:grant">확인하고 열기</button></div>',
+        { onClose: function () { once(false); } }
+      );
+      window.__adGrant = function () { closeSheet(true); once(true); };
+    }
+  };
+
+  /* ---------- 문자열 ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  function dots(n, total) {
+    var out = '';
+    for (var i = 0; i < (total || 5); i++) {
+      out += '<span style="display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:3px;background:' +
+        (i < n ? '#8B95A5' : '#E2E8F0') + '"></span>';
+    }
+    return '<span aria-label="난이도 ' + n + '">' + out + '</span>';
+  }
+
+  return {
+    icon: icon, toast: toast, sheet: sheet, closeSheet: closeSheet, sheetOpen: sheetOpen,
+    esc: esc, dots: dots,
+    date: { pad: pad, keyOf: keyOf, parseKey: parseKey, today: todayKey, addDays: addDays, weekday: weekday, labelDate: labelDate, shortDate: shortDate, daysBetween: daysBetween },
+    bridge: bridge
+  };
+})();

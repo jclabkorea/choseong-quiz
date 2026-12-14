@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- 앱 안의 학습 기록(localStorage)은 백업하지 않는다. 기기 간 복원은 v1.1의 동기화 기능에서 다룬다. -->
+    <exclude domain="database" path="." />
+</full-backup-content>

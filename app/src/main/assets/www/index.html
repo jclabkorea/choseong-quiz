@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="description" content="초성으로 푸는 오늘의 상식 — 매일 10문제, 초성 퀴즈와 4지선다">
+<meta name="format-detection" content="telephone=no">
+<title>초성상식</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app" id="app">
+  <div class="screens" id="screens"></div>
+  <div class="layer" id="layer"></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
+
+<!-- 문제은행 (자동 생성: tools/build-questions.mjs) -->
+<script src="js/questions-data.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/store.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

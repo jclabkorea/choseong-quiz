@@ -1,0 +1,13 @@
+{
+  "name": "choseong-quiz",
+  "version": "1.0.0",
+  "private": true,
+  "description": "초성상식 — 초성으로 푸는 오늘의 상식 (웹 게임 + Android WebView 앱)",
+  "type": "commonjs",
+  "scripts": {
+    "build:questions": "node tools/build-questions.mjs",
+    "validate": "node tools/validate-questions.mjs"
+  },
+  "license": "UNLICENSED",
+  "author": "박종철 · 제이씨랩(JC Lab)"
+}
