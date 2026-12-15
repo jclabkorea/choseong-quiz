@@ -272,6 +272,9 @@ object FirebaseSync {
             "firstSeen" to data.optString("firstSeen", ""),
             "lastSeen" to data.optString("lastSeen", ""),
             "activeDays" to data.optInt("activeDays", 1),
+            /* v1.5.4 #6017 — 캐릭터 성장·조각 진행률 */
+            "chars" to (data.optJSONObject("chars") ?: JSONObject()),
+            "shards" to (data.optJSONObject("shards") ?: JSONObject()),
             "updatedAt" to FieldValue.serverTimestamp()
         )
         upsertLeaderboard(uid, data)

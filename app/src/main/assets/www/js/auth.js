@@ -115,6 +115,9 @@ var Sync = (function () {
       coins: Store.coins(),
       items: Store.state.items || {},
       letters: Store.state.letters || {},
+      /* v1.5.4 #6017 — 캐릭터 조각 진행률도 기기를 이어서 유지한다 */
+      chars: Store.state.chars || {},
+      shards: Store.state.shards || {},
       /* v1.5.4 — 재방문율(D+1·D+7) 계산용 방문 기록 */
       firstSeen: Store.state.first || '',
       lastSeen: (window.UI && UI.date) ? UI.date.today() : '',

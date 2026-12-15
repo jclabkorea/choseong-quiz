@@ -1788,3 +1788,28 @@ button.chip{ padding:0 12px }
 .lt-del{ display:flex; width:100%; min-height:44px; height:44px; align-items:center; justify-content:center; gap:5px; margin-top:8px; color:var(--peach-d) }
 .cm-ri.char{ background:#fff; border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden }
 .cm-ri.char .pet{ width:24px; height:24px }
+
+/* v1.5.4 #6017 — 캐릭터 조각(모으는 중) 목록 */
+.ch-shards{ display:flex; flex-direction:column; gap:6px }
+.cs-row{
+  display:flex; align-items:center; gap:9px;
+  background:#FFFDF8; border:2px solid #E4D2BC; border-radius:13px; padding:7px 9px;
+  box-shadow:0 2px 0 #E3CEB4;
+}
+.cs-row.full{ border-color:var(--mint); background:linear-gradient(#F7FDFA,#EAF6F1); box-shadow:0 2px 0 #BFDCCF }
+.cs-pet{ flex:0 0 auto; width:34px; height:34px; display:flex; align-items:center; justify-content:center }
+.cs-tx{ display:flex; flex-direction:column; gap:2px; flex:1 1 auto; min-width:0 }
+.cs-tx b{ font-size:12.5px; font-weight:900; color:var(--ink); letter-spacing:-.03em }
+.cs-tx em{ font-style:normal; font-size:10.5px; font-weight:800; color:var(--ink3) }
+.cs-bar{ display:block; height:6px; border-radius:4px; background:#F1E4CC; border:1.5px solid #E4D2BC; overflow:hidden }
+.cs-bar i{ display:block; height:100%; background:linear-gradient(#B7DCCF,#8FC3B4) }
+.cs-go{
+  flex:0 0 auto; height:34px; padding:0 12px; border-radius:10px; color:#fff; font-size:12px; font-weight:900;
+  background:linear-gradient(#F9CDB6,#F0A987); border:2px solid #E0926E; box-shadow:0 3px 0 #C97A57;
+}
+.cs-go:active{ transform:translateY(3px); box-shadow:none }
+.cs-need{ flex:0 0 auto; font-size:11.5px; font-weight:900; color:var(--peach-d) }
+/* 상자 개봉 결과의 조각 진행 바 */
+.cm-shbar{ display:block; margin-top:4px; height:5px; border-radius:3px; background:#F1E4CC; overflow:hidden }
+.cm-shbar i{ display:block; height:100%; background:linear-gradient(#B7DCCF,#8FC3B4) }
+

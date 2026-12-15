@@ -196,7 +196,7 @@ def main():
             print("\n[앱 모드] 1:1 대결 브리지")
             page.evaluate("() => { Session.clear(); App.go('modes', {replace:true}); Pvp.ghostWaitMs = 30000; }")
             page.wait_for_timeout(320)
-            check(page.locator(".modecard").count() == 5, "게임 모드 5가지", page.locator(".modecard").count())
+            check(page.locator(".modecard").count() == 6, "게임 모드 카드 6개", page.locator(".modecard").count())
             page.click('[data-act="pvp:start"][data-v="online"]')
             page.wait_for_timeout(400)
             calls = page.evaluate("() => window.__calls")

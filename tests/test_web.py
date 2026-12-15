@@ -260,8 +260,16 @@ def main():
             page.click('[data-act="nav:modes"]')
             page.wait_for_timeout(320)
             check(page.is_visible(".mscr"), "게임 모드 화면")
-            check(page.locator(".modecard").count() == 5, "모드 5가지", page.locator(".modecard").count())
+            check(page.locator(".modecard").count() == 6, "모드 카드 6개(3패널 + 1:1 3종)", page.locator(".modecard").count())
             check(page.is_visible('[data-act="daily:start"]'), "① 레벨별 게임")
+            # #5986 — 세 영역(① 레벨별 · ② 주제별 · ③ 1:1 대결)이 각각 다른 카드로 구분
+            secs = page.evaluate("""() => ['.mlevel', '.mtopic', '.mpvp'].map((s) => {
+              const e = document.querySelector(s); if (!e) return null;
+              const cs = getComputedStyle(e); const b = e.getBoundingClientRect();
+              return { bg: cs.backgroundColor + '|' + cs.borderTopColor, h: Math.round(b.top) };
+            })""")
+            check(all(secs) and len(set(x["bg"] for x in secs)) == 3 and secs[0]["h"] < secs[1]["h"] < secs[2]["h"],
+                  "①②③ 세 영역이 서로 다른 카드로 구분(#5986)", secs)
             check(page.locator(".mt-chips .mchip").count() == 5, "② 주제별 게임 주제 5개", page.locator(".mt-chips .mchip").count())
             for v in ("online", "ai", "friend"):
                 check(page.is_visible('[data-act="pvp:start"][data-v="%s"]' % v), "1:1 %s 진입" % v)

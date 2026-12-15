@@ -241,13 +241,21 @@ var ChestUI = (function () {
       out += '<div class="cm-ritem"><span class="cm-ri xp">✦</span>' +
         '<span class="cm-rt"><b>XP +' + rw.xp + '</b><em>레벨 올리기</em></span></div>';
     }
-    /* v1.5.4 — 상자에서 나온 캐릭터 */
+    /* v1.5.4 #6017 — 상자에서 나온 '캐릭터 조각'(완성 전) 또는 완성된 캐릭터 */
     if (rw.char) {
       var cd = rw.char;
-      var cnote = cd.kind === 'new' ? '새 캐릭터!' : (cd.kind === 'up' ? '성급 진급!' : '중복 +1 · 합성 재료');
+      var cnote;
+      if (cd.completed) {
+        cnote = cd.kind === 'new' ? ('새 캐릭터 완성! ' + cd.star + '성')
+          : (cd.kind === 'up' ? ('완성! 성급 진급 ' + cd.star + '성') : ('완성! 중복 +1 · 합성 재료 ' + (cd.dups || 1) + '개'));
+      } else {
+        cnote = '조각 ' + (cd.shards || 0) + ' / ' + cd.need + ' — ' + (cd.need - (cd.shards || 0)) + '개 더 모으면 완성';
+      }
+      var pct = Math.min(100, Math.round(((cd.shards || 0) / (cd.need || 10)) * 100));
       out += '<div class="cm-ritem"><span class="cm-ri char">' +
         ((window.Mascot && Mascot.draw) ? Mascot.draw(cd.id, 22, 'pet') : '') + '</span>' +
-        '<span class="cm-rt"><b>' + cd.name + ' ' + cd.star + '성</b><em>' + cnote + '</em></span></div>';
+        '<span class="cm-rt"><b>' + cd.name + ' 조각 +' + (cd.pieces || 1) + '</b><em>' + cnote + '</em>' +
+        '<span class="cm-shbar"><i style="width:' + pct + '%"></i></span></span></div>';
     }
     return out;
   }

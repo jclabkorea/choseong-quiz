@@ -771,7 +771,7 @@
 .modecard:active{ transform:translateY(3px) }
 
 /* 내용 묶음 — 화면이 길면 가운데로 모아 위아래 빈 공간이 한쪽에 몰리지 않게 */
-.mmain{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-start; gap:10px }
+.mmain{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-start; gap:14px }
 
 /* ① 레벨별 게임 — 가장 큰 살구색 카드 */
 .mlevel{
@@ -798,6 +798,22 @@
   padding:10px 11px 11px; background:linear-gradient(#FFFDF8,#FBF2E5);
   border-color:#E4D2BC; box-shadow:0 4px 0 #E0CDB8, inset 0 3px 0 #fff;
 }
+/* v1.5.4 #5986 — ①②③ 섹션 번호 칩과 1:1 대결 패널 */
+.mno{
+  display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; margin-right:5px;
+  border-radius:6px; font-style:normal; font-size:11px; font-weight:900; color:#fff;
+  background:var(--peach-d); vertical-align:1px;
+}
+.mlevel .mno{ background:rgba(255,255,255,.34); border:1.5px solid rgba(255,255,255,.75) }
+.mtopic .mno{ background:var(--butter-d) }
+.mpvp .mno{ background:var(--mint-d) }
+.mpvp{
+  padding:10px 11px 11px; background:linear-gradient(#F8FCFA,#EDF6F2);
+  border-color:#C7DED6; box-shadow:0 4px 0 #CFE3DA, inset 0 3px 0 #fff;
+}
+.mpvp .mt-head{ margin-bottom:8px }
+.mpvp .mt-head b{ color:#3F6C5E }
+.mpvp .mt-head em{ color:#5C8B7C }
 .mt-head{ display:flex; align-items:baseline; gap:7px; margin-bottom:7px }
 .mt-head b{ font-size:15.5px; font-weight:900; letter-spacing:-.04em; color:var(--ink) }
 .mt-head em{ font-style:normal; font-size:11.5px; font-weight:800; color:var(--ink3); margin-left:auto }

@@ -13,7 +13,7 @@ rules_version = '2';
    v1.5.4 추가
      · stats_daily : stage_* · char_* · chest_* · app_remove · iap_ticket1~5 · iap_char_levelup
      · stats_stages/{level} : 레벨별 도전·클리어·시간 초과 (어드민 클리어율 표)
-     · users : email · letters · firstSeen · lastSeen · activeDays (리텐션 계산)
+     · users : email · letters · chars · shards · firstSeen · lastSeen · activeDays (리텐션 계산)
    ============================================================ */
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -179,7 +179,7 @@ service cloud.firestore {
                     && request.resource.data.keys().hasOnly(
                         ['uid', 'nick', 'email', 'level', 'xp', 'rating', 'wins', 'losses',
                          'draws', 'solved', 'answered', 'coins', 'items', 'letters',
-                         'removeAds', 'passPremium', 'trophies', 'blocked', 'updatedAt',
+                         'chars', 'shards', 'removeAds', 'passPremium', 'trophies', 'blocked', 'updatedAt',
                          'firstSeen', 'lastSeen', 'activeDays']);
       allow delete: if isSuper();
     }

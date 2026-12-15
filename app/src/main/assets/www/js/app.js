@@ -797,6 +797,16 @@ var App = (function () {
         } else UI.toast(tr1.reason === 'dups' ? '중복이 모자라요 · ' + (tr1.need || 2) + '개 필요' : '초월하지 못했어요');
         break;
       }
+      case 'char:sharddone': {
+        var sres = Store.completeShard(d.id);
+        if (sres.ok && sres.result) {
+          Sound.pop();
+          UI.toast(sres.result.kind === 'new' ? (sres.result.name + ' 완성!') : (sres.result.name + ' 완성 · 중복 +1'));
+          render();
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        } else UI.toast('조각이 아직 모자라요');
+        break;
+      }
       case 'char:ticket': {
         var tkId = d.id || (state.charSel || Store.mascotId());
         var ti = Store.charTranscendInfo(tkId);

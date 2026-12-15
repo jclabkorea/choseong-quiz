@@ -308,17 +308,11 @@ var Session = (function () {
       if (s.src.kind === 'stage') Store.finishStage(s.src.cat, s.src.stage, correct, correct);
     }
     Store.bumpPlay();
-    /* 판을 끝내면 빈 칸이 있을 때 보물상자가 하나 생긴다 */
-    var drop = Store.rewardPlay ? Store.rewardPlay(s.kind) : { ok: false };
-    /* v1.5.4 — 스테이지를 클리어하면 성급별 확률표대로 캐릭터가 드랍된다 */
-    var charDrop = null;
-    if (correct >= Store.STAGE_PASS) {
-      var stageLv = 0;
-      if (s.kind === 'stage') stageLv = s.stage || 1;
-      else if (s.kind === 'again' && s.src && s.src.kind === 'stage') stageLv = s.src.stage || 1;
-      else if (s.kind === 'daily' || (s.kind === 'again' && s.src && s.src.kind === 'daily')) stageLv = Store.levelInfo().level;
-      if (stageLv && Store.rollCharacterDrop) charDrop = Store.rollCharacterDrop(stageLv);
-    }
+    /* v1.5.4 #6017 — 판을 끝내면 보물상자가 하나 생기고,
+       그 상자를 열 때 '이번 판 정답 수'만큼(1~3) 캐릭터 조각이 나온다.
+       (7~8점 1조각 · 9점 2조각 · 10점 3조각) */
+    var pieces = correct >= 10 ? 3 : (correct >= 9 ? 2 : (correct >= Store.STAGE_PASS ? 1 : 0));
+    var drop = Store.rewardPlay ? Store.rewardPlay(s.kind, pieces) : { ok: false };
     /* v1.5.1 — Lv.10 을 다 풀었거나 Lv.11+ 로 올라가면 다음 200문항을 미리 받아 둔다 */
     if (window.Prefetch) setTimeout(function () { Prefetch.maybe(function () { App.render(); }); }, 400);
     var after = Store.levelInfo();
@@ -328,8 +322,8 @@ var Session = (function () {
       items: s.items, results: s.results.slice(), correct: correct, score: sc,
       total: s.items.length, title: s.title,
       srcKind: s.src ? s.src.kind : null, srcDate: s.src ? s.src.date : null,
-      chest: (drop && drop.ok) ? { i: drop.i, tier: drop.tier.name, key: drop.tier.key } : null,
-      charDrop: charDrop || null,
+      chest: (drop && drop.ok) ? { i: drop.i, tier: drop.tier.name, key: drop.tier.key, pieces: pieces } : null,
+      shardPieces: pieces,
       xp: s.xpGain || 0, coins: s.coinsGain || 0,
       xpBefore: { level: before.level, cur: before.cur, need: before.need, pct: before.pct },
       xpAfter: { level: after.level, cur: after.cur, need: after.need, pct: after.pct },
@@ -340,7 +334,7 @@ var Session = (function () {
     if (window.Analytics) Analytics.event('quiz_complete', {
       kind: s.kind, correct: correct, total: s.items.length, score: sc,
       xp: summary.xp || 0, chest: summary.chest ? summary.chest.key : '',
-      drop: charDrop ? (charDrop.id + ':' + charDrop.star) : ''
+      shards: pieces
     });
     return summary;
   }

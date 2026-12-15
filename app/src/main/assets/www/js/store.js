@@ -81,6 +81,7 @@ var Store = (function () {
     extraUnlocks: [],
     chars: {},               /* v1.5.4 캐릭터 성장 — { char_03: { lv: 1, star: 1 } } */
     dups: {},                /* v1.5.4 같은 캐릭터 중복 수량(합성 재료) */
+    shards: {},              /* v1.5.4 캐릭터 조각 — { char_03: 7 } (등급별 필요 조각을 채우면 완성) */
     charAdDate: '',          /* 광고 레벨업을 센 날짜 */
     charAdUsed: 0,           /* 오늘 광고 레벨업 횟수(최대 5) */
     drops: 0                 /* 지금까지 캐릭터 드랍 획득 수(통계) */
@@ -140,6 +141,7 @@ var Store = (function () {
     if (!Array.isArray(S.extraUnlocks)) S.extraUnlocks = [];
     if (!S.chars || typeof S.chars !== 'object' || Array.isArray(S.chars)) S.chars = {};
     if (!S.dups || typeof S.dups !== 'object' || Array.isArray(S.dups)) S.dups = {};
+    if (!S.shards || typeof S.shards !== 'object' || Array.isArray(S.shards)) S.shards = {};
     if (typeof S.charAdDate !== 'string') S.charAdDate = '';
     if (typeof S.charAdUsed !== 'number') S.charAdUsed = 0;
     if (typeof S.drops !== 'number') S.drops = 0;
@@ -904,19 +906,21 @@ var Store = (function () {
     return Math.max(0, Math.ceil((slot.until - (now || Date.now())) / 1000));
   }
   /** 이번 판 완료로 상자가 하나 생긴다(빈 칸이 없으면 아무 일도 없다). */
-  function dropChest(forceTier) {
+  function dropChest(forceTier, pieces) {
     var i = emptySlotIndex();
     if (i < 0) return { ok: false, reason: 'full' };
     var t = forceTier ? chestTier(forceTier) : chestRollTier();
-    S.chestSlots[i] = { k: t.key, at: Date.now(), until: null, opened: false, rw: null };
+    /* v1.5.4 #6017 — 이 상자가 줄 캐릭터 조각 수(그 판 정답 수 기준, 1~3) */
+    S.chestSlots[i] = { k: t.key, at: Date.now(), until: null, opened: false, rw: null,
+                        pieces: Math.max(0, Math.min(3, Math.round(pieces || 0))) };
     S.chestDrops = (S.chestDrops || 0) + 1;
     save();
     if (window.Analytics) Analytics.event('chest_drop', { tier: t.key, slot: i });
     return { ok: true, i: i, tier: t };
   }
   /** 판을 끝냈을 때 한 번 호출 — 상자 1개 생성 시도 */
-  function rewardPlay(kind) {
-    var r = dropChest();
+  function rewardPlay(kind, pieces) {
+    var r = dropChest(null, pieces);
     if (r.ok) r.kind = kind || '';
     return r;
   }
@@ -980,8 +984,9 @@ var Store = (function () {
     var wobble = 1 + (Math.random() * 0.4 - 0.2);           /* ±20% 코인 흔들림 */
     var rw = { coins: Math.round(t.coins * wobble / 10) * 10, items: {}, xp: t.xp || 0, trophy: t.trophy || 0 };
     Object.keys(t.items || {}).forEach(function (k) { rw.items[k] = t.items[k]; });
-    /* v1.5.4 — 상자 등급·현재 레벨 기준 확률표대로 캐릭터 1종(개봉 연출 때 같이 보여 준다) */
-    var cd = chestDrop(t.key);
+    /* v1.5.4 #6017 — 상자 등급·현재 레벨 기준 확률표로 캐릭터를 고르고, 그 판 점수만큼 조각을 준다 */
+    var pieces = (typeof slot.pieces === 'number') ? slot.pieces : 1;
+    var cd = pieces > 0 ? chestShardDrop(t.key, pieces) : null;
     if (cd) rw.char = cd;
     slot.opened = true;
     slot.rw = rw;
@@ -1786,6 +1791,71 @@ var Store = (function () {
     save();
     return { id: id, name: c.name, num: c.num, star: c.star, kind: 'dup', dups: S.dups[id] };
   }
+  /* v1.5.4 #6017 — 캐릭터 조각: 상자에서는 완성본이 아니라 조각이 나온다.
+     등급별로 모아야 하는 조각 수가 다르고, 다 채우면 캐릭터가 완성된다. */
+  var SHARD_NEED = { normal: 10, rare: 20, epic: 30, legend: 40, myth: 50 };
+  function shardNeed(id) { return SHARD_NEED[rarityOf(id)] || 10; }
+  function shardCount(id) { return Math.max(0, Math.round((S.shards && S.shards[id]) || 0)); }
+  /** 조각 n개 추가 — 필요 조각을 채우면 캐릭터 완성(보유 중이면 중복 +1) */
+  function addShards(id, n) {
+    var c = charState(id);
+    if (!c) return null;
+    var need = shardNeed(id);
+    S.shards = S.shards || {};
+    var have = shardCount(id) + Math.max(0, Math.round(n || 0));
+    var out = { id: id, name: c.name, num: c.num, need: need, pieces: Math.max(0, Math.round(n || 0)), completed: false };
+    if (have >= need) {
+      S.shards[id] = have - need;
+      var got = gainCharacter(id, c.star);
+      out.completed = true;
+      out.kind = got ? got.kind : 'new';
+      out.star = got ? got.star : c.star;
+      out.dups = got && got.dups ? got.dups : 0;
+      out.shards = S.shards[id];
+      if (window.Analytics) Analytics.event('char_complete', { id: id, kind: out.kind });
+      return out;
+    }
+    S.shards[id] = have;
+    out.shards = have;
+    save();
+    return out;
+  }
+  /** 확률표로 캐릭터 하나를 고른 뒤 조각 1~3개 지급 */
+  function rollShardDrop(level, pieces, rnd) {
+    var star = rollDropStar(level, rnd);
+    if (!star) return null;
+    var pool = dropPoolForStar(star);
+    if (!pool.length) return null;
+    var m = pool[Math.floor(Math.random() * pool.length)];
+    var got = addShards(m.id, Math.max(1, Math.min(3, Math.round(pieces || 1))));
+    if (!got) return null;
+    got.star = star;
+    got.level = Math.max(1, Math.floor(level || 1));
+    save();
+    if (window.Analytics) Analytics.event('char_shard', { id: got.id, n: got.pieces, level: got.level, done: got.completed ? 1 : 0 });
+    if (window.Remote && Remote.stat) Remote.stat('char_drop', { id: got.id, star: star, level: got.level, pieces: got.pieces });
+    return got;
+  }
+  /** 조각을 모으는 중인 캐릭터 목록(완성 임박 순) */
+  function shardList() {
+    return charList().filter(function (c) { return shardCount(c.id) > 0 || !c.unlocked; })
+      .map(function (c) {
+        return {
+          id: c.id, name: c.name, num: c.num, rarity: c.rarity, tier: c.tier,
+          unlocked: c.unlocked, shards: shardCount(c.id), need: shardNeed(c.id),
+          pct: Math.min(100, Math.round(shardCount(c.id) / shardNeed(c.id) * 100))
+        };
+      })
+      .filter(function (c) { return c.shards > 0; })
+      .sort(function (a, b) { return (b.pct - a.pct) || (a.need - b.need); });
+  }
+  /** 조각이 다 찼는데 아직 완성 처리가 안 된 캐릭터를 완성시킨다(화면 버튼) */
+  function completeShard(id) {
+    var need = shardNeed(id);
+    if (shardCount(id) < need) return { ok: false, reason: 'shards', have: shardCount(id), need: need };
+    return { ok: true, result: addShards(id, 0) };
+  }
+
   /** 스테이지 클리어·상자 오픈 드랍 — 확률표에 걸리면 캐릭터 1종 */
   function rollCharacterDrop(level, rnd) {
     var star = rollDropStar(level, rnd);
@@ -1807,6 +1877,11 @@ var Store = (function () {
   function chestDrop(tierKey, rnd) {
     var basis = CHEST_DROP_LEVEL[tierKey] || 2;
     return rollCharacterDrop(Math.max(levelInfo().level, basis), rnd);
+  }
+  /** 보물상자 조각 드랍 — 위와 같은 확률표, 완성본 대신 조각 1~3개 */
+  function chestShardDrop(tierKey, pieces, rnd) {
+    var basis = CHEST_DROP_LEVEL[tierKey] || 2;
+    return rollShardDrop(Math.max(levelInfo().level, basis), pieces, rnd);
   }
 
   function mascotTierOf(id) { var M = cat(); return M ? M.tier(id) : null; }
@@ -1925,6 +2000,8 @@ var Store = (function () {
     stageTimeFor: stageTimeFor, quizTimeLimit: quizTimeLimit,
     dropRates: dropRates, charDropTable: charDropTable, rollDropStar: rollDropStar,
     rollCharacterDrop: rollCharacterDrop, chestDrop: chestDrop, dropPoolForStar: dropPoolForStar,
+    SHARD_NEED: SHARD_NEED, shardNeed: shardNeed, shardCount: shardCount, addShards: addShards,
+    rollShardDrop: rollShardDrop, chestShardDrop: chestShardDrop, shardList: shardList, completeShard: completeShard,
     drops: function () { return S.drops || 0; }
   };
 })();

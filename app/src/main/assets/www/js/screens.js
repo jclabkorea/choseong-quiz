@@ -355,25 +355,26 @@ var Screens = (function () {
         '<div class="mmain">' +
         '<div class="mlead">어떤 게임으로 시작할까요?</div>' +
 
+        /* v1.5.4 #5986 — 세 영역(① 레벨별 · ② 주제별 · ③ 1:1 대결)을 각각 다른 톤의 카드로 뚜렷이 구분 */
         '<button class="modecard mlevel" data-act="daily:start">' +
           '<span class="ml-ic">' + I('arrow', 22, 2.4) + '</span>' +
           '<span class="ml-tx">' +
-            '<b>레벨별 게임</b>' +
+            '<b><i class="mno">1</i>레벨별 게임</b>' +
             '<em>Lv.' + lv.level + ' 도전 · 5주제 골고루 10문제' + (solved ? ' · 오늘 ' + solved + '/10' : '') + '</em>' +
           '</span>' +
           '<span class="ml-go">바로 시작<i>›</i></span>' +
         '</button>' +
 
         '<section class="modecard mtopic">' +
-          '<div class="mt-head"><b>주제별 게임</b><em>주제를 누르면 바로 시작</em></div>' +
+          '<div class="mt-head"><b><i class="mno">2</i>주제별 게임</b><em>주제를 누르면 바로 시작</em></div>' +
           '<div class="mt-chips">' + chips + '</div>' +
         '</section>' +
 
-        '<div class="mvshead">' +
-          '<b>1:1 대결</b>' +
-          '<em>' + (battles ? rec.wins + '승 ' + rec.losses + '패 · 레이팅 ' + rec.rating : '5문제 · 문제당 ' + (window.Pvp ? Pvp.QTIME : 15) + '초') + '</em>' +
-        '</div>' +
-        '<div class="mvsrow">' + vss + '</div>' +
+        '<section class="modecard mpvp">' +
+          '<div class="mt-head"><b><i class="mno">3</i>1:1 대결</b>' +
+            '<em>' + (battles ? rec.wins + '승 ' + rec.losses + '패 · 레이팅 ' + rec.rating : '5문제 · 문제당 ' + (window.Pvp ? Pvp.QTIME : 15) + '초') + '</em></div>' +
+          '<div class="mvsrow">' + vss + '</div>' +
+        '</section>' +
 
         /* v1.5.4 #5887 — 보조 진입(대결 패스·전체 랭킹·지난 문제)은 홈으로 옮겼다.
            게임 모드는 레벨별·주제별·온라인·AI·친구 5가지 시작 전용. */
@@ -726,17 +727,14 @@ var Screens = (function () {
       ? '<div class="rsz-up">' + I('crown', 15, 1.9) +
         '<span><b>Lv.' + r.levelUp.to + ' 달성!</b> 새 캐릭터가 열렸어요</span></div>'
       : '';
-    /* v1.5.4 — 스테이지 클리어로 얻은 캐릭터 드랍 */
+    /* v1.5.4 #6017 — 드랍은 상자를 열 때 '조각'으로 나온다. 결과에는 상자에 담긴 조각 수를 알려 준다. */
     var dropCard = '';
-    if (r.charDrop) {
-      var cd = r.charDrop;
-      var dtx = cd.kind === 'new' ? '새 캐릭터 획득!'
-        : (cd.kind === 'up' ? ('성급 진급! ' + (cd.from || 1) + '성 → ' + cd.star + '성')
-          : ('중복 +1 · 합성 재료 ' + (cd.dups || 1) + '개'));
+    if (r.chest && r.shardPieces > 0) {
       dropCard = '<div class="rs-drop">' +
-        '<span class="rd-pet">' + pet(cd.id, 44, 'pet') + '</span>' +
-        '<span class="rd-tx"><b>' + E(cd.name) + ' <em>' + cd.star + '성</em></b><em>' + E(dtx) + '</em></span>' +
-        '<button class="rd-go" data-act="nav:char">성장</button></div>';
+        '<span class="rd-pet">' + I('chest', 26, 2) + '</span>' +
+        '<span class="rd-tx"><b>캐릭터 조각 <em>' + r.shardPieces + '개</em></b>' +
+        '<em>' + (r.shardPieces >= 3 ? '만점! 조각 3개가 든 상자' : (r.shardPieces === 2 ? '조각 2개가 든 상자' : '조각 1개가 든 상자')) + ' · 열어서 확인하세요</em></span>' +
+        '<button class="rd-go" data-act="chest:open" data-i="' + (r.chest.i || 0) + '">열기</button></div>';
     }
 
     var prog = progressLine();
@@ -1699,7 +1697,9 @@ var Screens = (function () {
         '<span class="pc-num">' + m.num + '</span>' +
         '<span class="pc-pet">' + pet(m.id, 42, 'pet') + '</span>' +
         '<span class="pc-n">' + E(locked ? 'Lv.' + m.unlockLevel : m.name) + '</span>' +
-        '<span class="pc-t" style="color:' + t.ink + '">' + E(locked ? t.name : ('★' + ((cs && cs.star) || 1) + ' · Lv.' + ((cs && cs.lv) || 1))) + '</span>' +
+        '<span class="pc-t" style="color:' + t.ink + '">' + E(locked
+          ? (Store.shardCount && Store.shardCount(m.id) ? (Store.shardCount(m.id) + '/' + Store.shardNeed(m.id) + '조각') : t.name)
+          : ('★' + ((cs && cs.star) || 1) + ' · Lv.' + ((cs && cs.lv) || 1))) + '</span>' +
         (locked ? '<span class="pc-lock">' + I('lock', 11, 2.2) + '</span>' : '') +
         (on ? '<span class="pc-check">' + I('check', 11, 2.6) + '</span>' : '') +
         '</button>';
@@ -1822,6 +1822,26 @@ var Screens = (function () {
         '</div>';
     }
 
+    /* v1.5.4 #6017 — 상자에서 모은 조각: 필요 조각을 채우면 완성(보유 중이면 중복 +1) */
+    var shards = Store.shardList ? Store.shardList() : [];
+    var shardCard = '';
+    if (shards.length) {
+      shardCard = '<div class="ch-sec"><div class="ch-sh"><b>조각 모으는 중</b>' +
+        '<span>' + shards.length + '종 · 상자를 열어 모아요</span></div>' +
+        '<div class="ch-shards">' + shards.map(function (x) {
+          var full = x.shards >= x.need;
+          return '<div class="cs-row' + (full ? ' full' : '') + '">' +
+            '<span class="cs-pet">' + pet(x.id, 34, 'pet') + '</span>' +
+            '<span class="cs-tx"><b>' + E(x.name) + '</b>' +
+              '<em>' + x.shards + ' / ' + x.need + '조각' + (x.unlocked ? ' · 보유 중(중복 재료)' : '') + '</em>' +
+              '<span class="cs-bar"><i style="width:' + x.pct + '%"></i></span></span>' +
+            (full
+              ? '<button class="cs-go" data-act="char:sharddone" data-id="' + E(x.id) + '">완성</button>'
+              : '<span class="cs-need">' + (x.need - x.shards) + '개</span>') +
+            '</div>';
+        }).join('') + '</div></div>';
+    }
+
     /* 보유 캐릭터 — 눌러서 고른다 */
     var owned = Store.charList().filter(function (c) { return c.unlocked; });
     owned.sort(function (a, b) {
@@ -1846,6 +1866,7 @@ var Screens = (function () {
         hero + stats +
         '<div class="ch-sec"><div class="ch-sh"><b>레벨업</b><span>최대 Lv.' + sel.cap + '</span></div>' + upBtns + '</div>' +
         trCard +
+        shardCard +
         '<div class="ch-sec"><div class="ch-sh"><b>내 캐릭터</b><span>' + owned.length + '종 · 눌러서 골라요</span></div>' +
           '<div class="ch-list">' + cells + '</div></div>' +
         '<div class="ch-note">' + I('info', 13, 2) +

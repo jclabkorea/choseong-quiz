@@ -288,7 +288,7 @@ def main():
                 page.click('[data-act="nav:modes"]')
                 page.wait_for_timeout(320)
                 check(page.evaluate("() => App.state.screen") == "modes", "[%d] 홈 '게임 시작' → 모드 선택 화면" % w)
-                check(page.locator(".modecard").count() == 5, "[%d] 게임 모드 5가지" % w, page.locator(".modecard").count())
+                check(page.locator(".modecard").count() == 6, "[%d] 게임 모드 카드 6개(3패널+1:1 3종)" % w, page.locator(".modecard").count())
                 check(page.is_visible('[data-act="daily:start"]'), "[%d] ① 레벨별 게임" % w)
                 check(page.locator(".mt-chips .mchip").count() == 5, "[%d] ② 주제별 게임 주제 5개" % w, page.locator(".mt-chips .mchip").count())
                 check(page.is_visible('[data-act="pvp:start"][data-v="online"]'), "[%d] ③ 온라인 대결" % w)
@@ -790,26 +790,46 @@ def main():
                       and drops["r13"] == {"1": 100, "2": 100, "3": 100, "4": 80, "5": 50}
                       and drops["r16"] == {"1": 100, "2": 100, "3": 100, "4": 100, "5": 80},
                       "[%d] 드랍 확률표(10·13·16레벨)" % w, [drops["r10"], drops["r13"], drops["r16"]])
-                real = page.evaluate("""() => {
-                  const before = Store.drops();
-                  let got = null;
-                  for (let i = 0; i < 30 && !got; i++) got = Store.rollCharacterDrop(20);
-                  Store.state.chestSlots = [{ k: 'myth', at: Date.now(), until: Date.now() - 1, opened: false, rw: null }, null, null, null];
-                  Store.save();
-                  const o = Store.chestOpen(0);
-                  return { got: got, chest: (o && o.reward && o.reward.char) || null, drops: Store.drops(), before: before };
+                # ── 13-b) v1.5.4 #6017 — 상자에서는 완성본 대신 '조각' 1~3개 ──
+                needs = page.evaluate("() => ['char_01','char_13','char_22','char_30','char_38'].map((id) => Store.shardNeed(id))")
+                check(needs == [10, 20, 30, 40, 50], "[%d] 등급별 필요 조각 10/20/30/40/50" % w, needs)
+                sh = page.evaluate("""() => {
+                  Store.state.shards = {};
+                  const a = Store.addShards('char_01', 4);
+                  const b = Store.addShards('char_01', 6);
+                  const c = Store.addShards('char_13', 19);
+                  const d = Store.addShards('char_13', 1);
+                  return { a: a, b: b, c: c, d: d, left: Store.shardCount('char_01'), list: Store.shardList().length };
                 }""")
-                check(real["got"] and real["got"]["star"] == 5, "[%d] 20레벨 이상 드랍은 5성" % w, real["got"])
-                check(bool(real["chest"]), "[%d] 보물상자 오픈 시 캐릭터 드랍" % w, real["chest"])
-                check(real["drops"] > real["before"], "[%d] 드랍 수 통계 증가" % w, real["drops"])
+                check(sh["a"]["shards"] == 4 and sh["a"]["completed"] is False, "[%d] 조각이 쌓인다(4/10)" % w, sh["a"])
+                check(sh["b"]["completed"] and sh["left"] == 0, "[%d] 필요 조각을 채우면 완성" % w, sh["b"])
+                check(sh["c"]["shards"] == 19 and sh["d"]["completed"], "[%d] 희귀는 20조각에서 완성" % w, [sh["c"], sh["d"]])
+                chest = page.evaluate("""() => {
+                  Store.state.shards = {};
+                  const out = [];
+                  for (let i = 0; i < 6; i++) {
+                    Store.state.chestSlots = [{ k: 'myth', at: Date.now(), until: Date.now() - 1, opened: false, rw: null, pieces: 3 }, null, null, null];
+                    const o = Store.chestOpen(0);
+                    out.push(o.reward.char);
+                  }
+                  return { out: out, drops: Store.drops() };
+                }""")
+                chars = chest["out"]
+                check(all(c and 1 <= c["pieces"] <= 3 for c in chars), "[%d] 상자에서 조각 1~3개" % w, chars[:2])
+                check(all(c and c["need"] in (10, 20, 30, 40, 50) for c in chars), "[%d] 조각은 등급별 캐릭터" % w, chars[:2])
+                check(any((c or {}).get("shards", 0) > 0 for c in chars), "[%d] 조각이 S.shards 에 누적" % w, [c and c["shards"] for c in chars])
+                ui = page.evaluate("""() => {
+                  Store.state.shards = { char_13: 12, char_22: 5 };
+                  App.go('char');
+                  const rows = [].map.call(document.querySelectorAll('.cs-row'), (r) => r.innerText.replace(/\\s+/g, ' '));
+                  return rows;
+                }""")
+                check(len(ui) == 2 and any("12 / 20" in t for t in ui), "[%d] 캐릭터 성장 화면 조각 진행률" % w, ui)
 
                 # ── 14) 결과 화면 XP 게이지 + 캐릭터 드랍 카드 ──
                 page.evaluate("""() => {
                   Session.clear();
-                  Store.state.xp = 500; Store.state.chars = {}; Store.state.dups = {};
-                  Store.rollCharacterDrop = function (lv) {
-                    return { id: 'char_13', name: '아기 코알라', num: 13, star: 2, kind: 'new', level: lv };
-                  };
+                  Store.state.xp = 500; Store.state.chars = {}; Store.state.dups = {}; Store.state.shards = {};
                   Store.save(); App.go('home', {replace:true});
                 }""")
                 page.wait_for_timeout(280)
@@ -828,9 +848,11 @@ def main():
                 check(page.evaluate("() => !!(App.summary && App.summary.xpBefore && App.summary.xpAfter)"),
                       "[%d] XP 오르기 전·뒤 기록" % w)
                 dcard = page.evaluate("() => { const d = document.querySelector('.rs-drop'); return d ? d.innerText : null; }")
-                check(bool(dcard) and "아기 코알라" in dcard and "2성" in dcard and "새 캐릭터" in dcard,
-                      "[%d] 결과 화면 캐릭터 드랍 카드" % w, dcard)
-                page.evaluate("() => { delete Store.rollCharacterDrop; App.go('home', {replace:true}); }")
+                pieces = page.evaluate("() => App.summary && App.summary.shardPieces")
+                check(pieces == 3, "[%d] 만점이면 조각 3개(#6017)" % w, pieces)
+                check(bool(dcard) and "캐릭터 조각" in dcard and "3개" in dcard,
+                      "[%d] 결과 화면 조각 상자 카드" % w, dcard)
+                page.evaluate("() => { App.go('home', {replace:true}); }")
                 page.wait_for_timeout(240)
 
                 # ── 15) #5721 선물 없는 편지 · #5730 편지 삭제 ──
