@@ -235,12 +235,13 @@ def main():
             check(bool(quick) and quick["acts"] == ["nav:mailbox", "nav:bag", "att:open", "pass:open", "shop:open", "nav:dex"],
                   "왼쪽 위 퀵아이콘 6종(편지함·가방·출석·퀴즈패스·상점·캐릭터)", quick)
             check(bool(quick) and quick["left"] == 12, "퀵아이콘 왼쪽 여백 12px(#6067)", quick and quick["left"])
-            # v1.5.9 #6616·#6627 — 레퍼런스(게임 로비) 사진대로 '컬러 아이콘 + 진한 라벨 바' 세로형 게임 버튼.
-            # 좌우로 나누지 않고 왼쪽 1열 6줄 그대로(#6627), 46×46px 정사각.
+            # v1.6.0 #6667 — 박종철 님 "색상이나 디자인은 예전 그대로", "버튼 마다 간격을 더 크게".
+            # v1.5.9 의 컬러 6종·진한 라벨 바를 걷어내고 v1.5.8 의 파스텔 크림 카드로 되돌리되,
+            # 세로형 컴팩트(58×40)·왼쪽 1열 6줄은 그대로 두고 버튼 사이 간격만 4 → 10px 로 넓힌다.
             check(bool(quick) and len(set(quick["lefts"])) == 1 and len(set(quick["tops"])) == 6 and len(set(quick["hei"])) == 1,
                   "퀵메뉴 왼쪽 세로 1줄(1열×6줄)(#6627)", quick and (quick["lefts"], quick["tops"]))
-            check(bool(quick) and all(44 <= w <= 50 for w in quick["wid"]) and all(44 <= h <= 48 for h in quick["hei"]),
-                  "퀵메뉴 46×46px 정사각 게임 버튼(#6627)", quick and (quick["wid"], quick["hei"]))
+            check(bool(quick) and all(56 <= w <= 60 for w in quick["wid"]) and all(39 <= h <= 41 for h in quick["hei"]),
+                  "퀵메뉴 58×40 세로형 컴팩트 카드(#6667)", quick and (quick["wid"], quick["hei"]))
             qface = page.evaluate("""() => [].map.call(document.querySelectorAll('.gqbtn'), (e) => {
               const cs = getComputedStyle(e);
               const ic = e.querySelector('.gqic').getBoundingClientRect();
@@ -248,23 +249,26 @@ def main():
               const lb = e.querySelector('.gqlbl');
               const ls = getComputedStyle(lb);
               const bb = e.getBoundingClientRect(), lr = lb.getBoundingClientRect();
-              const m = ls.backgroundColor.match(/\\d+/g) || [];
-              return { bg: cs.backgroundImage.slice(0, 60), icon: svg ? Math.round(svg.getBoundingClientRect().width) : 0,
-                       iconTop: Math.round(ic.top - bb.top), bar: m.slice(0, 3).map(Number),
-                       barText: ls.color, barFull: Math.round(lr.width - bb.width),
-                       barBottom: Math.round(bb.bottom - lr.bottom), fs: parseFloat(ls.fontSize),
-                       clip: lb.scrollWidth - lb.clientWidth };
+              return { bg: cs.backgroundImage.slice(0, 60), border: cs.borderTopWidth + ' ' + cs.borderTopColor,
+                       icon: svg ? Math.round(svg.getBoundingClientRect().width) : 0,
+                       iconTop: Math.round(ic.top - bb.top),
+                       lbBg: ls.backgroundColor, lbColor: ls.color,
+                       lbTop: Math.round(lr.top - bb.top), lbBot: Math.round(bb.bottom - lr.bottom),
+                       lbOver: Math.round(lr.width - bb.width),
+                       fs: parseFloat(ls.fontSize), clip: lb.scrollWidth - lb.clientWidth };
             })""")
-            check(bool(qface) and len(set(x["bg"] for x in qface)) >= 5,
-                  "퀵메뉴 6종이 서로 다른 포인트 컬러(#6616)", qface and [x["bg"][:40] for x in qface])
-            check(bool(qface) and all(x["icon"] >= 20 for x in qface) and all(x["iconTop"] <= 6 for x in qface),
-                  "퀵메뉴 아이콘 20px 이상·위쪽 컬러 영역(#6616)", qface and [(x["icon"], x["iconTop"]) for x in qface])
-            check(bool(qface) and all(sum(x["bar"][:3]) <= 330 for x in qface) and all(x["barText"] == "rgb(255, 255, 255)" for x in qface),
-                  "퀵메뉴 라벨은 진한 바 위 흰 글씨(#6616)", qface and [(x["bar"], x["barText"]) for x in qface])
-            check(bool(qface) and all(abs(x["barFull"]) <= 1 for x in qface) and all(0 <= x["barBottom"] <= 2 for x in qface),
-                  "퀵메뉴 라벨 바는 버튼 아래쪽 폭 전체(#6616)", qface and [(x["barFull"], x["barBottom"]) for x in qface])
-            check(bool(qface) and all(x["fs"] >= 9 for x in qface) and all(x["clip"] <= 0 for x in qface),
-                  "퀵메뉴 글씨 9px 이상·잘림 없음(#6616)", qface and [(x["fs"], x["clip"]) for x in qface])
+            check(bool(qface) and all(x["bg"].startswith("linear-gradient(rgb(255, 253, 248)") for x in qface)
+                  and all(x["border"] == "2px rgb(224, 200, 168)" for x in qface),
+                  "퀵메뉴 6개 모두 같은 파스텔 크림 카드 + 얇은 테두리(#6667)", qface and [x["bg"][:34] for x in qface])
+            check(bool(qface) and all(15 <= x["icon"] <= 18 for x in qface) and all(x["iconTop"] <= 6 for x in qface),
+                  "퀵메뉴 아이콘 15~18px·카드 위쪽(#6667)", qface and [(x["icon"], x["iconTop"]) for x in qface])
+            check(bool(qface) and all(x["lbBg"] == "rgba(0, 0, 0, 0)" for x in qface)
+                  and all(x["lbColor"] == "rgb(122, 90, 37)" for x in qface),
+                  "퀵메뉴 글씨는 라벨 바 없이 짙은 브라운(#6667)", qface and [(x["lbBg"], x["lbColor"]) for x in qface])
+            check(bool(qface) and all(x["lbTop"] >= 0 and x["lbBot"] >= 1 and x["lbOver"] <= 0 for x in qface),
+                  "퀵메뉴 글씨가 카드 안에 들어감(#6667)", qface and [(x["lbTop"], x["lbBot"], x["lbOver"]) for x in qface])
+            check(bool(qface) and all(x["fs"] >= 10 for x in qface) and all(x["clip"] <= 0 for x in qface),
+                  "퀵메뉴 글씨 10px 이상·잘림 없음(#6667)", qface and [(x["fs"], x["clip"]) for x in qface])
             gapsq = page.evaluate("""() => {
               const btns = [].map.call(document.querySelectorAll('.gqbtn'), (e) => e.getBoundingClientRect());
               const tops = Array.from(new Set(btns.map((r) => Math.round(r.top)))).sort((a, b) => a - b);
@@ -272,7 +276,7 @@ def main():
               const h = Math.round(btns[0].height);
               return Math.round(tops[1] - (tops[0] + h));
             }""")
-            check(gapsq is not None and 0 <= gapsq <= 8, "퀵메뉴 세로 간격 좁힘(#6067)", gapsq)
+            check(gapsq is not None and 8 <= gapsq <= 11, "퀵메뉴 세로 간격 넓힘 10px(#6667)", gapsq)
             qspace = page.evaluate("""() => {
               const q = document.querySelector('.gquick').getBoundingClientRect();
               const lv = document.querySelector('.glvl').getBoundingClientRect();
@@ -282,7 +286,7 @@ def main():
                        node: Math.round(node.left - q.right), h: Math.round(q.height),
                        mapTop: Math.round(document.querySelector('.gmapwrap').getBoundingClientRect().top) };
             }""")
-            # v1.5.9 #6627 — .gquick top 18→30px 로 내려 프로필 Lv 배지와의 간격을 61→73px 로 벌린다
+            # v1.5.9 #6627 · v1.6.0 #6667 — .gquick top 30px 로 프로필 Lv 배지와의 간격 73px 유지
             check(qspace["lvl"] >= 60 and qspace["chest"] >= 4 and qspace["node"] >= 8,
                   "퀵메뉴 줄이 Lv 배지·보물상자·지도 노드와 겹치지 않음(#6627)", qspace)
             budge = page.evaluate("""() => {
@@ -296,8 +300,8 @@ def main():
             }""")
             check(bool(budge) and all(b["out"] >= 2 and b["up"] >= 2 for b in budge),
                   "퀵메뉴 배지는 오른쪽 위 모서리 바깥(#6616)", budge)
-            check(bool(budge) and all(b["rgb"][0] >= 190 and b["rgb"][1] <= 120 and b["rgb"][2] <= 110 for b in budge),
-                  "퀵메뉴 배지는 빨간 포인트 색(#6616)", budge and [b["rgb"] for b in budge])
+            check(bool(budge) and all(b["rgb"][0] >= 200 and 140 <= b["rgb"][1] <= 190 and b["rgb"][2] <= 175 for b in budge),
+                  "퀵메뉴 배지는 파스텔 살구색 포인트(#6667)", budge and [b["rgb"] for b in budge])
             stack = page.evaluate("""() => {
               const p = document.querySelector('.gplay').getBoundingClientRect();
               const d = document.querySelector('.gduo').getBoundingClientRect();

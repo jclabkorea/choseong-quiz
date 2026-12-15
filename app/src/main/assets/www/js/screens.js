@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.5.9';
+  var APP_VERSION = '1.6.0';
 
   /* ---------- v1.5.4 성급 표시 ----------
      채운 별 = 지금 성급, 빈 별 = 이 등급의 최대 성급 */
@@ -130,18 +130,17 @@ var Screens = (function () {
     }).join('');
 
     /* v1.5.6 #6249 — 왼쪽 위 퀵메뉴 6개를 세로 한 줄(1열×6줄)로 편다.
-       v1.5.9 #6616·#6627 — 레퍼런스(게임 로비) 사진에 맞춰 흰 카드 대신 '컬러 아이콘 영역 + 진한 라벨 바'
-       세로형 게임 버튼으로 바꾼다. 좌우로 나누지 않고 왼쪽 1열 6줄 그대로(박종철 님 #6627 "왼쪽에만 해").
-       항목마다 포인트 컬러를 달리해 한눈에 구분되게 한다. */
+       v1.6.0 #6667 — 색·디자인은 v1.5.8 그대로(담백한 크림 카드 + 얇은 테두리 + 짙은 브라운 아이콘·글씨).
+       v1.5.9 의 항목별 포인트 컬러(q-mint·q-amber…)는 걷어냈다. 간격만 넓어진다(CSS). */
     var quick = [
-      { act: 'nav:mailbox', lbl: '편지함', cls: 'q-mint', ic: I('mail', 22, 2.1), badge: lc.unread ? String(lc.unread) : '' },
-      { act: 'nav:bag', lbl: '가방', cls: 'q-amber', ic: I('bag', 22, 2.1), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
-      { act: 'att:open', lbl: '출석보상', cls: 'q-coral', ic: I('cal', 22, 2.1), badge: att.claimed ? '' : ('D' + att.nextDay) },
-      { act: 'pass:open', lbl: '퀴즈패스', cls: 'q-lav', ic: I('ticket', 22, 2.1), badge: 'Lv.' + lv.level },
-      { act: 'shop:open', lbl: '상점', cls: 'q-sky', ic: I('coin', 22, 2.1), badge: '' },
-      { act: 'nav:dex', lbl: '캐릭터', cls: 'q-rose', ic: I('grid', 22, 2.1), badge: '' }
+      { act: 'nav:mailbox', lbl: '편지함', ic: I('mail', 17, 2), badge: lc.unread ? String(lc.unread) : '' },
+      { act: 'nav:bag', lbl: '가방', ic: I('bag', 17, 2), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
+      { act: 'att:open', lbl: '출석보상', ic: I('cal', 17, 2), badge: att.claimed ? '' : ('D' + att.nextDay) },
+      { act: 'pass:open', lbl: '퀴즈패스', ic: I('ticket', 17, 2), badge: 'Lv.' + lv.level },
+      { act: 'shop:open', lbl: '상점', ic: I('coin', 17, 2), badge: '' },
+      { act: 'nav:dex', lbl: '캐릭터', ic: I('grid', 17, 2), badge: '' }
     ].map(function (q) {
-      return '<button class="gqbtn ' + q.cls + '" data-act="' + q.act + '" aria-label="' + q.lbl + '">' +
+      return '<button class="gqbtn" data-act="' + q.act + '" aria-label="' + q.lbl + '">' +
         '<span class="gqic">' + q.ic + '</span>' +
         '<span class="gqlbl">' + q.lbl + '</span>' +
         (q.badge ? '<b class="gqbadge">' + E(q.badge) + '</b>' : '') +
