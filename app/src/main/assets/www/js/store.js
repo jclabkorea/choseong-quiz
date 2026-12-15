@@ -29,7 +29,7 @@ var Store = (function () {
   var SCORE_PER = 160;        // 문제당 기본 점수
   var WRONG_CAP = 200;
   var SET_SIZE = 10;
-  var XP_BASE = 10;           // 정답 1개 기본 XP
+  var XP_BASE = 7;            // 정답 1개 기본 XP (v1.5.6 #6284 — 10 → 7로 절제)
   var RATING_START = 1000;    // PvP 레이팅 시작값
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -233,12 +233,11 @@ var Store = (function () {
 
   /* ---------- 레벨·XP ----------
      레벨이 오를수록 어려운 문항 비중이 커진다. XP 는 정답마다(난이도·콤보 보너스) 쌓인다. */
-  /* v1.5.4 — 레벨업을 천천히(#5664): Lv.1→2 에 220 XP, 이후 단계마다 조금씩 가파르게.
-     한 판(10문제) 만점이 약 200~250 XP 라서, 초반에는 한 판에 한 레벨 정도만 오른다.
-     스테이지가 끝없이 이어지는 게임이라 후반은 선형+제곱으로 넉넉히 벌려 둔다. */
+  /* v1.5.6 #6284 — '레벨업은 더 천천히': Lv.1→2 에 420 XP(전 220), 단계마다 제곱으로 더 가팔라진다.
+     (전: 220 + 70(n-1) + 6(n-1)²) 같은 XP에서 레벨이 한참 낮게 오른다. */
   function needFor(level) {
     var lv = Math.max(1, level || 1);
-    return Math.round(220 + (lv - 1) * 70 + (lv - 1) * (lv - 1) * 6);   /* Lv.n → n+1 에 필요한 XP */
+    return Math.round(420 + (lv - 1) * 150 + (lv - 1) * (lv - 1) * 12);   /* Lv.n → n+1 에 필요한 XP */
   }
   function levelOf(xp) {
     var lv = 1, rest = Math.max(0, xp || 0);
@@ -339,9 +338,10 @@ var Store = (function () {
     return lp.total > 0 && lp.solved >= lp.total;
   }
 
+  /* v1.5.6 #6284 — 콤보 보너스도 절제(최대 +6). 한 판 만점이 약 130~170 XP */
   function xpForAnswer(item, combo) {
     var d = (item && item.difficulty) || 2;
-    return XP_BASE + d * 2 + Math.min(10, Math.max(0, combo || 0) * 2);
+    return XP_BASE + d * 2 + Math.min(6, Math.max(0, combo || 0) * 2);
   }
 
   /* ---------- PvP 프로필 ---------- */
@@ -1588,13 +1588,15 @@ var Store = (function () {
     legend: { start: 2, max: 5 },
     myth:   { start: 3, max: 6 }
   };
-  /* 레벨·성급 1당 오르는 양 — 화면에 그대로 적어 두는 투명한 수치 */
+  /* 레벨·성급 1당 오르는 양 — 화면에 그대로 적어 두는 투명한 수치
+     v1.5.6 #6308 — 레벨업 상승폭을 조금씩으로 낮쳤다(1Lv당 점수 +0.08%p · 코인 +0.06%p).
+     노멀 Lv.14 도 점수 +3.0% · 코인 +2.8% 수준에 머문다. 성급·6성 보너스도 함께 절반 이하로. */
   var GROWTH = {
-    scoreLv: 0.004, coinLv: 0.003,
-    scoreStar: 0.05, coinStar: 0.04,
-    timeLvStep: 25,      /* 25레벨마다 +1초 */
-    timeStar: 1,         /* 성급 1 오를 때마다 +1초 */
-    sixStar: { score: 0.10, coin: 0.10, time: 2 },
+    scoreLv: 0.0008, coinLv: 0.0006,
+    scoreStar: 0.012, coinStar: 0.010,
+    timeLvStep: 40,      /* 40레벨마다 +1초(높은 레벨 구간에서만) */
+    timeStar: 0.5,       /* 성급 1 오를 때마다 +0.5초 */
+    sixStar: { score: 0.02, coin: 0.02, time: 1 },
     adPerDay: 5,
     levelCashKrw: 1200,
     dupNeed: 2
@@ -1711,12 +1713,13 @@ var Store = (function () {
       lv: c.lv, star: c.star, cap: c.cap
     };
   }
-  /** 다음 레벨까지 필요한 코인 — v1.5.5 #6104 밸런스: 100 + 50L + 3L² (Lv.1→153 · Lv.20→2,300 · Lv.80→23,300)
+  /** 다음 레벨까지 필요한 코인 — v1.5.6 #6284 한 단계 더 높인 밸런스: 240 + 150L + 12L²
+      (Lv.1→402 · Lv.10 2,940 · Lv.20 8,040 · Lv.80 89,040 — 전 100 + 50L + 3L² 의 약 2.5~4배)
       고레벨일수록 코인 부담이 커져 ₩1,200 현금 레벨업과 하루 5회 광고의 값어치가 살아난다. */
   function charLevelCost(id) {
     var c = charState(id);
     if (!c) return 0;
-    return 100 + c.lv * 50 + c.lv * c.lv * 3;
+    return 240 + c.lv * 150 + c.lv * c.lv * 12;
   }
   function charLevelKrw() { return GROWTH.levelCashKrw; }
   function charAdLeft() {

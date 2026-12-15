@@ -481,7 +481,7 @@ var Pvp = (function () {
     /* 학습 기록에도 남긴다 — 오답노트·단어 도감·XP */
     Store.recordAnswer(q, ok, ok ? 'pvp' : (how || 'submit'));
     if (!ok) Store.addWrong(q, null);
-    if (ok) Store.addXp(8 + (q.difficulty || 2) * 2);
+    if (ok) Store.addXp(5 + (q.difficulty || 2));   /* v1.5.6 #6284 — 1:1 정답 XP도 절제 */
 
     s.graded = true;
     s.lastGrade = { ok: ok, how: how || 'submit', gain: gain, speed: speed, at: now(), oppFirst: oppAhead, mul: mul };
@@ -535,7 +535,7 @@ var Pvp = (function () {
     if (Store.bumpCharStats) {
       Store.bumpCharStats({ plays: 1, pvpPlays: 1, pvpWins: res === 'win' ? 1 : 0, bestScore: s.score || 0 });
     }
-    var xp = res === 'win' ? 40 : res === 'draw' ? 20 : 10;
+    var xp = res === 'win' ? 24 : res === 'draw' ? 12 : 6;   /* v1.5.6 #6284 — 대결 보상 XP 절제 */
     var xpInfo = Store.addXp(xp);
     /* v1.5.0 — 1:1 대결 패스 포인트 적립 + 보물상자 1개 */
     var passInfo = Store.addPvpPass ? Store.addPvpPass(res, s.correct) : { gain: 0, pts: 0, tier: 1, tierAfter: 1 };

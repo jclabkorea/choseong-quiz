@@ -226,13 +226,22 @@ def main():
                        labels: [].map.call(box.querySelectorAll('.gqbtn'), (e) => e.innerText.replace(/\s+/g, '')),
                        left: Math.round(b.left), right: Math.round(b.right), width: Math.round(b.width),
                        tops: [].map.call(box.querySelectorAll('.gqbtn'), (e) => Math.round(e.getBoundingClientRect().top)),
-                       hei: [].map.call(box.querySelectorAll('.gqbtn'), (e) => Math.round(e.getBoundingClientRect().height)) };
+                       hei: [].map.call(box.querySelectorAll('.gqbtn'), (e) => Math.round(e.getBoundingClientRect().height)),
+                       lefts: [].map.call(box.querySelectorAll('.gqbtn'), (e) => Math.round(e.getBoundingClientRect().left)),
+                       wid: [].map.call(box.querySelectorAll('.gqbtn'), (e) => Math.round(e.getBoundingClientRect().width)),
+                       fs: [].map.call(box.querySelectorAll('.gqlbl'), (e) => parseFloat(getComputedStyle(e).fontSize)),
+                       clip: [].map.call(box.querySelectorAll('.gqlbl'), (e) => e.scrollWidth - e.clientWidth) };
             }""")
             check(bool(quick) and quick["acts"] == ["nav:mailbox", "nav:bag", "att:open", "pass:open", "shop:open", "nav:dex"],
                   "왼쪽 위 퀵아이콘 6종(편지함·가방·출석·퀴즈패스·상점·캐릭터)", quick)
             check(bool(quick) and quick["left"] == 12, "퀵아이콘 왼쪽 여백 12px(#6067)", quick and quick["left"])
-            check(bool(quick) and len(set(quick["tops"])) == 3 and len(set(quick["hei"])) == 1,
-                  "퀵아이콘 2열×3줄 컴팩트 배치(#6067)", quick and quick["tops"])
+            # v1.5.6 #6249 — 2열×3줄 → 세로 한 줄(1열×6줄), 낮고 넓은 가로형 버튼, 글씨 확대
+            check(bool(quick) and len(set(quick["lefts"])) == 1 and len(set(quick["tops"])) == 6 and len(set(quick["hei"])) == 1,
+                  "퀵아이콘 세로 한 줄(1열×6줄)(#6249)", quick and (quick["lefts"], quick["tops"]))
+            check(bool(quick) and all(74 <= w <= 84 for w in quick["wid"]) and all(28 <= h <= 31 for h in quick["hei"]),
+                  "퀵아이콘 낮고 넓은 가로형 버튼(#6249)", quick and (quick["wid"], quick["hei"]))
+            check(bool(quick) and min(quick["fs"]) >= 11 and all(c <= 0 for c in quick["clip"]),
+                  "퀵아이콘 글씨 11px 이상·잘림 없음(#6249)", quick and (quick["fs"], quick["clip"]))
             gapsq = page.evaluate("""() => {
               const btns = [].map.call(document.querySelectorAll('.gqbtn'), (e) => e.getBoundingClientRect());
               const tops = Array.from(new Set(btns.map((r) => Math.round(r.top)))).sort((a, b) => a - b);
@@ -241,6 +250,16 @@ def main():
               return Math.round(tops[1] - (tops[0] + h));
             }""")
             check(gapsq is not None and 0 <= gapsq <= 8, "퀵아이콘 세로 간격 좁힘(#6067)", gapsq)
+            qspace = page.evaluate("""() => {
+              const q = document.querySelector('.gquick').getBoundingClientRect();
+              const lv = document.querySelector('.glvl').getBoundingClientRect();
+              const ch = document.querySelector('.gchestzone').getBoundingClientRect();
+              const node = document.querySelector('.gnode.now').getBoundingClientRect();
+              return { lvl: Math.round(q.top - lv.bottom), chest: Math.round(ch.top - q.bottom),
+                       node: Math.round(node.left - q.right), h: Math.round(q.height) };
+            }""")
+            check(qspace["lvl"] >= 2 and qspace["chest"] >= 4 and qspace["node"] >= 8,
+                  "퀵아이콘 줄이 Lv 배지·보물상자·지도 노드와 겹치지 않음(#6249)", qspace)
             budge = page.evaluate("""() => {
               const box = document.querySelector('.gquick');
               return [].map.call(box.querySelectorAll('.gqbadge'), (e) => {
@@ -290,12 +309,53 @@ def main():
                   "홈 3칸 같은 높이·같은 줄(#5896)", trio)
             check(bool(trio) and trio["archive"] and "지난 문제" in trio["label"],
                   "홈에 지난 문제 버튼(#5887)", trio and trio["label"])
+            # v1.5.6 #6249 — 3칸의 정렬·패딩·글씨를 같게, 진행 막대도 같은 자리(지난 문제는 빈 트랙)
+            trio2 = page.evaluate("""() => ['.gpassrow', '.grankrow', '.gpastrow'].map((s) => {
+              const e = document.querySelector(s);
+              const b = e.querySelector('.gdual b'), m = e.querySelector('.gdual em'), bar = e.querySelector('.gprbar');
+              const i = bar.querySelector('i');
+              const br = bar.getBoundingClientRect();
+              return { align: getComputedStyle(e).textAlign, bAlign: getComputedStyle(b).textAlign,
+                       bFs: parseFloat(getComputedStyle(b).fontSize), mFs: parseFloat(getComputedStyle(m).fontSize),
+                       pad: getComputedStyle(e).padding, bClip: b.scrollWidth - b.clientWidth, mClip: m.scrollWidth - m.clientWidth,
+                       barTop: Math.round(br.top), barH: Math.round(br.height),
+                       fill: i ? i.style.width : null };
+            })""")
+            check(all(x["align"] == "center" and x["bAlign"] == "center" for x in trio2),
+                  "홈 3칸 글씨 가운데 정렬 통일(#6249)", trio2)
+            check(len(set(x["bFs"] for x in trio2)) == 1 and len(set(x["mFs"] for x in trio2)) == 1
+                  and len(set(x["pad"] for x in trio2)) == 1,
+                  "홈 3칸 글씨 크기·패딩 통일(#6249)", trio2)
+            check(all(x["bClip"] <= 0 and x["mClip"] <= 0 for x in trio2),
+                  "홈 3칸 글씨 잘림·줄바꿈 어색함 없음(#6249)", trio2)
+            check(len(set(x["barTop"] for x in trio2)) == 1 and len(set(x["barH"] for x in trio2)) == 1,
+                  "홈 3칸 진행 막대 같은 자리·같은 높이(#6249)", trio2)
+            check(trio2[2]["fill"] is None and all(x["fill"] != "100%" for x in trio2),
+                  "지난 문제의 의미 없는 꽉 찬 막대 제거(#6249)", trio2)
             check(page.locator(".gchestrow .g-slot").count() == 4, "보물상자 4칸", page.locator(".gchestrow .g-slot").count())
             check(page.locator(".tabbar").count() == 0, "하단 탭바 없음")
             sc = page.evaluate("""() => { const g = document.querySelector('.gscroll'); return g ? [g.scrollHeight, g.clientHeight] : [0, 0]; }""")
             check(sc[0] <= sc[1], "홈 세로 스크롤 없음", sc)
             if SHOT:
                 page.screenshot(path=str(SHOTS / "v14-03-home.png"))
+
+            # v1.5.6 #6262 — 지도 노드를 누르면 역사 같은 특정 주제가 아니라 레벨별 게임(5주제 고르게)
+            print("\n[Q02-c] 홈 지도 노드 → 레벨별 게임 (#6262)")
+            page.click('.gnode.now', force=True)
+            page.wait_for_timeout(450)
+            nodeS = page.evaluate("""() => {
+              const s = Session.get();
+              if (!s) return null;
+              const cnt = {};
+              s.items.forEach((q) => { cnt[q.category] = (cnt[q.category] || 0) + 1; });
+              return { kind: s.kind, n: s.items.length, cnt: cnt };
+            }""")
+            check(bool(nodeS) and nodeS["kind"] == "daily", "지도 노드를 누르면 레벨별 게임이 시작(#6262)", nodeS)
+            check(bool(nodeS) and nodeS["n"] == 10 and len(nodeS["cnt"]) == 5
+                  and all(v == 2 for v in nodeS["cnt"].values()),
+                  "레벨별 게임은 5주제 2문제씩(#6262)", nodeS and nodeS["cnt"])
+            page.evaluate("() => { Session.clear(); App.go('home', { replace: true }); }")
+            page.wait_for_timeout(300)
 
             print("\n[Q02-b] 게임 모드 선택 (v1.5.3)")
             page.click('[data-act="nav:modes"]')
@@ -557,10 +617,10 @@ def main():
               return { level: info.level, band: Store.levelBand(info.level), diffs: set.map(q => q.level),
                        need1: Store.needFor(1), need10: Store.needFor(10) };
             }""")
-            # v1.5.4 — 레벨업 곡선을 완만하게(#5664): Lv.1→2 에 220 XP
-            check(lv["need1"] == 220 and lv["need10"] > lv["need1"] * 4,
-                  "XP 곡선: Lv.1→2 220 XP · 단계마다 가파르게", [lv["need1"], lv["need10"]])
-            check(lv["level"] >= 6, "XP 2000 → Lv.6 이상(v1.5.4 곡선)", lv)
+            # v1.5.6 #6284 — 레벨업을 더 천천히: Lv.1→2 에 420 XP
+            check(lv["need1"] == 420 and lv["need10"] > lv["need1"] * 4,
+                  "XP 곡선: Lv.1→2 420 XP · 단계마다 가파르게(#6284)", [lv["need1"], lv["need10"]])
+            check(lv["level"] == 4, "XP 2000 → Lv.4(#6284 — 전 Lv.6보다 느림)", lv)
             check(lv["band"] == [lv["level"] - 1, lv["level"]], "레벨 구간 = [레벨-1, 레벨]", lv["band"])
             check(all(lv["band"][0] <= d <= lv["band"][1] for d in lv["diffs"]), "고레벨은 그 구간 문항만 출제", lv["diffs"])
             low = page.evaluate("""() => {
@@ -706,9 +766,21 @@ def main():
             check(tier["n1"] == "normal" and tier["n10"] == "normal", "1~10 노멀", tier["n1"])
             check(tier["n11"] == "rare" and tier["n28"] == "epic" and tier["n29"] == "legend" and tier["n36"] == "myth",
                   "등급 경계 11·28·29·36", [tier["n11"], tier["n28"], tier["n29"], tier["n36"]])
-            check(tier["myth"]["score"] == 0.5 and tier["myth"]["freeHint"] == 1 and tier["myth"]["pvpTime"] == 5,
-                  "초월 능력치(점수 50%·힌트+1·PvP+5초)", tier["myth"])
-            check(tier["epic"]["score"] == 0.22 and tier["epic"]["pvpTime"] == 2, "에픽 능력치", tier["epic"])
+            # v1.5.6 #6308 — 초기 능력치를 절반 이하로(초월 점수 22% · 에픽 9%)
+            check(tier["myth"]["score"] == 0.22 and tier["myth"]["freeHint"] == 1 and tier["myth"]["pvpTime"] == 2,
+                  "초월 능력치(점수 22%·힌트+1·PvP+2초)", tier["myth"])
+            check(tier["epic"]["score"] == 0.09 and tier["epic"]["pvpTime"] == 1, "에픽 능력치", tier["epic"])
+            low = page.evaluate("""() => {
+              Store.state.chars['char_01'] = { lv: 1, star: 1 };
+              const b1 = Store.charBonus('char_01');
+              Store.state.chars['char_01'] = { lv: 14, star: 1 };
+              const b14 = Store.charBonus('char_01');
+              return { lv1: b1, lv14: b14 };
+            }""")
+            # 노멀 1레벨 점수 +2% → 14레벨에도 +2~3%대(1Lv당 +0.1%p 이하)
+            check(0.01 <= low["lv1"]["score"] <= 0.02 and 0.02 <= low["lv14"]["score"] <= 0.035
+                  and (low["lv14"]["score"] - low["lv1"]["score"]) <= 0.014,
+                  "노멀 캐릭터 Lv.14 능력치 상승폭 소폭(#6319)", low)
             page.click('[data-act="profile:nick"]')
             page.wait_for_timeout(300)
             page.fill("#nickIn", "종철")
@@ -716,7 +788,7 @@ def main():
             page.wait_for_timeout(350)
             check(page.evaluate("() => Store.state.nick") == "종철", "닉네임 수정")
 
-            # v1.5.5 #6104 — 레벨업 코인 곡선: 100 + 50L + 3L² (Lv.1 153 · 20 2,300 · 80 23,300)
+            # v1.5.6 #6284 — 레벨업 코인 곡선을 더 가파르게: 240 + 150L + 12L² (Lv.1 402 · 20 8,040 · 80 89,040)
             costs = page.evaluate("""() => {
               const out = {};
               [1, 10, 20, 40, 60, 80].forEach((n) => {
@@ -725,8 +797,8 @@ def main():
               });
               return out;
             }""")
-            check(costs["1"] == 153 and costs["10"] == 900 and costs["20"] == 2300 and costs["80"] == 23300,
-                  "캐릭터 레벨업 코인 곡선(#6104)", costs)
+            check(costs["1"] == 402 and costs["10"] == 2940 and costs["20"] == 8040 and costs["80"] == 89040,
+                  "캐릭터 레벨업 코인 곡선(#6284)", costs)
             check(costs["80"] > costs["1"] * 100, "고레벨일수록 코인 부담이 크게 는다(#6104)", [costs["1"], costs["80"]])
 
             # v1.5.5 #6128 — 캐릭터 이름 짓기(도감·성장·말풍선에 반영, 빈 칸이면 기본 이름)

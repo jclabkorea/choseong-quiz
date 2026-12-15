@@ -689,8 +689,9 @@ def main():
                 }""")
                 check(six["r"]["ok"] and six["r"]["to"] == 6, "[%d] 5성 초월권으로 5→6성" % w, six["r"])
                 check(six["cap"] == 100, "[%d] 6성 레벨 상한 100 유지" % w, six["cap"])
-                check(six["after"]["score"] >= six["before"]["score"] + 0.1
-                      and six["after"]["pvpTime"] >= six["before"]["pvpTime"] + 2,
+                # v1.5.6 #6308 — 6성 진급 보너스도 소폭(점수 +2%p · 시간 +1초)
+                check(six["after"]["score"] >= six["before"]["score"] + 0.019
+                      and six["after"]["pvpTime"] >= six["before"]["pvpTime"] + 1,
                       "[%d] 6성 진급 보너스(점수·시간)" % w, [six["before"], six["after"]])
                 sb = page.evaluate("""() => {
                   Store.state.chars['char_13'] = { lv: 1, star: 1 };
@@ -975,7 +976,7 @@ def main():
                   Store.state.xp = keep; Store.save();
                   return { legacy: legacy, newAt1100: Store.levelOf(1100), target: target, level: info.level, need: Store.needFor(1) };
                 }""")
-                check(mig["legacy"] == 6 and mig["newAt1100"] == 4, "[%d] 새 곡선은 같은 XP에서 레벨이 낮다" % w, mig)
+                check(mig["legacy"] == 6 and mig["newAt1100"] == 3, "[%d] 새 곡선은 같은 XP에서 레벨이 낮다" % w, mig)
                 check(mig["level"] == mig["legacy"], "[%d] 업데이트 때 기존 레벨은 그대로 보존" % w, mig)
 
                 check(not console, "[%d] 콘솔 오류 0건" % w, "; ".join(console[:3]))

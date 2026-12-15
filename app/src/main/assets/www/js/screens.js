@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.5.5';
+  var APP_VERSION = '1.5.6';
 
   /* ---------- v1.5.4 성급 표시 ----------
      채운 별 = 지금 성급, 빈 별 = 이 등급의 최대 성급 */
@@ -129,15 +129,15 @@ var Screens = (function () {
         '<span class="gic">' + x.ic + '</span><span class="glbl">' + x.lbl + '</span></button>';
     }).join('');
 
-    /* v1.5.5 #6067·#6079 — 왼쪽 위 컴팩트 퀵메뉴 6개(편지함·가방·출석보상·퀴즈패스·상점·캐릭터 도감).
-       배지는 아이콘을 가리지 않게 버튼 바깥 모서리에 붙인다. */
+    /* v1.5.6 #6249 — 왼쪽 위 퀵메뉴 6개를 세로 한 줄(1열×6줄)로 편다.
+       아이콘은 왼쪽·글씨는 오른쪽(가로형), 버튼은 낮고 넓게. 배지는 오른쪽 위 바깥 모서리에 붙인다. */
     var quick = [
-      { act: 'nav:mailbox', lbl: '편지함', ic: I('mail', 16, 2), badge: lc.unread ? String(lc.unread) : '' },
-      { act: 'nav:bag', lbl: '가방', ic: I('bag', 16, 2), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
-      { act: 'att:open', lbl: '출석보상', ic: I('cal', 16, 2), badge: att.claimed ? '' : ('D' + att.nextDay) },
-      { act: 'pass:open', lbl: '퀴즈패스', ic: I('ticket', 16, 2), badge: 'Lv.' + lv.level },
-      { act: 'shop:open', lbl: '상점', ic: I('coin', 16, 2), badge: '' },
-      { act: 'nav:dex', lbl: '캐릭터', ic: I('grid', 16, 2), badge: '' }
+      { act: 'nav:mailbox', lbl: '편지함', ic: I('mail', 15, 2), badge: lc.unread ? String(lc.unread) : '' },
+      { act: 'nav:bag', lbl: '가방', ic: I('bag', 15, 2), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
+      { act: 'att:open', lbl: '출석보상', ic: I('cal', 15, 2), badge: att.claimed ? '' : ('D' + att.nextDay) },
+      { act: 'pass:open', lbl: '퀴즈패스', ic: I('ticket', 15, 2), badge: 'Lv.' + lv.level },
+      { act: 'shop:open', lbl: '상점', ic: I('coin', 15, 2), badge: '' },
+      { act: 'nav:dex', lbl: '캐릭터', ic: I('grid', 15, 2), badge: '' }
     ].map(function (q) {
       return '<button class="gqbtn" data-act="' + q.act + '" aria-label="' + q.lbl + '">' +
         '<span class="gqic">' + q.ic + '</span>' +
@@ -196,6 +196,8 @@ var Screens = (function () {
           '</button>' +
           (done ? '<button class="gtodayres" data-act="result:today">오늘 결과 보기 · ' + (day ? day.correct : 0) + '문제 정답</button>' : '') +
 
+          /* v1.5.6 #6249 — 3칸을 같은 미니 카드로 통일: 제목·설명은 가운데 정렬, 아래 진행 막대도 같은 자리.
+             지난 문제는 채울 진행도가 없으므로 막대를 채우지 않고 빈 트랙(점선)만 둔다. */
           '<div class="gduo">' +
             '<button class="gpassrow" data-act="pass:pvpopen">' +
               '<span class="gdual"><b>1:1 대결 패스</b><em>' + pp.tier + '단계 · ' + (pp.maxed ? '완주' : '다음 ' + pp.nextLeft + 'P') + '</em></span>' +
@@ -207,7 +209,7 @@ var Screens = (function () {
             '</button>' +
             '<button class="gpastrow" data-act="archive:sheet">' +
               '<span class="gdual"><b>지난 문제</b><em>최근 14일 다시 풀기</em></span>' +
-              '<span class="gprbar butter"><i style="width:100%"></i></span>' +
+              '<span class="gprbar idle" aria-hidden="true"></span>' +
             '</button>' +
           '</div>' +
         '</section>' +
@@ -268,17 +270,19 @@ var Screens = (function () {
       var st = Store.stageState(cat, n);
       var isNow = n === frontier;
       if (isNow) heroPos = p;
-      var cls = isNow ? 'now' : (st.done ? 'done' : 'lock');
+      var cls = isNow ? 'now' : (st.done ? 'done' : 'ahead');
       var stars = '';
       if (st.done && st.best !== null) {
         var cnt = st.best >= 10 ? 3 : (st.best >= Store.STAGE_PASS ? 2 : 1);
         stars = '<span class="gstars">' + new Array(cnt + 1).join('<b></b>') + '</span>';
       }
+      /* v1.5.6 #6262 — 홈 지도 노드를 누르면 특정 주제(역사 등) 단계가 아니라
+         그 레벨의 '레벨별 게임'(5개 주제 골고루 10문제)이 바로 시작된다.
+         잠금 아이콘은 걷어낸다 — 어떤 노드를 눌러도 레벨별 게임이 열리므로 잠긴 노드가 없다. */
       nodes += '<button class="gnode ' + cls + '" style="left:' + p.l + '%;top:' + p.t + '%" ' +
-        'data-act="stage:play" data-cat="' + E(cat) + '" data-n="' + n + '" aria-label="' + E(cat + ' ' + n + '단계') + '">' +
+        'data-act="daily:start" data-n="' + n + '" aria-label="' + E('레벨별 게임 시작 · ' + n + '단계') + '">' +
         (isNow ? '<span class="ghere">지금 여기</span>' : '') +
         '<span class="gnum">' + n + '</span>' + stars +
-        (cls === 'lock' ? '<span class="glock">' + I('lock', 13, 2.2) + '</span>' : '') +
         '</button>';
     });
 
@@ -1918,7 +1922,7 @@ var Screens = (function () {
     var stats = '<div class="ch-stats">' + stat.map(function (s) {
       return '<div class="ch-stat ' + s.tone + '"><span class="cs-k">' + s.k + '</span>' +
         '<b class="cs-v">+' + s.v + '<em>' + s.unit + '</em></b>' +
-        '<span class="cs-d">' + (s.k === '시간' ? '25Lv마다 +1초' : ('1Lv마다 +' + s.step + '%p')) + '</span></div>';
+        '<span class="cs-d">' + (s.k === '시간' ? Store.GROWTH.timeLvStep + 'Lv마다 +1초' : ('1Lv마다 +' + s.step + '%p')) + '</span></div>';
     }).join('') + '</div>';
 
     /* 레벨업 수단 3가지 — 포인트 · 현금 · 보상형 광고(하루 5회) */
