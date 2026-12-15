@@ -158,6 +158,14 @@ var Store = (function () {
       if ((S.xp || 0) < floorStart) S.xp = floorStart;
       save();
     }
+    /* v1.5.6 #6284 — 필요 XP 곡선을 다시 가파르게 바꿔도 기존 레벨이 내려가지 않게 한 번만 보정.
+       (v1.5.4 곡선으로 보던 레벨을 기억하고, 새 곡선에서 그 레벨의 시작 XP 까지 채워 준다) */
+    if (S.levelCurve !== 6) {
+      var prevLv = prevLevelOf(S.xp || 0);
+      if (levelOf(S.xp || 0) < prevLv) S.xp = Math.max(S.xp || 0, xpToReach(prevLv));
+      S.levelCurve = 6;
+      save();
+    }
     if (!S.first) { S.first = FIRST; writeRaw(S); }
   })();
   function save() { writeRaw(S); }
@@ -242,6 +250,14 @@ var Store = (function () {
   function levelOf(xp) {
     var lv = 1, rest = Math.max(0, xp || 0);
     while (lv < 99 && rest >= needFor(lv)) { rest -= needFor(lv); lv += 1; }
+    return lv;
+  }
+  /** v1.5.4 곡선(220 + 70(n-1) + 6(n-1)²)의 레벨 — v1.5.6 에서 곡선을 바꿀 때 기존 레벨 보존용 */
+  function prevLevelOf(xp) {
+    var lv = 1, rest = Math.max(0, xp || 0);
+    while (lv < 99 && rest >= (220 + (lv - 1) * 70 + (lv - 1) * (lv - 1) * 6)) {
+      rest -= (220 + (lv - 1) * 70 + (lv - 1) * (lv - 1) * 6); lv += 1;
+    }
     return lv;
   }
   /** v1.5.4 이전 곡선(100 + 60(n-1)) — 업데이트 때 기존 레벨을 잃지 않도록 한 번만 쓴다 */

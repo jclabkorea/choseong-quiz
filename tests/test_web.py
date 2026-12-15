@@ -638,6 +638,24 @@ def main():
             }""")
             check(up["after"] > up["before"] and up["up"], "XP가 차면 레벨업", up)
 
+            # v1.5.6 #6284 — 필요 XP 곡선이 가팔라져도 기존 레벨은 내려가지 않는다(한 번만 보정)
+            page.evaluate("""() => {
+              const raw = localStorage.getItem('choseong.v1');
+              localStorage.setItem('choseong.v1.backup', raw);
+              const o = JSON.parse(raw); o.xp = 3000; delete o.levelCurve;
+              localStorage.setItem('choseong.v1', JSON.stringify(o));
+            }""")
+            page.reload()
+            page.wait_for_timeout(1500)
+            mig = page.evaluate("""() => ({ lv: Store.levelInfo().level, xp: Store.state.xp,
+              floor: Store.xpToReach(7), curve: Store.state.levelCurve })""")
+            check(mig["curve"] == 6 and mig["lv"] == 7 and mig["xp"] >= mig["floor"],
+                  "새 XP 곡선에서도 기존 레벨 보존(#6284)", mig)
+            page.evaluate("""() => { const bk = localStorage.getItem('choseong.v1.backup');
+              if (bk) { localStorage.setItem('choseong.v1', bk); localStorage.removeItem('choseong.v1.backup'); } }""")
+            page.reload()
+            page.wait_for_timeout(1500)
+
 
             print("\n[Q13] 보상·수집 — 상자·출석·패스·상점·프로필")
             page.evaluate("() => { App.go('home', {replace:true}); }")
