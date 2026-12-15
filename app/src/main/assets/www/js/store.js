@@ -143,6 +143,15 @@ var Store = (function () {
     if (typeof S.charAdDate !== 'string') S.charAdDate = '';
     if (typeof S.charAdUsed !== 'number') S.charAdUsed = 0;
     if (typeof S.drops !== 'number') S.drops = 0;
+    /* v1.5.4 — XP 곡선이 완만해지면서 기존 사용자의 레벨이 내려가지 않게 한 번만 보정한다.
+       (업데이트 전 곡선의 레벨을 기억하고, 그 레벨의 시작 XP 까지만 딱 맞춰 준다) */
+    if (typeof S.levelFloor !== 'number') {
+      var legacyLv = legacyLevelOf(S.xp || 0);
+      S.levelFloor = legacyLv;
+      var floorStart = xpToReach(legacyLv);
+      if ((S.xp || 0) < floorStart) S.xp = floorStart;
+      save();
+    }
     if (!S.first) { S.first = FIRST; writeRaw(S); }
   })();
   function save() { writeRaw(S); }
@@ -229,6 +238,18 @@ var Store = (function () {
     var lv = 1, rest = Math.max(0, xp || 0);
     while (lv < 99 && rest >= needFor(lv)) { rest -= needFor(lv); lv += 1; }
     return lv;
+  }
+  /** v1.5.4 이전 곡선(100 + 60(n-1)) — 업데이트 때 기존 레벨을 잃지 않도록 한 번만 쓴다 */
+  function legacyLevelOf(xp) {
+    var lv = 1, rest = Math.max(0, xp || 0);
+    while (lv < 99 && rest >= (100 + (lv - 1) * 60)) { rest -= (100 + (lv - 1) * 60); lv += 1; }
+    return lv;
+  }
+  /** Lv.n 까지 필요한 누적 XP(새 곡선) */
+  function xpToReach(level) {
+    var n = Math.max(1, Math.floor(level || 1)), sum = 0;
+    for (var i = 1; i < n; i++) sum += needFor(i);
+    return sum;
   }
   /** 특정 XP 값의 레벨·진행도 — 결과 화면의 게이지가 '오르기 전 → 오른 뒤'를 계산할 때 쓴다 */
   function levelInfoFor(xpRaw) {
@@ -1856,6 +1877,7 @@ var Store = (function () {
     dailySet: dailySet, stageSet: stageSet, pvpSet: pvpSet, nextRun: nextRun, noteShown: noteShown, isRecent: isRecent, topicsOfSet: topicsOfSet, progress: progress,
     composeRefs: composeRefs, materialize: materialize, poolForLevel: poolForLevel,
     levelInfo: levelInfo, levelInfoFor: levelInfoFor, levelOf: levelOf, addXp: addXp, levelBand: levelBand, xpForAnswer: xpForAnswer, needFor: needFor,
+    legacyLevelOf: legacyLevelOf, xpToReach: xpToReach,
     identity: identity, setIdentity: setIdentity, setGuest: setGuest, pvpRecord: pvpRecord, applyPvpResult: applyPvpResult,
     histOf: histOf, noteAnswer: noteAnswer,
     day: day, beginDay: beginDay, saveDayProgress: saveDayProgress, finishDay: finishDay,

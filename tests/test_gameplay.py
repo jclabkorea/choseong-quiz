@@ -907,6 +907,19 @@ def main():
                 page.evaluate("() => { Store.state.letters = {}; Store.save(); App.go('home', {replace:true}); }")
                 page.wait_for_timeout(240)
 
+                # ── 16) v1.5.4 XP 곡선 변경 시 기존 레벨 보존 ──
+                mig = page.evaluate("""() => {
+                  const legacy = Store.legacyLevelOf(1100);
+                  const target = Store.xpToReach(legacy);
+                  const keep = Store.state.xp;
+                  Store.state.xp = target; Store.save();
+                  const info = Store.levelInfo();
+                  Store.state.xp = keep; Store.save();
+                  return { legacy: legacy, newAt1100: Store.levelOf(1100), target: target, level: info.level, need: Store.needFor(1) };
+                }""")
+                check(mig["legacy"] == 6 and mig["newAt1100"] == 4, "[%d] 새 곡선은 같은 XP에서 레벨이 낮다" % w, mig)
+                check(mig["level"] == mig["legacy"], "[%d] 업데이트 때 기존 레벨은 그대로 보존" % w, mig)
+
                 check(not console, "[%d] 콘솔 오류 0건" % w, "; ".join(console[:3]))
                 ctx.close()
             browser.close()
