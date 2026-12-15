@@ -1143,6 +1143,112 @@ def main():
             check(page.evaluate("() => Remote.maintenanceActive()") is False, "종료 시각이 지나면 자동 해제")
             page.evaluate("() => { Remote.applyConfig({ maintenance: { enabled: false } }); App.go('home', {replace:true}); }")
 
+            # ── v1.6.3 전수 감사 회귀 검사 ─────────────────────────────
+            print("\n[Q14] v1.6.3 동기화·출석·상자 티커·지도 노드·속도 상한")
+            page.evaluate("""() => {
+              UI.closeSheet(true);
+              App.go('home', {replace:true});
+              Store.setIdentity('u-test', '테스터');
+              Store.state.charNames = { char_03: '곰돌이' };
+              Store.state.charStats = { char_03: { plays: 2, correct: 10, total: 12 } };
+              Store.state.dailyStage = 3;
+              Store.state.dailyStageBest = { '1': 10, '2': 8 };
+              Store.save();
+            }""")
+            payload = page.evaluate("() => Sync.payload()")
+            rules = (ROOT / "firestore.rules").read_text(encoding="utf-8")
+            um = re.search(r"match /users/\{uid\}.*?allow delete", rules, re.S)
+            allowed = set(re.findall(r"'([A-Za-z_]+)'", um.group(0))) if um else set()
+            check(payload.get("uid") == "u-test", "동기화 payload 에 uid 포함(규칙 uid==uid)", payload.get("uid"))
+            check(payload.get("dailyStage") == 3, "레벨별 게임 진행도(dailyStage) 동기화", payload.get("dailyStage"))
+            check(bool(payload.get("dailyStageBest")), "레벨별 최고 기록(dailyStageBest) 동기화")
+            check(payload.get("charNames", {}).get("char_03") == "곰돌이", "캐릭터 이름(charNames) 동기화(#6128)")
+            check(payload.get("charStats", {}).get("char_03", {}).get("plays") == 2, "캐릭터 전적(charStats) 동기화(#6139)")
+            extra = sorted(set(payload.keys()) - allowed)
+            check(not extra, "payload 키가 모두 firestore.rules users 허용 목록 안", extra)
+            check({"uid", "dailyStage", "dailyStageBest", "charNames", "charStats", "total"} <= allowed,
+                  "규칙 허용 목록에 새 동기화 필드 포함", sorted({"total"} - allowed))
+
+            att = page.evaluate("""() => {
+              const y = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -1));
+              Store.state.attDate = y; Store.state.attDay = 3; Store.save();
+              App.go('home', {replace:true});
+              UI.sheet(Screens.attendanceSheet());
+              return { done: document.querySelectorAll('.att-day.done').length,
+                       today: (document.querySelector('.att-day.today') || {}).innerText || '',
+                       next: Store.attendanceState().nextDay };
+            }""")
+            check(att["done"] == 3 and att["next"] == 4, "어제까지 3일 받음 → Day1~3 '받음' 표시", att)
+            check("오늘" in att["today"], "오늘 받을 Day4 카드 강조", att["today"])
+
+            page.evaluate("""() => {
+              UI.closeSheet(true);
+              window.__hr = 0;
+              window.__homeOrig = Screens.home;
+              Screens.home = function () { window.__hr += 1; return window.__homeOrig.apply(null, arguments); };
+              Store.state.chestSlots = [{ k: 'normal', at: Date.now() - 60000, until: Date.now() - 1000,
+                                          opened: false, rw: null, pieces: 1 }, null, null, null];
+              Store.save();
+              App.go('home', {replace:true});
+            }""")
+            page.wait_for_timeout(400)
+            page.evaluate("() => { window.__hr = 0; }")
+            page.wait_for_timeout(2400)
+            renders = page.evaluate("() => window.__hr")
+            page.evaluate("() => { Screens.home = window.__homeOrig; delete window.__homeOrig; }")
+            check(renders <= 1, "열기 가능한 상자가 있어도 홈을 매초 다시 그리지 않음", renders)
+
+            nodes = page.evaluate("""() => {
+              Store.state.chestSlots = [null, null, null, null];
+              Store.state.dailyStage = 1; Store.state.dailyStageBest = { '1': 9 };
+              Store.save();
+              App.go('home', {replace:true});
+              return [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n);
+            }""")
+            check(nodes == ["1", "2", "3"], "지도 노드 1·2·3 (완료·현재·다음)", nodes)
+            page.evaluate("""() => { document.querySelector('.gnode[data-n="1"]').click(); }""")
+            page.wait_for_timeout(400)
+            lv1 = page.evaluate("() => { const s = Session.get(); return s ? { stage: s.stage, kind: s.kind } : null; }")
+            check(bool(lv1) and lv1["stage"] == 1 and lv1["kind"] == "daily", "1번 노드 → 1레벨 레벨별 게임", lv1)
+            page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
+            page.wait_for_timeout(240)
+            page.evaluate("""() => { document.querySelector('.gnode[data-n="3"]').click(); }""")
+            page.wait_for_timeout(400)
+            lv3 = page.evaluate("() => { const s = Session.get(); return s ? { stage: s.stage } : null; }")
+            check(bool(lv3) and lv3["stage"] == 3, "3번 노드 → 3레벨 레벨별 게임", lv3)
+            check(page.evaluate("() => Store.dailyStageCleared()") == 1,
+                  "지난 레벨 다시 풀기로 진행도가 흔들리지 않음")
+
+            pg = page.evaluate("""() => {
+              Session.clear();
+              Store.addItem('time', 2);
+              Pvp.begin('ai');
+              const s = Pvp.state;
+              Pvp.useItem('time');
+              if (s.q.answerMode === 'choseong') {
+                for (let i = 0; i < s.q.answer.length; i++) s.tiles[i] = s.q.answer[i];
+                Pvp.submit();
+              } else { s.chosen = s.q.answer; Pvp.submit(); }
+              const g = Pvp.state.lastGrade || {};
+              return { gain: g.gain || 0, speed: g.speed || 0, left: s.left, qTime: s.qTime };
+            }""")
+            check(pg["gain"] <= 150 and pg["speed"] <= 50, "시간 +5초 뒤에도 속도 보너스 상한 50 유지", pg)
+            page.evaluate("() => { Pvp.cancel(); }")
+            page.wait_for_timeout(300)
+
+            page.evaluate("() => { Store.state.removeAds = false; Store.save(); App.go('settings'); }")
+            page.wait_for_timeout(260)
+            row = page.evaluate("""() => {
+              const b = document.querySelector('[data-act="about:removeads"]');
+              return b ? b.innerText.replace(/\s+/g, ' ') : '';
+            }""")
+            check("상점" in row and "준비 중" not in row, "설정 '광고 제거'가 상점 안내로 바뀜", row)
+            page.click('[data-act="about:removeads"]')
+            page.wait_for_timeout(300)
+            check(page.evaluate("() => App.screen") == "shop", "광고 제거 누르면 상점으로")
+            page.evaluate("() => { App.go('home', {replace:true}); }")
+            page.wait_for_timeout(240)
+
             print("\n[레이아웃·오류]")
             page.wait_for_timeout(200)
             check(not page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth + 1"),

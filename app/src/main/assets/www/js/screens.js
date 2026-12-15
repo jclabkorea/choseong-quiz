@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.6.2';
+  var APP_VERSION = '1.6.3';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -1330,9 +1330,11 @@ var Screens = (function () {
   function attendanceSheet() {
     var st = Store.attendanceState();
     var cards = '';
+    var lastDay = (st.lastDay === undefined) ? (st.claimed ? st.current : 0) : st.lastDay;
     st.rewards.forEach(function (r, i) {
       var day = i + 1;
-      var done = st.claimed ? day <= st.current : day <= st.current;
+      /* v1.6.3 — 지난 날짜는 '받음'. 오늘 아직 안 받아도 Day1~3 이 '대기'로 보이지 않는다 */
+      var done = day <= lastDay;
       var isToday = !st.claimed && day === st.nextDay;
       var label = rewardLabel(r);
       cards += '<div class="att-day' + (day === 7 ? ' wide' : '') + (isToday ? ' today' : '') + (done ? ' done' : '') + '">' +
@@ -2353,7 +2355,7 @@ var Screens = (function () {
           srow('open:privacy', '개인정보처리방침', '앱 전용 방침 · 외부 브라우저로 열기', I('chev', 14, 2.2)) +
           srow('open:report', '문제 오류 신고', 'jclabkorea@gmail.com', I('mail', 17, 1.8)) +
           srow('about:version', '버전', '문제은행 ' + meta.count + '문항 · ' + meta.updatedAt, '<span class="v">v' + APP_VERSION + '</span>') +
-          srow('about:removeads', '광고 제거', '다음 버전에서 열려요', '<span class="badge">준비 중</span>') +
+          srow('about:removeads', '광고 제거', Store.state.removeAds ? '사용 중 · 배너·전면 광고가 꺼져 있어요' : '상점에서 구매하면 배너·전면 광고가 꺼져요', '<span class="' + (Store.state.removeAds ? 'v' : 'badge') + '">' + (Store.state.removeAds ? '사용 중' : '상점') + '</span>') +
         '</div>' +
 
         '<div class="grp">기타</div>' +

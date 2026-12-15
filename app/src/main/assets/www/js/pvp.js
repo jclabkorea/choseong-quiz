@@ -468,7 +468,10 @@ var Pvp = (function () {
     else ok = !!s.chosen && s.chosen === q.answer;
     if (how === 'giveup' || how === 'timeout') ok = false;
 
-    var speed = Math.max(0, Math.round((s.qTime * 1000 - (now() - s.qAt)) / (s.qTime * 1000) * 50));
+    /* v1.6.3 — 시간 +5초 뒤에는 qAt 가 5초 뒤로 밀려 경과 시간이 음수가 된다.
+       속도 보너스는 0~50 사이로 자른다(전에는 50 을 넘어 최대 60까지 나왔다). */
+    var elapsed = Math.max(0, now() - s.qAt);
+    var speed = Math.max(0, Math.min(50, Math.round((s.qTime * 1000 - elapsed) / (s.qTime * 1000) * 50)));
     var mul = s.scoreMul || 1;
     var gain = ok ? (100 + speed) * mul : 0;
     /* 이 라운드를 누가 먼저 끝냈는지 — 내가 아직 안 끝낸 라운드면 내가 선착순이다 */

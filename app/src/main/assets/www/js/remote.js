@@ -193,7 +193,7 @@ var Remote = (function () {
   /** 'force' | 'soft' | 'none' */
   function updateStatus(ver) {
     var cur = ver || appVersion();
-    if (state.maintenanceActive && state.maintenanceActive()) return 'none';
+    if (maintenanceActive()) return 'none';   /* v1.6.3 — 없던 state.maintenanceActive 대신 실제 함수 */
     if (state.version.min && cmpVersion(cur, state.version.min) < 0) return 'force';
     if (state.version.latest && cmpVersion(cur, state.version.latest) < 0) return 'soft';
     return 'none';

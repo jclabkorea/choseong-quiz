@@ -407,20 +407,28 @@ var ChestUI = (function () {
       '<span class="g-tname">' + (t ? t.name : '') + '</span>' + inner + '</button>';
   }
 
-  /* 홈에서 1초마다 남은 시간만 갱신 — 상태가 바뀌면 홈을 다시 그린다 */
+  /* 홈에서 1초마다 남은 시간만 갱신 — 상태가 바뀌면 홈을 다시 그린다
+     v1.6.3 — '열기 가능' 상태가 계속되면 매초 홈 전체를 다시 그려(탭이 끊기고 애니메이션이 리셋됨)
+     상태 묶음(signature)이 바뀔 때만 한 번 다시 그린다. */
   var ticker = null;
+  var lastSig = '';
   function startTicker(onChange) {
     stopTicker();
+    lastSig = '';
     ticker = setInterval(function () {
       if (window.App && App.screen !== 'home') { stopTicker(); return; }
       var list = Store.chests().slots;
-      var changed = false;
+      var sig = '';
       list.forEach(function (c) {
         var el = document.querySelector('[data-chest-timer="' + c.i + '"]');
         if (el && c.status === 'charging') el.textContent = Store.mmss(c.left);
-        if (c.status === 'ready') changed = true;
+        sig += c.status + ':' + (c.tier ? c.tier.key : '') + '|';
       });
-      if (changed && onChange) onChange();
+      if (!lastSig) { lastSig = sig; return; }
+      if (sig !== lastSig) {
+        lastSig = sig;
+        if (onChange) onChange();
+      }
     }, 1000);
   }
   function stopTicker() { if (ticker) { clearInterval(ticker); ticker = null; } }

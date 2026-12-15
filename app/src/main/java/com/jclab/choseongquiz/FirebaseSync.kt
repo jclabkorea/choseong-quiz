@@ -256,6 +256,7 @@ object FirebaseSync {
         val doc = hashMapOf<String, Any>(
             "uid" to uid,
             "nick" to data.optString("nick", user.displayName ?: "이용자").take(20),
+            "email" to data.optString("email", user.email ?: ""),
             "level" to data.optInt("level", 1),
             "xp" to data.optInt("xp", 0),
             "rating" to data.optInt("rating", 1000),
@@ -275,8 +276,13 @@ object FirebaseSync {
             /* v1.5.4 #6017 — 캐릭터 성장·조각 진행률 */
             "chars" to (data.optJSONObject("chars") ?: JSONObject()),
             "shards" to (data.optJSONObject("shards") ?: JSONObject()),
+            /* v1.6.3 — 이름·전적·레벨별 게임 진행도 (웹 payload 와 같은 키, 규칙 hasOnly 와도 같다) */
+            "dailyStage" to data.optInt("dailyStage", 0),
             "updatedAt" to FieldValue.serverTimestamp()
         )
+        data.optJSONObject("charNames")?.let { if (it.length() > 0) doc["charNames"] = it }
+        data.optJSONObject("charStats")?.let { if (it.length() > 0) doc["charStats"] = it }
+        data.optJSONObject("dailyStageBest")?.let { if (it.length() > 0) doc["dailyStageBest"] = it }
         upsertLeaderboard(uid, data)
         val items = data.optJSONObject("items")
         if (items != null) {

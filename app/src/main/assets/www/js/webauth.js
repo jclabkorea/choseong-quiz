@@ -119,11 +119,12 @@ var WebAuth = (function () {
 
   function current() { return user; }
 
-  /** users/{uid} 쓰기 — 이메일을 함께 남긴다(어드민이 이메일로 찾고 보낼 수 있게) */
+  /** users/{uid} 쓰기 — 이메일을 함께 남긴다(어드민이 이메일로 찾고 보낼 수 있게)
+      v1.6.3 — firestore.rules users 는 `request.resource.data.uid == uid` 를 요구하므로 uid 를 지우지 않는다.
+      (지우면 문서 쓰기 전체가 권한 거부되고, 그 오류를 조용히 삼켜 로그인 동기화가 안 되고 있었다) */
   function pushUser(payload) {
     if (!mods || !user) return Promise.resolve(false);
     var data = Object.assign({}, payload || {}, { uid: user.uid, email: user.email || '', updatedAt: Date.now() });
-    delete data.uid;
     return mods.db.setDoc(mods.db.doc(db, 'users', user.uid), data, { merge: true })
       .then(function () { return true; }).catch(function () { return false; });
   }

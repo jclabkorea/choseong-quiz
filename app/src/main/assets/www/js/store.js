@@ -393,13 +393,9 @@ var Store = (function () {
 
   /* ---------- PvP 프로필 ---------- */
   function setIdentity(uid, nick) {
-    if (uid) S.uid = String(uid);
-    if (nick) S.nick = String(nick).slice(0, 20);
-    save();
-  }
-  function setIdentity(uid, nick) {
     S.uid = uid || '';
-    S.nick = nick || '';
+    /* 규칙(users.nick ≤ 20자)과 맞춘다 — 넘치면 문서 쓰기가 통째로 거부된다 */
+    S.nick = String(nick || '').slice(0, 20);
     save();
   }
   function setGuest(v) { S.guest = !!v; save(); }
@@ -909,12 +905,16 @@ var Store = (function () {
     var t = UI.date.today();
     var y = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(t), -1));
     var claimed = S.attDate === t;
-    var next = claimed ? (S.attDay % 7) + 1 : ((S.attDate === y) ? (S.attDay % 7) + 1 : 1);
+    var kept = claimed || S.attDate === y;      /* 오늘 받았거나 어제까지 이어짐 */
+    var next = kept ? (S.attDay % 7) + 1 : 1;
     var tomorrow = UI.date.parseKey(t).getTime() + 86400000;
     return {
       today: t,
       claimed: claimed,
-      current: claimed ? S.attDay : 0,
+      /* v1.6.3 — 마지막으로 받은 Day. 오늘 아직 안 받아도 지난 날짜는 '받음'으로 보여야 한다
+         (전에는 current 가 0 이 되어 Day1~3 이 '대기'로 바뀌었다) */
+      current: kept ? S.attDay : 0,
+      lastDay: kept ? S.attDay : 0,
       nextDay: next,
       shield: itemCount('shield'),
       rewards: ATT_REWARDS,

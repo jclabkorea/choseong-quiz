@@ -103,11 +103,14 @@ var Sync = (function () {
   'use strict';
   var last = 0;
 
+  /* v1.6.3 — payload 는 firestore.rules users 의 hasOnly 목록과 **정확히** 맞춰야 한다.
+     (목록에 없는 키가 하나라도 있으면 문서 쓰기 전체가 거부된다 — 웹 로그인 동기화가
+      조용히 실패하던 원인. 여기에 필드를 늘리면 규칙도 같이 늘려야 한다.) */
   function payload() {
     var id = Store.identity();
     var lv = Store.levelInfo();
     var rec = Store.pvpRecord();
-    return {
+    var p = {
       uid: id.uid, nick: id.nick || '이용자', email: id.email || '',
       level: lv.level, xp: lv.xp, rating: rec.rating,
       wins: rec.wins, losses: rec.losses, draws: rec.draws,
@@ -125,12 +128,14 @@ var Sync = (function () {
       removeAds: !!Store.state.removeAds,
       passPremium: !!Store.state.passPremium,
       trophies: (Store.state.trophies || 0) + Store.pvpRecord().wins,
+      /* 네이티브 FirebaseSync.upsertLeaderboard 가 이 값으로 leaderboard/{uid}.score 를 갱신한다 */
       score: Store.score(),
-      platform: (window.AndroidBridge && AndroidBridge.appVersion) ? 'android' : 'web',
-      at: Date.now()
+      /* v1.6.3 — 레벨별 게임 진행도도 기기·웹을 이어서 유지한다 */
+      dailyStage: (Store.dailyStageCleared ? Store.dailyStageCleared() : 0),
+      dailyStageBest: Store.state.dailyStageBest || {}
     };
     /* v1.5.5 #6128·#6139 — 내가 지은 캐릭터 이름과 캐릭터별 전적.
-       값이 있을 때만 실어 보낸다(이 필드를 모르는 예전 보안 규칙에서도 나머지 동기화는 그대로 되게) */
+       값이 있을 때만 실어 보낸다(비어 있으면 예전 문서를 덮어쓰지 않게). */
     if (Store.state.charNames && Object.keys(Store.state.charNames).length) p.charNames = Store.state.charNames;
     if (Store.state.charStats && Object.keys(Store.state.charStats).length) p.charStats = Store.state.charStats;
     return p;

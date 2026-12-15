@@ -231,24 +231,35 @@ var App = (function () {
   }
 
   /* ---------- 세트 시작 ---------- */
-  function startDaily(dateKey) {
+  /* v1.6.3 — level 을 주면 그 레벨의 레벨별 게임을 시작한다.
+     홈 지도 노드(라벨 "레벨별 게임 시작 · n단계")가 data-n 을 넘기는데,
+     전에는 받는 곳이 없어 어떤 노드를 눌러도 지금 진행 레벨이 시작됐다. */
+  function startDaily(dateKey, level) {
     if (maintenance()) { go('maintenance', { replace: true }); return; }
     var day = Store.day(dateKey);
+    var wantLv = Math.max(1, Math.floor(Number(level) || 0)) || Store.dailyStageLevel();
+    /* 다른 레벨을 골랐으면(지도에서 지난 레벨 다시 풀기) 그날 판을 새로 연다 —
+       같은 레벨이면 예전처럼 '중간에 멈춘 판은 이어서' 규칙을 그대로 쓴다. */
+    var levelChanged = !!(day && day.stage && day.stage !== wantLv);
     var start = 0, results = [];
-    var resume = !!(day && !day.done && day.results.length > 0);
+    var resume = !!(day && !day.done && day.results.length > 0 && !levelChanged && (!day.stage || day.stage === wantLv));
     if (resume) {
-      /* 중간에 멈춘 판은 이어서 */
       start = Math.min(day.results.length, 9);
       results = day.results.slice();
     }
-    /* v1.6.2 #6908 — 레벨별 게임은 프로필 XP 레벨이 아니라 '레벨별 게임 진행 레벨'로 돈다 */
-    var stageLv = resume ? (day.stage || Store.dailyStageLevel()) : Store.dailyStageLevel();
+    var stageLv = wantLv;
     /* v1.5.0 — 새 판은 회차를 올려 매번 다른 문제를 낸다(이어 풀기는 그대로) */
     var run = resume ? 0 : Store.nextRun();
-    /* v1.5.0 — 오늘을 이미 끝냈어도 메인 버튼은 '게임 시작'.
-       누르면 같은 날의 새 판을 처음부터 시작하고, 결과는 최신 것으로 갱신된다. */
+    /* v1.5.0 — 오늘을 이미 끝냈어도 메인 버튼은 '게임 시작'. 누르면 새 판이 시작된다. */
     Store.beginDay(dateKey);
-    if (!resume) { var dNow = Store.day(dateKey); if (dNow) { dNow.stage = stageLv; Store.save(); } }
+    if (!resume) {
+      var dNow = Store.day(dateKey);
+      if (dNow) {
+        dNow.stage = stageLv;
+        if (levelChanged) { dNow.results = []; dNow.done = false; dNow.i = 0; dNow.correct = 0; dNow.score = 0; }
+        Store.save();
+      }
+    }
     UI.bridge.logEvent('daily_start', { date: dateKey, resume: start > 0 ? 1 : 0, stage: stageLv });
     if (window.Remote && Remote.stat) Remote.stat('quiz_start', { kind: 'daily', stage: stageLv });
     Session.start({
@@ -1021,7 +1032,8 @@ var App = (function () {
           Sound.correct();
           ChestUI.close();
           render();
-          UI.toast('코인 ' + take.reward.coins + '개를 받았어요');
+          /* v1.6.3 — 코인만 있지 않은 상자(아이템·XP·조각)도 받은 것을 정확히 알려 준다 */
+          UI.toast('상자를 열었어요 · ' + (Screens.rewardLabel ? Screens.rewardLabel(take.reward) : ('코인 ' + take.reward.coins)));
           if (window.Sync && Sync.pushUser) Sync.pushUser();
         } else { ChestUI.close(); render(); }
         break;
@@ -1220,11 +1232,8 @@ var App = (function () {
       case 'pvp:chip': if (Pvp.fillChip(+d.i)) { Sound.tap(); render(); } break;
       case 'pvp:tile': if (Pvp.clearTile(+d.i)) { Sound.tap(); render(); } break;
       case 'pvp:erase': Pvp.erase(); render(); break;
-      case 'pvp:mode':
-        var ps = Pvp.state;
-        if (ps) Pvp.setMode(ps.input === 'chips' ? 'keyboard' : 'chips');
-        render();
-        break;
+      /* (v1.6.3) 여기 있던 두 번째 `case 'pvp:mode'` 는 첫 번째(모드 선택)와 이름이 겹쳐
+         도달할 수 없는 죽은 코드였다 — 지웠다. 입력 방식 전환은 설정·세션에서 일어난다. */
       case 'pvp:opt': Pvp.choose(d.v); break;
       case 'pvp:submit': Pvp.submit(); break;
       case 'pvp:hint': UI.sheet(Screens.itemSheet('pvp')); break;
@@ -1233,7 +1242,7 @@ var App = (function () {
 
       /* 홈 */
       case 'home:cat': state.homeCat = d.cat; render(); break;
-      case 'daily:start': startDaily(UI.date.today()); break;
+      case 'daily:start': startDaily(UI.date.today(), d.n); break;
       case 'result:today': openResultFor(UI.date.today()); break;
 
       /* 단어 도감 */
@@ -1370,7 +1379,11 @@ var App = (function () {
         UI.sheet('<div class="sh-t">문제은행 정보</div><div class="sh-s">문항 ' + meta.count + '개 · 갱신 ' + meta.updatedAt +
           ' · schema v3</div><div style="margin-top:16px"><button class="btn flat" data-act="sheet:close">닫기</button></div>');
         break;
-      case 'about:removeads': UI.toast('광고 제거는 v1.1에서 열려요'); break;
+      case 'about:removeads':
+        /* v1.6.3 — 광고 제거는 상점에서 실제로 팔고 있다(₩2,900). '준비 중' 안내 대신 그리로 보낸다 */
+        if (Store.state.removeAds) UI.toast('광고 제거를 이미 쓰고 있어요');
+        else go('shop');
+        break;
       case 'data:reset':
         confirmSheet({
           title: '기록을 모두 지울까요?', body: '오답노트·점수·등급·출석이 사라져요. 되돌릴 수 없어요.', ok: '지우기', danger: true, act: 'data:resetok'

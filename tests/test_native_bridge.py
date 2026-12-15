@@ -15,6 +15,7 @@
   · 하드웨어 뒤로가기(window.AndroidBack)가 시트→화면→홈 순서로 처리된다
 """
 import http.server
+import json
 import pathlib
 import socketserver
 import sys
@@ -238,6 +239,27 @@ def main():
             page.wait_for_timeout(350)
             calls = page.evaluate("() => window.__calls")
             check(any(c[0] == "sync" for c in calls), "로그인 결과 → users 동기화(syncUser)")
+            # v1.6.3 — 네이티브 동기화 payload 도 규칙·웹과 같은 필드를 실어야 한다
+            sync_payload = next((c[1] for c in reversed(calls) if c[0] == "sync"), None)
+            try:
+                sp = json.loads(sync_payload) if sync_payload else {}
+            except Exception:
+                sp = {}
+            check(sp.get("uid") == "u-2" and "dailyStage" in sp,
+                  "syncUser payload 에 uid·dailyStage 포함", sorted(sp.keys())[:8])
+            named = page.evaluate("""() => {
+              Store.state.charNames = { char_03: '곰돌이' };
+              Store.state.charStats = { char_03: { plays: 1 } };
+              Store.save();
+              Sync.pushUser(true);
+              return (window.__calls.filter((c) => c[0] === 'sync').slice(-1)[0] || [])[1];
+            }""")
+            try:
+                np_ = json.loads(named) if named else {}
+            except Exception:
+                np_ = {}
+            check(np_.get("charNames", {}).get("char_03") == "곰돌이" and "charStats" in np_,
+                  "캐릭터 이름·전적이 native syncUser payload 로 나간다(#6128·#6139)", sorted(np_.keys())[-4:])
 
             print("\n[앱 모드] 이용 제한")
             page.evaluate("() => window.ChoseongNative.onUserState(JSON.stringify({ blocked: true }))")
