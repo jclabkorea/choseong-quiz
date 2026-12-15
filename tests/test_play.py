@@ -223,17 +223,17 @@ JS = audit_js()
 
 
 HOME_NOSCROLL = [(412, 800), (412, 915), (360, 780), (360, 680)]
-# v1.6.0 #6667 — 왼쪽 1열 6줄 파스텔 크림 카드(58×40). 버튼 사이 세로 간격을 4 → 10px 로 넓혔고,
-# 화면 높이에 따라 높이·간격·top 을 함께 줄여 6줄이 보물상자에 닿지 않게 한다
-# (412×915 40px·간격 10·Lv 배지와 73px, 360×680 31px·간격 7).
-HOME_QUICK = {(412, 915): {"lvl": 60, "hmin": 40, "gmin": 10}, (412, 800): {"lvl": 35, "hmin": 38, "gmin": 8},
-              (360, 780): {"lvl": 30, "hmin": 38, "gmin": 8}, (360, 680): {"lvl": 15, "hmin": 31, "gmin": 7}}
+# v1.6.1 #6706 — 왼쪽 1열 6줄 파스텔 크림 카드 48×45(가로 -10·세로 +5), 버튼 사이 세로 간격 8px.
+# 화면 높이에 따라 높이·top 을 함께 줄여 6줄이 보물상자·Lv 배지에 닿지 않게 한다
+# (412×915 45px·Lv 배지와 67px · 412×800 41 · 360×780 39 · 360×680 28).
+HOME_QUICK = {(412, 915): {"lvl": 60, "hmin": 45, "gmin": 8}, (412, 800): {"lvl": 30, "hmin": 41, "gmin": 8},
+              (360, 780): {"lvl": 25, "hmin": 39, "gmin": 8}, (360, 680): {"lvl": 8, "hmin": 28, "gmin": 8}}
 
 
 def check_home_noscroll(page):
     """홈은 어느 기기 높이에서도 세로 스크롤이 없어야 한다(v1.5.3 #5456).
        v1.5.8 #6534 — 더해: 왼쪽 위 퀵메뉴가 Lv 배지·보물상자·지도 노드와 겹치지 않고 글씨가 잘리지 않는지.
-       v1.6.0 #6667 — 파스텔 크림 카드(58×40)로 돌아가며 버튼 사이 간격이 넓어졌다. 크기·간격·이격을 본다."""
+       v1.6.1 #6706 — 48×45 · 간격 8px 카드로 바뀌어 화면 높이별 최소 높이와 간격을 본다."""
     vp = page.viewport_size
     for (w, h) in HOME_NOSCROLL:
         page.set_viewport_size({"width": w, "height": h})
@@ -267,12 +267,12 @@ def check_home_noscroll(page):
         }""")
         qe = HOME_QUICK[(w, h)]
         check(bool(q) and q["lvl"] >= qe["lvl"] and q["chest"] >= 4 and q["node"] >= 8 and max(q["clip"]) <= 0,
-              "퀵메뉴 %d×%d — Lv 배지 %d·보물상자 %d·노드 %dpx, 글씨 잘림 없음(#6667)"
+              "퀵메뉴 %d×%d — Lv 배지 %d·보물상자 %d·노드 %dpx, 글씨 잘림 없음(#6706)"
               % (w, h, q["lvl"], q["chest"], q["node"]) if q else "퀵메뉴 없음", q)
-        check(bool(q) and not q["overlap"], "퀵메뉴 %d×%d — 지도 노드·보물상자·깃대·캐릭터와 겹침 없음(#6667)"
+        check(bool(q) and not q["overlap"], "퀵메뉴 %d×%d — 지도 노드·보물상자·깃대·캐릭터와 겹침 없음(#6706)"
               % (w, h), q and q["overlap"])
-        check(bool(q) and q["h"] >= qe["hmin"] and 56 <= q["w"] <= 60 and q["gap"] >= qe["gmin"],
-              "퀵메뉴 %d×%d — %d×%d 카드·세로 간격 %dpx(#6667)" % (w, h, q["w"], q["h"], q["gap"]) if q else "퀵메뉴 없음", q)
+        check(bool(q) and q["h"] >= qe["hmin"] and 46 <= q["w"] <= 50 and q["gap"] >= qe["gmin"],
+              "퀵메뉴 %d×%d — %d×%d 카드·세로 간격 %dpx(#6706)" % (w, h, q["w"], q["h"], q["gap"]) if q else "퀵메뉴 없음", q)
     page.set_viewport_size(vp)
     page.wait_for_timeout(240)
 

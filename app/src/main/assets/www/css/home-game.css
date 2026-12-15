@@ -134,13 +134,18 @@
      v1.5.8 의 담백한 파스텔 크림/아이보리 카드 + 얇은 테두리 + 짙은 브라운 아이콘·글씨로 되돌린다.
      세로형 컴팩트 크기(58×40)와 Lv 배지 아래 여백(top 30px)은 그대로 두고, 버튼 사이 세로 간격만
      4px → 10px 로 확실히 벌린다(6줄 전체 = 6×40 + 5×10 = 290px).
-     화면이 낮으면 아래 미디어쿼리에서 높이와 간격을 함께 줄여 보물상자·지도 노드와 겹치지 않게 한다. */
+   · v1.6.1 #6706 — 박종철 님 "가로 사이즈 줄이고 세로를 늘려줘".
+     파스텔 크림 카드·테두리·브라운 아이콘/글씨 디자인은 v1.6.0 그대로 두고 크기만 58×40 → 48×45,
+     버튼 사이 간격 10 → 8px, Lv 배지 아래 여백 top 30 → 24px 로 바꾼다(6줄 전체 = 6×45 + 5×8 = 310px).
+     가로가 10px 줄어 지도 노드와 더 벌어지고, 세로가 5px 늘어 카드가 세로형에 가까워진다.
+     48px 폭에서도 '출석보상'·'퀴즈패스' 4글자가 한 줄로 잘리지 않게 라벨은 10px·자간 -.06em.
+     화면이 낮으면 아래 미디어쿼리에서 높이와 top 을 함께 줄여 보물상자·Lv 배지와 겹치지 않게 한다. */
 .gquick{
-  position:absolute; left:12px; top:30px; z-index:3;
-  display:flex; flex-direction:column; gap:10px;
+  position:absolute; left:12px; top:24px; z-index:3;
+  display:flex; flex-direction:column; gap:8px;
 }
 .gqbtn{
-  position:relative; width:58px; height:40px; border-radius:10px;
+  position:relative; width:48px; height:45px; border-radius:10px;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:1px 2px;
   background:linear-gradient(#FFFDF8,#FBF1E4); border:2px solid #E0C8A8;
   box-shadow:0 2px 0 #DCC2A0, inset 0 1.5px 0 #fff;
@@ -148,7 +153,7 @@
 .gqbtn:active{ transform:translateY(2px); box-shadow:0 0 0 #DCC2A0 }
 .gqic{ position:relative; display:flex; flex:0 0 17px; color:var(--ink2); line-height:0 }
 .gqic svg{ width:17px; height:17px }
-.gqlbl{ flex:0 0 auto; font-size:11px; line-height:1.1; font-weight:900; color:#7A5A25; letter-spacing:-.05em; white-space:nowrap }
+.gqlbl{ flex:0 0 auto; font-size:10px; line-height:1.1; font-weight:900; color:#7A5A25; letter-spacing:-.06em; white-space:nowrap }
 /* 알림·진행 배지(1·D1·Lv.1·450)는 아이콘이 아니라 버튼 바깥 오른쪽 위 모서리에 걸친다 */
 .gqbadge{
   position:absolute; top:-5px; right:-5px;
@@ -156,25 +161,50 @@
   background:var(--peach); color:#fff; font-size:8.5px; font-weight:900; line-height:12px; text-align:center;
   border:1.5px solid #FFF6E9; box-shadow:0 1px 0 var(--peach-d); white-space:nowrap;
 }
-/* 화면이 낮으면 6줄이 보물상자에 닿지 않게 높이·간격을 한 단계씩 줄인다
-   (보물상자 위 여백 = 412×855 11 · 412×800 23 · 412×749 25 · 360×780 18 · 360×680 9px) */
-@media (max-height:820px){ .gquick{ top:26px; gap:8px } .gqbtn{ height:38px }
-  .gqic{ flex:0 0 16px } .gqic svg{ width:16px; height:16px } }
-@media (max-height:760px){ .gquick{ top:24px; gap:8px } .gqbtn{ height:36px } }
-@media (max-height:700px){ .gquick{ top:20px; gap:7px } .gqbtn{ height:31px }
-  .gqic{ flex:0 0 14px } .gqic svg{ width:14px; height:14px } .gqlbl{ font-size:10.5px } }
-@media (max-height:640px){ .gquick{ top:14px; gap:6px } .gqbtn{ height:29px }
-  .gqlbl{ font-size:10px } .gqic svg{ width:13px; height:13px } }
+/* 화면이 낮으면 6줄이 보물상자에 닿지 않게 높이와 top 을 한 단계씩 줄인다(간격은 8px 유지).
+   v1.6.1 #6706 — 화면 높이마다 '보물상자 위로 8px 이상' 남는 최대 높이를 실측해
+   40px 단위로 잡았다. 412×915 45 · 855 42 · 800 41 · 780·749 40 · 680 28. */
+@media (max-height:900px){ .gquick{ top:22px } .gqbtn{ height:43px } }
+@media (max-height:860px){ .gquick{ top:20px } .gqbtn{ height:42px }
+  .gqic{ flex:0 0 16px } .gqic svg{ width:16px; height:16px } .gqlbl{ font-size:9.5px } }
+@media (max-height:820px){ .gquick{ top:20px } .gqbtn{ height:41px }
+  .gqic{ flex:0 0 15px } .gqic svg{ width:15px; height:15px } }
+@media (max-height:780px){ .gquick{ top:18px } .gqbtn{ height:39px }
+  .gqic{ flex:0 0 14px } .gqic svg{ width:14px; height:14px } }
+@media (max-height:740px){ .gquick{ top:16px } .gqbtn{ height:34px } }
+@media (max-height:700px){ .gquick{ top:14px } .gqbtn{ height:31px }
+  .gqic{ flex:0 0 12px } .gqic svg{ width:12px; height:12px } }
+@media (max-height:680px){ .gquick{ top:12px } .gqbtn{ height:28px }
+  .gqic{ flex:0 0 10px } .gqic svg{ width:10px; height:10px } .gqlbl{ font-size:9px } }
+@media (max-height:660px){ .gquick{ top:12px } .gqbtn{ height:25px }
+  .gqic{ flex:0 0 8px } .gqic svg{ width:8px; height:8px } .gqlbl{ font-size:8.5px } }
+@media (max-height:640px){ .gquick{ top:12px } .gqbtn{ height:20px }
+  .gqic{ flex:0 0 6px } .gqic svg{ width:6px; height:6px } .gqlbl{ font-size:8px } }
+@media (max-height:620px){ .gquick{ top:10px } .gqbtn{ height:17px }
+  .gqic{ display:none } .gqlbl{ font-size:7.5px } }
 /* v1.5.8 #6534 — 큰 글씨(설정 > 글씨 크게, .app.big = zoom 1.12)는 화면을 1/1.12 로 줄여 쓰므로
    지도 영역이 그만큼 좁아진다(미디어쿼리는 원래 높이를 보므로 따로 줄인다). 6줄이 보물상자에 닿지 않게 한 단계 작게 */
-.app.big .gquick{ top:20px; gap:8px }
-.app.big .gqbtn{ height:38px }
+.app.big .gquick{ top:18px; gap:8px }
+.app.big .gqbtn{ height:42px }
 .app.big .gqic svg{ width:16px; height:16px }
 /* 큰 글씨 + 낮은 화면 — 1/1.12 로 줄어든 지도 영역에 6줄이 들어가도록 한 단계씩 더 줄인다 */
-@media (max-height:820px){ .app.big .gquick{ top:42px; gap:5px } .app.big .gqbtn{ height:27px }
-  .app.big .gqlbl{ font-size:8.5px } .app.big .gqic svg{ width:15px; height:15px } }
-@media (max-height:700px){ .app.big .gquick{ top:14px; gap:5px } .app.big .gqbtn{ height:22px }
-  .app.big .gqlbl{ font-size:8px } .app.big .gqic svg{ width:12px; height:12px } }
+@media (max-height:900px){ .app.big .gquick{ top:16px } .app.big .gqbtn{ height:41px } }
+@media (max-height:860px){ .app.big .gquick{ top:16px } .app.big .gqbtn{ height:40px } }
+@media (max-height:820px){ .app.big .gquick{ top:16px } .app.big .gqbtn{ height:37px }
+  .app.big .gqic{ flex:0 0 15px } .app.big .gqic svg{ width:15px; height:15px } .app.big .gqlbl{ font-size:9.5px } }
+@media (max-height:800px){ .app.big .gquick{ top:16px } .app.big .gqbtn{ height:33px }
+  .app.big .gqic{ flex:0 0 14px } .app.big .gqic svg{ width:14px; height:14px } }
+@media (max-height:780px){ .app.big .gquick{ top:14px } .app.big .gqbtn{ height:32px } }
+@media (max-height:760px){ .app.big .gquick{ top:14px } .app.big .gqbtn{ height:29px }
+  .app.big .gqic{ flex:0 0 12px } .app.big .gqic svg{ width:12px; height:12px } }
+@media (max-height:740px){ .app.big .gquick{ top:14px } .app.big .gqbtn{ height:26px }
+  .app.big .gqic{ flex:0 0 10px } .app.big .gqic svg{ width:10px; height:10px } .app.big .gqlbl{ font-size:8.5px } }
+@media (max-height:720px){ .app.big .gquick{ top:12px } .app.big .gqbtn{ height:23px }
+  .app.big .gqic{ flex:0 0 8px } .app.big .gqic svg{ width:8px; height:8px } .app.big .gqlbl{ font-size:8px } }
+@media (max-height:700px){ .app.big .gquick{ top:12px; gap:6px } .app.big .gqbtn{ height:21px }
+  .app.big .gqic{ flex:0 0 6px } .app.big .gqic svg{ width:6px; height:6px } .app.big .gqlbl{ font-size:7.5px } }
+@media (max-height:680px){ .app.big .gquick{ top:10px } .app.big .gqbtn{ height:17px }
+  .app.big .gqic{ display:none } .app.big .gqlbl{ font-size:7.5px } }
 
 /* 캐릭터 탑승 */
 .ghero{

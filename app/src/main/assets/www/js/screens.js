@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.6.0';
+  var APP_VERSION = '1.6.1';
 
   /* ---------- v1.5.4 성급 표시 ----------
      채운 별 = 지금 성급, 빈 별 = 이 등급의 최대 성급 */
@@ -131,7 +131,7 @@ var Screens = (function () {
 
     /* v1.5.6 #6249 — 왼쪽 위 퀵메뉴 6개를 세로 한 줄(1열×6줄)로 편다.
        v1.6.0 #6667 — 색·디자인은 v1.5.8 그대로(담백한 크림 카드 + 얇은 테두리 + 짙은 브라운 아이콘·글씨).
-       v1.5.9 의 항목별 포인트 컬러(q-mint·q-amber…)는 걷어냈다. 간격만 넓어진다(CSS). */
+       v1.6.1 #6706 — 디자인은 그대로 두고 크기만 48×45(가로 -10·세로 +5)·간격 8px 로 바뀐다(CSS). */
     var quick = [
       { act: 'nav:mailbox', lbl: '편지함', ic: I('mail', 17, 2), badge: lc.unread ? String(lc.unread) : '' },
       { act: 'nav:bag', lbl: '가방', ic: I('bag', 17, 2), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
@@ -261,8 +261,8 @@ var Screens = (function () {
   /* 스테이지 맵 — 길 위의 단계 노드 + 그 위에 탑승한 캐릭터 */
   function homeMap(cat, dayDone, quick) {
     var frontier = Store.frontier(cat);
-    /* v1.5.9 #6627 — 왼쪽 1열 퀵메뉴(오른쪽 끝 58px)가 지나간 단계 노드(POS[0])와 겹치지 않게
-       그 노드를 20% → 27% 로 살짝 안쪽으로 옮긴다(360px 폭에서도 13px 이격). */
+    /* v1.5.9 #6627 — 왼쪽 1열 퀵메뉴(오른쪽 끝 60px)가 지나간 단계 노드(POS[0])와 겹치지 않게
+       그 노드를 20% → 27% 로 살짝 안쪽으로 옮긴다(v1.6.1 #6706 48px 폭에서 360px 폭도 76px 이격). */
     var POS = [{ l: 27, t: 86 }, { l: 47, t: 66 }, { l: 74, t: 44 }];
     var plan = [{ n: frontier - 1, p: POS[0] }, { n: frontier, p: POS[1] }, { n: frontier + 1, p: POS[2] }];
     var nodes = '';
