@@ -143,8 +143,8 @@
   box-shadow:0 2px 0 #DCC2A0, inset 0 1.5px 0 #fff;
 }
 .gqbtn:active{ transform:translateY(2px); box-shadow:none }
-.gqic{ position:relative; display:flex; flex:0 0 15px; color:var(--ink2); line-height:0 }
-.gqic svg{ width:15px; height:15px }
+.gqic{ position:relative; display:flex; flex:0 0 16px; color:var(--ink2); line-height:0 }
+.gqic svg{ width:16px; height:16px }
 .gqlbl{ font-size:11.5px; line-height:1; font-weight:900; color:#7A5A25; letter-spacing:-.04em; white-space:nowrap }
 /* 배지(450·Lv.1·D2)는 아이콘이 아니라 버튼 바깥 모서리에 걸치게 — 가방 그림을 가리지 않는다 */
 .gqbadge{

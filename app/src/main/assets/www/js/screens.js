@@ -132,12 +132,12 @@ var Screens = (function () {
     /* v1.5.6 #6249 — 왼쪽 위 퀵메뉴 6개를 세로 한 줄(1열×6줄)로 편다.
        아이콘은 왼쪽·글씨는 오른쪽(가로형), 버튼은 낮고 넓게. 배지는 오른쪽 위 바깥 모서리에 붙인다. */
     var quick = [
-      { act: 'nav:mailbox', lbl: '편지함', ic: I('mail', 15, 2), badge: lc.unread ? String(lc.unread) : '' },
-      { act: 'nav:bag', lbl: '가방', ic: I('bag', 15, 2), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
-      { act: 'att:open', lbl: '출석보상', ic: I('cal', 15, 2), badge: att.claimed ? '' : ('D' + att.nextDay) },
-      { act: 'pass:open', lbl: '퀴즈패스', ic: I('ticket', 15, 2), badge: 'Lv.' + lv.level },
-      { act: 'shop:open', lbl: '상점', ic: I('coin', 15, 2), badge: '' },
-      { act: 'nav:dex', lbl: '캐릭터', ic: I('grid', 15, 2), badge: '' }
+      { act: 'nav:mailbox', lbl: '편지함', ic: I('mail', 16, 2), badge: lc.unread ? String(lc.unread) : '' },
+      { act: 'nav:bag', lbl: '가방', ic: I('bag', 16, 2), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
+      { act: 'att:open', lbl: '출석보상', ic: I('cal', 16, 2), badge: att.claimed ? '' : ('D' + att.nextDay) },
+      { act: 'pass:open', lbl: '퀴즈패스', ic: I('ticket', 16, 2), badge: 'Lv.' + lv.level },
+      { act: 'shop:open', lbl: '상점', ic: I('coin', 16, 2), badge: '' },
+      { act: 'nav:dex', lbl: '캐릭터', ic: I('grid', 16, 2), badge: '' }
     ].map(function (q) {
       return '<button class="gqbtn" data-act="' + q.act + '" aria-label="' + q.lbl + '">' +
         '<span class="gqic">' + q.ic + '</span>' +
@@ -1732,7 +1732,7 @@ var Screens = (function () {
           '</div>' +
           '<div class="pfc-btns">' +
             '<button class="pfc-b" data-act="nav:char">' + I('xp', 15, 2) + '캐릭터 성장</button>' +
-            '<button class="pfc-b" data-act="nav:dex">' + I('grid', 15, 2) + '캐릭터 도감</button>' +
+            '<button class="pfc-b" data-act="nav:dex">' + I('grid', 16, 2) + '캐릭터 도감</button>' +
           '</div>' +
         '</div>' +
         '<div class="pf-foot">' + (p.removeAds ? '광고 제거 사용 중 · ' : '') + (p.premium ? '프리미엄 패스 사용 중' : '무료 이용 중') + '</div>' +
