@@ -81,8 +81,18 @@
 }
 .ggear:active{ transform:translateY(3px); box-shadow:0 0 0 #E3CEB4 }
 
-/* ---------- 주제 탭 ---------- */
-.gtopics{ position:relative; display:flex; align-items:flex-end; gap:5px; padding:4px 12px 0; height:48px; z-index:3 }
+/* ---------- 주제 탭 (주제별 게임시작) ---------- */
+.gtopics{ position:relative; display:flex; flex-direction:column; gap:3px; padding:4px 12px 0; z-index:3 }
+.gtophead{ display:flex; align-items:center; gap:6px; height:19px; padding:0 1px }
+.gtlbl{
+  display:inline-flex; align-items:center; gap:4px; height:19px; padding:0 8px 0 6px; border-radius:8px;
+  font-size:13px; font-weight:900; letter-spacing:-.03em; color:#5E3D20; white-space:nowrap;
+  background:linear-gradient(#F6DCB4,#E8BD8B); border:2px solid #C08E5A;
+  box-shadow:0 1px 0 rgba(156,112,66,.55), inset 0 1px 0 rgba(255,255,255,.6);
+}
+.gtlbl svg{ width:12px; height:12px; color:#8A5F33 }
+.gtsub{ margin-left:auto; font-size:12px; font-weight:800; color:var(--muted); letter-spacing:-.02em; white-space:nowrap }
+.gtrow{ display:flex; align-items:flex-end; gap:5px }
 .gcatrow{ display:flex; align-items:flex-end; gap:5px; flex:1 1 auto; min-width:0; overflow-x:auto; scrollbar-width:none }
 .gcatrow::-webkit-scrollbar{ display:none }
 .gttab,.gtall{
@@ -100,8 +110,8 @@
 .gtall i{ font-style:normal; font-size:14px; color:var(--muted) }
 
 /* ---------- 스테이지 맵 ---------- */
-.gmapwrap{ position:relative; height:220px; margin-top:0; z-index:1 }
-.gtrail{ position:absolute; left:0; top:0; width:100%; height:220px }
+.gmapwrap{ position:relative; height:198px; margin-top:0; z-index:1 }
+.gtrail{ position:absolute; left:0; top:0; width:100%; height:198px }
 
 .gsign{
   position:absolute; left:14px; top:8px; padding:4px 11px 5px; border-radius:10px; z-index:2;

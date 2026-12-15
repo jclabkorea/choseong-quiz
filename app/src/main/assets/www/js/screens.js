@@ -142,9 +142,17 @@ var Screens = (function () {
           '<button class="ggear" data-act="nav:settings" aria-label="설정">' + I('sliders', 18, 1.9) + '</button>' +
         '</header>' +
 
-        '<nav class="gtopics" aria-label="주제">' +
-          '<div class="gcatrow">' + catChips + '</div>' +
-          '<button class="gtall" data-act="nav:topics"><span>전체</span><i>›</i></button>' +
+        /* v1.5.2 — 이 줄이 '주제 하나를 골라 그 주제 게임을 시작하는 곳'임을
+           메인 '게임 시작'(5개 주제 골고루)과 헷갈리지 않게 이름표를 붙인다. */
+        '<nav class="gtopics" aria-label="주제별 게임시작">' +
+          '<div class="gtophead">' +
+            '<span class="gtlbl">' + I('grid', 12, 2.4) + '주제별 게임시작</span>' +
+            '<span class="gtsub">한 주제만 골라 시작</span>' +
+          '</div>' +
+          '<div class="gtrow">' +
+            '<div class="gcatrow">' + catChips + '</div>' +
+            '<button class="gtall" data-act="nav:topics"><span>전체</span><i>›</i></button>' +
+          '</div>' +
         '</nav>' +
 
         homeMap(cat, done) +

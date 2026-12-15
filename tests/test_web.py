@@ -6,7 +6,7 @@
 
 검증 범위 (v1.4.0 담백한 파스텔)
   · 구글 로그인 화면 → 둘러보기 → 홈
-  · 홈: Lv·XP·연속 출석 HUD, 스테이지 길, 오늘의 10문제 진행 바, 1:1 대결 버튼, 보조 3버튼
+  · 홈: Lv·XP·연속 출석 HUD, 스테이지 길, 주제별 게임시작 라벨+주제 칩, 오늘의 10문제 진행 바, 1:1 대결 버튼, 보조 3버튼
   · 초성 풀이: 음절 타일 → 자동 채점 → 채점 시트(정답·XP) → 다음 문제
   · 4지선다: 보기 선택 즉시 채점 (세트 5·9번 칸)
   · 결과: 별점·큰 숫자·3열 요약(정답률·최장 콤보·새 단어)·틀린 문제 → 한판 더
@@ -217,6 +217,14 @@ def main():
             check(page.is_visible('[data-act="daily:start"]'), "게임 시작 CTA")
             check(page.is_visible('[data-act="pvp:start"]'), "1:1 대결 버튼")
             check(page.locator(".gchestrow .g-slot").count() == 4, "보물상자 4칸", page.locator(".gchestrow .g-slot").count())
+            check("주제별 게임시작" in page.inner_text(".gtopics"), "주제 줄 라벨 '주제별 게임시작'")
+            check(page.locator(".gtopics .gttab").count() == 5, "주제 칩 5개", page.locator(".gtopics .gttab").count())
+            above = page.evaluate("""() => {
+              const l = document.querySelector('.gtlbl'), c = document.querySelector('.gttab');
+              if (!l || !c) return false;
+              return l.getBoundingClientRect().bottom <= c.getBoundingClientRect().top + 1;
+            }""")
+            check(above, "라벨이 주제 칩 줄 위에 있다")
             check(page.locator(".tabbar").count() == 0, "하단 탭바 없음")
             if SHOT:
                 page.screenshot(path=str(SHOTS / "v14-03-home.png"))

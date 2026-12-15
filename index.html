@@ -10,7 +10,7 @@
 <!-- 저장소 루트에서 열리므로 게임 자원은 실제 위치(app/src/main/assets/www)를 기준으로 잡는다 -->
 <base href="app/src/main/assets/www/">
 <link rel="stylesheet" href="css/app.css?v=1.5.1">
-<link rel="stylesheet" href="css/home-game.css?v=1.5.1">
+<link rel="stylesheet" href="css/home-game.css?v=1.5.2">
 <style>
   /* ── 웹 루트(https://jclabkorea.github.io/choseong-quiz) 전용 프레임 ──
      · 모바일·태블릿: 화면을 꽉 채운다(앱과 같은 느낌)
@@ -45,6 +45,8 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 </div>
 
+<!-- 버전 태그 — 문제 팩 프리페치 캐시 무효화용. v1.5.2는 웹 자산 핫픽스(홈 '주제별 게임시작' 라벨)라
+     바뀐 파일만 ?v를 올렸고 이 태그는 1.5.1 그대로 둔다 -->
 <script>window.APP_VERSION_TAG = '1.5.1'; window.APP_WEB_ROOT = true;</script>
 <script src="js/questions-data.js?v=1.5.1"></script>
 <script src="js/variants.js?v=1.5.1"></script>
@@ -61,7 +63,7 @@
 <script src="js/chest-ui.js?v=1.5.1"></script>
 <script src="js/prefetch.js?v=1.5.1"></script>
 <script src="js/quiz.js?v=1.5.1"></script>
-<script src="js/screens.js?v=1.5.1"></script>
+<script src="js/screens.js?v=1.5.2"></script>
 <script src="js/app.js?v=1.5.1"></script>
 </body>
 </html>
