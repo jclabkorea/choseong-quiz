@@ -1556,6 +1556,43 @@ var App = (function () {
         }
         if (o.passPremium === true) Store.state.passPremium = true;
         if (o.removeAds === true) Store.state.removeAds = true;
+        /* v1.6.3 — 기기를 바꿔도 이어지게: 레벨별 게임 진행도·기록, 캐릭터 성장·조각.
+           모두 '더 큰 값만' 받아 로컬 기록을 거슬러 올리지 않는다. */
+        if (typeof o.dailyStage === 'number' && o.dailyStage > Store.dailyStageCleared()) {
+          Store.state.dailyStage = o.dailyStage;
+        }
+        if (o.dailyStageBest && typeof o.dailyStageBest === 'object') {
+          Store.state.dailyStageBest = Store.state.dailyStageBest || {};
+          Object.keys(o.dailyStageBest).forEach(function (k) {
+            var v = Number(o.dailyStageBest[k]) || 0;
+            var mine = Number(Store.state.dailyStageBest[k]) || 0;
+            if (v > mine) Store.state.dailyStageBest[k] = v;
+          });
+        }
+        if (o.chars && typeof o.chars === 'object') {
+          Store.state.chars = Store.state.chars || {};
+          Object.keys(o.chars).forEach(function (id) {
+            var c = o.chars[id] || {};
+            var m = Store.state.chars[id] || {};
+            Store.state.chars[id] = {
+              lv: Math.max(Number(c.lv) || 1, Number(m.lv) || 1),
+              star: Math.max(Number(c.star) || 1, Number(m.star) || 1)
+            };
+          });
+        }
+        if (o.shards && typeof o.shards === 'object') {
+          Store.state.shards = Store.state.shards || {};
+          Object.keys(o.shards).forEach(function (id) {
+            var v = Number(o.shards[id]) || 0;
+            if (v > (Number(Store.state.shards[id]) || 0)) Store.state.shards[id] = v;
+          });
+        }
+        if (o.charNames && typeof o.charNames === 'object') {
+          Store.state.charNames = Store.state.charNames || {};
+          Object.keys(o.charNames).forEach(function (id) {
+            if (!Store.state.charNames[id] && o.charNames[id]) Store.state.charNames[id] = String(o.charNames[id]).slice(0, 8);
+          });
+        }
         Store.save();
         if (state.screen === 'home' || state.screen === 'settings') render();
       },

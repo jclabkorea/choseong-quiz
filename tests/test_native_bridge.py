@@ -261,6 +261,28 @@ def main():
             check(np_.get("charNames", {}).get("char_03") == "곰돌이" and "charStats" in np_,
                   "캐릭터 이름·전적이 native syncUser payload 로 나간다(#6128·#6139)", sorted(np_.keys())[-4:])
 
+            # v1.6.3 — 새 기기에서 클라우드 값(레벨별 진행도·캐릭터 성장·조각)을 이어받는다
+            page.evaluate("""() => {
+              Store.state.dailyStage = 1; Store.state.dailyStageBest = { '1': 7 };
+              Store.state.chars = { char_03: { lv: 5, star: 1 } };
+              Store.state.shards = { char_13: 3 };
+              Store.save();
+              window.ChoseongNative.onUserState(JSON.stringify({
+                coins: 0, dailyStage: 4, dailyStageBest: { '1': 10, '3': 8 },
+                chars: { char_13: { lv: 9, star: 2 }, char_22: { lv: 1, star: 1 } },
+                shards: { char_13: 12 }, charNames: { char_03: '곰돌이' }
+              }));
+            }""")
+            page.wait_for_timeout(250)
+            restored = page.evaluate("""() => ({ stage: Store.dailyStageCleared(),
+              best1: Store.dailyStageBest(1), best3: Store.dailyStageBest(3),
+              lv: Store.charState('char_13').lv, star: Store.charState('char_13').star,
+              shard: Store.shardCount('char_13'), name: Store.charName('char_03') })""")
+            check(restored["stage"] == 4 and restored["best1"] == 10 and restored["best3"] == 8,
+                  "onUserState → 레벨별 게임 진행도·기록 복원", restored)
+            check(restored["lv"] == 9 and restored["star"] == 2 and restored["shard"] == 12 and restored["name"] == "곰돌이",
+                  "onUserState → 캐릭터 성장·조각·이름 복원", restored)
+
             print("\n[앱 모드] 이용 제한")
             page.evaluate("() => window.ChoseongNative.onUserState(JSON.stringify({ blocked: true }))")
             page.wait_for_timeout(300)
