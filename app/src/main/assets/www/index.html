@@ -7,7 +7,8 @@
 <meta name="description" content="초성으로 푸는 오늘의 상식 — 매일 10문제, 초성 퀴즈와 4지선다">
 <meta name="format-detection" content="telephone=no">
 <title>초성상식</title>
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=1.5.0">
+<link rel="stylesheet" href="css/home-game.css?v=1.5.0">
 </head>
 <body>
 <div class="app" id="app">
@@ -17,21 +18,27 @@
 </div>
 
 <!-- 문제은행 (자동 생성: tools/build-questions.mjs) -->
-<script src="js/questions-data.js"></script>
+<script src="js/questions-data.js?v=1.5.0"></script>
 <!-- 문제 유형 자동 변형(초성 ↔ 4지선다) — 앱·관리자·검증 공용 -->
-<script src="js/variants.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/mascots.js"></script>
-  <script src="js/store.js"></script>
+<script src="js/variants.js?v=1.5.0"></script>
+<script src="js/ui.js?v=1.5.0"></script>
+<script src="js/mascots.js?v=1.5.0"></script>
+  <script src="js/store.js?v=1.5.0"></script>
+<!-- Firebase Analytics 단일 창구 (화면 이동·게임 행동 전부) -->
+<script src="js/analytics.js?v=1.5.0"></script>
+<!-- 전체 랭킹 보드 (Firestore + 로컬 시드) -->
+<script src="js/leaderboard.js?v=1.5.0"></script>
 <!-- Firebase 원격 설정(관리자 사이트 admin/ 과 계약). 앱이 없으면 기본값으로 동작 -->
-<script src="js/remote.js"></script>
-<script src="js/sound.js"></script>
+<script src="js/remote.js?v=1.5.0"></script>
+<script src="js/sound.js?v=1.5.0"></script>
 <!-- 구글 로그인(Firebase Auth) · users/{uid} 동기화 -->
-<script src="js/auth.js"></script>
+<script src="js/auth.js?v=1.5.0"></script>
 <!-- 1:1 대결(PvP) — Firestore 실시간 + 고스트 폴백 -->
-<script src="js/pvp.js"></script>
-<script src="js/quiz.js"></script>
-<script src="js/screens.js"></script>
-<script src="js/app.js"></script>
+<script src="js/pvp.js?v=1.5.0"></script>
+<!-- 보물상자 그림·개봉 연출 (v1.5.0 4칸 타이머) -->
+<script src="js/chest-ui.js?v=1.5.0"></script>
+<script src="js/quiz.js?v=1.5.0"></script>
+<script src="js/screens.js?v=1.5.0"></script>
+<script src="js/app.js?v=1.5.0"></script>
 </body>
 </html>

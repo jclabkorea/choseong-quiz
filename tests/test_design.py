@@ -309,7 +309,7 @@ def main():
                 advance(page)
 
                 guard = 0
-                while state(page) and state(page)["i"] < 4 and guard < 10:
+                while state(page) and state(page)["mode"] != "choice" and guard < 12:
                     play_current(page, True)
                     advance(page)
                     guard += 1

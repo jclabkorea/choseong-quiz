@@ -216,3 +216,6 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#9
 .toast{background:rgba(17,24,39,.95);color:#fff;font-size:13px;font-weight:700;padding:11px 16px;border-radius:11px;max-width:86vw;text-align:center;line-height:1.45}
 .toast.bad{background:rgba(185,28,28,.96)}
 .toast.ok{background:rgba(21,128,61,.96)}
+
+/* v1.5.0 — 문항 레벨 칩 */
+.chip.lvl{background:#FBF0DA;color:#9A7434;border-color:#EBD9A9}

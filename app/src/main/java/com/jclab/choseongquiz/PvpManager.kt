@@ -53,7 +53,22 @@ class PvpManager(private val context: Context, private val emit: (String, String
     private var oppUid: String = ""
 
     /* ---------- 대기열 ---------- */
-    fun join(level: Int, nick: String, rating: Int, idsJson: String) {
+    /** 전체 랜덤 매칭 — matchId 가 빈 대기열에서 상대를 찾는다. */
+    fun join(level: Int, nick: String, rating: Int, idsJson: String) =
+        joinScope("", level, nick, rating, idsJson)
+
+    /** 친구 방 만들기 — 같은 초대 코드를 쓴 사람끼리만 만난다(matchId = "room:CODE"). */
+    fun createRoom(code: String, level: Int, nick: String, rating: Int, idsJson: String) =
+        joinScope(roomScope(code), level, nick, rating, idsJson)
+
+    /** 친구 코드로 입장 — 방장이 만든 scope 에 내 대기열 문서를 올린다. */
+    fun joinRoom(code: String, level: Int, nick: String, rating: Int, idsJson: String) =
+        joinScope(roomScope(code), level, nick, rating, idsJson)
+
+    private fun roomScope(code: String): String =
+        "room:" + code.uppercase().replace(Regex("[^A-Z0-9]"), "").take(6)
+
+    private fun joinScope(scope: String, level: Int, nick: String, rating: Int, idsJson: String) {
         leave()
         val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
         if (user == null) { emit("error", "auth-required"); return }
@@ -73,14 +88,14 @@ class PvpManager(private val context: Context, private val emit: (String, String
             "level" to this.level,
             "nick" to this.nick,
             "rating" to rating,
-            "matchId" to "",
+            "matchId" to scope,
             "at" to FieldValue.serverTimestamp()
         )
         store.collection("pvp_queue").document(uid).set(mine)
             .addOnFailureListener { e -> fail(e) }
 
         queueReg = store.collection("pvp_queue")
-            .whereEqualTo("matchId", "")
+            .whereEqualTo("matchId", scope)
             .addSnapshotListener { snap, error ->
                 if (error != null) { fail(error); return@addSnapshotListener }
                 if (snap == null || matchId.isNotEmpty()) return@addSnapshotListener

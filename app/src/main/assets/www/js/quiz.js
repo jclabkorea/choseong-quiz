@@ -40,6 +40,7 @@ var Session = (function () {
       date: opts.date || null,
       cat: opts.cat || null,
       stage: opts.stage || null,
+      src: opts.src || null,     /* 'again' — 방금 끝낸 판의 기록을 이어받아 갱신한다 */
       title: opts.title || '',
       items: opts.items.slice(),
       i: opts.start || 0,
@@ -55,6 +56,7 @@ var Session = (function () {
       startedAt: Date.now()
     };
     loadQuestion();
+    if (window.Analytics) Analytics.event('quiz_start', { kind: s.kind, total: s.items.length, timer: s.timerTotal ? 1 : 0 });
     return s;
   }
   function get() { return s; }
@@ -270,15 +272,33 @@ var Session = (function () {
     if (s.kind === 'daily') Store.finishDay(s.date, correct, sc);
     if (s.kind === 'stage') Store.finishStage(s.cat, s.stage, correct, correct);
     if (s.kind === 'archive') Store.markOpened(s.date);
+    /* v1.5.0 — '한판 더'는 이전 기록을 덮어쓰지 않는다.
+       같은 판(오늘의 10문제·단계)을 다시 풀었으면 최신 결과로 갱신해야
+       홈이 예전 6/10 에 머무르지 않는다. */
+    if (s.kind === 'again' && s.src) {
+      if (s.src.kind === 'daily' && s.src.date) {
+        Store.saveDayProgress(s.src.date, s.items.length, s.results);
+        Store.finishDay(s.src.date, correct, sc);
+      }
+      if (s.src.kind === 'stage') Store.finishStage(s.src.cat, s.src.stage, correct, correct);
+    }
     Store.bumpPlay();
+    /* 판을 끝내면 빈 칸이 있을 때 보물상자가 하나 생긴다 */
+    var drop = Store.rewardPlay ? Store.rewardPlay(s.kind) : { ok: false };
     var summary = {
       kind: s.kind, date: s.date, cat: s.cat, stage: s.stage,
       items: s.items, results: s.results.slice(), correct: correct, score: sc,
       total: s.items.length, title: s.title,
+      srcKind: s.src ? s.src.kind : null, srcDate: s.src ? s.src.date : null,
+      chest: (drop && drop.ok) ? { i: drop.i, tier: drop.tier.name, key: drop.tier.key } : null,
       xp: s.xpGain || 0, coins: s.coinsGain || 0
     };
     var lvNow = Store.levelInfo().level;
     if (lvNow > (s.lvAtStart || lvNow)) summary.levelUp = { from: s.lvAtStart, to: lvNow };
+    if (window.Analytics) Analytics.event('quiz_complete', {
+      kind: s.kind, correct: correct, total: s.items.length, score: sc,
+      xp: summary.xp || 0, chest: summary.chest ? summary.chest.key : ''
+    });
     return summary;
   }
 

@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.4.3';
+  var APP_VERSION = '1.5.0';
 
   var STAGE_NAMES = {
     '역사': ['선사와 고대', '삼국과 남북국', '고려와 조선', '조선 후기와 개항'],
@@ -78,153 +78,228 @@ var Screens = (function () {
       '</section>';
   }
 
-  /* ---------- Q02 홈 ---------- */
+  /* ---------- Q02 홈 (v1.5.0 게임형 로비) ---------- */
+  /* 위에서부터: 상단 HUD(캐릭터 액자·Lv·XP·연속 불꽃·코인 주머니·설정) →
+     주제 탭 → 일러스트 스테이지 맵 + 캐릭터 탑승 → 보물상자 4칸 →
+     게임 시작 PLAY · 1:1 대결 VS · 대결 패스 → 아이콘 타일 6개 → 지난 문제. */
   function home() {
     var t = UI.date.today();
     var day = Store.day(t);
     var set = Store.dailySet(t);
     var answered = day ? Math.min(day.results.length, 10) : 0;
     var done = !!(day && day.done);
-    var inprog = !!(day && day.results.length > 0 && !day.done);
     var streak = Store.streak();
-    var totalCorrect = Store.state.stats.c;
-    var rank = Store.rankOf(totalCorrect);
     var topics = Store.topicsOfSet(set);
-    var prog = progressLine();
-    var learned = Store.learnedCount();
     var lv = Store.levelInfo();
     var rec = Store.pvpRecord();
     var att = Store.attendanceState();
-    var cs = Store.chestState();
-    var nick = Store.state.nick || '이용자';
-    var initial = String(nick).slice(0, 1);
-
+    var cs = Store.chests();
+    var pp = Store.pvpPassState();
     var cat = Store.CATS.indexOf(App.homeCat) >= 0 ? App.homeCat : Store.CATS[0];
-
-    var btnLabel = done ? '결과 보기' : (inprog ? '계속하기' : '시작하기');
-    var btnAct = done ? 'result:today' : 'daily:start';
+    var battles = rec.wins + rec.losses + rec.draws;
 
     var catChips = Store.CATS.map(function (c) {
-      return '<button class="catchip' + (c === cat ? ' on' : '') + '" data-act="home:cat" data-cat="' + E(c) + '">' + E(c) + '</button>';
+      return '<button class="gttab' + (c === cat ? ' on' : '') + '" data-act="home:cat" data-cat="' + E(c) + '">' + E(c) + '</button>';
     }).join('');
 
-    return '<section class="scr on">' +
-      '<div class="hm">' +
-        '<div class="hm-top">' +
-          '<button class="avatar" data-act="nav:profile" aria-label="프로필">' +
-            '<span class="av">' + E(initial) + '</span><span class="alv">Lv.' + lv.level + '</span>' +
+    var chests = cs.slots.map(function (c) { return ChestUI.slotHTML(c); }).join('');
+
+    var tiles = [
+      { act: 'nav:wordbook', cls: 't-mint', badge: Store.learnedCount(), lbl: '단어 도감', ic: I('note', 24, 1.9) },
+      { act: 'nav:wrong', cls: 't-peach', badge: Store.wrongList().length, lbl: '오답노트', ic: I('pencil', 24, 1.9) },
+      { act: 'nav:rank', cls: 't-butter', badge: Store.rankOf(Store.state.stats.c).name, lbl: '내 등급', ic: I('medal', 24, 1.9), wide: true },
+      { act: 'att:open', cls: 't-peach', badge: 'Day ' + (att.claimed ? att.current : att.nextDay), lbl: '출석 보상', ic: I('cal', 24, 1.9), wide: true },
+      { act: 'pass:open', cls: 't-mint', badge: 'Lv.' + lv.level, lbl: '퀴즈 패스', ic: I('ticket', 24, 1.9), wide: true },
+      { act: 'shop:open', cls: 't-butter', badge: Store.coins().toLocaleString('ko-KR'), lbl: '상점', ic: I('bag', 24, 1.9), wide: true }
+    ].map(function (x) {
+      return '<button class="gtile ' + x.cls + '" data-act="' + x.act + '">' +
+        '<span class="gbadge' + (x.wide ? ' wide' : '') + '">' + E(String(x.badge)) + '</span>' +
+        '<span class="gic">' + x.ic + '</span><span class="glbl">' + x.lbl + '</span></button>';
+    }).join('');
+
+    return '<section class="scr on gscr">' +
+      '<div class="gscroll">' +
+        stageBg() +
+
+        '<header class="ghud">' +
+          '<button class="gportrait" data-act="nav:profile" aria-label="프로필">' +
+            '<span class="gframe">' + pet(Store.mascotId(), 48, 'pet g-hudpet') + '</span>' +
+            '<span class="glvl">Lv.<b>' + lv.level + '</b></span>' +
           '</button>' +
-          '<div class="hm-hud">' +
-            '<button class="chip flame" data-act="att:open"><i></i>' + (streak > 0 ? streak + '일 연속' : '오늘부터') + '</button>' +
-            '<button class="chip coin" data-act="shop:open"><i></i>' + (Store.coins()).toLocaleString('ko-KR') + '</button>' +
+          '<div class="gxpwrap">' +
+            '<div class="gxpbar"><i style="width:' + lv.pct + '%"></i><span class="gxpstar">✦</span></div>' +
+            '<span class="gxptxt">' + lv.cur + ' / ' + lv.need + ' XP</span>' +
           '</div>' +
-          '<button class="gear" data-act="nav:settings" aria-label="설정">' + I('sliders', 15, 1.9) + '</button>' +
-        '</div>' +
+          '<button class="gstreak" data-act="att:open">' +
+            '<span class="gflame">' + I('flame', 19, 1.7) + '</span>' +
+            '<b>' + (streak > 0 ? streak + '일' : '오늘부터') + '</b></button>' +
+          '<button class="gpurse" data-act="shop:open" aria-label="코인 상점">' +
+            '<span class="gbag">' + coinBag() + '</span>' +
+            '<b>' + Store.coins().toLocaleString('ko-KR') + '</b></button>' +
+          '<button class="ggear" data-act="nav:settings" aria-label="설정">' + I('sliders', 18, 1.9) + '</button>' +
+        '</header>' +
 
-        '<div class="xpline"><div class="xpbar"><i style="width:' + lv.pct + '%"></i></div>' +
-          '<span>' + lv.cur + ' / ' + lv.need + ' XP</span></div>' +
+        '<nav class="gtopics" aria-label="주제">' +
+          '<div class="gcatrow">' + catChips + '</div>' +
+          '<button class="gtall" data-act="nav:topics"><span>전체</span><i>›</i></button>' +
+        '</nav>' +
 
-        '<div class="maphead">' +
-          '<div class="catrow">' + catChips + '</div>' +
-          '<button class="mapall" data-act="nav:topics">전체 단계 ' + I('chev', 11, 2.2) + '</button>' +
-        '</div>' +
+        homeMap(cat, done) +
 
-        stageMap(cat, done) +
+        '<section class="gchestzone">' +
+          '<div class="gchesthead">' +
+            '<span class="gropesign"><i></i><b>보물상자</b></span>' +
+            '<span class="gpips">' + cs.slots.map(function (c) {
+              return '<i class="' + (c.status === 'empty' ? '' : (c.status === 'ready' || c.status === 'opened' ? 'on hot' : 'on')) + '"></i>';
+            }).join('') + '</span>' +
+            '<span class="gchestcount' + (cs.ready ? ' hot' : '') + '">' + cs.filled + ' / ' + cs.total + '</span>' +
+          '</div>' +
+          '<div class="gchestrow">' + chests + '</div>' +
+          '<div class="gchestnote">' + (cs.filled === 0 ? '판을 끝내면 상자가 생겨요 · 노멀·희귀·에픽·전설·초월'
+            : (cs.ready ? '열 준비가 된 상자가 있어요! 상자를 눌러 주세요'
+              : '상자를 누르면 열리는 타이머가 시작돼요')) + '</div>' +
+        '</section>' +
 
-        '<div class="today">' +
-          '<div class="hm-title">오늘의 <span>10문제</span></div>' +
-          '<div class="hm-prog"><div class="bar"><i style="width:' + Math.round(answered / 10 * 100) + '%"></i></div><b>' + answered + ' / 10</b></div>' +
-          '<div class="hm-meta">' + E(topics.join(' · ')) + ' · 약 3분' +
-            (prog.fresh > 0 ? '' : ' · 무한 출제 가동 중') + '</div>' +
-          '<div class="hm-meta dim">' + E(prog.text) + (prog.fresh > 0 ? ' · 무한 출제 가동 중' : '') + '</div>' +
-          chestTrack(cs) +
-          '<button class="cta" data-act="' + btnAct + '">' + btnLabel + ' ' + I('arrow', 15, 2.4) + '</button>' +
-          '<button class="pvpcall" data-act="pvp:start">' +
-            '<span class="pvpic">' + I('swords', 18, 1.9) + '</span>' +
-            '<span class="pvpt"><b>1:1 대결</b><span>' + (rec.wins + rec.losses + rec.draws > 0 ? (rec.wins + '승 ' + rec.losses + '패 · ' + rec.rating) : '비슷한 레벨과 5문제') + '</span></span>' +
-            '<span class="pvpgo">' + I('chev', 13, 2.2) + '</span>' +
+        '<section class="gplayzone">' +
+          '<div class="gdailybar">' +
+            '<span class="gdbsub">' + E(topics.join(' · ')) + ' · 약 3분</span>' +
+            '<span class="gdbprog"><i style="width:' + Math.round(answered / 10 * 100) + '%"></i><b>' + answered + '<span> / 10</span></b></span>' +
+          '</div>' +
+          '<button class="gplay" data-act="daily:start">' +
+            '<span class="gpico">' + I('arrow', 17, 2.6) + '</span>' +
+            '<span class="gptxt">게임 시작</span>' +
+            '<span class="gpplay">오늘의 10문제</span>' +
+            '<span class="gparrow">' + I('chev', 18, 2.8) + '</span>' +
           '</button>' +
-        '</div>' +
+          (done ? '<button class="gtodayres" data-act="result:today">오늘 결과 보기 · ' + (day ? day.correct : 0) + '문제 정답</button>' : '') +
 
-        '<div class="minis">' +
-          '<button class="mini" data-act="nav:wordbook"><b>' + learned + '</b><span>단어 도감</span></button>' +
-          '<button class="mini" data-act="nav:wrong"><b>' + Store.wrongList().length + '</b><span>오답노트</span></button>' +
-          '<button class="mini" data-act="nav:rank"><b>' + E(rank.name) + '</b><span>내 등급</span></button>' +
-        '</div>' +
-        '<div class="minis alt">' +
-          '<button class="mini" data-act="att:open"><b>Day ' + (att.claimed ? att.current : att.nextDay) + '</b><span>출석 보상</span></button>' +
-          '<button class="mini" data-act="pass:open"><b>Lv.' + lv.level + '</b><span>퀴즈 패스</span></button>' +
-          '<button class="mini" data-act="shop:open"><b>' + Store.coins().toLocaleString('ko-KR') + '</b><span>상점</span></button>' +
-        '</div>' +
+          '<button class="gvs" data-act="pvp:start">' +
+            '<span class="gvsfaces">' +
+              '<span class="gvsside me"><span class="gvspet">' + pet(Store.mascotId(), 36, 'pet') + '</span><i class="gvsname">나</i></span>' +
+              '<span class="gvsbadge">VS</span>' +
+              '<span class="gvsside you"><span class="gvspet q">?</span><i class="gvsname">상대</i></span>' +
+            '</span>' +
+            '<span class="gvstxt"><b>1:1 대결</b><em>' + (battles > 0 ? (rec.wins + '승 ' + rec.losses + '패 · ' + rec.rating) : '비슷한 상대와 5문제') + '</em></span>' +
+            '<span class="gvsgo">대결<i>›</i></span>' +
+          '</button>' +
 
-        missedLine() +
-        adslot() +
+          '<div class="gduo">' +
+            '<button class="gpassrow" data-act="pass:pvpopen">' +
+              '<span class="gdual"><b>1:1 대결 패스</b><em>' + pp.tier + '단계 · ' + (pp.maxed ? '완주' : '다음 ' + pp.nextLeft + 'P') + '</em></span>' +
+              '<span class="gprbar"><i style="width:' + Math.round((pp.into / pp.step) * 100) + '%"></i></span>' +
+            '</button>' +
+            '<button class="grankrow" data-act="nav:leaderboard">' +
+              '<span class="gdual"><b>전체 랭킹</b><em>' + (Leaderboard.myRankText()) + '</em></span>' +
+              '<span class="gprbar mint"><i style="width:' + Leaderboard.myRankPct() + '%"></i></span>' +
+            '</button>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="gtiles" aria-label="메뉴">' + tiles + '</section>' +
+
+        '<footer class="gfoot">' + missedLine() + '</footer>' +
       '</div>' +
       '</section>';
   }
 
-  /* 일일 보상 상자 5칸 */
-  function chestTrack(cs) {
-    var out = '';
-    cs.slots.forEach(function (s) {
-      var r = s.reward || {};
-      var label = r.coins ? '+' + r.coins : (r.items ? '+아이템' : '');
-      out += '<button class="chest' + (s.open ? ' open' : '') + (s.claimed ? ' claimed' : '') + '"' +
-        ' data-act="chest:claim" data-i="' + s.i + '" aria-label="' + (s.i + 1) + '번째 상자">' +
-        '<span class="cbox">' + (s.claimed ? I('check', 14, 2.6) : I('gift', 15, 1.8)) + '</span>' +
-        '<span class="cl">' + label + '</span></button>';
-    });
-    return '<div class="chests">' +
-      '<div class="chest-h"><span>오늘의 상자</span><b>' + cs.progress + ' / 5</b></div>' +
-      '<div class="chest-row">' + out + '</div></div>';
+  /* 홈 배경 — 한 장의 그림(언덕·구름·반짝이) */
+  function stageBg() {
+    return '<div class="gstagebg" aria-hidden="true">' +
+      '<svg viewBox="0 0 412 620" preserveAspectRatio="xMidYMin slice">' +
+        '<defs>' +
+          '<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFCF6"/><stop offset=".42" stop-color="#FDF6EA"/><stop offset="1" stop-color="#FAEEDA"/></linearGradient>' +
+          '<radialGradient id="gSun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE9B8" stop-opacity=".95"/><stop offset=".5" stop-color="#FFE7B0" stop-opacity=".4"/><stop offset="1" stop-color="#FFE7B0" stop-opacity="0"/></radialGradient>' +
+          '<linearGradient id="gHillFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF6F0"/><stop offset="1" stop-color="#E1EFE5"/></linearGradient>' +
+          '<linearGradient id="gHillNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DAEBE0"/><stop offset=".55" stop-color="#CFE3DA"/><stop offset="1" stop-color="#C9E0D4"/></linearGradient>' +
+          '<linearGradient id="gFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9E0D4" stop-opacity="0"/><stop offset="1" stop-color="#FCF6EC" stop-opacity="1"/></linearGradient>' +
+        '</defs>' +
+        '<rect width="412" height="620" fill="url(#gSky)"/>' +
+        '<circle cx="330" cy="140" r="126" fill="url(#gSun)"/>' +
+        '<g class="gcloud c1" fill="#FFFFFF" opacity=".92"><ellipse cx="64" cy="120" rx="30" ry="16"/><ellipse cx="40" cy="126" rx="17" ry="10"/><ellipse cx="90" cy="127" rx="17" ry="9"/></g>' +
+        '<g class="gcloud c2" fill="#FFFFFF" opacity=".78"><ellipse cx="250" cy="70" rx="24" ry="12"/><ellipse cx="230" cy="75" rx="13" ry="8"/><ellipse cx="270" cy="76" rx="14" ry="8"/></g>' +
+        '<path d="M0 286 C 54 262 110 254 176 258 C 250 263 320 236 412 210 L412 620 L0 620 Z" fill="url(#gHillFar)"/>' +
+        '<path d="M0 620 L0 278 C 60 274 116 268 176 258 C 244 247 318 228 412 206 L412 620 Z" fill="url(#gHillNear)"/>' +
+        '<path d="M0 278 C 60 274 116 268 176 258 C 244 247 318 228 412 206" fill="none" stroke="#A9CFC0" stroke-width="3" stroke-linecap="round" opacity=".85"/>' +
+        '<g fill="none" stroke="#BEDDCF" stroke-width="2.2" stroke-linecap="round" opacity=".7">' +
+          '<path d="M40 320 q40 -8 84 -5"/><path d="M250 300 q44 -10 92 -16"/><path d="M120 420 q60 -12 128 -6"/><path d="M300 388 q50 -8 96 -4"/></g>' +
+        '<g class="gtw" fill="#F3D089"><path class="t1" d="M38 196 l3.2 7.6 7.6 3.2 -7.6 3.2 -3.2 7.6 -3.2 -7.6 -7.6 -3.2 7.6 -3.2z"/>' +
+          '<path class="t2" d="M228 126 l2.6 6.2 6.2 2.6 -6.2 2.6 -2.6 6.2 -2.6 -6.2 -6.2 -2.6 6.2 -2.6z"/>' +
+          '<path class="t3" d="M330 236 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/></g>' +
+        '<rect y="500" width="412" height="120" fill="url(#gFade)"/>' +
+      '</svg></div>';
   }
 
-  /* 스테이지 길 — 앞 두 단계 + 지금 단계(또는 1단계)를 비스듬한 길 위에 놓는다 */
-  function stageMap(cat, dayDone) {
+  function coinBag() {
+    return '<svg viewBox="0 0 46 36" width="40" height="31" aria-hidden="true">' +
+      '<ellipse cx="23" cy="33" rx="15" ry="2.6" fill="#B4883C" opacity=".3"/>' +
+      '<circle cx="36" cy="9" r="6.4" fill="#F2CE7A" stroke="#C08E3A" stroke-width="1.8"/>' +
+      '<circle cx="36" cy="9" r="2.5" fill="#FBEFC0"/>' +
+      '<path d="M12.5 11h19c4.4 0 7 3.4 7 8.4C38.5 27 32 31.4 22 31.4S5.5 27 5.5 19.4C5.5 14.4 8.1 11 12.5 11z" fill="#EBCB86" stroke="#B4883C" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M12.5 12.6c3.2 2.6 16.8 2.6 20 0" fill="none" stroke="#FBF0DA" stroke-width="2.8" stroke-linecap="round" opacity=".95"/>' +
+      '<path d="M14.5 11c1.6-3 4.4-4.6 7.5-4.6S28 8 29.5 11" fill="none" stroke="#B4883C" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<circle cx="22" cy="20" r="5" fill="#FBF0DA" stroke="#B4883C" stroke-width="2.2"/><circle cx="22" cy="20" r="1.8" fill="#D9A64F"/></svg>';
+  }
+
+  /* 스테이지 맵 — 길 위의 단계 노드 + 그 위에 탑승한 캐릭터 */
+  function homeMap(cat, dayDone) {
     var frontier = Store.frontier(cat);
-    var POS = [
-      { l: 18, t: 76 },
-      { l: 42, t: 48 },
-      { l: 64, t: 24 }
-    ];
-    var stages = [];
-    for (var n = frontier - 2; n <= frontier + 1; n++) if (n >= 1) stages.push(n);
-    /* 지금 단계가 마지막(가장 위) 칸에 오도록 뒤에서부터 놓는다 */
-    var shown = stages.slice(-3);
-    var startIdx = POS.length - shown.length;
-    var PATHS = [
-      'M18 76 C 18 60, 32 62, 42 48 S 56 30, 64 24',
-      'M42 48 C 42 38, 54 32, 64 24',
-      ''
-    ];
+    var POS = [{ l: 20, t: 86 }, { l: 47, t: 66 }, { l: 74, t: 44 }];
+    var plan = [{ n: frontier - 1, p: POS[0] }, { n: frontier, p: POS[1] }, { n: frontier + 1, p: POS[2] }];
     var nodes = '';
-    shown.forEach(function (n, k) {
+    var heroPos = POS[1];
+    plan.forEach(function (it) {
+      var n = it.n, p = it.p;
+      if (n < 1) return;
       var st = Store.stageState(cat, n);
-      var p = POS[startIdx + k];
       var isNow = n === frontier;
+      if (isNow) heroPos = p;
       var cls = isNow ? 'now' : (st.done ? 'done' : 'lock');
       var stars = '';
       if (st.done && st.best !== null) {
         var cnt = st.best >= 10 ? 3 : (st.best >= Store.STAGE_PASS ? 2 : 1);
-        stars = '<span class="nstar">' + new Array(cnt + 1).join('<b></b>') + '</span>';
+        stars = '<span class="gstars">' + new Array(cnt + 1).join('<b></b>') + '</span>';
       }
-      nodes += '<button class="node ' + cls + '" style="left:' + p.l + '%;top:' + p.t + '%" ' +
-        'data-act="stage:play" data-cat="' + E(cat) + '" data-n="' + n + '" ' +
-        'aria-label="' + E(cat + ' ' + n + '단계') + '">' +
-        (isNow ? '<span class="tag">지금 여기</span>' : '') +
-        n + stars + '</button>';
+      nodes += '<button class="gnode ' + cls + '" style="left:' + p.l + '%;top:' + p.t + '%" ' +
+        'data-act="stage:play" data-cat="' + E(cat) + '" data-n="' + n + '" aria-label="' + E(cat + ' ' + n + '단계') + '">' +
+        (isNow ? '<span class="ghere">지금 여기</span>' : '') +
+        '<span class="gnum">' + n + '</span>' + stars +
+        (cls === 'lock' ? '<span class="glock">' + I('lock', 13, 2.2) + '</span>' : '') +
+        '</button>';
     });
 
-    return '<div class="map">' +
-      '<svg class="map-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
-        '<path d="' + PATHS[startIdx] + '" fill="none" stroke="#E2D2BF" stroke-width="1.6" stroke-dasharray="2 7" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+    return '<section class="gmapwrap" aria-label="스테이지 맵">' +
+      '<svg class="gtrail" viewBox="0 0 412 220" preserveAspectRatio="none" aria-hidden="true">' +
+        '<path d="M82 189 C 122 168 152 150 194 145 C 236 140 270 112 305 96" fill="none" stroke="#D8C09E" stroke-width="24" stroke-linecap="round" opacity=".45"/>' +
+        '<path d="M82 189 C 122 168 152 150 194 145 C 236 140 270 112 305 96" fill="none" stroke="#F9EEDC" stroke-width="17" stroke-linecap="round"/>' +
+        '<path d="M82 189 C 122 168 152 150 194 145 C 236 140 270 112 305 96" fill="none" stroke="#EFE0C6" stroke-width="6" stroke-linecap="round" opacity=".55"/>' +
+        '<g fill="#DCC7A6" opacity=".85"><ellipse cx="112" cy="178" rx="4.6" ry="2.6"/><ellipse cx="150" cy="163" rx="4" ry="2.4"/><ellipse cx="240" cy="133" rx="4.6" ry="2.6"/><ellipse cx="276" cy="112" rx="4" ry="2.4"/></g>' +
+        '<g fill="#FBF3E4" opacity=".9"><ellipse cx="132" cy="174" rx="3.4" ry="2"/><ellipse cx="256" cy="122" rx="3.4" ry="2"/></g>' +
       '</svg>' +
+      '<div class="gsign"><span class="gst">CHAPTER ' + Math.max(1, Math.ceil(frontier / 4)) + '</span>' +
+        '<b>' + E(stageName(cat, frontier)) + '</b><i class="gpost"></i></div>' +
+      '<div class="ggoal"><span class="gflag">' + I('crown', 15, 1.9) + '</span>' +
+        '<span class="ggtxt">다음 목표<b>' + (frontier + 1) + '단계</b></span></div>' +
       nodes +
-      '<div class="mascot" aria-hidden="true">' +
-        '<div class="bubble">' + (dayDone ? '오늘 완료!' : '오늘 10문제!') + '</div>' +
-        pet(Store.mascotId(), 84, 'cat map-pet') +
+      '<div class="ghero" style="left:' + heroPos.l + '%;top:' + heroPos.t + '%">' +
+        '<span class="gbubble">' + (dayDone ? '오늘 완료!' : '오늘 10문제!') + '</span>' +
+        pet(Store.mascotId(), 66, 'pet gheropet') +
+        '<span class="gride">' + rideBoard() + '</span>' +
       '</div>' +
-      '</div>';
+      '<div class="gflagpole" aria-hidden="true"><span class="gpole"></span>' +
+        '<svg class="gcloth" viewBox="0 0 40 26" width="40" height="26">' +
+          '<path d="M2 2c8 4 14-2 22 2s10 4 14 3v13c-6 1-10-2-16-3S8 20 2 15z" fill="#F0A987" stroke="#C97A57" stroke-width="2.4" stroke-linejoin="round"/>' +
+          '<path d="M20 8l1.6 3.6 3.8.4-2.9 2.6.7 3.8-3.2-1.9-3.2 1.9.7-3.8-2.9-2.6 3.8-.4z" fill="#FFF3CE"/></svg>' +
+        '<span class="gbase"></span></div>' +
+      '</section>';
+  }
+
+  /* 캐릭터가 타고 있는 널판 */
+  function rideBoard() {
+    return '<svg viewBox="0 0 70 26" width="70" height="26" aria-hidden="true">' +
+      '<path d="M6 12h58a5 5 0 0 1 0 10H6a5 5 0 0 1 0-10z" fill="#8FC3B4" stroke="#53463D" stroke-width="2.6"/>' +
+      '<path d="M14 12q21 4 42 0" fill="none" stroke="#CFE9E0" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<circle cx="14" cy="21" r="4" fill="#F0A987" stroke="#53463D" stroke-width="2"/>' +
+      '<circle cx="56" cy="21" r="4" fill="#F0A987" stroke="#53463D" stroke-width="2"/></svg>';
   }
 
   /* 홈 아래 한 줄 — 놓친 문제·지난 문제 */
@@ -625,7 +700,9 @@ var Screens = (function () {
           (rows ? '<div class="rs-h">틀린 문제 ' + wrongs.length + '</div>' + rows
             : '<div class="rs-h">틀린 문제 없음</div><div class="rs-ok">모두 맞혔어요</div>') +
         '</div>' +
-        '<div class="rs-cap">' + E(prog.text) + ' · 무한 출제 가동 중</div>' +
+        (r.chest ? '<div class="rs-chest"><span class="rc-ic">' + I('gift', 16, 1.9) + '</span>' +
+          '<span class="rc-t"><b>' + E(r.chest.tier) + ' 보물상자</b><em>홈에서 상자를 눌러 열어 보세요</em></span></div>' : '') +
+        '<div class="rs-cap">다음 판에도 새 문제가 나와요</div>' +
         nextStage +
         '<div class="rsz-actions">' +
           '<button class="btn flat" data-act="result:home">홈으로</button>' +
@@ -667,10 +744,149 @@ var Screens = (function () {
       '</div>' +
       '</section>';
   }
+  /* ---------- PvP 입구: 모드 선택 (온라인 · 친구 · AI) ---------- */
+  function pvpModes() {
+    var lv = Store.levelInfo();
+    var rec = Store.pvpRecord();
+    var battles = rec.wins + rec.losses + rec.draws;
+    var pp = Store.pvpPassState();
+    var cards = [
+      { v: 'online', cls: 'online', t: '온라인 대결', d: '전체 사용자와 실시간 매칭 · 5문제',
+        ic: I('swords', 26, 1.8), badge: 'Lv.' + lv.level + ' 근처' },
+      { v: 'friend', cls: 'friend', t: '친구와 1:1', d: '초대 코드를 주고받아 같은 방에서 대결',
+        ic: I('user', 26, 1.8), badge: '초대 코드' },
+      { v: 'ai', cls: 'ai', t: 'AI와 1:1', d: '기다림 없이 바로 시작 · 연습에 좋아요',
+        ic: I('sparkle', 26, 1.8), badge: '바로 시작' }
+    ].map(function (c) {
+      return '<button class="pmode ' + c.cls + '" data-act="pvp:mode" data-v="' + c.v + '">' +
+        '<span class="pm-ic">' + c.ic + '</span>' +
+        '<span class="pm-tx"><b>' + c.t + '</b><em>' + c.d + '</em></span>' +
+        '<span class="pm-badge">' + c.badge + '</span></button>';
+    }).join('');
 
-  /* ---------- PvP 대기실 ---------- */
+    return '<section class="scr on pvp">' +
+      '<div class="pvl">' +
+        '<div class="pl-top">' +
+          '<button class="pl-back" data-act="pvp:cancel" aria-label="나가기">' + I('close', 16, 2.4) + '</button>' +
+          '<div class="pl-pill">1 : 1 대결</div>' +
+          '<span class="combo on">' + (battles ? rec.wins + '승 ' + rec.losses + '패' : '첫 대결') + '</span>' +
+        '</div>' +
+        '<div class="pvpmodes">' +
+          '<div class="pm-head"><b>어떤 대결로 할까요?</b>' +
+            '<em>' + (battles ? '레이팅 ' + rec.rating + ' · ' + battles + '판' : '5문제 · 문제당 ' + Pvp.QTIME + '초') + '</em></div>' +
+          cards +
+        '</div>' +
+        '<div class="pvp-quick">' +
+          '<button class="pvl-row" data-act="nav:leaderboard">' +
+            '<span class="plr-ic">' + I('medal', 18, 1.9) + '</span>' +
+            '<span class="plr-tx"><b>전체 랭킹</b><em>' + Leaderboard.myRankText() + '</em></span>' +
+            '<span class="plr-go">' + I('chev', 15, 2.4) + '</span></button>' +
+          '<button class="pvl-row" data-act="pass:pvpopen">' +
+            '<span class="plr-ic">' + I('ticket', 18, 1.9) + '</span>' +
+            '<span class="plr-tx"><b>1:1 대결 패스</b><em>' + pp.tier + '단계 · ' + pp.pts + 'P</em></span>' +
+            '<span class="plr-go">' + I('chev', 15, 2.4) + '</span></button>' +
+        '</div>' +
+      '</div>' +
+      '</section>';
+  }
+
+  /* ---------- 친구와 1:1 — 방 만들기 / 코드 입력 / 대기 ---------- */
+  function pvpFriend() {
+    var st = Pvp.state;
+    var phase = st.phase;
+    var body;
+    if (phase === 'friend-wait') {
+      body = '<div class="pfriend wait">' +
+        '<div class="pfr-k">초대 코드</div>' +
+        '<button class="pfr-code" data-act="pvp:copycode" aria-label="초대 코드 복사">' + E(st.code) + '</button>' +
+        '<div class="pfr-t">친구에게 이 코드를 알려 주세요</div>' +
+        '<div class="pfr-s">친구가 코드를 넣으면 바로 시작해요 · 잠시 뒤에는 AI 친구와 시작합니다</div>' +
+        '<div class="pfr-radar"><i class="r1"></i><i class="r2"></i><i class="r3"></i><span>기다리는 중…</span></div>' +
+        '<div class="pfr-actions">' +
+          '<button class="cta small" data-act="pvp:friendai">AI 친구와 바로 시작</button>' +
+          '<button class="btn flat" data-act="pvp:roomcancel">그만두기</button>' +
+        '</div>' +
+      '</div>';
+    } else if (phase === 'friend-join') {
+      body = '<div class="pfriend wait">' +
+        '<div class="pfr-k">친구 방 찾는 중</div>' +
+        '<div class="pfr-code small">' + E(st.code) + '</div>' +
+        '<div class="pfr-s">같은 코드를 넣은 친구와 연결하고 있어요</div>' +
+        '<div class="pfr-radar"><i class="r1"></i><i class="r2"></i><i class="r3"></i><span>연결 중…</span></div>' +
+        '<div class="pfr-actions">' +
+          '<button class="btn flat" data-act="pvp:roomcancel">그만두기</button>' +
+        '</div>' +
+      '</div>';
+    } else {
+      body = '<div class="pfriend">' +
+        '<div class="pfr-hero">' + I('user', 30, 1.7) + '</div>' +
+        '<div class="pfr-t">친구와 1:1 대결</div>' +
+        '<div class="pfr-s">방을 만들고 코드를 알려 주거나, 친구가 준 코드를 넣어 주세요</div>' +
+        (st.roomError ? '<div class="pfr-err">' + E(st.roomError) + '</div>' : '') +
+        '<button class="cta" data-act="pvp:roomcreate">방 만들기 · 초대 코드 생성</button>' +
+        '<button class="btn flat" data-act="pvp:roomjoin">친구 코드 입력</button>' +
+      '</div>';
+    }
+    return '<section class="scr on pvp">' +
+      '<div class="pvl">' +
+        '<div class="pl-top">' +
+          '<button class="pl-back" data-act="pvp:roomcancel" aria-label="뒤로">' + I('back', 18, 2.2) + '</button>' +
+          '<div class="pl-pill">친구와 1:1</div>' +
+          '<span class="combo on">초대 코드</span>' +
+        '</div>' + body +
+      '</div>' +
+      '</section>';
+  }
+
+  /* ---------- 전체 랭킹 ---------- */
+  function leaderboard() {
+    var sort = Leaderboard.sort();
+    var list = Leaderboard.rows() || [];
+    var SORTS = Leaderboard.SORTS;
+    var tabs = SORTS.map(function (s) {
+      return '<button class="tab' + (s.key === sort ? ' on' : '') + '" data-act="lb:sort" data-v="' + s.key + '">' + s.label + '</button>';
+    }).join('');
+    var mine = Leaderboard.myRow();
+    var top = list.slice(0, 3).map(function (r, i) {
+      return '<div class="lb-podium p' + (i + 1) + '">' +
+        '<span class="lb-crown">' + (i === 0 ? I('crown', 18, 2) : (i + 1)) + '</span>' +
+        '<span class="lb-pet">' + pet('char_' + ((i * 7 + 3) % 40 + 1 < 10 ? '0' : '') + ((i * 7 + 3) % 40 + 1), 44, 'pet') + '</span>' +
+        '<span class="lb-nick">' + E(r.nick) + '</span>' +
+        '<span class="lb-val">' + E(Leaderboard.valueText(r, sort)) + '</span>' +
+        '</div>';
+    }).join('');
+    var rows = '';
+    list.slice(3, 40).forEach(function (r, i) {
+      rows += '<div class="lb-row' + (r.me ? ' me' : '') + '">' +
+        '<span class="lb-rank">' + (i + 4) + '</span>' +
+        '<span class="lb-nm"><b>' + E(r.nick) + '</b><em>Lv.' + (r.level || 1) + '</em></span>' +
+        '<span class="lb-v">' + E(Leaderboard.valueText(r, sort)) + '</span>' +
+        '</div>';
+    });
+    var myRow = mine ? '<div class="lb-me">' +
+      '<span class="lb-rank">' + mine.rank + '</span>' +
+      '<span class="lb-nm"><b>' + E(mine.row.nick) + ' · 나</b><em>Lv.' + (mine.row.level || 1) + '</em></span>' +
+      '<span class="lb-v">' + E(Leaderboard.valueText(mine.row, sort)) + '</span>' +
+      '</div>' : '';
+
+    return '<section class="scr on">' +
+      nav({ center: '<span class="ttl">전체 랭킹</span>', right: list.length + '명' }) +
+      '<div class="body" style="padding-top:2px">' +
+        '<div class="tabs">' + tabs + '</div>' +
+        '<div class="lb-lead">' + (Leaderboard.offline() ? '지금은 기기에 있는 기록으로 보여 드려요' : '레이팅·상식력·트로피 순위 · 1:1 대결과 오늘의 10문제로 올라요') + '</div>' +
+        '<div class="lb-podium-wrap">' + top + '</div>' +
+        '<div class="lb-list">' + rows + '</div>' +
+        '<div class="lb-fixed">' + myRow + '</div>' +
+        '<div style="height:10px"></div>' +
+      '</div>' +
+      '</section>';
+  }
+
+  /* ---------- PvP 대기실 (매칭 중 · 접속 폭주 안내) ---------- */
   function pvpLobby() {
     var st = Pvp.state;
+    if (!st || st.phase === 'select') return pvpModes();
+    if (st.phase === 'friend' || st.phase === 'friend-wait' || st.phase === 'friend-join') return pvpFriend();
     var lv = Store.levelInfo();
     var band = Store.levelBand(lv.level);
     var busy = !!(st && st.error);
@@ -829,7 +1045,7 @@ var Screens = (function () {
   }
 
   function pvpPad(st, q) {
-    if (st.mode === 'chips' || st.graded) {
+    if (st.input === 'chips' || st.graded) {
       var tiles = '';
       for (var c = 0; c < q.chips.length; c++) {
         tiles += '<button class="tile' + (st.chipUsed[c] ? ' used' : '') + '" data-act="pvp:chip" data-i="' + c + '"' +
@@ -890,7 +1106,7 @@ var Screens = (function () {
     }
     return '<div class="' + cls + '">' +
       (ic ? '<span class="pf-ic">' + ic + '</span>' : '') +
-      '<span class="pf-tx"><b>' + E(label) + '</b>' + (sub ? '<i>' + E(sub) + '</i>' : '') + '</span>' +
+      '<span class="pfr-tx"><b>' + E(label) + '</b>' + (sub ? '<i>' + E(sub) + '</i>' : '') + '</span>' +
       '<button class="linkbtn" data-act="pvp:next">' + (st.answers.length >= Pvp.QCOUNT ? '결과' : '다음') + '</button></div>';
   }
 
@@ -977,6 +1193,12 @@ var Screens = (function () {
         '<div><b>' + st.correct + ' / ' + Pvp.QCOUNT + '</b><span>정답</span></div>' +
         '<div><b>+' + st.xpGain + '</b><span>XP</span></div>' +
       '</div>' +
+      '<div class="pvp-passcard">' +
+        '<span class="ppc-l"><b>1:1 대결 패스</b><em>+' + (st.passGain || 0) + 'P · 모두 ' + (st.passPts || 0) + 'P</em></span>' +
+        '<span class="ppc-r">' + (st.passTierUp ? st.passTierUp + '단계 열림!' : '계속 쌓아요') + '</span>' +
+      '</div>' +
+      (st.chest ? '<div class="rs-chest"><span class="rc-ic">' + I('gift', 16, 1.9) + '</span>' +
+        '<span class="rc-t"><b>' + E(st.chest.tier) + ' 보물상자</b><em>홈에서 상자를 눌러 열어 보세요</em></span></div>' : '') +
       '<div class="pvlv-card">' +
         '<div class="pvlv-top"><b>Lv.' + lv.level + '</b><span>다음 레벨까지 ' + lv.left + ' XP</span></div>' +
         '<div class="pvlv-bar"><i style="width:' + lv.pct + '%"></i></div>' +
@@ -1031,8 +1253,23 @@ var Screens = (function () {
     return parts.join(' · ') || '보상';
   }
 
-  /* ---------- 퀴즈 패스 ---------- */
+  /* ---------- 퀴즈 패스 (일반 · 1:1 대결 두 트랙) ---------- */
   function pass() {
+    var tab = App.passTab === 'pvp' ? 'pvp' : 'normal';
+    var head = '<div class="passtabs">' +
+      '<button class="passtab' + (tab === 'normal' ? ' on' : '') + '" data-act="pass:tab" data-v="normal">일반 패스</button>' +
+      '<button class="passtab' + (tab === 'pvp' ? ' on' : '') + '" data-act="pass:tab" data-v="pvp">1:1 대결 패스</button>' +
+      '</div>';
+    return '<section class="scr on">' +
+      nav({ center: '<span class="ttl">퀴즈 패스</span>', right: tab === 'pvp' ? Store.pvpPassState().pts + 'P' : 'Lv.' + Store.passState().level }) +
+      '<div class="body" style="padding-top:4px">' + head +
+        (tab === 'pvp' ? pvpPassBody() : normalPassBody()) +
+        '<div style="height:12px"></div>' +
+      '</div>' +
+      '</section>';
+  }
+
+  function normalPassBody() {
     var st = Store.passState();
     var rows = '';
     st.tiers.forEach(function (t) {
@@ -1048,22 +1285,51 @@ var Screens = (function () {
           '<span class="rws">' + (t.paidClaimed ? I('check', 12, 2.6) : (!st.premium ? I('lock', 12, 2.2) : (t.unlocked ? '받기' : I('lock', 12, 2.2)))) + '</span></button>' +
         '</div>';
     });
-    return '<section class="scr on">' +
-      nav({ center: '<span class="ttl">퀴즈 패스</span>', right: 'Lv.' + st.level }) +
-      '<div class="body" style="padding-top:4px">' +
-        '<div class="pass-head">' +
-          '<div class="ph-l"><div class="ph-k">시즌 1 · 담백한 파스텔</div>' +
-          '<div class="ph-t">레벨이 오를 때마다 보상이 열려요</div></div>' +
-          '<div class="ph-r"><b>' + st.level + '</b><span>현재 레벨</span></div>' +
-        '</div>' +
-        '<div class="pass-cols"><span>무료 보상</span><span>' + (st.premium ? '프리미엄 · 해제됨' : '프리미엄 · 잠금') + '</span></div>' +
-        '<div class="tiers">' + rows + '</div>' +
-        (st.premium
-          ? '<div class="pass-buy done">프리미엄 패스 사용 중</div>'
-          : '<button class="cta" data-act="pass:premium">프리미엄 해제 · ₩4,900 (테스트)</button>') +
-        '<div style="height:12px"></div>' +
+    return '<div class="pass-head">' +
+        '<div class="ph-l"><div class="ph-k">시즌 1 · 담백한 파스텔</div>' +
+        '<div class="ph-t">레벨이 오를 때마다 보상이 열려요</div></div>' +
+        '<div class="ph-r"><b>' + st.level + '</b><span>현재 레벨</span></div>' +
       '</div>' +
-      '</section>';
+      '<div class="pass-cols"><span>무료 보상</span><span>' + (st.premium ? '프리미엄 · 해제됨' : '프리미엄 · 잠금') + '</span></div>' +
+      '<div class="tiers">' + rows + '</div>' +
+      (st.premium
+        ? '<div class="pass-buy done">프리미엄 패스 사용 중</div>'
+        : '<button class="cta" data-act="pass:premium">프리미엄 해제 · ₩4,900 (테스트)</button>');
+  }
+
+  function pvpPassBody() {
+    var st = Store.pvpPassState();
+    var rows = '';
+    st.tiers.forEach(function (t, idx) {
+      var need = (idx + 1) * Store.PVP_PASS_STEP;
+      var freeState = t.freeClaimed ? 'claimed' : (t.unlocked ? 'ready' : 'lock');
+      var paidState = t.paidClaimed ? 'claimed' : (!st.premium ? 'lockprem' : (t.unlocked ? 'ready' : 'lock'));
+      rows += '<div class="tier' + (t.unlocked ? ' on' : '') + '">' +
+        '<div class="tlv">' + (idx + 1) + '</div>' +
+        '<button class="rw ' + freeState + '" data-act="pvppass:claim" data-tier="' + t.tier + '" data-paid="0"' + (freeState === 'ready' ? '' : ' disabled') + '>' +
+          '<span class="rwl">무료</span><span class="rwv">' + rewardLabel(t.free) + '</span>' +
+          '<span class="rws">' + (t.freeClaimed ? I('check', 12, 2.6) : (t.unlocked ? '받기' : need + 'P')) + '</span></button>' +
+        '<button class="rw paid ' + paidState + '" data-act="pvppass:claim" data-tier="' + t.tier + '" data-paid="1"' + (paidState === 'ready' ? '' : ' disabled') + '>' +
+          '<span class="rwl">프리미엄</span><span class="rwv">' + rewardLabel(t.paid) + '</span>' +
+          '<span class="rws">' + (t.paidClaimed ? I('check', 12, 2.6) : (!st.premium ? I('lock', 12, 2.2) : (t.unlocked ? '받기' : need + 'P'))) + '</span></button>' +
+        '</div>';
+    });
+    return '<div class="pass-head pvp">' +
+        '<div class="ph-l"><div class="ph-k">시즌 1 · 1:1 대결</div>' +
+        '<div class="ph-t">대결을 한 판 끝낼 때마다 포인트가 쌓여요</div></div>' +
+        '<div class="ph-r"><b>' + st.pts + '</b><span>대결 포인트</span></div>' +
+      '</div>' +
+      '<div class="pvp-passbar">' +
+        '<div class="ppb-top"><span>' + st.tier + '단계</span>' +
+          '<em>' + (st.maxed ? '마지막 단계 완료' : '다음 단계까지 ' + st.nextLeft + 'P') + '</em></div>' +
+        '<div class="bar"><i style="width:' + Math.round((st.into / st.step) * 100) + '%"></i></div>' +
+        '<div class="ppb-cap">참가 +10P · 정답 1개 +3P · 승리 +15P · 무승부 +8P · 패배 +3P</div>' +
+      '</div>' +
+      '<div class="pass-cols"><span>무료 보상</span><span>' + (st.premium ? '프리미엄 · 해제됨' : '프리미엄 · 잠금') + '</span></div>' +
+      '<div class="tiers">' + rows + '</div>' +
+      (st.premium
+        ? '<div class="pass-buy done">프리미엄 패스 사용 중 · 대결 보상에도 적용</div>'
+        : '<button class="cta" data-act="pass:premium">프리미엄 해제 · ₩4,900 (테스트)</button>');
   }
 
   /* ---------- 상점 ---------- */
@@ -1111,7 +1377,7 @@ var Screens = (function () {
     ];
     var grid = rows.map(function (r) {
       return '<div class="pf-cell"><span class="pf-i">' + I(r[2], 14, 1.9) + '</span>' +
-        '<span class="pf-k">' + r[0] + '</span><b class="pf-v">' + r[1] + '</b></div>';
+        '<span class="pfr-k">' + r[0] + '</span><b class="pf-v">' + r[1] + '</b></div>';
     }).join('');
     var tier = p.tier || { name: '노멀', bg: '#F4EFE6', edge: '#E4DACA', ink: '#6B6156' };
     var bon = p.bonus || {};
@@ -1139,15 +1405,19 @@ var Screens = (function () {
     return '<section class="scr on">' +
       nav({ center: '<span class="ttl">프로필</span>', right: '코인 ' + p.coins.toLocaleString('ko-KR') }) +
       '<div class="body" style="padding-top:4px">' +
-        '<div class="pf-top">' +
+        '<div class="pfr-top">' +
           '<div class="pf-av" style="background:' + tier.bg + ';border-color:' + tier.edge + '">' + pet(p.mascot, 68, 'pet pf-pet') + '</div>' +
-          '<div class="pf-tierrow"><span class="pf-tier" style="background:' + tier.bg + ';color:' + tier.ink + ';border-color:' + tier.edge + '">' + E(tier.name) + '</span>' +
+          '<div class="pfr-tierrow"><span class="pfr-tier" style="background:' + tier.bg + ';color:' + tier.ink + ';border-color:' + tier.edge + '">' + E(tier.name) + '</span>' +
             '<span class="pf-bonus">' + E(bonTxt.join(' · ') || '능력치 없음') + '</span></div>' +
           '<button class="pf-nick" data-act="profile:nick">' + E(p.nick) + I('pencil', 13, 1.9) + '</button>' +
           '<button class="pf-id" data-act="profile:copy" title="ID 복사">ID ' + E(String(p.uid).slice(0, 18)) + I('copy', 13, 1.9) + '</button>' +
           '<div class="pf-xp"><div class="bar"><i style="width:' + Math.round(p.xpCur / p.xpNeed * 100) + '%"></i></div>' +
             '<span>' + p.xpCur + ' / ' + p.xpNeed + ' XP</span></div>' +
         '</div>' +
+        '<button class="pvl-row" data-act="nav:leaderboard" style="margin:0 0 10px">' +
+          '<span class="plr-ic">' + I('medal', 18, 1.9) + '</span>' +
+          '<span class="plr-tx"><b>전체 랭킹</b><em>' + Leaderboard.myRankText() + '</em></span>' +
+          '<span class="plr-go">' + I('chev', 15, 2.4) + '</span></button>' +
         '<div class="pf-grid">' + grid + '</div>' +
         '<div class="pf-hero">' +
           '<span class="ph-b">대표 캐릭터(앱 아이콘·인트로)</span>' +
@@ -1382,6 +1652,8 @@ var Screens = (function () {
     return '<section class="scr on">' +
       nav({ center: '<span class="ttl">등급·기록</span>', right: (new Date().getMonth() + 1) + '월 기록' }) +
       '<div class="body" style="padding-top:4px">' +
+        '<button class="cta small" data-act="nav:leaderboard" style="margin-bottom:10px">' +
+          I('medal', 17, 1.9) + ' 전체 랭킹 보기</button>' +
         '<div class="card">' +
           '<div class="rankhead">' +
             '<span class="medal">' + info.rank.mono + '</span>' +
@@ -1605,7 +1877,8 @@ var Screens = (function () {
   return {
     splash: splash, login: login, home: home, quiz: quiz, result: result, topics: topics,
     wrong: wrong, rank: rank, settings: settings, wordbook: wordbook,
-    pvpLobby: pvpLobby, pvpBattle: pvpBattle, pvpResult: pvpResult,
+    pvpLobby: pvpLobby, pvpBattle: pvpBattle, pvpResult: pvpResult, leaderboard: leaderboard,
+    pvpModes: pvpModes, pvpFriend: pvpFriend,
     attendanceSheet: attendanceSheet, pass: pass, shop: shop, profile: profile, itemSheet: itemSheet,
     maintenance: maintenance, updateSheet: updateSheet, blocked: blocked,
     gradeSheet: gradeSheet, archiveSheet: archiveSheet, gradedBar: gradedBar,

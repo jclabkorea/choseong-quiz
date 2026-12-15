@@ -8,6 +8,7 @@ var App = (function () {
     screen: 'splash',
     stack: [],
     homeCat: null,          /* 홈 스테이지 길에서 보고 있는 주제 */
+    passTab: 'normal',      /* 퀴즈 패스 · 1:1 대결 패스 */
     topic: '전체',
     wrongFilter: '전체',
     openWrong: null,
@@ -45,6 +46,7 @@ var App = (function () {
     if (state.screen === 'splash') html = Screens.splash();
     else if (state.screen === 'login') html = Screens.login();
     else if (state.screen === 'pvp') html = pvpScreen();
+    else if (state.screen === 'leaderboard') html = Screens.leaderboard();
     else if (state.screen === 'maintenance') html = Screens.maintenance();
     else if (state.screen === 'home') html = Screens.home();
     else if (state.screen === 'quiz') html = Screens.quiz();
@@ -62,6 +64,8 @@ var App = (function () {
     els.screens.innerHTML = html;
     applyChrome();
     mount();
+    if (state.screen === 'home') ChestUI.startTicker(function () { render(); });
+    else ChestUI.stopTicker();
     if (state.screen === 'home' && !homeStatSent) {
       homeStatSent = true;
       if (window.Remote && Remote.stat) Remote.stat('home_view', {});
@@ -180,8 +184,11 @@ var App = (function () {
     opts = opts || {};
     if (maintenance() && name !== 'maintenance') { name = 'maintenance'; opts = { replace: true }; }
     if (!opts.replace && state.screen !== name) state.stack.push(state.screen);
+    var from = state.screen;
     state.screen = name;
     if (name !== 'quiz') { clearTimeout(autoTimer); }
+    if (window.Analytics) Analytics.screen(name, { from: from });
+    if (name === 'leaderboard') Leaderboard.fetch(Leaderboard.sort(), function () { if (state.screen === 'leaderboard') render(); });
     render();
   }
   function back() {
@@ -207,14 +214,22 @@ var App = (function () {
   function startDaily(dateKey) {
     if (maintenance()) { go('maintenance', { replace: true }); return; }
     var day = Store.day(dateKey);
-    if (day && day.done) { openResultFor(dateKey); return; }
-    var start = day ? Math.min(day.results.length, 9) : 0;
-    var results = day ? day.results.slice() : [];
+    var start = 0, results = [];
+    var resume = !!(day && !day.done && day.results.length > 0);
+    if (resume) {
+      /* 중간에 멈춘 판은 이어서 */
+      start = Math.min(day.results.length, 9);
+      results = day.results.slice();
+    }
+    /* v1.5.0 — 새 판은 회차를 올려 매번 다른 문제를 낸다(이어 풀기는 그대로) */
+    var run = resume ? 0 : Store.nextRun();
+    /* v1.5.0 — 오늘을 이미 끝냈어도 메인 버튼은 '게임 시작'.
+       누르면 같은 날의 새 판을 처음부터 시작하고, 결과는 최신 것으로 갱신된다. */
     Store.beginDay(dateKey);
     UI.bridge.logEvent('daily_start', { date: dateKey, resume: start > 0 ? 1 : 0 });
     if (window.Remote && Remote.stat) Remote.stat('quiz_start', { kind: 'daily' });
     Session.start({
-      kind: 'daily', date: dateKey, items: Store.dailySet(dateKey),
+      kind: 'daily', date: dateKey, items: Store.dailySet(dateKey, run),
       start: start, results: results, freeHint: results.length ? 0 : 1,
       title: UI.date.shortDate(dateKey) + ' 문제'
     });
@@ -226,7 +241,7 @@ var App = (function () {
     if (!st.unlocked) { UI.toast('앞 단계를 7문제 이상 맞히면 열려요'); return; }
     UI.bridge.logEvent('stage_start', { category: cat, stage: n });
     if (window.Remote && Remote.stat) Remote.stat('quiz_start', { kind: 'stage', category: cat, stage: n });
-    Session.start({ kind: 'stage', cat: cat, stage: n, items: Store.stageSet(cat, n), freeHint: 1 + (Store.mascotBonus().freeHint || 0), title: cat + ' ' + n + '단계' });
+    Session.start({ kind: 'stage', cat: cat, stage: n, items: Store.stageSet(cat, n, Store.nextRun()), freeHint: 1 + (Store.mascotBonus().freeHint || 0), title: cat + ' ' + n + '단계' });
     go('quiz', { replace: true });
   }
   function startWrong(ids) {
@@ -359,7 +374,10 @@ var App = (function () {
     var sum = state.summary;
     if (!sum || !sum.items || !sum.items.length) { go('home', { replace: true }); return; }
     UI.closeSheet(true);
-    Session.start({ kind: 'again', items: sum.items, freeHint: 1 + (Store.mascotBonus().freeHint || 0), title: '한판 더' });
+    Session.start({
+      kind: 'again', items: sum.items, src: { kind: sum.srcKind || sum.kind, date: sum.date, cat: sum.cat, stage: sum.stage },
+      freeHint: 1 + (Store.mascotBonus().freeHint || 0), title: '한판 더'
+    });
     state.stack = [];
     go('quiz', { replace: true });
   }
@@ -427,6 +445,7 @@ var App = (function () {
     if (!s || s.graded) return;
     if (kind === 'remove' && s.q.answerMode !== 'choice') { UI.toast('4지선다 문제에서 쓸 수 있어요'); return; }
     if (!Store.useItem(kind)) { UI.toast('아이템이 모자라요 · 상점에서 살 수 있어요'); return; }
+    if (window.Analytics) Analytics.event('hint_use', { type: 'item', item: kind });
     if (kind === 'syll') { Session.applyHint(); Sound.pop(); }
     else if (kind === 'remove') { Session.removeTwo(); Sound.pop(); }
     else if (kind === 'meaning') { Session.setMeaning(true); Sound.pop(); }
@@ -477,6 +496,37 @@ var App = (function () {
       if (window.Remote && Remote.stat) Remote.stat('hint_ad', { mode: mode || 'answers' });
       after();
     });
+  }
+
+  /* ---------- 보물상자 (v1.5.0) ---------- */
+  function openChestModal(i) {
+    var c = Store.chests().slots[i];
+    if (!c || c.status === 'empty' || c.status === 'locked' || c.status === 'charging') {
+      UI.toast('아직 열 수 없어요');
+      return;
+    }
+    if (!ChestUI.open(i)) { UI.toast('지금은 열 수 없어요'); return; }
+    UI.bridge.logEvent('chest_open', { tier: c.slot ? c.slot.k : '' });
+    if (window.Remote && Remote.stat) Remote.stat('chest_open', { tier: c.slot ? c.slot.k : '' });
+  }
+
+  /* 열리는 중인 상자를 누르면 — 코인으로 바로 열기 / 광고로 남은 시간 절반 */
+  function chestSkipSheet(i) {
+    var c = Store.chests().slots[i];
+    if (!c || !c.tier) return;
+    var left = Store.mmss(c.left);
+    UI.sheet(
+      '<div class="sh-t">' + c.tier.name + ' 상자</div>' +
+      '<div class="sh-s">남은 시간 <b>' + left + '</b> · 기다리면 무료로 열려요</div>' +
+      '<div class="ck-time"><span class="ck-clock">' + UI.icon('clock', 18, 2) + '</span><b id="ckLeft">' + left + '</b></div>' +
+      '<button class="itemuse" data-act="chest:coin" data-i="' + i + '">' +
+        '<span class="iu-t">코인으로 바로 열기</span><span class="iu-d">기다리지 않고 지금 열어요</span>' +
+        '<span class="iu-n">' + c.skipCost + '</span></button>' +
+      '<button class="itemuse" data-act="chest:ad" data-i="' + i + '">' +
+        '<span class="iu-t">광고 보고 시간 줄이기</span><span class="iu-d">남은 시간이 절반으로 줄어요</span>' +
+        '<span class="iu-n">AD</span></button>' +
+      '<div class="btnrow" style="margin-top:14px"><button class="btn flat" data-act="sheet:close">닫기</button></div>'
+    );
   }
 
   /* ---------- 시트 ---------- */
@@ -564,6 +614,15 @@ var App = (function () {
     switch (act) {
       /* 이동 */
       case 'back': back(); break;
+      case 'nav:leaderboard':
+        Leaderboard.fetch(Leaderboard.sort(), function () { if (state.screen === 'leaderboard') render(); });
+        go('leaderboard');
+        break;
+      case 'lb:sort':
+        Leaderboard.setSort(d.v);
+        Leaderboard.fetch(d.v, function () { if (state.screen === 'leaderboard') render(); });
+        render();
+        break;
       case 'nav:home': state.stack = []; go('home'); break;
       case 'nav:topics': go('topics'); break;
       case 'nav:wrong': go('wrong'); break;
@@ -587,7 +646,62 @@ var App = (function () {
       case 'chest:claim':
         var cr = Store.claimChest(+d.i);
         if (cr.ok) { Sound.pop(); UI.toast('상자를 열었어요'); render(); if (window.Sync && Sync.pushUser) Sync.pushUser(); }
-        else UI.toast('아직 열 수 없어요 · 한 판 더 풀어 주세요');
+        else UI.toast('아직 열 수 없어요');
+        break;
+      /* v1.5.0 4칸 타이머 보물상자 */
+      case 'chest:tap':
+        var ci = +d.i;
+        var cst = Store.chests().slots[ci];
+        if (!cst || cst.status === 'empty') { UI.toast('판을 끝내면 상자가 생겨요'); break; }
+        if (cst.status === 'locked') {
+          var cstart = Store.chestStart(ci);
+          if (cstart.ok) {
+            Sound.pop();
+            render();
+            UI.toast(cstart.tier.name + ' 상자 · ' + Store.mmss(cstart.left) + ' 뒤에 열려요');
+            if (window.Sync && Sync.pushUser) Sync.pushUser();
+          }
+          break;
+        }
+        if (cst.status === 'opening' || cst.status === 'ready') { openChestModal(ci); break; }
+        if (cst.status === 'opened') { openChestModal(ci); break; }
+        if (cst.status === 'charging') { chestSkipSheet(ci); break; }
+        break;
+      case 'chest:open':
+        openChestModal(+d.i);
+        break;
+      case 'chest:skip': chestSkipSheet(+d.i); break;
+      case 'chest:coin':
+        var cres = Store.chestSkip(+d.i, 'coin');
+        if (cres.ok) { UI.closeSheet(true); Sound.pop(); render(); UI.toast('코인 ' + cres.cost + '개로 상자를 열었어요'); openChestModal(+d.i); }
+        else UI.toast(cres.reason === 'coins' ? '코인이 모자라요' : '지금은 열 수 없어요');
+        break;
+      case 'chest:ad':
+        UI.bridge.rewarded('chest', function (got) {
+          if (!got) { UI.toast('지금은 광고를 열 수 없어요'); return; }
+          var r = Store.chestSkip(+d.i, 'ad');
+          UI.closeSheet(true);
+          render();
+          if (r.ok) UI.toast('남은 시간 ' + Store.mmss(r.left));
+        });
+        break;
+      case 'chest:take':
+        var take = Store.chestClaim(+d.i);
+        if (take.ok) {
+          Sound.correct();
+          ChestUI.close();
+          render();
+          UI.toast('코인 ' + take.reward.coins + '개를 받았어요');
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        } else { ChestUI.close(); render(); }
+        break;
+      case 'pass:tab': state.passTab = d.v === 'pvp' ? 'pvp' : 'normal'; render(); break;
+      case 'chest:close': ChestUI.close(); render(); break;
+      case 'pass:pvpopen': state.passTab = 'pvp'; go('pass'); break;
+      case 'pvppass:claim':
+        var ppr = Store.claimPvpPass(+d.tier, d.paid === '1');
+        if (ppr.ok) { Sound.pop(); UI.toast('대결 보상을 받았어요'); render(); if (window.Sync && Sync.pushUser) Sync.pushUser(); }
+        else UI.toast(ppr.reason === 'premium' ? '프리미엄 패스가 필요해요' : (ppr.reason === 'points' ? '포인트가 더 쌓여야 열려요' : '이미 받았어요'));
         break;
       case 'pass:open': go('pass'); break;
       case 'pass:claim':
@@ -622,7 +736,9 @@ var App = (function () {
         state.pendingBuy = d.id;
         break;
       case 'shop:buyok':
+        var buyId = state.pendingBuy;
         var br = Store.buyProduct(state.pendingBuy);
+        if (br.ok && window.Analytics) Analytics.event('shop_buy', { id: String(buyId || ''), price: br.product ? br.product.price : 0, currency: br.product ? br.product.currency : '', simulated: br.simulated ? 1 : 0 });
         UI.closeSheet(true);
         if (br.ok) {
           Sound.pop(); render();
@@ -676,10 +792,46 @@ var App = (function () {
 
       /* 1:1 대결 */
       case 'pvp:start':
-        Pvp.begin();
+        Pvp.begin(state.pvpMode || 'select');
         state.stack = [];
         go('pvp', { replace: true });
         break;
+      case 'pvp:mode':
+        state.pvpMode = d.v || 'online';
+        Pvp.chooseMode(state.pvpMode);
+        render();
+        break;
+      case 'pvp:roomcreate':
+        Pvp.createRoom();
+        render();
+        break;
+      case 'pvp:roomjoin':
+        UI.sheet(
+          '<div class="sh-t">친구 코드 입력</div>' +
+          '<div class="sh-s">친구가 만든 6자리 코드를 넣어 주세요</div>' +
+          '<input class="rep-in" id="roomCode" type="text" maxlength="6" autocapitalize="characters" placeholder="예: K7M2QP" style="text-transform:uppercase;letter-spacing:.18em;font-weight:900;text-align:center">' +
+          '<div class="btnrow" style="margin-top:14px"><button class="btn flat" data-act="sheet:close">취소</button>' +
+          '<button class="btn" data-act="pvp:roomjoinok">입장</button></div>',
+          { onClose: function () {} }
+        );
+        break;
+      case 'pvp:roomjoinok':
+        var rcEl = document.getElementById('roomCode');
+        var rc = rcEl ? String(rcEl.value || '') : '';
+        var rj = Pvp.joinRoom(rc);
+        if (rj && rj.ok) { UI.closeSheet(true); render(); }
+        else UI.toast('코드를 4자 이상 넣어 주세요');
+        break;
+      case 'pvp:copycode':
+        var code = (Pvp.state && Pvp.state.code) || '';
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code);
+          else if (window.AndroidBridge && AndroidBridge.copyText) AndroidBridge.copyText(code);
+        } catch (e) {}
+        UI.toast('초대 코드 ' + code + ' 를 복사했어요');
+        break;
+      case 'pvp:roomcancel': Pvp.cancelRoom(); break;
+      case 'pvp:friendai': Pvp.simulateFriend(10); break;
       case 'pvp:cancel': Pvp.cancel(); break;
       case 'pvp:home': Pvp.cancel(); break;
       case 'pvp:again': Pvp.again(); break;
@@ -689,7 +841,7 @@ var App = (function () {
       case 'pvp:erase': Pvp.erase(); render(); break;
       case 'pvp:mode':
         var ps = Pvp.state;
-        if (ps) Pvp.setMode(ps.mode === 'chips' ? 'keyboard' : 'chips');
+        if (ps) Pvp.setMode(ps.input === 'chips' ? 'keyboard' : 'chips');
         render();
         break;
       case 'pvp:opt': Pvp.choose(d.v); break;
@@ -721,8 +873,16 @@ var App = (function () {
         if (s) { Session.setMode(s.mode === 'chips' ? 'keyboard' : 'chips'); render(); }
         break;
       case 'q:hint': openHintSheet(); break;
-      case 'q:hintfree': UI.closeSheet(true); useHint(); break;
-      case 'q:hintad': UI.closeSheet(true); adHintFor(Session.get() ? Session.get().q.answerMode : 'choseong'); break;
+      case 'q:hintfree':
+        UI.closeSheet(true);
+        if (window.Analytics) Analytics.event('hint_use', { type: 'free', mode: Session.get() ? Session.get().q.answerMode : '' });
+        useHint();
+        break;
+      case 'q:hintad':
+        UI.closeSheet(true);
+        if (window.Analytics) Analytics.event('hint_use', { type: 'ad', mode: Session.get() ? Session.get().q.answerMode : '' });
+        adHintFor(Session.get() ? Session.get().q.answerMode : 'choseong');
+        break;
       case 'q:giveup':
         if (Session.active() && !Session.get().graded) doGrade('giveup');
         break;
@@ -957,6 +1117,9 @@ var App = (function () {
         if (typeof o.coins === 'number' && o.coins > Store.coins()) {
           Store.state.coins = o.coins;
         }
+        /* 원격 웹으로 바뀌면(localStorage 출처가 달라짐) 로그인 사용자의 XP·트로피를 서버 값으로 되살린다 */
+        if (typeof o.xp === 'number' && o.xp > (Store.state.xp || 0)) Store.state.xp = o.xp;
+        if (typeof o.trophies === 'number' && o.trophies > (Store.state.trophies || 0)) Store.state.trophies = o.trophies;
         if (o.items && typeof o.items === 'object') {
           Object.keys(o.items).forEach(function (k) {
             if (typeof o.items[k] === 'number' && o.items[k] > Store.itemCount(k)) Store.state.items[k] = o.items[k];
@@ -979,6 +1142,14 @@ var App = (function () {
     };
 
     UI.bridge.logEvent('app_launch', { version: (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : 'web' });
+    if (window.Analytics) {
+      var av = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : 'web';
+      Analytics.event('app_open', { version: av, platform: UI.bridge.native ? 'android' : 'web' });
+      var idNow = Store.identity();
+      if (idNow.uid) Analytics.setUser(idNow.uid);
+      Analytics.syncUserProps(Store.state.uid ? 'google' : 'guest');
+      Analytics.screen('splash');
+    }
 
     /* 앱이 백그라운드로 가면 타이머를 멈추고, 돌아오면 남은 시간에서 다시 센다 */
     document.addEventListener('visibilitychange', function () {
@@ -1019,6 +1190,7 @@ var App = (function () {
     get openWord() { return state.openWord; },
     get archiveMonth() { return state.archiveMonth; },
     get archiveSel() { return state.archiveSel; },
+    get passTab() { return state.passTab; },
     get fullOpen() { return state.fullOpen; },
     get pendingBuy() { return state.pendingBuy; },
     get remoteDown() { return remoteDown; },

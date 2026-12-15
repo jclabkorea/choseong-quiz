@@ -163,6 +163,8 @@ def main():
         }""")
         check("긴급 점검 모드가 켜져 있습니다" in views["dash"], "대시보드 점검 경고")
         check("검수 대기 문항" in views["content"], "콘텐츠 검수 화면")
+        check("전체 레벨" in views["quiz"] and "Lv.1" in views["quiz"], "퀴즈 관리 레벨 필터(Lv.1~10)", views["quiz"][:80])
+        check("Lv." in views["quiz"], "문항 목록에 레벨 표시")
         check("이 시점으로 복원" in views["audit"], "감사 로그 원클릭 롤백 버튼")
         check("긴급 점검 모드" in views["ops"] and "피처 플래그" in views["ops"], "배포·점검 화면")
         check("광고 단위 ID 원격 교체" in views["ops"], "광고 단위 원격 교체 UI")

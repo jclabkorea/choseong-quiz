@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""tests/test_play.py — 전 구간 플레이 감사 (v1.4.3)
+"""tests/test_play.py — 전 구간 플레이 감사 (v1.5.0)
 
     python3 tests/test_play.py            # 412×915 · 360×780 두 뷰포트
-    python3 tests/test_play.py --shots    # downloads/초성상식-1.4.3-*.png 캡처까지
+    python3 tests/test_play.py --shots    # downloads/초성상식-1.5.0-*.png 캡처까지
 
 모든 화면(44개 이상)에서 네 가지를 본다.
   1. 레이아웃 — 가로 넘침·글자 겹침·글자 잘림·화면 밖 이탈 0
@@ -319,7 +319,7 @@ def shot(page, name, w):
     if not SHOT:
         return
     DOWNLOADS.mkdir(parents=True, exist_ok=True)
-    page.screenshot(path=str(DOWNLOADS / ("초성상식-1.4.3-%s-%d.png" % (name, w))))
+    page.screenshot(path=str(DOWNLOADS / ("초성상식-1.5.0-%s-%d.png" % (name, w))))
 
 
 def main():
@@ -368,20 +368,56 @@ def main():
                 page.evaluate("() => UI.closeSheet(true)")
                 page.wait_for_timeout(240)
 
-                page.evaluate("() => { const b = document.querySelector('[data-act=\"chest:claim\"]'); if (b) b.click(); }")
-                page.wait_for_timeout(360)
-                if page.is_visible(".sheet"):
-                    review(page, "chest", "[%d] 일일 상자 시트" % w)
-                    page.evaluate("() => UI.closeSheet(true)")
-                    page.wait_for_timeout(240)
-                else:
-                    screens_seen.add("chest")
+                # 보물상자 4칸 — 빈 상태 → 생성 → 타이머 → 열기 가능 → 개봉
+                page.evaluate("() => App.go('home', {replace:true})")
+                page.wait_for_timeout(200)
+                review(page, "home-empty-chest", "[%d] 홈·빈 상자 4칸" % w)
+                page.evaluate("() => { Store.dropChest('epic'); Store.dropChest('legend'); App.render(); }")
+                page.wait_for_timeout(260)
+                review(page, "home-chest", "[%d] 홈·상자 생성" % w)
+                shot(page, "홈-상자", w)
+                page.click('[data-act="chest:tap"][data-i="0"]')
+                page.wait_for_timeout(300)
+                review(page, "home-chest-timer", "[%d] 홈·상자 타이머" % w)
+                shot(page, "홈-상자타이머", w)
+                page.click('[data-act="chest:tap"][data-i="0"]')
+                page.wait_for_timeout(340)
+                review(page, "chest-skip", "[%d] 상자 시간 줄이기 시트" % w)
+                page.evaluate("() => UI.closeSheet(true)")
+                page.wait_for_timeout(220)
+                page.evaluate("() => { Store.chestDebugReady(0); App.render(); }")
+                page.wait_for_timeout(260)
+                review(page, "home-chest-ready", "[%d] 홈·열기 가능 상자" % w)
+                shot(page, "홈-상자열기가능", w)
+                page.click('[data-act="chest:tap"][data-i="0"]')
+                page.wait_for_timeout(500)
+                check(page.is_visible("#chestModal.on"), "[%d] 상자 개봉 모달" % w)
+                page.evaluate("() => ChestUI.fastForward()")
+                page.wait_for_timeout(900)
+                shot(page, "상자개봉", w)
+                check(page.is_visible("#cmPanel.show"), "[%d] 상자 보상 패널" % w)
+                page.wait_for_timeout(200)
+                page.click('[data-act="chest:take"]')
+                page.wait_for_timeout(420)
+                screens_seen.update(["home-chest", "home-chest-timer", "home-chest-ready", "chest-open"])
 
                 for view, name in [("pass", "퀴즈 패스"), ("shop", "상점"), ("profile", "프로필")]:
                     page.evaluate("(v) => App.go(v)", view)
                     page.wait_for_timeout(340)
                     review(page, view, "[%d] %s" % (w, name))
                     shot(page, name, w)
+                page.evaluate("() => { App.state.passTab = 'pvp'; App.go('pass'); }")
+                page.wait_for_timeout(340)
+                review(page, "pass-pvp", "[%d] 1:1 대결 패스" % w)
+                shot(page, "대결패스", w)
+                page.evaluate("() => { App.state.passTab = 'normal'; }")
+                page.evaluate("() => App.go('leaderboard')")
+                page.wait_for_timeout(700)
+                review(page, "leaderboard", "[%d] 전체 랭킹" % w)
+                shot(page, "전체랭킹", w)
+                page.click('[data-act="lb:sort"][data-v="score"]')
+                page.wait_for_timeout(400)
+                review(page, "leaderboard-score", "[%d] 전체 랭킹·상식력" % w)
                 page.evaluate("() => App.go('shop')")
                 page.wait_for_timeout(240)
                 page.evaluate("() => { const b = document.querySelector('[data-act=\"shop:buy\"]'); if (b) b.click(); }")
@@ -556,6 +592,20 @@ def main():
                 # ── 1:1 대결 ──
                 page.evaluate("() => { Pvp.ghostWaitMs = 60000; }")
                 page.click('[data-act="pvp:start"]')
+                page.wait_for_timeout(360)
+                review(page, "pvp-modes", "[%d] 대결 모드 선택" % w)
+                shot(page, "대결모드", w)
+                page.click('[data-act="pvp:mode"][data-v="friend"]')
+                page.wait_for_timeout(300)
+                review(page, "pvp-friend", "[%d] 친구와 1:1" % w)
+                shot(page, "친구대결", w)
+                page.click('[data-act="pvp:roomcreate"]')
+                page.wait_for_timeout(360)
+                review(page, "pvp-room", "[%d] 친구 초대 코드" % w)
+                shot(page, "초대코드", w)
+                page.click('[data-act="pvp:roomcancel"]')
+                page.wait_for_timeout(300)
+                page.click('[data-act="pvp:mode"][data-v="online"]')
                 page.wait_for_timeout(360)
                 review(page, "pvp-lobby", "[%d] 대결 대기실" % w)
                 page.evaluate("() => { Pvp.ghostNow(); }")

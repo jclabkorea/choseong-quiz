@@ -63,7 +63,14 @@ var Store = (function () {
     attDay: 0,
     chestDate: '',
     chests: [],
+    chestSlots: [null, null, null, null],   /* v1.5.0 4칸 타이머 보물상자 */
+    chestDrops: 0,                          /* 지금까지 만들어진 상자 수(통계) */
+    pvpPassPts: 0,                          /* v1.5.0 1:1 대결 패스 포인트 */
+    pvpPassFree: [],
+    pvpPassPaid: [],
     playsByDay: {},
+    runSeq: 0,               /* v1.5.0 회차 — 같은 단계·오늘의 10문제도 매번 새로 뽑는다 */
+    recent: [],              /* 최근에 낸 문항(뒤로 밀기) */
     trophies: 0,
     mascot: 'char_03',
     hero: 'char_03',
@@ -107,7 +114,16 @@ var Store = (function () {
     if (!Array.isArray(S.passFree)) S.passFree = [];
     if (!Array.isArray(S.passPaid)) S.passPaid = [];
     if (!Array.isArray(S.chests)) S.chests = [];
+    if (!Array.isArray(S.chestSlots)) S.chestSlots = [null, null, null, null];
+    while (S.chestSlots.length < 4) S.chestSlots.push(null);
+    if (S.chestSlots.length > 4) S.chestSlots.length = 4;
+    if (typeof S.chestDrops !== 'number') S.chestDrops = 0;
+    if (typeof S.pvpPassPts !== 'number') S.pvpPassPts = 0;
+    if (!Array.isArray(S.pvpPassFree)) S.pvpPassFree = [];
+    if (!Array.isArray(S.pvpPassPaid)) S.pvpPassPaid = [];
     if (!S.playsByDay || typeof S.playsByDay !== 'object') S.playsByDay = {};
+    if (typeof S.runSeq !== 'number') S.runSeq = 0;
+    if (!Array.isArray(S.recent)) S.recent = [];
     if (typeof S.trophies !== 'number') S.trophies = 0;
     if (typeof S.mascot !== 'string') S.mascot = 'char_03';
     if (typeof S.hero !== 'string') S.hero = 'char_03';
@@ -334,6 +350,7 @@ var Store = (function () {
     var h = histOf(item.id) || { n: 0, wrong: 0, giveup: 0, last: '' };
     return {
       bad: (h.wrong || 0) + (h.giveup || 0),
+      rec: isRecent(item.id) ? 1 : 0,          /* 최근에 낸 문항은 뒤로 */
       last: h.last || '0000-00-00',
       tie: r()
     };
@@ -343,8 +360,9 @@ var Store = (function () {
    * pool 에서 size 문제를 골라 ref 배열 [{id, m}] 로 돌려준다.
    * 1순위 신규 → 2순위 교차 변형(오래된/오답 우선). pool 이 작아도 항상 size 를 채운다.
    */
-  function composeRefs(pool, seedStr, size) {
+  function composeRefs(pool, seedStr, size, modeOffset) {
     size = size || SET_SIZE;
+    modeOffset = modeOffset || 0;
     var r = rng(seedOf(String(seedStr)));
     var fresh = [], seen = [];
     (pool || []).forEach(function (item) {
@@ -357,6 +375,7 @@ var Store = (function () {
     seen.sort(function (a, b) {
       var A = ranks[a.id], B = ranks[b.id];
       if (A.bad !== B.bad) return B.bad - A.bad;       // 오답·포기 많은 문항 먼저
+      if (A.rec !== B.rec) return A.rec - B.rec;       // 최근에 낸 문항은 뒤로
       if (A.last !== B.last) return A.last < B.last ? -1 : 1;  // 오래전에 푼 문항 먼저
       return A.tie - B.tie;
     });
@@ -384,7 +403,7 @@ var Store = (function () {
 
     var out = [], usedId = {};
     for (var i = 0; i < size; i++) {
-      var want = MODE_SLOTS[i % MODE_SLOTS.length] === 'm' ? 'choice' : 'choseong';
+      var want = MODE_SLOTS[(i + modeOffset) % MODE_SLOTS.length] === 'm' ? 'choice' : 'choseong';
       var pick = null;
       /* 같은 문항을 한 세트에 두 번 넣지 않는다 */
       for (var guard = 0; guard < 2 && !pick; guard++) {
@@ -412,12 +431,49 @@ var Store = (function () {
 
   var setCache = {};
 
+  /* v1.5.0 — 하루 10문제를 5개 주제에서 2문제씩 고르게. 주제 안에서 신규 → 안 푼 지 오래된 순.
+     주제가 모자라면(문항 수 부족) 남는 자리는 전체 풀에서 채운다. */
+  function balancedRefs(seedStr, per) {
+    per = per || 2;
+    var out = [], used = {};
+    var r = rng(seedOf(String(seedStr) + '|bal'));
+    CATS.forEach(function (cat, ci) {
+      var pool = poolForLevel(itemsOf(cat), levelInfo().level);
+      /* 레벨 구간에 그 주제 문항이 모자라면 주제 전체에서 고른다 */
+      if (pool.length < per) pool = itemsOf(cat).slice();
+      composeRefs(pool, seedStr + '|' + cat + '|' + ci, per, ci * per).forEach(function (ref) {
+        if (out.length < CATS.length * per && !used[ref.id]) { used[ref.id] = 1; out.push(ref); }
+      });
+    });
+    /* 주제가 5개보다 적거나 문항이 부족하면 나머지는 전체에서 */
+    if (out.length < CATS.length * per) {
+      composeRefs(poolForLevel(BANK.items, levelInfo().level), seedStr + '|fill', CATS.length * per).forEach(function (ref) {
+        if (out.length < CATS.length * per && !used[ref.id]) { used[ref.id] = 1; out.push(ref); }
+      });
+    }
+    /* 섞은 뒤 4지선다는 5·9번 칸(=MODE_SLOTS 규칙)에 다시 앉힌다 — 한 판에 늘 2문제 */
+    var mixed = shuffle(out, r);
+    var picks = [], rest = [];
+    mixed.forEach(function (ref) { (ref.m === 'choice' ? picks : rest).push(ref); });
+    var res = [], oi = 0, pi = 0;
+    for (var i = 0; i < CATS.length * per; i++) {
+      if ((i === 4 || i === 8) && pi < picks.length) res.push(picks[pi++]);
+      else if (oi < rest.length) res.push(rest[oi++]);
+      else if (pi < picks.length) res.push(picks[pi++]);
+      else if (rest.length) res.push(rest[i % rest.length]);
+    }
+    /* 남은 4지선다(3개 이상)는 뒤 칸에 채운다 */
+    while (res.length < CATS.length * per && pi < picks.length) res.push(picks[pi++]);
+    return res;
+  }
+
   /* 특정 날짜 데일리 편성(config/daily_schedule)이 있으면 그 문항을 먼저 쓰고,
      10개가 모자라면 무한 엔진이 채운다. 한 날짜의 세트는 그날 안에서 고정된다. */
-  function dailySet(dateKey) {
+  function dailySet(dateKey, nonce) {
     var day = S.days[dateKey];
-    if (day && day.set && day.set.length) return materializeAll(day.set);
-    if (setCache['d:' + dateKey]) return materializeAll(setCache['d:' + dateKey]);
+    /* 이어 풀기(회차 없음)는 저장된 편성을 그대로, 새 판(회차)은 매번 새로 뽑는다 */
+    if (!nonce && day && day.set && day.set.length) return materializeAll(day.set);
+    if (!nonce && setCache['d:' + dateKey]) return materializeAll(setCache['d:' + dateKey]);
 
     var refs = [], used = {};
     var ids = (window.Remote && Remote.scheduleFor) ? Remote.scheduleFor(dateKey) : null;
@@ -428,7 +484,13 @@ var Store = (function () {
       });
     }
     if (refs.length < SET_SIZE) {
-      composeRefs(poolForLevel(BANK.items, levelInfo().level), 'daily|' + dateKey, SET_SIZE).forEach(function (ref) {
+      /* v1.5.0 — 5개 주제에서 고르고 고르게 2문제씩 */
+      balancedRefs('daily|' + dateKey + '|r' + (nonce || 0)).forEach(function (ref) {
+        if (refs.length < SET_SIZE && !used[ref.id]) { used[ref.id] = 1; refs.push(ref); }
+      });
+    }
+    if (refs.length < SET_SIZE) {
+      composeRefs(poolForLevel(BANK.items, levelInfo().level), 'daily|' + dateKey + '|r' + (nonce || 0), SET_SIZE).forEach(function (ref) {
         if (refs.length < SET_SIZE && !used[ref.id]) { used[ref.id] = 1; refs.push(ref); }
       });
     }
@@ -436,9 +498,13 @@ var Store = (function () {
     if (day) { day.set = refs; save(); }
     return materializeAll(refs);
   }
-  function stageSet(cat, n) {
-    var key = 's:' + cat + '|' + n + '|L' + levelInfo().level;
-    if (!setCache[key]) setCache[key] = composeRefs(poolForLevel(itemsOf(cat), levelInfo().level), 'stage|' + cat + '|' + n, SET_SIZE);
+  function stageSet(cat, n, nonce) {
+    /* 회차(nonce)가 있으면 매번 새로 뽑고, 없으면 같은 판을 다시 보여 준다 */
+    var key = 's:' + cat + '|' + n + '|L' + levelInfo().level + (nonce ? '|r' + nonce : '');
+    if (!setCache[key]) {
+      setCache[key] = composeRefs(poolForLevel(itemsOf(cat), levelInfo().level),
+        'stage|' + cat + '|' + n + (nonce ? '|r' + nonce : ''), SET_SIZE);
+    }
     return materializeAll(setCache[key]);
   }
   function topicsOfSet(set) {
@@ -498,7 +564,17 @@ var Store = (function () {
   function attendance() { return S.attendance; }
 
   /* ---------- 통계 ---------- */
+  function noteShown(id) {
+    if (!id) return;
+    S.recent = (S.recent || []).filter(function (x) { return x !== id; });
+    S.recent.push(id);
+    if (S.recent.length > 40) S.recent = S.recent.slice(-40);
+  }
+  function isRecent(id) { return (S.recent || []).indexOf(id) >= 0; }
+  /** 새 판 회차 — 같은 레벨/오늘의 10문제도 이 값이 달라져 매번 다른 문제가 나온다 */
+  function nextRun() { S.runSeq = (S.runSeq || 0) + 1; save(); return S.runSeq; }
   function recordAnswer(item, ok, how) {
+    noteShown(item && item.id);
     S.stats.a += 1;
     if (ok) S.stats.c += 1;
     var c = S.stats.cats[item.category] = S.stats.cats[item.category] || { a: 0, c: 0 };
@@ -698,32 +774,169 @@ var Store = (function () {
     return { ok: true, day: day, reward: reward, got: got, shielded: shielded };
   }
 
-  /* ---------- 일일 상자 5칸 ---------- */
-  var CHEST_REWARDS = [
-    { coins: 20 },
-    { coins: 30 },
-    { items: { syll: 1 } },
-    { coins: 50 },
-    { coins: 80, items: { remove: 1 } }
+  /* ============================================================
+     v1.5.0 — 4칸 타이머 보물상자
+     ------------------------------------------------------------
+     · 처음에는 4칸 모두 비어 있다.
+     · 일반 퀴즈(오늘의 10문제·주제별·오답·지난 문제·한판 더)나 1:1 대결을
+       끝낼 때 빈 칸이 있으면 등급(노멀·희귀·에픽·전설·초월)을 뽑아 1개 생긴다.
+     · 탭 → 해제 타이머 시작(등급별 30초~15분) → 0초가 되면 '열기 가능'
+     · 탭 → 풀스크린 개봉 연출 → '받기' 를 눌러야 코인·아이템·XP 지급 + 칸 비움.
+     · 시간은 절대 시각(Date.now)으로 저장해 앱을 껐다 켜도 이어진다.
+     ============================================================ */
+  var CHEST_SLOTS = 4;
+  var CHEST_TIERS = [
+    { key: 'normal', name: '노멀', weight: 42, wait: 30,   coins: 60,  items: {},                    xp: 10,  skip: 30,  color: '#C9A87C', edge: '#B4883C' },
+    { key: 'rare',   name: '희귀', weight: 28, wait: 120,  coins: 120, items: { syll: 1 },             xp: 20,  skip: 70,  color: '#7FC8B4', edge: '#4E9E88' },
+    { key: 'epic',   name: '에픽', weight: 17, wait: 300,  coins: 220, items: { remove: 1, meaning: 1 }, xp: 35,  skip: 140, color: '#A99AD8', edge: '#7E6CB8' },
+    { key: 'legend', name: '전설', weight: 9,  wait: 600,  coins: 420, items: { syll: 2, time: 1 },     xp: 60,  skip: 260, color: '#E8B45C', edge: '#C08E3A', trophy: 1 },
+    { key: 'myth',   name: '초월', weight: 4,  wait: 900,  coins: 800, items: { syll: 3, remove: 2, time: 2 }, xp: 120, skip: 420, color: '#E08FAE', edge: '#BC6489', trophy: 2 }
   ];
-  function chestState() {
-    var t = UI.date.today();
-    if (S.chestDate !== t) { S.chestDate = t; S.chests = [false, false, false, false, false]; save(); }
-    var progress = S.playsByDay[t] || 0;
-    var slots = CHEST_REWARDS.map(function (r, i) {
-      return { i: i, reward: r, open: progress > i, claimed: !!S.chests[i] };
-    });
-    return { date: t, progress: progress, slots: slots };
+  function chestTier(key) {
+    for (var i = 0; i < CHEST_TIERS.length; i++) if (CHEST_TIERS[i].key === key) return CHEST_TIERS[i];
+    return CHEST_TIERS[0];
   }
-  function claimChest(i) {
-    var st = chestState();
-    var slot = st.slots[i];
-    if (!slot || !slot.open || slot.claimed) return { ok: false };
-    S.chests[i] = true;
+  function chestRollTier(rnd) {
+    var r = typeof rnd === 'number' ? rnd : Math.random();
+    var total = 0;
+    CHEST_TIERS.forEach(function (t) { total += t.weight; });
+    var acc = 0;
+    for (var i = 0; i < CHEST_TIERS.length; i++) {
+      acc += CHEST_TIERS[i].weight / total;
+      if (r < acc) return CHEST_TIERS[i];
+    }
+    return CHEST_TIERS[CHEST_TIERS.length - 1];
+  }
+  function emptySlotIndex() {
+    for (var i = 0; i < CHEST_SLOTS; i++) if (!S.chestSlots[i]) return i;
+    return -1;
+  }
+  function slotStatus(slot, now) {
+    if (!slot) return 'empty';
+    if (slot.opened) return 'opened';          /* 개봉 연출 뒤 '받기' 대기 */
+    if (!slot.until) return 'locked';          /* 아직 타이머를 걸지 않음 */
+    return (now || Date.now()) >= slot.until ? 'ready' : 'charging';
+  }
+  function chestLeft(slot, now) {
+    if (!slot || !slot.until) return 0;
+    return Math.max(0, Math.ceil((slot.until - (now || Date.now())) / 1000));
+  }
+  /** 이번 판 완료로 상자가 하나 생긴다(빈 칸이 없으면 아무 일도 없다). */
+  function dropChest(forceTier) {
+    var i = emptySlotIndex();
+    if (i < 0) return { ok: false, reason: 'full' };
+    var t = forceTier ? chestTier(forceTier) : chestRollTier();
+    S.chestSlots[i] = { k: t.key, at: Date.now(), until: null, opened: false, rw: null };
+    S.chestDrops = (S.chestDrops || 0) + 1;
     save();
-    grant(CHEST_REWARDS[i]);
-    return { ok: true, reward: CHEST_REWARDS[i] };
+    if (window.Analytics) Analytics.event('chest_drop', { tier: t.key, slot: i });
+    return { ok: true, i: i, tier: t };
   }
+  /** 판을 끝냈을 때 한 번 호출 — 상자 1개 생성 시도 */
+  function rewardPlay(kind) {
+    var r = dropChest();
+    if (r.ok) r.kind = kind || '';
+    return r;
+  }
+  function chests() {
+    var now = Date.now();
+    var out = [];
+    for (var i = 0; i < CHEST_SLOTS; i++) {
+      var slot = S.chestSlots[i] || null;
+      var tier = slot ? chestTier(slot.k) : null;
+      out.push({
+        i: i, slot: slot, tier: tier, name: tier ? tier.name : '빈 상자',
+        status: slotStatus(slot, now), left: chestLeft(slot, now),
+        skipCost: tier ? tier.skip : 0
+      });
+    }
+    var filled = out.filter(function (x) { return x.status !== 'empty'; }).length;
+    var readyCount = out.filter(function (x) { return x.status === 'ready' || x.status === 'opened'; }).length;
+    return { slots: out, filled: filled, empty: CHEST_SLOTS - filled, ready: readyCount, total: CHEST_SLOTS };
+  }
+  /** 잠긴 상자를 눌렀을 때 — 해제 타이머 시작 */
+  function chestStart(i) {
+    var slot = S.chestSlots[i];
+    if (!slot) return { ok: false, reason: 'empty' };
+    var st = slotStatus(slot);
+    if (st === 'charging') return { ok: false, reason: 'charging', left: chestLeft(slot) };
+    if (st === 'ready' || st === 'opened') return { ok: false, reason: 'ready' };
+    var t = chestTier(slot.k);
+    slot.until = Date.now() + t.wait * 1000;
+    save();
+    if (window.Analytics) Analytics.event('chest_unlock_start', { tier: t.key, slot: i, wait: t.wait });
+    return { ok: true, tier: t, left: t.wait };
+  }
+  /** 남은 시간 줄이기 — 'coin'(코인 지불) 또는 'ad'(광고 보고 절반) */
+  function chestSkip(i, how) {
+    var slot = S.chestSlots[i];
+    if (!slot || !slot.until) return { ok: false, reason: 'locked' };
+    if (slotStatus(slot) === 'ready') return { ok: false, reason: 'ready' };
+    var t = chestTier(slot.k);
+    if (how === 'coin') {
+      if ((S.coins || 0) < t.skip) return { ok: false, reason: 'coins', need: t.skip };
+      S.coins -= t.skip;
+      slot.until = Date.now();
+      save();
+      return { ok: true, tier: t, cost: t.skip, left: 0 };
+    }
+    /* 광고: 남은 시간을 절반으로(최소 15초) */
+    var left = chestLeft(slot);
+    var next = Math.max(15, Math.ceil(left / 2));
+    slot.until = Date.now() + next * 1000;
+    save();
+    return { ok: true, tier: t, left: next };
+  }
+  /** 열기 가능한 상자를 눌렀을 때 — 보상을 뽑아 슬롯에 담아 둔다(지급은 받기에서) */
+  function chestOpen(i) {
+    var slot = S.chestSlots[i];
+    if (!slot) return { ok: false, reason: 'empty' };
+    var st = slotStatus(slot);
+    if (st === 'locked' || st === 'charging') return { ok: false, reason: 'charging', left: chestLeft(slot) };
+    if (st === 'opened' && slot.rw) return { ok: true, tier: chestTier(slot.k), reward: slot.rw, again: true };
+    var t = chestTier(slot.k);
+    var wobble = 1 + (Math.random() * 0.4 - 0.2);           /* ±20% 코인 흔들림 */
+    var rw = { coins: Math.round(t.coins * wobble / 10) * 10, items: {}, xp: t.xp || 0, trophy: t.trophy || 0 };
+    Object.keys(t.items || {}).forEach(function (k) { rw.items[k] = t.items[k]; });
+    slot.opened = true;
+    slot.rw = rw;
+    save();
+    if (window.Analytics) Analytics.event('chest_open', { tier: t.key, slot: i, coins: rw.coins });
+    return { ok: true, tier: t, reward: rw };
+  }
+  /** '받기' — 실제 지급 + 칸 비우기 */
+  function chestClaim(i) {
+    var slot = S.chestSlots[i];
+    if (!slot || !slot.opened || !slot.rw) return { ok: false, reason: 'notopen' };
+    var t = chestTier(slot.k);
+    var rw = slot.rw;
+    grant({ coins: rw.coins, items: rw.items });
+    if (rw.xp) addXp(rw.xp);
+    if (rw.trophy) bumpTrophy(rw.trophy);
+    S.chestSlots[i] = null;
+    save();
+    if (window.Analytics) Analytics.event('chest_claim', { tier: t.key, slot: i, coins: rw.coins, xp: rw.xp || 0 });
+    return { ok: true, tier: t, reward: rw };
+  }
+  /** 테스트 훅 — 타이머를 즉시 끝낸다 */
+  function chestDebugReady(i) {
+    var slot = S.chestSlots[i];
+    if (!slot) return false;
+    if (!slot.until) slot.until = Date.now();
+    slot.until = Date.now() - 1;
+    save();
+    return true;
+  }
+  /** 남은 시간 표시 문자열 */
+  function mmss(sec) {
+    var s = Math.max(0, Math.floor(sec || 0));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return (m < 10 ? '0' + m : m) + ':' + (r < 10 ? '0' + r : r);
+  }
+  /* 옛 5칸 상자 호출 호환 */
+  function chestState() { return chests(); }
+  function claimChest(i) { return chestClaim(i); }
 
   /* ---------- 퀴즈 패스 ---------- */
   var PASS_TIERS = [
@@ -763,9 +976,73 @@ var Store = (function () {
     arr.push(tier);
     save();
     grant(paid ? t.paid : t.free);
+    if (window.Analytics) Analytics.event('pass_claim', { track: 'level', tier: tier, paid: paid ? 1 : 0 });
     return { ok: true, reward: paid ? t.paid : t.free };
   }
   function setPremium(v) { S.passPremium = !!v; save(); }
+
+  /* ============================================================
+     v1.5.0 — 1:1 대결 패스
+     1:1 대결을 한 판 끝낼 때마다 포인트가 쌓이고, 단계마다 보상이 열린다.
+     ============================================================ */
+  var PVP_PASS_STEP = 50;                 /* 단계당 포인트 */
+  var PVP_PASS_TIERS = [
+    { tier: 1,  free: { coins: 60 },              paid: { items: { time: 1 } } },
+    { tier: 2,  free: { items: { time: 1 } },      paid: { coins: 150 } },
+    { tier: 3,  free: { coins: 100 },              paid: { items: { double: 1 } } },
+    { tier: 4,  free: { items: { remove: 1 } },    paid: { coins: 220 } },
+    { tier: 5,  free: { coins: 150, trophy: 1 },   paid: { items: { shield: 1 } } },
+    { tier: 6,  free: { items: { syll: 2 } },      paid: { coins: 300, trophy: 1 } },
+    { tier: 7,  free: { coins: 200 },              paid: { items: { time: 2, double: 1 } } },
+    { tier: 8,  free: { items: { meaning: 2 } },   paid: { coins: 400 } },
+    { tier: 9,  free: { coins: 250, trophy: 1 },   paid: { items: { syll: 3, remove: 2 } } },
+    { tier: 10, free: { coins: 400, items: { time: 2 } }, paid: { coins: 800, trophy: 3 } }
+  ];
+  function pvpPassTierFor(pts) { return Math.min(PVP_PASS_TIERS.length, Math.floor((pts || 0) / PVP_PASS_STEP) + 1); }
+  /** 대결 한 판 결과로 포인트 적립 — 참가 10 + 정답×3 + 승리 15 / 무 8 / 패 3 */
+  function addPvpPass(result, correct) {
+    var gain = 10 + Math.max(0, correct || 0) * 3 + (result === 'win' ? 15 : (result === 'draw' ? 8 : 3));
+    var before = S.pvpPassPts || 0;
+    S.pvpPassPts = before + gain;
+    save();
+    if (window.Analytics) Analytics.event('pvp_pass_point', { result: result || '', correct: correct || 0, gain: gain, tier: pvpPassTierFor(S.pvpPassPts) });
+    return { gain: gain, pts: S.pvpPassPts, before: before, tier: pvpPassTierFor(before), tierAfter: pvpPassTierFor(S.pvpPassPts) };
+  }
+  function pvpPassState() {
+    var pts = S.pvpPassPts || 0;
+    var reached = pvpPassTierFor(pts);
+    var into = pts % PVP_PASS_STEP;
+    return {
+      pts: pts, step: PVP_PASS_STEP, tier: reached, into: into,
+      nextLeft: reached >= PVP_PASS_TIERS.length ? 0 : PVP_PASS_STEP - into,
+      premium: !!S.passPremium,
+      maxed: reached >= PVP_PASS_TIERS.length,
+      tiers: PVP_PASS_TIERS.map(function (t, idx) {
+        var lv = idx + 1;
+        return {
+          tier: t.tier, free: t.free, paid: t.paid,
+          unlocked: lv <= reached,
+          freeClaimed: S.pvpPassFree.indexOf(t.tier) >= 0,
+          paidClaimed: S.pvpPassPaid.indexOf(t.tier) >= 0
+        };
+      })
+    };
+  }
+  function claimPvpPass(tier, paid) {
+    var t = PVP_PASS_TIERS.filter(function (x) { return x.tier === tier; })[0];
+    if (!t) return { ok: false };
+    if (pvpPassTierFor(S.pvpPassPts || 0) < t.tier) return { ok: false, reason: 'points' };
+    if (paid && !S.passPremium) return { ok: false, reason: 'premium' };
+    var arr = paid ? S.pvpPassPaid : S.pvpPassFree;
+    if (arr.indexOf(tier) >= 0) return { ok: false, reason: 'done' };
+    arr.push(tier);
+    save();
+    var rw = paid ? t.paid : t.free;
+    grant({ coins: rw.coins || 0, items: rw.items || {} });
+    if (rw.trophy) bumpTrophy(rw.trophy);
+    if (window.Analytics) Analytics.event('pass_claim', { track: 'pvp', tier: tier, paid: paid ? 1 : 0 });
+    return { ok: true, reward: rw };
+  }
 
   /* ---------- 상점 ---------- */
   var SHOP = [
@@ -931,7 +1208,7 @@ var Store = (function () {
     save: save,
     q: q, itemsOf: itemsOf, countOf: countOf, bankMeta: bankMeta, bankVersion: bankVersion,
     mergeRemote: mergeRemote, isPublished: isPublished,
-    dailySet: dailySet, stageSet: stageSet, pvpSet: pvpSet, topicsOfSet: topicsOfSet, progress: progress,
+    dailySet: dailySet, stageSet: stageSet, pvpSet: pvpSet, nextRun: nextRun, noteShown: noteShown, isRecent: isRecent, topicsOfSet: topicsOfSet, progress: progress,
     composeRefs: composeRefs, materialize: materialize, poolForLevel: poolForLevel,
     levelInfo: levelInfo, levelOf: levelOf, addXp: addXp, levelBand: levelBand, xpForAnswer: xpForAnswer,
     identity: identity, setIdentity: setIdentity, setGuest: setGuest, pvpRecord: pvpRecord, applyPvpResult: applyPvpResult,
@@ -949,7 +1226,13 @@ var Store = (function () {
     addCoins: addCoins, coins: coins, addItem: addItem, itemCount: itemCount, useItem: useItem,
     attendanceState: attendanceState, claimAttendance: claimAttendance,
     chestState: chestState, claimChest: claimChest,
+    chests: chests, chestTiers: function () { return CHEST_TIERS.slice(); }, chestTier: chestTier,
+    dropChest: dropChest, rewardPlay: rewardPlay, chestStart: chestStart, chestSkip: chestSkip,
+    chestOpen: chestOpen, chestClaim: chestClaim, chestDebugReady: chestDebugReady, mmss: mmss,
+    CHEST_SLOTS: CHEST_SLOTS,
     passState: passState, claimPass: claimPass, setPremium: setPremium,
+    addPvpPass: addPvpPass, pvpPassState: pvpPassState, claimPvpPass: claimPvpPass,
+    PVP_PASS_STEP: PVP_PASS_STEP,
     shopItems: shopItems, buyProduct: buyProduct,
     setNick: setNick, profileStats: profileStats, bumpTrophy: bumpTrophy,
     mascotList: mascotList, mascotId: mascotId, setMascot: setMascot, heroId: heroId, setHero: setHero,

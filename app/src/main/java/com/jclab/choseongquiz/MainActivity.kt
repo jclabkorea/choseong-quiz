@@ -75,8 +75,12 @@ import org.json.JSONObject
 class MainActivity : AppCompatActivity() {
 
     companion object {
+        /** 로컬 자산(오프라인 폴백) — WebViewAssetLoader 가 https 로 제공한다. */
         private const val HOST = "appassets.androidplatform.net"
-        private const val START_URL = "https://$HOST/assets/www/index.html"
+        private const val LOCAL_URL = "https://$HOST/assets/www/index.html"
+        /** 원격 웹 — 앱을 다시 올리지 않고 웹만 고쳐도 다음 실행에 반영된다(GitHub Pages). */
+        private const val REMOTE_HOST = "jclabkorea.github.io"
+        private const val REMOTE_BASE = "https://jclabkorea.github.io/choseong-quiz/app/src/main/assets/www/"
         private const val PREFS = "choseong_prefs"
         private const val KEY_PERM_GUIDE = "perm_guide_shown"
         private const val TAG = "ChoseongQuiz"
@@ -181,7 +185,7 @@ class MainActivity : AppCompatActivity() {
             loadRewarded()
         }
 
-        binding.webview.loadUrl(START_URL)
+        binding.webview.loadUrl(remoteUrl())
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -193,6 +197,25 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    /** 원격 주소 + 버전 쿼리(업데이트 때 HTML 캐시를 새로 받게 한다). */
+    private fun remoteUrl(): String = REMOTE_BASE + "index.html?app=" + BuildConfig.VERSION_NAME
+
+    private var localFallbackUsed = false
+
+    /**
+     * 원격 로드 실패(오프라인·타임아웃·HTTP 오류) → 로컬 자산으로 한 번만 갈아탄다.
+     * 로컬은 앱에 들어 있는 같은 웹 게임이라 화면·기능이 그대로 동작한다(문제은행도 번들).
+     */
+    private fun loadLocalFallback(reason: String) {
+        if (localFallbackUsed) return
+        localFallbackUsed = true
+        runCatching {
+            FirebaseCrashlytics.getInstance().log("WebView remote 실패 → 로컬 폴백: $reason")
+            analytics?.logEvent("webview_fallback", Bundle().apply { putString("reason", reason.take(80)) })
+        }
+        binding.webview.loadUrl(LOCAL_URL)
     }
 
     /* ── 화면 ─────────────────────────────────────────────── */
@@ -263,7 +286,9 @@ class MainActivity : AppCompatActivity() {
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url
-                if (url.host == HOST) return false
+                /* 로컬 자산과 우리 원격 페이지는 WebView 안에서 그대로 연다(브리지·로그인·광고 유지).
+                   그 밖의 링크(개인정보 방침 등)는 외부 브라우저로 넘긴다. */
+                if (url.host == HOST || url.host == REMOTE_HOST) return false
                 openExternalUrl(url.toString())
                 return true
             }
@@ -287,6 +312,10 @@ class MainActivity : AppCompatActivity() {
                     FirebaseCrashlytics.getInstance().recordException(
                         IllegalStateException("WebView load failed: ${error.description} (${error.errorCode}) ${request.url}")
                     )
+                    /* 원격에서 실패했으면 로컬 번들로 폴백 — 앱이 멈추지 않는다 */
+                    if (request.url.toString().contains(REMOTE_HOST)) {
+                        loadLocalFallback("error:${error.errorCode}")
+                    }
                 }
             }
 
@@ -299,6 +328,11 @@ class MainActivity : AppCompatActivity() {
                 FirebaseCrashlytics.getInstance().log(
                     "WebView HTTP ${errorResponse.statusCode}: ${request.url}"
                 )
+                if (request.isForMainFrame && errorResponse.statusCode >= 400 &&
+                    request.url.toString().contains(REMOTE_HOST)
+                ) {
+                    loadLocalFallback("http:${errorResponse.statusCode}")
+                }
             }
         }
     }
@@ -679,6 +713,38 @@ class MainActivity : AppCompatActivity() {
             logEvent(name.take(40), params)
         }
 
+        /** Firebase Analytics 사용자 ID — 로그인·게스트 식별(누가 언제 접속했는지). */
+        @JavascriptInterface
+        fun setUserId(uid: String?) {
+            val id = (uid ?: "").take(64)
+            runOnUiThread {
+                runCatching {
+                    if (id.isBlank()) FirebaseAnalytics.getInstance(this@MainActivity).setUserId(null)
+                    else FirebaseAnalytics.getInstance(this@MainActivity).setUserId(id)
+                }
+            }
+        }
+
+        /** Firebase Analytics 사용자 속성 — level / rating / login_type 등. */
+        @JavascriptInterface
+        fun setUserProperty(key: String?, value: String?) {
+            val k = (key ?: "").take(24)
+            if (k.isBlank()) return
+            val v = (value ?: "").take(36)
+            runOnUiThread {
+                runCatching { FirebaseAnalytics.getInstance(this@MainActivity).setUserProperty(k, v) }
+            }
+        }
+
+        /** 전체 랭킹 상위 50명 — 결과는 window.ChoseongNative.onLeaderboard(json) 로 돌려준다. */
+        @JavascriptInterface
+        fun leaderboard(sort: String?) {
+            FirebaseSync.fetchLeaderboard((sort ?: "rating").take(12), 50) { json ->
+                val safe = json.replace("\\", "\\\\").replace("'", "\\'")
+                runJs("window.ChoseongNative && window.ChoseongNative.onLeaderboard('" + safe + "');")
+            }
+        }
+
         /** 문제 오류 신고 → Firestore reports. 결과는 window.ChoseongNative.onReportResult(success, id)로 돌려준다. */
         @JavascriptInterface
         fun submitReport(json: String?) {
@@ -750,6 +816,16 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun pvpLeave(matchId: String?) = runOnUiThread { pvp?.leave() }
+
+        /** 친구 방 만들기 — 초대 코드로 같은 방에 모인다(Firestore pvp_queue 의 matchId = room:CODE). */
+        @JavascriptInterface
+        fun pvpCreateRoom(code: String?, level: Int, nick: String, rating: Int, idsJson: String?) =
+            runOnUiThread { pvp?.createRoom(code ?: "", level, nick, rating, idsJson ?: "[]") }
+
+        /** 친구 코드로 입장. */
+        @JavascriptInterface
+        fun pvpJoinRoom(code: String?, level: Int, nick: String, rating: Int, idsJson: String?) =
+            runOnUiThread { pvp?.joinRoom(code ?: "", level, nick, rating, idsJson ?: "[]") }
     }
 
     private fun runJs(script: String) {

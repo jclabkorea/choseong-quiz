@@ -127,6 +127,19 @@ service cloud.firestore {
       allow delete: if isSuper();
     }
 
+    /* ---------- 전체 랭킹 (v1.5.0) ----------
+       공개 보드라 누구나 읽고, 쓰기는 본인 문서만. 닉네임·레벨·레이팅·상식력·트로피만 담는다. */
+    match /leaderboard/{uid} {
+      allow read: if true;
+      allow create, update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.uid == uid
+                    && request.resource.data.nick is string
+                    && request.resource.data.nick.size() <= 20
+                    && request.resource.data.keys().hasOnly(
+                        ['uid', 'nick', 'level', 'rating', 'score', 'trophies', 'wins', 'updatedAt']);
+      allow delete: if isSuper();
+    }
+
     /* ---------- 1:1 대결 대기열 ----------
        로그인한 사람만 자기 문서를 쓰고, 상대를 찾기 위해 대기열은 서로 읽는다.
        (닉네임·레벨·레이팅만 들어 있고 개인정보는 없다) */

@@ -254,6 +254,7 @@ object FirebaseSync {
             "passPremium" to data.optBoolean("passPremium", false),
             "updatedAt" to FieldValue.serverTimestamp()
         )
+        upsertLeaderboard(uid, data)
         val items = data.optJSONObject("items")
         if (items != null) {
             val inv = hashMapOf<String, Any>()
@@ -321,6 +322,68 @@ object FirebaseSync {
      *   stats_questions/{id}    : 문항별 노출/정답/오답/포기 (오답률·포기율 랭킹)
      * 보안 규칙이 허용한 필드만 쓴다. 실패해도 게임에는 영향이 없다.
      */
+    /* ============================================================
+       v1.5.0 — 전체 랭킹 (leaderboard/{uid})
+       ------------------------------------------------------------
+       users/{uid} 는 본인·관리자만 읽을 수 있으므로, 순위 공개용으로
+       닉네임·레벨·레이팅·상식력·트로피만 담은 공개 문서를 따로 둔다.
+       규칙(firestore.rules): 읽기 전체 공개, 쓰기는 본인만.
+       ============================================================ */
+    fun upsertLeaderboard(uid: String, data: JSONObject) {
+        if (uid.isBlank()) return
+        val db = runCatching { FirebaseFirestore.getInstance() }.getOrNull() ?: return
+        val doc = hashMapOf<String, Any>(
+            "uid" to uid,
+            "nick" to data.optString("nick", "이용자").take(20),
+            "level" to data.optInt("level", 1),
+            "rating" to data.optInt("rating", 1000),
+            "score" to data.optInt("score", 0),
+            "trophies" to data.optInt("trophies", 0),
+            "wins" to data.optInt("wins", 0),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        runCatching {
+            db.collection("leaderboard").document(uid)
+                .set(doc, SetOptions.merge())
+                .addOnFailureListener { e -> Log.w(TAG, "leaderboard 쓰기 실패: ${e.message}") }
+        }
+    }
+
+    /** 상위 50명 — sort: rating | score | trophies. 결과는 JSON 배열 문자열. */
+    fun fetchLeaderboard(sort: String, limit: Long, cb: (String) -> Unit) {
+        val db = runCatching { FirebaseFirestore.getInstance() }.getOrNull()
+        if (db == null) { cb(""); return }
+        val field = when (sort) {
+            "score" -> "score"
+            "trophies" -> "trophies"
+            else -> "rating"
+        }
+        runCatching {
+            db.collection("leaderboard")
+                .orderBy(field, com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .limit(if (limit in 1..100) limit else 50)
+                .get()
+                .addOnSuccessListener { snap ->
+                    val arr = JSONArray()
+                    snap.documents.forEach { d ->
+                        val o = JSONObject()
+                        o.put("uid", d.getString("uid") ?: d.id)
+                        o.put("nick", d.getString("nick") ?: "이용자")
+                        o.put("level", (d.getLong("level") ?: 1L).toInt())
+                        o.put("rating", (d.getLong("rating") ?: 1000L).toInt())
+                        o.put("score", (d.getLong("score") ?: 0L).toInt())
+                        o.put("trophies", (d.getLong("trophies") ?: 0L).toInt())
+                        arr.put(o)
+                    }
+                    cb(arr.toString())
+                }
+                .addOnFailureListener { e ->
+                    Log.w(TAG, "leaderboard 읽기 실패: ${e.message}")
+                    cb("")
+                }
+        }.onFailure { cb("") }
+    }
+
     fun logStat(context: Context, name: String?, params: JSONObject?) {
         val key = (name ?: "").trim()
         if (key.isEmpty()) return

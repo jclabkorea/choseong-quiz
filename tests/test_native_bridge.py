@@ -71,6 +71,21 @@ window.AndroidBridge = {
   pvpJoin: function (level, nick, rating, ids) { window.__calls.push(['pvpjoin', level, ids]); },
   pvpSubmit: function (matchId, score, progress, done) { window.__calls.push(['pvpsubmit', score, progress, done]); },
   pvpLeave: function (matchId) { window.__calls.push(['pvpleave']); },
+  pvpCreateRoom: function (code, level, nick, rating, ids) { window.__calls.push(['pvpcreate', code]); },
+  pvpJoinRoom: function (code, level, nick, rating, ids) { window.__calls.push(['pvpjoinroom', code]); },
+  logEvent: function (name, params) { window.__calls.push(['event', name]); },
+  setUserId: function (uid) { window.__calls.push(['uid', uid]); },
+  setUserProperty: function (k, v) { window.__calls.push(['prop', k, v]); },
+  leaderboard: function (sort) {
+    window.__calls.push(['leaderboard', sort]);
+    setTimeout(function () {
+      window.ChoseongNative = window.ChoseongNative || {};
+      window.ChoseongNative.onLeaderboard(JSON.stringify([
+        { uid: 'u-remote-1', nick: '원격일등', level: 9, rating: 1500, score: 5000, trophies: 9 },
+        { uid: 'u-test-1', nick: '테스터', level: 3, rating: 1010, score: 320, trophies: 2 }
+      ]));
+    }, 40);
+  },
   copyText: function (t) { window.__calls.push(['copy', t]); }
 };
 navigator.vibrate = undefined;
@@ -99,7 +114,7 @@ def main():
             page.wait_for_timeout(1800)
 
             print("\n[앱 모드] 로그인된 사용자")
-            check(page.is_visible(".hm"), "로그인된 상태면 홈으로 바로")
+            check(page.is_visible(".gscr"), "로그인된 상태면 홈으로 바로")
             calls = page.evaluate("() => window.__calls")
             check(any(c[0] == "banner" and c[1] is True for c in calls), "홈에서 네이티브 배너 표시 요청", calls[:3])
             check(not page.is_visible(".adslot"), "웹 광고 자리(placeholder)는 숨는다")
@@ -154,6 +169,9 @@ def main():
             page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); Pvp.ghostWaitMs = 30000; }")
             page.wait_for_timeout(300)
             page.click('[data-act="pvp:start"]')
+            page.wait_for_timeout(320)
+            check(page.locator(".pmode").count() == 3, "1:1 대결 모드 3종", page.locator(".pmode").count())
+            page.click('[data-act="pvp:mode"][data-v="online"]')
             page.wait_for_timeout(400)
             calls = page.evaluate("() => window.__calls")
             joined = [c for c in calls if c[0] == "pvpjoin"]

@@ -207,6 +207,7 @@ var UI = (function () {
     },
     /* 전면 광고: 닫히면 done() */
     interstitial: function (done) {
+      if (window.Analytics) Analytics.event('ad_watch', { type: 'interstitial', format: 'interstitial' });
       if (bridge.native) {
         window.__onInterstitialClosed = function () { window.__onInterstitialClosed = null; if (done) done(); };
         try { window.AndroidBridge.showInterstitial(); } catch (e) { if (done) done(); }
@@ -216,6 +217,7 @@ var UI = (function () {
     },
     /* 보상형 광고: 보상을 받았으면 done(true) */
     rewarded: function (type, done) {
+      if (window.Analytics) Analytics.event('ad_watch', { type: String(type || ''), format: 'rewarded' });
       var settled = false;
       function once(v) { if (settled) return; settled = true; done(v); }
       if (bridge.native) {

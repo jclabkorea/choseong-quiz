@@ -75,7 +75,7 @@ const state = {
   statsQuestions: [],
   loaded: false,
   quiz: {
-    search: "", category: "전체", status: "전체", onlyRemote: false,
+    search: "", category: "전체", level: "전체", status: "전체", onlyRemote: false,
     editing: null, limit: 40, dirty: false
   },
   daily: { date: null, pick: "", selected: [] },
@@ -536,6 +536,11 @@ function filteredQuestions() {
   const s = state.quiz.search.trim().toLowerCase();
   return state.questions.filter((q) => {
     if (state.quiz.category !== "전체" && q.category !== state.quiz.category) return false;
+    if (state.quiz.level && state.quiz.level !== "전체") {
+      const [lo, hi] = levelBandOf(state.quiz.level);
+      const d = Number(q.difficulty) || 2;
+      if (d < lo || d > hi) return false;
+    }
     if (state.quiz.status !== "전체" && q.status !== state.quiz.status) return false;
     if (state.quiz.onlyRemote && !q._remote) return false;
     if (!s) return true;
@@ -547,6 +552,22 @@ function statusChip(status) {
   return `<span class="chip ${STATUS_CHIP[status] || ""}">${STATUS_LABEL[status] || status}</span>`;
 }
 
+/* 난이도(1~5) → 이 문항이 처음 나오는 레벨.
+   앱의 레벨 구간은 Lv.1[1,2] · Lv.3[2,3] · Lv.5[3,4] · Lv.7+[4,5] 이다. */
+function levelOf(item) {
+  const d = Math.max(1, Math.min(5, Number(item && item.difficulty) || 2));
+  return [1, 1, 3, 5, 7][d - 1];
+}
+/* 앱의 레벨 구간(Lv.n 이면 난이도 lo~hi 가 출제된다) */
+function levelBandOf(lv) {
+  const hi = Math.max(1, Math.min(5, 1 + Math.ceil(Number(lv) / 2)));
+  return [Math.max(1, hi - 1), hi];
+}
+function levelChip(item) {
+  const d = Math.max(1, Math.min(5, Number(item && item.difficulty) || 2));
+  return `<span class="chip lvl" title="난이도 ${d}">Lv.${levelOf(item)}</span>`;
+}
+
 function renderQuiz() {
   const list = filteredQuestions();
   const shown = list.slice(0, state.quiz.limit);
@@ -554,6 +575,7 @@ function renderQuiz() {
     <tr>
       <td class="id">${esc(q.id)}</td>
       <td>${esc(q.category)}</td>
+      <td>${levelChip(q)}</td>
       <td><div class="q">${esc(q.question)}</div></td>
       <td>${q.answerMode === "choice" ? '<span class="chip">4지선다</span>' : '<span class="chip blue">초성</span>'}</td>
       <td>${statusChip(q.status)}${q._remote ? ' <span class="chip green">원격</span>' : ' <span class="chip">번들</span>'}</td>
@@ -583,15 +605,20 @@ function renderQuiz() {
             <option value="전체">전체 주제</option>
             ${CATS.map((c) => `<option value="${esc(c)}" ${state.quiz.category === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
           </select>
+          <select id="qLevel" style="width:120px;height:40px" title="레벨별로 봅니다(앱에서 그 레벨에 출제되는 난이도)">
+            <option value="전체">전체 레벨</option>
+            ${[1,2,3,4,5,6,7,8,9,10].map((n) => `<option value="${n}" ${String(state.quiz.level) === String(n) ? "selected" : ""}>Lv.${n}</option>`).join("")}
+          </select>
           <select id="qStatus" style="width:130px;height:40px">
             <option value="전체">전체 상태</option>
             ${STATUSES.map((s) => `<option value="${s}" ${state.quiz.status === s ? "selected" : ""}>${STATUS_LABEL[s]}</option>`).join("")}
           </select>
           <label class="switch"><input type="checkbox" id="qRemote" ${state.quiz.onlyRemote ? "checked" : ""}><span class="tg"><i></i></span><span class="lb">원격만</span></label>
         </div>
-        <div class="tblwrap" style="margin-top:12px">
-          <table class="tbl"><thead><tr><th>ID</th><th>주제</th><th>문항</th><th>유형</th><th>상태</th><th></th></tr></thead>
-          <tbody>${rows || '<tr><td colspan="6"><div class="emptybox"><div class="t">조건에 맞는 문항이 없어요</div></div></td></tr>'}</tbody></table>
+        <div class="hint" style="margin-top:8px">레벨 = 앱에서 그 문항이 나오는 레벨이에요. <b>Lv.1</b>은 가장 쉬운 구간, 레벨이 오를수록 어려운 난이도만 출제됩니다.</div>
+        <div class="tblwrap" style="margin-top:8px">
+          <table class="tbl"><thead><tr><th>ID</th><th>주제</th><th>레벨</th><th>문항</th><th>유형</th><th>상태</th><th></th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="7"><div class="emptybox"><div class="t">조건에 맞는 문항이 없어요</div></div></td></tr>'}</tbody></table>
         </div>
         ${list.length > shown.length ? `<div style="text-align:center;margin-top:12px"><button class="btn sm" data-act="quiz:more">${Math.min(40, list.length - shown.length)}개 더 보기</button></div>` : ""}
       </div>
@@ -614,8 +641,9 @@ function editorHtml(q) {
         <label class="fld"><span>주제</span>
           <select name="category">${CATS.map((c) => `<option ${q.category === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
         </label>
-        <label class="fld"><span>난이도 (1~5)</span>
+        <label class="fld"><span>난이도 (1~5) · 레벨 ${levelChip(q)}</span>
           <select name="difficulty">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}" ${Number(q.difficulty) === n ? "selected" : ""}>${n} ${["", "쉬움", "보통", "보통+", "어려움", "매우 어려움"][n]}</option>`).join("")}</select>
+          <div class="hint">앱에서는 <b>Lv.${levelOf(q)}</b> 부터 이 문항이 출제됩니다.</div>
         </label>
       </div>
       <label class="fld"><span>문항 ID</span>
@@ -2533,6 +2561,7 @@ document.addEventListener("input", (e) => {
 document.addEventListener("change", (e) => {
   const t = e.target;
   if (t.id === "qCat") { state.quiz.category = t.value; render(); }
+  if (t.id === "qLevel") { state.quiz.level = t.value; render(); }
   if (t.id === "qStatus") { state.quiz.status = t.value; render(); }
   if (t.id === "qRemote") { state.quiz.onlyRemote = t.checked; render(); }
   if (t.id === "dailyDate") { state.daily.date = t.value; state.daily.selected = (state.schedule[t.value] || []).slice(0, 10); render(); }

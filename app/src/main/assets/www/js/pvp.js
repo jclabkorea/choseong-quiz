@@ -57,6 +57,40 @@ var Pvp = (function () {
       },
       leave: function (matchId) {
         try { if (b.pvpLeave) b.pvpLeave(matchId || ''); } catch (e) {}
+      },
+      roomCreate: function (code, opts, onMatch, onOpp, onErr) {
+        if (typeof b.pvpCreateRoom !== 'function') return false;
+        window.ChoseongNative = window.ChoseongNative || {};
+        window.ChoseongNative.onPvpMatched = function (json) {
+          var m = null;
+          try { m = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { m = null; }
+          if (m) onMatch(m);
+        };
+        window.ChoseongNative.onPvpOpponent = function (json) {
+          var o = null;
+          try { o = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { o = null; }
+          if (o) onOpp(o);
+        };
+        window.ChoseongNative.onPvpError = function (msg) { onErr(String(msg || '')); };
+        try { b.pvpCreateRoom(code, opts.level, opts.nick, opts.rating, JSON.stringify(opts.ids || [])); return true; }
+        catch (e) { return false; }
+      },
+      roomJoin: function (code, opts, onMatch, onOpp, onErr) {
+        if (typeof b.pvpJoinRoom !== 'function') return false;
+        window.ChoseongNative = window.ChoseongNative || {};
+        window.ChoseongNative.onPvpMatched = function (json) {
+          var m = null;
+          try { m = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { m = null; }
+          if (m) onMatch(m);
+        };
+        window.ChoseongNative.onPvpOpponent = function (json) {
+          var o = null;
+          try { o = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { o = null; }
+          if (o) onOpp(o);
+        };
+        window.ChoseongNative.onPvpError = function (msg) { onErr(String(msg || '')); };
+        try { b.pvpJoinRoom(code, opts.level, opts.nick, opts.rating, JSON.stringify(opts.ids || [])); return true; }
+        catch (e) { return false; }
       }
     };
   }
@@ -103,58 +137,138 @@ var Pvp = (function () {
     }, 300);
   }
 
-  /* ---------- 시작: 대기실 ---------- */
-  function begin() {
+  /* ---------- 시작: 모드 선택(온라인 · 친구 · AI) ---------- */
+  function begin(mode) {
     clearTimers();
     if (s) { try { if (transport) transport.leave(s.matchId); } catch (e) {} }
     var id = Store.identity();
     s = {
-      phase: 'lobby', level: id.level, nick: id.nick || '나', rating: id.rating,
-      matchId: null, opp: null, ghost: false, items: [],
+      phase: 'select', mode: mode || 'select',
+      level: id.level, nick: id.nick || '나', rating: id.rating,
+      matchId: null, opp: null, ghost: false, friend: false, items: [], code: '',
       i: 0, score: 0, correct: 0, oppScore: 0, oppProgress: 0, oppDone: false, done: false,
       result: null, delta: 0, ratingAfter: 0, xpGain: 0, error: '',
       q: null, tiles: [], chipUsed: [], locked: {}, graded: false, chosen: null, lastGrade: null,
-      mode: Store.state.settings.input === 'keyboard' ? 'keyboard' : 'chips',
+      input: Store.state.settings.input === 'keyboard' ? 'keyboard' : 'chips',
       qAt: 0, left: QTIME, qTime: QTIME, battleAt: 0, started: now(), answers: [],
       meaningHint: false, scoreMul: 1, outOptions: [],
       /* 라운드별 선착순·상대 결과 — 대결 HUD 스트립과 결과 화면 비교에 쓴다 */
       first: [], oppRounds: [], flashAt: 0, lastGain: 0, seenOpp: -1
     };
     ghoster = null;
-
+    transport = null;
     var ids = Store.pvpSet(QCOUNT).map(function (q) { return q.id; });
-    var seed = { ids: ids, level: s.level };
     s.ids = ids;
+    s.seed = { ids: ids, level: s.level };
+    if (mode && mode !== 'select') chooseMode(mode);
+    return s;
+  }
 
+  /** 홈에서 고른 모드 — online(전체 실시간) · friend(친구 방) · ai(바로 AI) */
+  function chooseMode(mode) {
+    if (!s) return null;
+    if (['online', 'friend', 'ai'].indexOf(mode) < 0) mode = 'online';
+    s.mode = mode;
+    if (window.Analytics) Analytics.event('pvp_mode', { mode: mode });
+    if (mode === 'ai') {
+      s.phase = 'lobby';
+      goGhost(s.seed);
+      return s;
+    }
+    if (mode === 'friend') { s.phase = 'friend'; return s; }
+    return startMatch();
+  }
+
+  function startMatch() {
+    if (!s) return null;
+    s.phase = 'lobby';
     /* 앱이 이미 Firestore 장애를 확인했으면 대기 없이 안내 상태로 시작한다 */
     if (window.App && App.remoteDown) {
       s.error = 'busy';
-      timers.wait = setTimeout(function () { if (s && s.phase === 'lobby') goGhost(seed); }, 5000);
+      timers.wait = setTimeout(function () { if (s && s.phase === 'lobby') goGhost(s.seed); }, 5000);
       return s;
     }
-
     transport = bridgeTransport();
     if (transport) {
-      transport.join({
-        level: s.level, nick: s.nick, rating: s.rating, ids: ids
-      }, onMatched, onOpponent, fail);
+      transport.join({ level: s.level, nick: s.nick, rating: s.rating, ids: s.ids }, onMatched, onOpponent, fail);
     }
-
     timers.wait = setTimeout(function () {
       if (!s || s.phase !== 'lobby') return;
-      goGhost(seed);
+      goGhost(s.seed);
     }, WAIT_OVERRIDE || ((window.Remote && Remote.pvpParams) ? Remote.pvpParams().waitMs : GHOST_WAIT_MS));
     return s;
   }
 
-  function goGhost(seed) {
-    if (!s || s.phase !== 'lobby') return;
+  /* ---------- 친구와 1:1 (초대 코드) ---------- */
+  function newCode() {
+    var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   /* 헷갈리는 O·0·I·1 제외 */
+    var out = '';
+    for (var i = 0; i < 6; i++) out += A[rand(A.length)];
+    return out;
+  }
+  function createRoom() {
+    if (!s) return null;
+    s.mode = 'friend';
+    s.code = newCode();
+    s.phase = 'friend-wait';
+    if (window.Analytics) Analytics.event('pvp_room_create', { code: s.code });
+    transport = bridgeTransport();
+    var online = transport && transport.roomCreate
+      ? transport.roomCreate(s.code, { level: s.level, nick: s.nick, rating: s.rating, ids: s.ids }, onMatched, onOpponent, friendFail)
+      : false;
+    if (!online) simulateFriend(2600);
+    if (window.App) App.render();
+    return s.code;
+  }
+  function joinRoom(code) {
+    if (!s) return null;
+    var c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if (c.length < 4) return { ok: false, reason: 'short' };
+    s.mode = 'friend';
+    s.code = c;
+    s.phase = 'friend-join';
+    if (window.Analytics) Analytics.event('pvp_room_join', { code: c });
+    transport = bridgeTransport();
+    var online = transport && transport.roomJoin
+      ? transport.roomJoin(c, { level: s.level, nick: s.nick, rating: s.rating, ids: s.ids }, onMatched, onOpponent, friendFail)
+      : false;
+    if (!online) simulateFriend(2400);
+    if (window.App) App.render();
+    return { ok: true, code: c };
+  }
+  /* 친구 방에 아무도 들어오지 않으면(또는 1인 테스트) 잠시 뒤 친구 대결로 시작 */
+  function simulateFriend(ms) {
+    if (timers.wait) { clearTimeout(timers.wait); timers.wait = null; }
+    timers.wait = setTimeout(function () {
+      if (!s || (s.phase !== 'friend-wait' && s.phase !== 'friend-join')) return;
+      goGhost(s.seed, true);
+    }, ms || 2600);
+  }
+  function friendFail(msg) {
+    if (!s) return;
+    if (window.Analytics) Analytics.event('pvp_room_error', { code: s.code || '', message: String(msg || '') });
+    if (s.phase === 'friend-wait' || s.phase === 'friend-join') {
+      s.roomError = isBusyMessage(msg) ? '지금은 방을 열 수 없어요 · 잠시 뒤 다시 시도해 주세요' : '방을 찾지 못했어요 · 코드를 확인해 주세요';
+      if (!timers.wait) simulateFriend(3200);
+      if (window.App) App.render();
+    }
+  }
+  function cancelRoom() {
+    clearTimers();
+    if (transport) transport.leave(s ? s.matchId : '');
+    if (s) { s.phase = 'select'; s.code = ''; s.roomError = ''; }
+    if (window.App) App.render();
+  }
+
+  function goGhost(seed, friend) {
+    if (!s) return;
     ghoster = makeGhost(s.level);
     startBattle({
       matchId: 'ghost-' + Date.now(),
       ghost: true,
-      opponent: { nick: ghoster.nick, level: ghoster.level, rating: ghoster.rating },
-      questionIds: seed.ids
+      friend: !!friend,
+      opponent: { nick: friend ? '친구' : ghoster.nick, level: ghoster.level, rating: ghoster.rating },
+      questionIds: (seed && seed.ids) || s.ids
     });
     if (window.App) App.render();
   }
@@ -217,8 +331,10 @@ var Pvp = (function () {
       extra.forEach(function (q) { if (items.length < QCOUNT && !items.some(function (x) { return x.id === q.id; })) items.push(q); });
     }
     s.phase = 'battle';
+    if (window.Analytics) Analytics.event('pvp_start', { mode: s.mode || 'online', ghost: match.ghost ? 1 : 0, friend: match.friend ? 1 : 0 });
     s.matchId = match.matchId;
     s.ghost = !!match.ghost;
+    s.friend = !!match.friend;
     s.opp = match.opponent;
     s.items = items;
     s.battleAt = now();
@@ -288,7 +404,7 @@ var Pvp = (function () {
     for (var i = 0; i < s.tiles.length; i++) if (!s.locked[i]) s.tiles[i] = '';
     for (var k = 0; k < s.chipUsed.length; k++) s.chipUsed[k] = false;
   }
-  function setMode(m) { if (!s) return; s.mode = m; Store.setSetting('input', m); }
+  function setMode(m) { if (!s) return; s.input = m; Store.setSetting('input', m); }
 
   /* ---------- 아이템 사용 (PvP) ---------- */
   function useItem(kind) {
@@ -417,12 +533,20 @@ var Pvp = (function () {
     var r = Store.applyPvpResult(res, s.opp ? s.opp.rating : 1000, s.ghost);
     var xp = res === 'win' ? 40 : res === 'draw' ? 20 : 10;
     var xpInfo = Store.addXp(xp);
+    /* v1.5.0 — 1:1 대결 패스 포인트 적립 + 보물상자 1개 */
+    var passInfo = Store.addPvpPass ? Store.addPvpPass(res, s.correct) : { gain: 0, pts: 0, tier: 1, tierAfter: 1 };
+    var drop = Store.rewardPlay ? Store.rewardPlay('pvp') : { ok: false };
+    s.passGain = passInfo.gain;
+    s.passPts = passInfo.pts;
+    s.passTierUp = passInfo.tierAfter > passInfo.tier ? passInfo.tierAfter : 0;
+    s.chest = (drop && drop.ok) ? { i: drop.i, tier: drop.tier.name, key: drop.tier.key } : null;
     s.result = res;
     s.delta = r.delta;
     s.ratingAfter = r.rating;
     s.xpGain = xp;
     s.levelUp = xpInfo.up ? { from: xpInfo.from, to: xpInfo.to } : null;
     s.phase = 'result';
+    if (window.Analytics) Analytics.event('pvp_complete', { mode: s.mode || 'online', result: res, correct: s.correct, score: s.score, delta: r.delta, pass: s.passGain || 0 });
     if (window.Sync && Sync.pushUser) Sync.pushUser();
     if (window.App) App.render();
   }
@@ -434,7 +558,7 @@ var Pvp = (function () {
     if (window.App) App.go('home', { replace: true });
   }
 
-  function again() { begin(); if (window.App) App.render(); }
+  function again() { var m = (s && s.mode && s.mode !== 'select' && s.mode !== 'friend') ? s.mode : 'online'; begin(m); if (window.App) App.render(); }
 
   /* ---------- 화면 갱신 도우미 ---------- */
   function roundState(i) {
@@ -508,7 +632,9 @@ var Pvp = (function () {
   }
 
   return {
-    begin: begin, cancel: cancel, again: again, next: next, submit: submit, giveup: giveup, choose: choose,
+    begin: begin, cancel: cancel, again: again,
+    chooseMode: chooseMode, createRoom: createRoom, joinRoom: joinRoom, cancelRoom: cancelRoom, startMatch: startMatch,
+    simulateFriend: simulateFriend, next: next, submit: submit, giveup: giveup, choose: choose,
     fillChip: fillChip, clearTile: clearTile, erase: erase, setMode: setMode, combo: combo, ghostNow: ghostNow, fail: fail, useItem: useItem, finish: finish,
     roundClass: roundClass, roundState: roundState, statusText: statusText,
     get state() { return s; },

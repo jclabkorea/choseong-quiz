@@ -26,6 +26,10 @@ var Auth = (function () {
     };
     Store.setIdentity(user.uid, user.nick);
     Store.setGuest(false);
+    if (window.Analytics) {
+      Analytics.setUser(user.uid);
+      Analytics.syncUserProps('google');
+    }
     if (window.Sync && Sync.pushUser) Sync.pushUser();
     return user;
   }
@@ -50,6 +54,7 @@ var Auth = (function () {
       try { o = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { o = null; }
       if (o && o.ok && o.uid) {
         applyUser(o);
+        if (window.Analytics) Analytics.login('google', { nick: user.nick });
         UI.toast((user.nick || '이용자') + '님, 환영해요');
         App.go('home', { replace: true });
       } else if (o && o.canceled) {
@@ -72,6 +77,7 @@ var Auth = (function () {
   }
   function guest() {
     Store.setGuest(true);
+    if (window.Analytics) { Analytics.login('guest', {}); Analytics.syncUserProps('guest'); }
     App.go('home', { replace: true });
   }
   function current() { return user; }
@@ -98,6 +104,7 @@ var Sync = (function () {
       removeAds: !!Store.state.removeAds,
       passPremium: !!Store.state.passPremium,
       trophies: (Store.state.trophies || 0) + Store.pvpRecord().wins,
+      score: Store.score(),
       at: Date.now()
     };
   }

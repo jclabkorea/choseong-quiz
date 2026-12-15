@@ -1,10 +1,10 @@
-# 초성상식 (Choseong Quiz) v1.4.3
+# 초성상식 (Choseong Quiz) v1.5.0
 
 초성 퀴즈와 4지선다로 매일 10문제를 푸는 상식 게임입니다.
 **웹 게임 한 벌**이 `app/src/main/assets/www` 안에 들어 있고, 안드로이드 앱은 그 웹 게임을
 WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저에서 바로 돌고 ②APK 안에서도 그대로 돕니다.
 
-- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 버전 **1.4.3 (versionCode 11)**
+- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 버전 **1.5.0 (versionCode 12)**
 - 문제은행: **200문항** (초성형 161 · 4지선다 39), 카테고리 5종 × 40문항 — **오프라인에서도 그대로 동작**
 - **절대 마르지 않는 무한 출제**: 신규 문항 → 유형 자동 교차 변형(초성 ↔ 4지선다), 스테이지는 1, 2, 3, … 끝없이
 - Firebase: Analytics · Crashlytics · Cloud Messaging(FCM) · Firestore(원격 설정/퀴즈/오류 제보/통계)
@@ -236,7 +236,10 @@ python3 tests/test_design.py --shots   # downloads/초성상식-*.png 캡처까�
 # v1.4.3 전 구간 플레이 감사: 412×915·360×780 두 뷰포트 × 46개 화면
 #   레이아웃 + 거대 빈 공간(120px 초과) + 터치 높이(40px/주요 48px) + 콘솔 오류
 python3 tests/test_play.py
-python3 tests/test_play.py --shots     # downloads/초성상식-1.4.3-*.png 캡처까지
+python3 tests/test_play.py --shots     # downloads/초성상식-1.5.0-*.png 캡처까지
+
+# v1.5.0 실제 플레이 시나리오: 보물상자 4칸·한판더 갱신·재플레이 새 문제·모드 3종·랭킹·Analytics
+python3 tests/test_gameplay.py
 
 # 문제은행 검증 CLI (Node)
 npm run validate
