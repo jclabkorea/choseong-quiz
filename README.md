@@ -273,6 +273,7 @@ Playwright(Chromium)를 씁니다. `pip install playwright && playwright install
 | APK(디버그, GitHub Actions) | BUILD SUCCESSFUL — run `49449409310` · pages build and deployment success — run `49449407592` (커밋 `db9a627`) |
 | GitHub Pages | 웹 게임 200(APP_VERSION 1.4.3) · 관리자 200(`admin.js?v=1.4.3`) · 방침 200 · `releases/choseong-quiz-1.4.3-release.apk` 200(13,741,538B) · **Pages APK sha256 = 로컬과 동일**(319c63a0…) · 배포본에서 초성 퀴즈→결과까지 실제 플레이 확인 |
 | Firebase App Distribution | **1.4.3 (11)** 업로드(2026-12-15 11:46 KST) → 테스터 `jclabkorea@gmail.com` **배포 완료** (초대함 1 · 수락됨 1 · 다운로드 0) · 출시 노트에 v1.4.3 변경 4줄 게시 |
+| Firebase App Distribution (v1.5.4) | **1.0.0 (1)** 업로드(2026-12-15 18:29 KST) → 테스터 `jclabkorea@gmail.com` **배포 완료** (초대함 1 · 수락됨 1) · 출시 노트에 v1.5.4 변경 10줄 게시 · `downloads/choseong-quiz-1.5.4-release.apk`(14,160,469 bytes, V3 서명 CN=JC Lab) |
 
 ## 7. APK 빌드 · 서명
 
