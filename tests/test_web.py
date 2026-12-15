@@ -268,10 +268,23 @@ def main():
                   "퀵메뉴 글씨는 라벨 바 없이 짙은 브라운(#6667)", qface and [(x["lbBg"], x["lbColor"]) for x in qface])
             check(bool(qface) and all(x["lbTop"] >= 0 and x["lbBot"] >= 1 and x["lbOver"] <= 0 for x in qface),
                   "퀵메뉴 글씨가 카드 안에 들어감(#6667)", qface and [(x["lbTop"], x["lbBot"], x["lbOver"]) for x in qface])
-            # v1.6.1 #6706 — 가로가 48px 로 좁아져도 '출석보상'·'퀴즈패스' 4글자가 한 줄로 다 들어간다(자간 -.6px)
-            check(bool(qface) and all(x["fs"] >= 10 for x in qface) and all(x["clip"] <= 0 for x in qface)
+            # v1.6.1 #6706 — 가로가 48px 로 좁아져도 '출석보상'·'퀴즈패스' 4글자가 한 줄로 다 들어간다(자간 -.7px)
+            # v1.6.2 #6796 — 박종철 님 "왼쪽 상단 글씨만 더 키워줘": 라벨 10 → 12px(11.5 이상)·자간 -.07em.
+            # 버튼 48×45·간격 8px·디자인은 v1.6.1 그대로
+            check(bool(qface) and all(x["fs"] >= 11.5 for x in qface) and all(x["clip"] <= 0 for x in qface)
                   and all(x["lbOver"] <= 0 for x in qface),
-                  "퀵메뉴 글씨 10px 이상·잘림 없음(#6706)", qface and [(x["fs"], x["clip"], x["lbOver"]) for x in qface])
+                  "퀵메뉴 글씨 12px(11.5 이상)·잘림 없음(#6796)", qface and [(x["fs"], x["clip"], x["lbOver"]) for x in qface])
+            lbl12 = page.evaluate("""() => {
+              return [].map.call(document.querySelectorAll('.gqlbl'), (e) => ({
+                t: e.textContent.replace(/\s+/g, ''), fs: parseFloat(getComputedStyle(e).fontSize),
+                w: Math.round(e.getBoundingClientRect().width * 10) / 10,
+                one: getComputedStyle(e).whiteSpace === 'nowrap' && e.scrollWidth <= e.clientWidth + 0.5,
+                ls: getComputedStyle(e).letterSpacing }));
+            }""")
+            check(bool(lbl12) and all(x["fs"] == 12 for x in lbl12) and all(x["one"] for x in lbl12),
+                  "퀵메뉴 6개 라벨 모두 12px·한 줄(#6796)", lbl12 and [(x["t"], x["fs"], x["w"]) for x in lbl12])
+            check(bool(lbl12) and max(x["w"] for x in lbl12) <= 44,
+                  "48px 카드 안쪽(42px)에 4글자 라벨이 들어감(#6796)", lbl12 and max(x["w"] for x in lbl12))
             gapsq = page.evaluate("""() => {
               const btns = [].map.call(document.querySelectorAll('.gqbtn'), (e) => e.getBoundingClientRect());
               const tops = Array.from(new Set(btns.map((r) => Math.round(r.top)))).sort((a, b) => a - b);
@@ -405,6 +418,23 @@ def main():
             check(all(secs) and len(set(x["bg"] for x in secs)) == 3 and secs[0]["h"] < secs[1]["h"] < secs[2]["h"],
                   "①②③ 세 영역이 서로 다른 카드로 구분(#5986)", secs)
             check(page.locator(".mt-chips .mchip").count() == 5, "② 주제별 게임 주제 5개", page.locator(".mt-chips .mchip").count())
+            # v1.6.2 #6815 — 부제목은 헤더 바로 아래(14~18px), ①②③ 카드는 남은 공간 세로 가운데, 간격 28px
+            gm = page.evaluate("""() => {
+              const head = document.querySelector('.mhead').getBoundingClientRect();
+              const lead = document.querySelector('.mlead').getBoundingClientRect();
+              const main = document.querySelector('.mmain').getBoundingClientRect();
+              const secs = [].map.call(document.querySelectorAll('.mscroll .mmain > .modecard'), (e) => e.getBoundingClientRect());
+              const gaps = [];
+              for (let i = 1; i < secs.length; i++) gaps.push(Math.round(secs[i].top - secs[i - 1].bottom));
+              return { leadTop: Math.round(lead.top - head.bottom), inMain: !!document.querySelector('.mmain .mlead') ? 1 : 0,
+                       gaps: gaps, above: Math.round(secs[0].top - main.top), below: Math.round(main.bottom - secs[secs.length - 1].bottom),
+                       firstTop: Math.round(secs[0].top - head.bottom) };
+            }""")
+            check(gm["inMain"] == 0 and 12 <= gm["leadTop"] <= 22,
+                  "'어떤 게임으로 시작할까요?' 를 헤더 바로 아래로 올림(#6815)", gm)
+            check(len(gm["gaps"]) == 2 and all(26 <= g <= 32 for g in gm["gaps"]), "게임 모드 카드 간격 28px(#6815)", gm["gaps"])
+            check(abs(gm["above"] - gm["below"]) <= 10 and gm["firstTop"] >= 60,
+                  "①②③ 카드 묶음이 남은 공간 세로 가운데(#6815)", gm)
             for v in ("online", "ai", "friend"):
                 check(page.is_visible('[data-act="pvp:start"][data-v="%s"]' % v), "1:1 %s 진입" % v)
             # #5887 — 게임 모드는 5가지 시작 전용: 보조 3버튼은 홈으로 이동
@@ -438,6 +468,52 @@ def main():
             check(page.is_visible(".pl-tools"), "힌트·모르겠어요 줄")
             check(page.is_visible(".qbubble .qtag"), "문제 카드 주제 태그")
             check(page.locator(".cho span").count() == s["len"], "초성 박스")
+
+            # v1.6.2 #6837 — 박종철 님 "흰트가 짤렸어. 흰트가 길면 사이즈를 줄여".
+            # 8~12글자 정답에서 초성 타일·정답 칸이 화면 안쪽 폭을 넘지 않고 한 줄로 들어간다(일반 퀴즈·1:1 공통 규칙).
+            LONGQ = page.evaluate("""() => {
+              const bank = (window.QUESTIONS_BANK && QUESTIONS_BANK.items) || [];
+              const pick = bank.filter((it) => it.answerMode === 'choseong' && (it.answer || '').length >= 8);
+              pick.sort((a, b) => (b.answer || '').length - (a.answer || '').length);
+              return pick.length ? pick[0] : null;
+            }""")
+            check(bool(LONGQ) and len(LONGQ["answer"]) >= 8, "8글자 이상 초성 문항이 문항은행에 있음(#6837)", LONGQ and LONGQ["answer"])
+            if LONGQ:
+                page.evaluate("""(it) => { Session.start({ kind: 'stage', cat: it.category, stage: 1, items: [it], freeHint: 0, title: 't' }); App.go('quiz', { replace: true }); }""", LONGQ)
+                page.wait_for_timeout(280)
+                longrow = page.evaluate("""() => {
+                  const cho = document.querySelector('.qz-cho'), slots = document.querySelector('.qz-slots');
+                  const pl = document.querySelector('.pl'); const cs = getComputedStyle(pl); const pr = pl.getBoundingClientRect();
+                  const inner = pr.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                  const c0 = cho.querySelector('span').getBoundingClientRect();
+                  return { cls: cho.className, n: cho.querySelectorAll('span').length,
+                           choOver: Math.round(cho.getBoundingClientRect().width - inner),
+                           slotOver: Math.round(slots.getBoundingClientRect().width - inner),
+                           cell: Math.round(c0.width), pageOver: document.documentElement.scrollWidth - innerWidth };
+                }""")
+                check(len(LONGQ["answer"]) < 12 or "len12" in longrow["cls"], "정답 글자수 → 축소 클래스(#6837)", longrow)
+                check(longrow["choOver"] <= 0 and longrow["slotOver"] <= 0 and longrow["pageOver"] == 0,
+                      "%d글자 정답도 초성 타일·정답 칸이 화면 안에(#6837)" % len(LONGQ["answer"]), longrow)
+                # 12글자 극단값까지 같은 규칙으로 들어가는지
+                ext = page.evaluate("""() => {
+                  const cho = document.querySelector('.qz-cho'), slots = document.querySelector('.qz-slots');
+                  const letters = ['ㅁ','ㅈ','ㄱ','ㅁ','ㅂ','ㅈ','ㄷ','ㅇ','ㅅ','ㄴ','ㅎ','ㄹ'];
+                  cho.className = 'cho qz-cho len12'; slots.className = 'slots qz-slots len12';
+                  cho.innerHTML = letters.map((c) => '<span>' + c + '</span>').join('');
+                  slots.innerHTML = new Array(12).fill(0).map(() => '<button class="slot"><span class="fill">가</span></button>').join('');
+                  const pl = document.querySelector('.pl'); const cs = getComputedStyle(pl); const pr = pl.getBoundingClientRect();
+                  const inner = pr.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                  const s0 = slots.querySelector('.slot').getBoundingClientRect();
+                  return { choOver: Math.round(cho.getBoundingClientRect().width - inner),
+                           slotOver: Math.round(slots.getBoundingClientRect().width - inner),
+                           slotH: Math.round(s0.height), pageOver: document.documentElement.scrollWidth - innerWidth };
+                }""")
+                check(ext["choOver"] <= 0 and ext["slotOver"] <= 0 and ext["pageOver"] == 0,
+                      "12글자도 한 줄·화면 안(정답 칸은 높이도 함께 축소)(#6837)", ext)
+                page.evaluate("() => { Session.clear(); App.go('modes', { replace: true }); }")
+                page.wait_for_timeout(240)
+                page.click('[data-act="daily:start"]')
+                page.wait_for_timeout(320)
 
             page.click('[data-act="q:hint"]')
             page.wait_for_timeout(300)

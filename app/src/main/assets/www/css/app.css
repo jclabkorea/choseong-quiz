@@ -1341,11 +1341,8 @@ svg{ display:block }
 /* ---- 문제 영역: 위아래 빈 공간을 가운데 정렬로 나눠 갖는다 ---- */
 .pvq{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:space-evenly; gap:0; padding:6px 0; position:relative }
 .pvq .qbubble{ margin-top:0; flex:0 0 auto }
-.pvq .cho{ margin-top:0; gap:12px }
-.pvq .cho span{ width:56px; height:56px; font-size:26px; border-radius:14px; border-width:2px }
-.pvq .slots{ margin-top:0; gap:12px }
-.pvq .slot{ width:70px; height:80px; border-radius:18px }
-.pvq .slot .fill{ font-size:32px }
+.pvq .cho{ margin-top:0; gap:var(--cg) }
+.pvq .slots{ margin-top:0; gap:var(--sg) }
 .pvq.choice{ justify-content:center; gap:12px }
 .pvq.choice .qbubble{ flex:0 0 auto }
 .pvq.choice .opt{ min-height:66px; font-size:17px }
@@ -1564,17 +1561,15 @@ svg{ display:block }
 .qz-bubble p.long{ font-size:16px }
 
 /* ---- 초성 · 정답 칸 ---- */
+/* v1.6.2 #6837 — 칸 크기는 아래 '긴 정답 자동 축소' 절(len5~len12)이 글자 수에 맞춰 정한다.
+   6글자 이하는 v1.6.1과 같은 크기(초성 52·정답 칸 74) 그대로다. */
 .qz-answer{ position:relative; display:flex; flex-direction:column; align-items:center; gap:12px; padding:2px 0 }
 .qz-answer.choice{ align-items:stretch; gap:9px }
-.qz-cho{ margin-top:0; gap:10px }
-.qz-cho span{ width:52px; height:52px; font-size:25px; border-radius:14px; border-width:2px }
-.qz-slots{ margin-top:0; gap:12px; width:100%; justify-content:center }
-.qz-slots .slot{ flex:0 1 74px; min-width:0; height:84px; border-radius:18px; border-width:2px }
-.qz-slots .slot .fill{ font-size:32px }
+.qz-cho{ margin-top:0; width:100%; gap:var(--cg) }
+.qz-slots{ margin-top:0; gap:var(--sg); width:100%; justify-content:center }
+.qz-slots .slot{ border-radius:18px; border-width:2px }
 .qz-slots .slot.next{ border-color:var(--mint); box-shadow:0 0 0 3px rgba(143,195,180,.22), 0 2px 0 #EFE0CF }
 .qz-slots .slot.next .fill{ opacity:1; color:var(--mint-d) }
-.qz-slots.n5 .slot{ flex-basis:58px; height:78px }
-.qz-slots.n5 .slot .fill{ font-size:27px }
 .qz-answer.choice .opts{ gap:10px }
 .qz-answer.choice .opt{ min-height:62px; font-size:16.5px }
 .qz-answer.choice .inspo{ display:none }
@@ -1623,10 +1618,6 @@ svg{ display:block }
 @media (min-height:840px){
   .qz .tile{ height:72px; font-size:28px }
   .qz .tray.three .tile{ height:64px; font-size:25px }
-  .qz-slots .slot{ flex-basis:80px; height:92px }
-  .qz-slots .slot .fill{ font-size:36px }
-  .qz-slots.n5 .slot{ flex-basis:64px; height:84px }
-  .qz-cho span{ width:58px; height:58px; font-size:28px }
   .qz-bubble p{ font-size:18px }
   .qz-answer.choice .opt{ min-height:68px; font-size:17px }
 }
@@ -1901,3 +1892,63 @@ button.chip{ padding:0 12px }
 .cm-shbar{ display:block; margin-top:4px; height:5px; border-radius:3px; background:#F1E4CC; overflow:hidden }
 .cm-shbar i{ display:block; height:100%; background:linear-gradient(#B7DCCF,#8FC3B4) }
 
+
+/* ============================================================
+   v1.6.2 #6837 — 긴 정답(초성 6~12글자) 초성 타일·정답 칸 자동 축소
+   박종철 님 "흰트가 짤렸어. 흰트가 길면 사이즈를 줄여"
+   · '누나좋고매부좋고'(8글자)에서 초성 타일이 52px 고정 폭이라 8×52 + 7×10 = 486px 로
+     화면(412px, 안쪽 376px) 밖으로 잘렸고, 그 영향으로 정답 칸도 폭만 줄고 높이는 그대로여서
+     길쭉하게 보였다.
+   · 칸 너비를 (100% - (n-1)×간격) ÷ n 으로 계산해 어떤 폭에서도 한 줄에 다 들어가게 하고,
+     글자 수별 클래스(len5~len12, 12글자 이상은 len12)가 간격·글씨 크기를 함께 줄인다.
+   · max-width 로 원래 크기(초성 52·정답 칸 74)를 넘지 않아 4~6글자는 v1.6.1 과 같은 크기다.
+   · 일반 퀴즈(.qz-cho·.qz-slots)와 1:1 대결(.pvq .cho·.pvq .slots)이 같은 규칙을 쓴다. */
+.cho, .slots{ --n:4 }
+.cho.len5, .slots.len5{ --n:5 }
+.cho.len6, .slots.len6{ --n:6 }
+.cho.len7, .slots.len7{ --n:7 }
+.cho.len8, .slots.len8{ --n:8 }
+.cho.len9, .slots.len9{ --n:9 }
+.cho.len10, .slots.len10{ --n:10 }
+.cho.len11, .slots.len11{ --n:11 }
+.cho.len12, .slots.len12{ --n:12 }
+
+/* 초성 힌트 타일 — 정사각형 유지, 남는 폭을 글자 수로 나눠 쓴다 */
+.cho{ --cg:10px; --cf:25px; --cs:52px; width:100%; gap:var(--cg) }
+.cho span{
+  flex:0 1 calc((100% - (var(--n) - 1) * var(--cg)) / var(--n));
+  width:auto; min-width:0; max-width:var(--cs); height:auto; aspect-ratio:1 / 1;
+  font-size:var(--cf);
+}
+.qz-cho.len6, .pvq .cho.len6{ --cg:8px; --cf:24px }
+.qz-cho.len7, .pvq .cho.len7{ --cg:7px; --cf:21px }
+.qz-cho.len8, .pvq .cho.len8{ --cg:6px; --cf:19px }
+.qz-cho.len9, .pvq .cho.len9{ --cg:5px; --cf:17px }
+.qz-cho.len10, .pvq .cho.len10{ --cg:4.5px; --cf:15px }
+.qz-cho.len11, .pvq .cho.len11{ --cg:4px; --cf:13.5px }
+.qz-cho.len12, .pvq .cho.len12{ --cg:4px; --cf:12.5px }
+.pvq .cho{ --cs:56px }
+
+/* 정답 칸 — 폭이 줄면 높이도 함께 줄어 길쭉해지지 않는다(74:84 비율 유지) */
+.slots{ --sg:12px; --sf:32px; --sw:74px; --sar:74 / 84; width:100%; gap:var(--sg); justify-content:center }
+.slots .slot{
+  flex:0 1 calc((100% - (var(--n) - 1) * var(--sg)) / var(--n));
+  width:auto; min-width:0; max-width:var(--sw); height:auto; aspect-ratio:var(--sar);
+}
+.slots .slot .fill{ font-size:var(--sf) }
+.qz-slots.len5{ --sw:58px; --sar:58 / 78 }
+.slots.len6{ --sg:8px; --sf:26px }
+.slots.len7{ --sg:7px; --sf:23px }
+.slots.len8{ --sg:6px; --sf:20px }
+.slots.len9{ --sg:5px; --sf:18px }
+.slots.len10{ --sg:4.5px; --sf:16px }
+.slots.len11{ --sg:4px; --sf:14.5px }
+.slots.len12{ --sg:4px; --sf:13px }
+.pvq .slots{ --sw:70px; --sar:70 / 80 }
+
+/* 화면이 긴 기기(min-height 840px)는 칸을 조금 크게 — v1.6.1 의 초성 58·정답 칸 80·92 를 유지 */
+@media (min-height:840px){
+  .qz-cho{ --cs:58px }
+  .qz-slots{ --sw:80px; --sar:80 / 92 }
+  .qz-slots.len5{ --sw:64px; --sar:64 / 84 }
+}

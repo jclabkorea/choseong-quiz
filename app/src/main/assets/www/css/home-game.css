@@ -11,7 +11,7 @@
 .gscroll{
   position:relative; flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden;
   display:flex; flex-direction:column; justify-content:space-between;
-  padding:2px 0 calc(10px + env(safe-area-inset-bottom));
+  padding:2px 0 calc(2px + env(safe-area-inset-bottom));
   scrollbar-width:none;
 }
 .gscroll::-webkit-scrollbar{ width:0 }
@@ -83,7 +83,21 @@
 .ggear:active{ transform:translateY(3px); box-shadow:0 0 0 #E3CEB4 }
 
 /* ---------- 스테이지 맵 ---------- */
-.gmapwrap{ position:relative; flex:1 1 auto; min-height:148px; max-height:300px; margin-top:0; z-index:1 }
+/* v1.6.2 #6858 — 박종철 님 "왼쪽 상자와 좌측 상단 버튼이 겹쳐".
+   왼쪽 퀵메뉴 6줄은 지도 위에 절대배치라, 지도가 퀵메뉴 높이보다 낮아지면(하단 배너로 화면이 줄고,
+   '오늘 결과 보기' 버튼이 생기고, 보물상자를 하나 이상 들고 있는 날) 상자 줄이 퀵메뉴 밑으로 올라와 겹쳤다.
+   → 화면 높이 단계마다 지도 높이를 '퀵메뉴 top + 6줄 높이 + 8px' 로 고정해 겹침을 구조적으로 막는다. */
+.gmapwrap{ position:relative; flex:0 0 auto; height:342px; min-height:342px; max-height:342px; margin-top:0; z-index:1 }
+@media (max-height:900px){ .gmapwrap{ height:328px; min-height:328px; max-height:328px } }
+@media (max-height:860px){ .gmapwrap{ height:320px; min-height:320px; max-height:320px } }
+@media (max-height:820px){ .gmapwrap{ height:314px; min-height:314px; max-height:314px } }
+@media (max-height:780px){ .gmapwrap{ height:300px; min-height:300px; max-height:300px } }
+@media (max-height:740px){ .gmapwrap{ height:268px; min-height:268px; max-height:268px } }
+@media (max-height:700px){ .gmapwrap{ height:248px; min-height:248px; max-height:248px } }
+@media (max-height:680px){ .gmapwrap{ height:228px; min-height:228px; max-height:228px } }
+@media (max-height:660px){ .gmapwrap{ height:210px; min-height:210px; max-height:210px } }
+@media (max-height:640px){ .gmapwrap{ height:180px; min-height:180px; max-height:180px } }
+@media (max-height:620px){ .gmapwrap{ height:160px; min-height:160px; max-height:160px } }
 .gtrail{ position:absolute; left:0; top:0; width:100%; height:100% }
 
 .gsign{
@@ -138,22 +152,26 @@
      파스텔 크림 카드·테두리·브라운 아이콘/글씨 디자인은 v1.6.0 그대로 두고 크기만 58×40 → 48×45,
      버튼 사이 간격 10 → 8px, Lv 배지 아래 여백 top 30 → 24px 로 바꾼다(6줄 전체 = 6×45 + 5×8 = 310px).
      가로가 10px 줄어 지도 노드와 더 벌어지고, 세로가 5px 늘어 카드가 세로형에 가까워진다.
-     48px 폭에서도 '출석보상'·'퀴즈패스' 4글자가 한 줄로 잘리지 않게 라벨은 10px·자간 -.06em.
-     화면이 낮으면 아래 미디어쿼리에서 높이와 top 을 함께 줄여 보물상자·Lv 배지와 겹치지 않게 한다. */
+     화면이 낮으면 아래 미디어쿼리에서 높이와 top 을 함께 줄여 보물상자·Lv 배지와 겹치지 않게 한다.
+   · v1.6.2 #6796 — 박종철 님 "왼쪽 상단 글씨만 더 키워줘".
+     버튼 크기(48×45)·간격(8px)·파스텔 크림 디자인은 v1.6.1 그대로 두고 **라벨 글씨만** 키운다.
+     라벨 10 → **12px**, 자간 -.06 → -.07em, 좌우 패딩 2 → 1px(안쪽 폭 42px).
+     48px 폭 안에서 '출석보상'·'퀴즈패스' 4글자가 한 줄로 들어간다(12px 실측 폭 36.6px · 안쪽 폭 42px).
+     세로는 아이콘 17px + 라벨 13.2px(줄간 1.1) = 카드 45px 안에 여유 9.8px, 그래서 아이콘은 그대로 17px. */
 .gquick{
   position:absolute; left:12px; top:24px; z-index:3;
   display:flex; flex-direction:column; gap:8px;
 }
 .gqbtn{
   position:relative; width:48px; height:45px; border-radius:10px;
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:1px 2px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:0 1px;
   background:linear-gradient(#FFFDF8,#FBF1E4); border:2px solid #E0C8A8;
   box-shadow:0 2px 0 #DCC2A0, inset 0 1.5px 0 #fff;
 }
 .gqbtn:active{ transform:translateY(2px); box-shadow:0 0 0 #DCC2A0 }
 .gqic{ position:relative; display:flex; flex:0 0 17px; color:var(--ink2); line-height:0 }
 .gqic svg{ width:17px; height:17px }
-.gqlbl{ flex:0 0 auto; font-size:10px; line-height:1.1; font-weight:900; color:#7A5A25; letter-spacing:-.06em; white-space:nowrap }
+.gqlbl{ flex:0 0 auto; font-size:12px; line-height:1.1; font-weight:900; color:#7A5A25; letter-spacing:-.07em; white-space:nowrap }
 /* 알림·진행 배지(1·D1·Lv.1·450)는 아이콘이 아니라 버튼 바깥 오른쪽 위 모서리에 걸친다 */
 .gqbadge{
   position:absolute; top:-5px; right:-5px;
@@ -162,26 +180,33 @@
   border:1.5px solid #FFF6E9; box-shadow:0 1px 0 var(--peach-d); white-space:nowrap;
 }
 /* 화면이 낮으면 6줄이 보물상자에 닿지 않게 높이와 top 을 한 단계씩 줄인다(간격은 8px 유지).
-   v1.6.1 #6706 — 화면 높이마다 '보물상자 위로 8px 이상' 남는 최대 높이를 실측해
-   40px 단위로 잡았다. 412×915 45 · 855 42 · 800 41 · 780·749 40 · 680 28. */
+   v1.6.1 #6706 — 화면 높이마다 '보물상자 위로 8px 이상' 남는 최대 높이를 실측해 40px 단위로 잡았다.
+   412×915 45 · 855 42 · 800 41 · 780·749 40 · 680 28.
+   v1.6.2 #6796 — 라벨은 12px(11.5~12)로 키우고, 세로 공간이 모자라는 단계에서만 아이콘을 1~3px 양보한다
+   (카드 높이 = 테두리 4 + 아이콘 + 1 + 라벨 13.2). */
 @media (max-height:900px){ .gquick{ top:22px } .gqbtn{ height:43px } }
 @media (max-height:860px){ .gquick{ top:20px } .gqbtn{ height:42px }
-  .gqic{ flex:0 0 16px } .gqic svg{ width:16px; height:16px } .gqlbl{ font-size:9.5px } }
+  .gqic{ flex:0 0 16px } .gqic svg{ width:16px; height:16px } }
 @media (max-height:820px){ .gquick{ top:20px } .gqbtn{ height:41px }
   .gqic{ flex:0 0 15px } .gqic svg{ width:15px; height:15px } }
 @media (max-height:780px){ .gquick{ top:18px } .gqbtn{ height:39px }
   .gqic{ flex:0 0 14px } .gqic svg{ width:14px; height:14px } }
 @media (max-height:740px){ .gquick{ top:16px } .gqbtn{ height:34px } }
 @media (max-height:700px){ .gquick{ top:14px } .gqbtn{ height:31px }
+  .gqbtn{ gap:0 }
   .gqic{ flex:0 0 12px } .gqic svg{ width:12px; height:12px } }
 @media (max-height:680px){ .gquick{ top:12px } .gqbtn{ height:28px }
-  .gqic{ flex:0 0 10px } .gqic svg{ width:10px; height:10px } .gqlbl{ font-size:9px } }
+  .gqbtn{ gap:0 }
+  .gqic{ flex:0 0 9px } .gqic svg{ width:9px; height:9px } }
 @media (max-height:660px){ .gquick{ top:12px } .gqbtn{ height:25px }
-  .gqic{ flex:0 0 8px } .gqic svg{ width:8px; height:8px } .gqlbl{ font-size:8.5px } }
+  .gqbtn{ gap:0 }
+  .gqic{ flex:0 0 7px } .gqic svg{ width:7px; height:7px } .gqlbl{ font-size:11.5px } }
 @media (max-height:640px){ .gquick{ top:12px } .gqbtn{ height:20px }
-  .gqic{ flex:0 0 6px } .gqic svg{ width:6px; height:6px } .gqlbl{ font-size:8px } }
+  .gqbtn{ gap:0 }
+  .gqic{ display:none } .gqlbl{ font-size:11.5px; line-height:1 } }
 @media (max-height:620px){ .gquick{ top:10px } .gqbtn{ height:17px }
-  .gqic{ display:none } .gqlbl{ font-size:7.5px } }
+  .gqbtn{ gap:0 }
+  .gqic{ display:none } .gqlbl{ font-size:11.5px; line-height:1 } }
 /* v1.5.8 #6534 — 큰 글씨(설정 > 글씨 크게, .app.big = zoom 1.12)는 화면을 1/1.12 로 줄여 쓰므로
    지도 영역이 그만큼 좁아진다(미디어쿼리는 원래 높이를 보므로 따로 줄인다). 6줄이 보물상자에 닿지 않게 한 단계 작게 */
 .app.big .gquick{ top:18px; gap:8px }
@@ -191,20 +216,20 @@
 @media (max-height:900px){ .app.big .gquick{ top:16px } .app.big .gqbtn{ height:41px } }
 @media (max-height:860px){ .app.big .gquick{ top:16px } .app.big .gqbtn{ height:40px } }
 @media (max-height:820px){ .app.big .gquick{ top:16px } .app.big .gqbtn{ height:37px }
-  .app.big .gqic{ flex:0 0 15px } .app.big .gqic svg{ width:15px; height:15px } .app.big .gqlbl{ font-size:9.5px } }
-@media (max-height:800px){ .app.big .gquick{ top:16px } .app.big .gqbtn{ height:33px }
+  .app.big .gqic{ flex:0 0 15px } .app.big .gqic svg{ width:15px; height:15px } }
+@media (max-height:800px){ .app.big .gquick{ top:16px } .app.big .gqbtn{ height:33px; gap:0 }
   .app.big .gqic{ flex:0 0 14px } .app.big .gqic svg{ width:14px; height:14px } }
 @media (max-height:780px){ .app.big .gquick{ top:14px } .app.big .gqbtn{ height:32px } }
 @media (max-height:760px){ .app.big .gquick{ top:14px } .app.big .gqbtn{ height:29px }
-  .app.big .gqic{ flex:0 0 12px } .app.big .gqic svg{ width:12px; height:12px } }
+  .app.big .gqic{ flex:0 0 11px } .app.big .gqic svg{ width:11px; height:11px } }
 @media (max-height:740px){ .app.big .gquick{ top:14px } .app.big .gqbtn{ height:26px }
-  .app.big .gqic{ flex:0 0 10px } .app.big .gqic svg{ width:10px; height:10px } .app.big .gqlbl{ font-size:8.5px } }
+  .app.big .gqic{ flex:0 0 8px } .app.big .gqic svg{ width:8px; height:8px } .app.big .gqlbl{ font-size:11.5px } }
 @media (max-height:720px){ .app.big .gquick{ top:12px } .app.big .gqbtn{ height:23px }
-  .app.big .gqic{ flex:0 0 8px } .app.big .gqic svg{ width:8px; height:8px } .app.big .gqlbl{ font-size:8px } }
+  .app.big .gqic{ flex:0 0 6px } .app.big .gqic svg{ width:6px; height:6px } .app.big .gqlbl{ font-size:11.5px } }
 @media (max-height:700px){ .app.big .gquick{ top:12px; gap:6px } .app.big .gqbtn{ height:21px }
-  .app.big .gqic{ flex:0 0 6px } .app.big .gqic svg{ width:6px; height:6px } .app.big .gqlbl{ font-size:7.5px } }
+  .app.big .gqic{ display:none } .app.big .gqlbl{ font-size:11.5px; line-height:1 } }
 @media (max-height:680px){ .app.big .gquick{ top:10px } .app.big .gqbtn{ height:17px }
-  .app.big .gqic{ display:none } .app.big .gqlbl{ font-size:7.5px } }
+  .app.big .gqic{ display:none } .app.big .gqlbl{ font-size:11.5px; line-height:1 } }
 
 /* 캐릭터 탑승 */
 .ghero{
@@ -243,7 +268,7 @@
 }
 .gchestcount.hot{ color:#8A4F35; border-color:var(--peach); box-shadow:0 2px 0 var(--peach-d) }
 
-.gchestrow{ display:flex; align-items:stretch; gap:4px; margin-top:3px }
+.gchestrow{ display:flex; align-items:stretch; gap:4px; margin-top:2px }
 .g-slot{
   flex:1 1 0; min-width:0; position:relative; display:flex; flex-direction:column; align-items:center; gap:1px;
   padding:1px 0 2px; border-radius:12px;
@@ -287,20 +312,21 @@
 .g-chip.live{ color:#8A4F35; border-color:var(--peach); background:#FFF4EC; box-shadow:0 2px 0 var(--peach-d) }
 .g-chip.on{ color:#fff; background:var(--peach); border-color:var(--peach-d); box-shadow:0 2px 0 #B4613F }
 .gchestnote{
-  margin-top:2px; font-size:11.5px; font-weight:700; color:var(--ink3); text-align:center; letter-spacing:-.02em;
+  margin-top:1px; font-size:11.5px; font-weight:700; color:var(--ink3); text-align:center; letter-spacing:-.02em;
 }
 
 /* ---------- PLAY · VS · 대결 패스 ---------- */
-.gplayzone{ position:relative; flex:0 0 auto; margin:6px 10px 0; z-index:2 }
+.gplayzone{ position:relative; flex:0 0 auto; margin:2px 10px 0; z-index:2 }
 .gdailybar{ display:flex; align-items:center; gap:6px; height:20px; padding:0 2px }
-.gdbsub{ font-size:11.5px; font-weight:700; color:var(--muted) }
-.gdbprog{ margin-left:auto; display:flex; align-items:center; gap:5px }
+.gdbsub{ font-size:11.5px; font-weight:700; color:var(--muted); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+/* v1.6.2 #6858 — '10 / 10' 카운터가 좁아지면 3줄(10 / / 10)로 쪼개지던 것: 한 줄 고정 */
+.gdbprog{ margin-left:auto; display:flex; align-items:center; gap:5px; flex:0 0 auto; white-space:nowrap }
 .gdbprog i{ display:block; width:46px; height:7px; border-radius:5px; background:#EFE1CF; border:1.5px solid #E4D2BC }
 .gdbprog b{ font-size:12px; font-weight:900; color:var(--ink2); font-variant-numeric:tabular-nums }
 .gdbprog b span{ color:var(--muted); font-weight:800 }
 
 .gplay{
-  position:relative; display:flex; align-items:center; gap:8px; width:100%; height:54px; margin-top:1px;
+  position:relative; display:flex; align-items:center; gap:8px; width:100%; height:50px; margin-top:0;
   padding:0 12px 0 10px; border-radius:17px; color:#fff;
   background:linear-gradient(#F9CDB6 0%,#F0A987 46%,#EA9C77 100%);
   border:2.5px solid #E0926E;
@@ -317,8 +343,9 @@
 }
 .gparrow{ margin-left:auto; display:flex; align-items:center; color:#FFF8F0; animation:garrow 1.5s ease-in-out infinite }
 @keyframes garrow{ 0%,100%{ transform:translateX(0) } 50%{ transform:translateX(3px) } }
+/* v1.6.2 #6886 — '게임 시작' 과 '오늘 결과 보기' 가 붙어 보이던 것: 3D 립(5px) 아래로 7px 띄운다 */
 .gtodayres{
-  display:flex; align-items:center; justify-content:center; width:100%; height:42px; margin-top:5px;
+  display:flex; align-items:center; justify-content:center; width:100%; height:40px; margin-top:12px;
   font-size:12.5px; font-weight:800; color:var(--mint-d); background:#F1F8F5; border:1.5px solid #C7DED6; border-radius:12px;
 }
 .gtodayres:active{ background:#E4F1EC }
@@ -339,7 +366,7 @@
 /* ---------- 아이콘 타일 ---------- */
 /* v1.5.5 #6067 — 아래 타일은 3칸. 게임 시작 버튼(3D 립)·위 카드(아래 그림자)와
    배지(top:-7px)가 서로 겹치지 않게 위 간격을 넉넉히 둔다. */
-.gtiles{ position:relative; flex:0 0 auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:14px 10px 0; z-index:2 }
+.gtiles{ position:relative; flex:0 0 auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:4px 10px 0; z-index:2 }
 @media (max-width:380px){ .gtiles{ gap:5px } .gtile{ height:58px } .glbl{ font-size:11px } }
 .gtile{
   position:relative; min-width:0; height:60px; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
@@ -541,7 +568,7 @@
    v1.5.0 — 홈 세 칸(대결 패스 · 전체 랭킹 · 지난 문제)
    v1.5.6 #6249 — 정렬·패딩·글씨·막대 자리를 세 칸 모두 같게 맞춘 미니 카드
    ============================================================ */
-.gduo{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:18px; align-items:stretch }
+.gduo{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:12px; align-items:stretch }
 .gpassrow,.grankrow,.gpastrow{
   min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
   height:50px; min-height:50px; margin:0; padding:4px 7px 6px; border-radius:12px; text-align:center;
@@ -830,7 +857,7 @@
   margin-left:auto; font-size:12.5px; font-weight:900; color:#7A5A25; padding:3px 9px 4px; border-radius:10px;
   background:#FFFDF8; border:2px solid var(--butter); box-shadow:0 2px 0 #D7B675;
 }
-.mlead{ font-size:12.5px; font-weight:700; color:var(--ink3); padding:0 2px 1px; flex:0 0 auto }
+.mlead{ font-size:12.5px; font-weight:700; color:var(--ink3); padding:0 2px 1px; flex:0 0 auto; margin:10px 0 0 }
 
 .modecard{ display:block; width:100%; text-align:left; border-radius:18px; border:2.5px solid; }
 .modecard:active{ transform:translateY(3px) }
@@ -839,11 +866,14 @@
 /* v1.5.7 #6502 — ①②③ 세 구역 사이에 남는 아래 여백을 나눠 갖는 칸(.mgap)을 둔다.
    v1.5.8 #6534 — 두 칸이 나눠 갖던 여백이 너무 멀어(최대 118px), 칸을 24px 로 줄여 간격을 52px 로 당긴다.
    v1.5.9 #6581 — 그래도 카드가 멀고 ①이 화면 위에 붙어 보인다는 지적에, 여백칸(.mgap)을 아예 없애고
-   부제목·3개 카드를 한 묶음으로 22px 간격으로 붙여 .mscroll 세로 가운데에 놓는다(412×915 ① top 100 → 267px).
-   화면이 짧으면(700px 이하 16px·620px 이하 12px) 간격을 줄여 스크롤·잘림이 생기지 않는다. */
-.mmain{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:22px }
-@media (max-height:700px){ .mmain{ gap:16px } }
-@media (max-height:620px){ .mmain{ gap:12px } }
+   부제목·3개 카드를 한 묶음으로 22px 간격으로 붙여 .mscroll 세로 가운데에 놓는다.
+   v1.6.2 #6815 — 박종철 님 "상단에 어떤 게임을 시작할까요는 더 위에 배치하고 모드마다 아주 조금만 더 간격을 벌려줘".
+   부제목(.mlead)을 .mmain 밖으로 꺼내 헤더 바로 아래(간격 6 + margin 10 = 16px)에 두고,
+   .mmain 은 ①②③ 카드만 남겨 남는 공간의 세로 가운데에 놓는다. 카드 사이 간격은 22 → 28px.
+   화면이 짧으면(700px 이하 20px·620px 이하 14px) 간격을 줄여 스크롤·잘림이 생기지 않는다. */
+.mmain{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:28px }
+@media (max-height:700px){ .mmain{ gap:20px } }
+@media (max-height:620px){ .mmain{ gap:14px } }
 /* 아주 낮은 화면(560px 이하)에서는 가운데 정렬이 위쪽을 잘라 먹지 않도록 위에서부터 쌓는다 */
 @media (max-height:560px){ .mmain{ justify-content:flex-start } }
 

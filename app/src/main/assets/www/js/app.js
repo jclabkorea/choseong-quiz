@@ -241,15 +241,18 @@ var App = (function () {
       start = Math.min(day.results.length, 9);
       results = day.results.slice();
     }
+    /* v1.6.2 #6908 — 레벨별 게임은 프로필 XP 레벨이 아니라 '레벨별 게임 진행 레벨'로 돈다 */
+    var stageLv = resume ? (day.stage || Store.dailyStageLevel()) : Store.dailyStageLevel();
     /* v1.5.0 — 새 판은 회차를 올려 매번 다른 문제를 낸다(이어 풀기는 그대로) */
     var run = resume ? 0 : Store.nextRun();
     /* v1.5.0 — 오늘을 이미 끝냈어도 메인 버튼은 '게임 시작'.
        누르면 같은 날의 새 판을 처음부터 시작하고, 결과는 최신 것으로 갱신된다. */
     Store.beginDay(dateKey);
-    UI.bridge.logEvent('daily_start', { date: dateKey, resume: start > 0 ? 1 : 0 });
-    if (window.Remote && Remote.stat) Remote.stat('quiz_start', { kind: 'daily' });
+    if (!resume) { var dNow = Store.day(dateKey); if (dNow) { dNow.stage = stageLv; Store.save(); } }
+    UI.bridge.logEvent('daily_start', { date: dateKey, resume: start > 0 ? 1 : 0, stage: stageLv });
+    if (window.Remote && Remote.stat) Remote.stat('quiz_start', { kind: 'daily', stage: stageLv });
     Session.start({
-      kind: 'daily', date: dateKey, items: Store.dailySet(dateKey, run),
+      kind: 'daily', date: dateKey, stage: stageLv, items: Store.dailySet(dateKey, run),
       start: start, results: results, freeHint: results.length ? 0 : 1,
       title: UI.date.shortDate(dateKey) + ' 문제'
     });

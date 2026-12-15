@@ -195,6 +195,35 @@ def main():
                 slot = page.evaluate("() => Store.chests().slots[0]")
                 check(slot["status"] in ("locked", "ready"), "[%d] 생성된 상자 상태" % w, slot["status"])
 
+                # ── v1.6.2 #6908 — 레벨별 게임 1레벨을 10문제 다 맞히면 2레벨로 진행한다 ──
+                # (박종철 님 "스테이지 1레벨 10개 다 맞추고 홈으로 왔는데 모두다 아직 1레벨이야")
+                stg = page.evaluate("() => ({ lvl: Store.dailyStageLevel(), cleared: Store.dailyStageCleared() })")
+                check(stg["lvl"] == 2 and stg["cleared"] == 1,
+                      "[%d] 레벨별 게임 1레벨 클리어 → 2레벨 진행(#6908)" % w, stg)
+                page.evaluate("() => App.go('home', {replace:true})")
+                page.wait_for_timeout(260)
+                mapq = page.evaluate("""() => {
+                  const nodes = [].map.call(document.querySelectorAll('.gnode'), (e) => ({
+                    n: e.querySelector('.gnum').textContent, cls: e.className, here: !!e.querySelector('.ghere'),
+                    cx: e.getBoundingClientRect().left + e.getBoundingClientRect().width / 2 }));
+                  const hero = document.querySelector('.ghero').getBoundingClientRect();
+                  return { nodes: nodes, heroCx: hero.left + hero.width / 2 };
+                }""")
+                n1 = next((x for x in mapq["nodes"] if x["n"] == "1"), None)
+                n2 = next((x for x in mapq["nodes"] if x["n"] == "2"), None)
+                check(bool(n1) and "done" in n1["cls"] and bool(n2) and "now" in n2["cls"] and n2["here"],
+                      "[%d] 홈 지도 — 1번 완료·2번 '지금 여기'(#6908)" % w, mapq)
+                check(bool(n2) and abs(mapq["heroCx"] - n2["cx"]) <= 12,
+                      "[%d] 캐릭터가 2번 노드로 이동(#6908)" % w, mapq)
+                page.evaluate("() => App.go('modes', {replace:true})")
+                page.wait_for_timeout(260)
+                mtxt = page.inner_text(".mlevel")
+                check("Lv.2 도전" in mtxt, "[%d] 게임 모드 ① 'Lv.2 도전' 로 갱신(#6908)" % w, mtxt)
+                check("Lv.1" in page.inner_text(".mlv"), "[%d] 상단 프로필 배지는 계정 XP 레벨 Lv.1 유지(#6908)" % w,
+                      page.inner_text(".mlv"))
+                page.evaluate("() => App.go('home', {replace:true})")
+                page.wait_for_timeout(240)
+
                 page.evaluate("() => App.go('home', {replace:true})")
                 page.wait_for_timeout(260)
                 page.click('[data-act="chest:tap"][data-i="0"]')
@@ -296,22 +325,32 @@ def main():
                 check(page.is_visible('[data-act="pvp:start"][data-v="friend"]'), "[%d] ⑤ 친구와 1:1" % w)
                 # v1.5.9 #6581 — 여백칸(.mgap)을 없애 ①②③ 간격을 22px 로 붙이고, 부제목·3개 카드를 한 묶음으로
                 # 세로 가운데에 놓아 ① 레벨별 게임이 화면 위에 붙지 않게 내린다(412×915 ① top 100 → 267px).
+                # v1.6.2 #6815 — 박종철 님 "상단에 어떤 게임을 시작할까요는 더 위에 배치하고 모드마다 아주 조금만 더
+                # 간격을 벌려줘". 부제목을 카드 묶음 밖 헤더 바로 아래(14~18px)로 올리고, ①②③ 간격을 22 → 28px(26~32)로
+                # 벌리며, 카드 묶음은 남은 공간의 세로 가운데에 놓는다.
                 msp = page.evaluate("""() => {
                   const sc = document.querySelector('.mscroll');
                   const head = document.querySelector('.mhead').getBoundingClientRect();
-                  const secs = [].map.call(document.querySelectorAll('.mscroll .mmain > .modecard'), (e) => e.getBoundingClientRect());
                   const lead = document.querySelector('.mlead').getBoundingClientRect();
+                  const main = document.querySelector('.mmain');
+                  const mr = main.getBoundingClientRect();
+                  const secs = [].map.call(document.querySelectorAll('.mscroll .mmain > .modecard'), (e) => e.getBoundingClientRect());
                   const gaps = [];
                   for (let i = 1; i < secs.length; i++) gaps.push(Math.round(secs[i].top - secs[i - 1].bottom));
                   return { gaps: gaps, top: Math.round(secs[0].top - head.bottom),
-                           lead: Math.round(secs[0].top - lead.bottom),
+                           leadTop: Math.round(lead.top - head.bottom),
+                           leadInside: !!document.querySelector('.mmain .mlead') ? 1 : 0,
+                           aboveMain: Math.round(secs[0].top - mr.top),
+                           belowMain: Math.round(mr.bottom - secs[secs.length - 1].bottom),
                            arrow: document.querySelectorAll('.ml-ic').length,
                            overflow: sc ? sc.scrollHeight - sc.clientHeight : -1 };
                 }""")
-                check(len(msp["gaps"]) == 2 and all(20 <= g <= 28 for g in msp["gaps"]) and msp["overflow"] == 0,
-                      "[%d] 게임 모드 3구역 간격 22px 로 모음(20~28)·잘림 없음(#6581)" % w, msp)
-                check(msp["top"] >= 60 and 20 <= msp["lead"] <= 28,
-                      "[%d] ① 레벨별 게임을 부제목 아래·화면 가운데로 내림(#6581)" % w, msp)
+                check(len(msp["gaps"]) == 2 and all(26 <= g <= 32 for g in msp["gaps"]) and msp["overflow"] == 0,
+                      "[%d] 게임 모드 3구역 간격 28px 로 벌림(26~32)·잘림 없음(#6815)" % w, msp)
+                check(msp["leadInside"] == 0 and 12 <= msp["leadTop"] <= 22,
+                      "[%d] '어떤 게임으로 시작할까요?' 를 헤더 바로 아래로 올림(#6815)" % w, msp)
+                check(abs(msp["aboveMain"] - msp["belowMain"]) <= 10 and msp["aboveMain"] >= 40,
+                      "[%d] ①②③ 카드 묶음이 남은 공간 세로 가운데(#6815)" % w, msp)
                 check(msp["arrow"] == 0, "[%d] 레벨별 게임 카드 화살표 아이콘 삭제(#6502)" % w, msp["arrow"])
                 check(not page.is_visible('[data-act="pass:pvpopen"]') and not page.is_visible('[data-act="nav:leaderboard"]')
                       and not page.is_visible('[data-act="archive:sheet"]'),

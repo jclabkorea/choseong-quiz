@@ -294,7 +294,11 @@ var Session = (function () {
   function finish() {
     if (!s) return null;
     var correct = correctCount(), sc = score();
-    if (s.kind === 'daily') Store.finishDay(s.date, correct, sc);
+    if (s.kind === 'daily') {
+      Store.finishDay(s.date, correct, sc);
+      /* v1.6.2 #6908 — 7문제 이상이면 그 레벨 클리어 → 다음 레벨 해금 */
+      if (Store.finishDailyStage) Store.finishDailyStage(s.stage, correct);
+    }
     if (s.kind === 'stage') Store.finishStage(s.cat, s.stage, correct, correct);
     if (s.kind === 'archive') Store.markOpened(s.date);
     /* v1.5.0 — '한판 더'는 이전 기록을 덮어쓰지 않는다.
@@ -304,6 +308,7 @@ var Session = (function () {
       if (s.src.kind === 'daily' && s.src.date) {
         Store.saveDayProgress(s.src.date, s.items.length, s.results);
         Store.finishDay(s.src.date, correct, sc);
+        if (Store.finishDailyStage) Store.finishDailyStage(s.src.stage, correct);
       }
       if (s.src.kind === 'stage') Store.finishStage(s.src.cat, s.src.stage, correct, correct);
     }

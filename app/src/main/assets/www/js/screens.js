@@ -7,7 +7,14 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.6.1';
+  var APP_VERSION = '1.6.2';
+
+  /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
+     6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
+  function lenCls(n) {
+    n = n || 0;
+    return n >= 12 ? ' len12' : (n >= 5 ? ' len' + n : '');
+  }
 
   /* ---------- v1.5.4 성급 표시 ----------
      채운 별 = 지금 성급, 빈 별 = 이 등급의 최대 성급 */
@@ -260,7 +267,11 @@ var Screens = (function () {
 
   /* 스테이지 맵 — 길 위의 단계 노드 + 그 위에 탑승한 캐릭터 */
   function homeMap(cat, dayDone, quick) {
-    var frontier = Store.frontier(cat);
+    /* v1.6.2 #6908 — 지도 노드는 주제 단계가 아니라 '레벨별 게임' 진행도를 따른다.
+       노드를 ①레벨별 게임으로 다 고쳐 둔 뒤(1.5.6)에도 frontier(역사)를 보고 있어
+       1레벨을 다 맞혀도 '지금 여기'가 1에 머물렀다. */
+    var frontier = Store.dailyStageLevel();
+    var clearedLv = Store.dailyStageCleared();
     /* v1.5.9 #6627 — 왼쪽 1열 퀵메뉴(오른쪽 끝 60px)가 지나간 단계 노드(POS[0])와 겹치지 않게
        그 노드를 20% → 27% 로 살짝 안쪽으로 옮긴다(v1.6.1 #6706 48px 폭에서 360px 폭도 76px 이격). */
     var POS = [{ l: 27, t: 86 }, { l: 47, t: 66 }, { l: 74, t: 44 }];
@@ -270,13 +281,14 @@ var Screens = (function () {
     plan.forEach(function (it) {
       var n = it.n, p = it.p;
       if (n < 1) return;
-      var st = Store.stageState(cat, n);
       var isNow = n === frontier;
+      var isDone = n <= clearedLv;
       if (isNow) heroPos = p;
-      var cls = isNow ? 'now' : (st.done ? 'done' : 'ahead');
+      var cls = isNow ? 'now' : (isDone ? 'done' : 'ahead');
       var stars = '';
-      if (st.done && st.best !== null) {
-        var cnt = st.best >= 10 ? 3 : (st.best >= Store.STAGE_PASS ? 2 : 1);
+      if (isDone) {
+        var bestN = Store.dailyStageBest ? Store.dailyStageBest(n) : 0;
+        var cnt = bestN >= 10 ? 3 : (bestN >= Store.STAGE_PASS ? 2 : 1);
         stars = '<span class="gstars">' + new Array(cnt + 1).join('<b></b>') + '</span>';
       }
       /* v1.5.6 #6262 — 홈 지도 노드를 누르면 특정 주제(역사 등) 단계가 아니라
@@ -363,16 +375,18 @@ var Screens = (function () {
           '<div class="mtitle">게임 모드</div>' +
           '<span class="mlv">Lv.<b>' + lv.level + '</b></span>' +
         '</header>' +
-        '<div class="mmain">' +
-        /* v1.5.9 #6581 — ①·②·③ 사이를 나눠 갖던 여백칸(.mgap)을 없앴다. 남는 위아래 여백은 .mmain 의
-           justify-content:center 가 나눠 갖고, 카드는 22px 간격으로 한 묶음이 된다. */
+        /* v1.6.2 #6815 — 부제목(.mlead)은 카드 묶음 밖으로 꺼내 헤더 바로 아래(간격 6 + margin 10 = 16px)에 둔다.
+           ①②③ 카드(.mmain)만 남는 공간의 세로 가운데에 놓인다. */
         '<div class="mlead">어떤 게임으로 시작할까요?</div>' +
+        '<div class="mmain">' +
+        /* v1.5.9 #6581 — ①·②·③ 사이를 나누어 갖던 여백칸(.mgap)을 없앴다. 남는 위아래 여백은 .mmain 의
+           justify-content:center 가 나누어 갖고, 카드는 28px 간격으로 한 묶음이 된다. */
 
         /* v1.5.4 #5986 — 세 영역(① 레벨별 · ② 주제별 · ③ 1:1 대결)을 각각 다른 톤의 카드로 뚜렷이 구분 */
         '<button class="modecard mlevel" data-act="daily:start">' +
           '<span class="ml-tx">' +
             '<b><i class="mno">1</i>레벨별 게임</b>' +
-            '<em>Lv.' + lv.level + ' 도전 · 5주제 골고루 10문제' + (solved ? ' · 오늘 ' + solved + '/10' : '') + '</em>' +
+            '<em>Lv.' + Store.dailyStageLevel() + ' 도전 · 5주제 골고루 10문제' + (solved ? ' · 오늘 ' + solved + '/10' : '') + '</em>' +
           '</span>' +
           '<span class="ml-go">바로 시작<i>›</i></span>' +
         '</button>' +
@@ -455,8 +469,8 @@ var Screens = (function () {
       for (var i = 0; i < q.answerLength; i++) cho += '<span>' + E(choseongAt(q.answer, i)) + '</span>';
       answer = '<div class="qz-answer">' +
         (s.meaningHint ? meaningLine(q) : '') +
-        '<div class="cho qz-cho">' + cho + '</div>' +
-        '<div class="slots qz-slots' + (q.answerLength >= 5 ? ' n5' : '') + '">' + slotRow(s, q) + '</div>' +
+        '<div class="cho qz-cho' + lenCls(q.answerLength) + '">' + cho + '</div>' +
+        '<div class="slots qz-slots' + lenCls(q.answerLength) + '">' + slotRow(s, q) + '</div>' +
         '</div>';
     } else {
       answer = '<div class="qz-answer choice">' +
@@ -1092,7 +1106,7 @@ var Screens = (function () {
     if (q.answerMode === 'choseong') {
       var cho = '';
       for (var c = 0; c < q.answerLength; c++) cho += '<span>' + E(choseongAt(q.answer, c)) + '</span>';
-      inner = '<div class="cho">' + cho + '</div>' + pvpSlots(st, q);
+      inner = '<div class="cho' + lenCls(q.answerLength) + '">' + cho + '</div>' + pvpSlots(st, q);
       pad = pvpPad(st, q);
     } else {
       inner = pvpChoices(st, q);
@@ -1139,7 +1153,7 @@ var Screens = (function () {
       slots += '<button class="' + cls + '" style="--d:' + (t * 70) + 'ms" data-act="pvp:tile" data-i="' + t + '"' +
         (st.graded ? ' disabled' : '') + '><span class="fill">' + E(val) + '</span></button>';
     }
-    return '<div class="slots">' + slots + '</div>';
+    return '<div class="slots' + lenCls(q.answerLength) + '">' + slots + '</div>';
   }
 
   function pvpPad(st, q) {

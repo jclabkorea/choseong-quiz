@@ -136,6 +136,17 @@ var Store = (function () {
     if (!Array.isArray(S.pvpPassPaid)) S.pvpPassPaid = [];
     if (!S.playsByDay || typeof S.playsByDay !== 'object') S.playsByDay = {};
     if (typeof S.runSeq !== 'number') S.runSeq = 0;
+    /* v1.6.2 #6908 — 레벨별 게임(스테이지) 진행도. 이미 '오늘의 10문제'를 7문제 이상 맞힌
+       기록이 있으면 1레벨은 클리어한 것으로 본다(기존 사용자 이관). */
+    if (typeof S.dailyStage !== 'number') {
+      var dsMig = 0;
+      Object.keys(S.days || {}).forEach(function (k) {
+        var dMig = S.days[k];
+        if (dMig && dMig.done && (dMig.correct || 0) >= STAGE_PASS) dsMig = Math.max(dsMig, 1);
+      });
+      S.dailyStage = dsMig;
+    }
+    if (!S.dailyStageBest || typeof S.dailyStageBest !== 'object') S.dailyStageBest = {};
     if (!Array.isArray(S.recent)) S.recent = [];
     if (typeof S.trophies !== 'number') S.trophies = 0;
     if (typeof S.mascot !== 'string') S.mascot = 'char_03';
@@ -555,12 +566,13 @@ var Store = (function () {
 
   /* v1.5.0 — 하루 10문제를 5개 주제에서 2문제씩 고르게. 주제 안에서 신규 → 안 푼 지 오래된 순.
      주제가 모자라면(문항 수 부족) 남는 자리는 전체 풀에서 채운다. */
-  function balancedRefs(seedStr, per) {
+  function balancedRefs(seedStr, per, level) {
     per = per || 2;
+    var lvPlay = level || levelInfo().level;
     var out = [], used = {};
     var r = rng(seedOf(String(seedStr) + '|bal'));
     CATS.forEach(function (cat, ci) {
-      var pool = poolForLevel(itemsOf(cat), levelInfo().level);
+      var pool = poolForLevel(itemsOf(cat), lvPlay);
       /* 레벨 구간에 그 주제 문항이 모자라면 주제 전체에서 고른다 */
       if (pool.length < per) pool = itemsOf(cat).slice();
       composeRefs(pool, seedStr + '|' + cat + '|' + ci, per, ci * per).forEach(function (ref) {
@@ -569,7 +581,7 @@ var Store = (function () {
     });
     /* 주제가 5개보다 적거나 문항이 부족하면 나머지는 전체에서 */
     if (out.length < CATS.length * per) {
-      composeRefs(poolForLevel(BANK.items, levelInfo().level), seedStr + '|fill', CATS.length * per).forEach(function (ref) {
+      composeRefs(poolForLevel(BANK.items, lvPlay), seedStr + '|fill', CATS.length * per).forEach(function (ref) {
         if (out.length < CATS.length * per && !used[ref.id]) { used[ref.id] = 1; out.push(ref); }
       });
     }
@@ -607,12 +619,13 @@ var Store = (function () {
     }
     if (refs.length < SET_SIZE) {
       /* v1.5.0 — 5개 주제에서 고르고 고르게 2문제씩 */
-      balancedRefs('daily|' + dateKey + '|r' + (nonce || 0)).forEach(function (ref) {
+      balancedRefs('daily|' + dateKey + '|r' + (nonce || 0), 2, dailyStageLevel()).forEach(function (ref) {
         if (refs.length < SET_SIZE && !used[ref.id]) { used[ref.id] = 1; refs.push(ref); }
       });
     }
     if (refs.length < SET_SIZE) {
-      composeRefs(poolForLevel(BANK.items, levelInfo().level), 'daily|' + dateKey + '|r' + (nonce || 0), SET_SIZE).forEach(function (ref) {
+      /* v1.6.2 #6908 — 레벨별 게임은 '레벨별 게임 진행 레벨(dailyStageLevel)' 문제로 낸다 */
+      composeRefs(poolForLevel(BANK.items, dailyStageLevel()), 'daily|' + dateKey + '|r' + (nonce || 0), SET_SIZE).forEach(function (ref) {
         if (refs.length < SET_SIZE && !used[ref.id]) { used[ref.id] = 1; refs.push(ref); }
       });
     }
@@ -811,6 +824,28 @@ var Store = (function () {
     var n = 1;
     while (S.stages[stageKey(cat, n)] && S.stages[stageKey(cat, n)].done) n += 1;
     return n;
+  }
+
+  /* ---------- 레벨별 게임(스테이지) 진행도 — v1.6.2 #6908 ----------
+     박종철 님 "스테이지 1레벨 10개 다 맞추고 홈으로 왔는데 모두다 아직 1레벨이야".
+     프로필 XP 레벨(levelInfo) 과 별개로, 레벨별 게임에서 7문제(STAGE_PASS) 이상 맞힌 레벨을
+     하나씩 올려 간다. 홈 지도의 '지금 여기'와 게임 모드 ① 표시가 이 값을 따른다. */
+  function dailyStageCleared() { return Math.max(0, S.dailyStage || 0); }
+  /** 지금 도전할 레벨별 게임 레벨(= 클리어한 마지막 레벨 + 1) */
+  function dailyStageLevel() { return dailyStageCleared() + 1; }
+  function dailyStageBest(n) {
+    var b = (S.dailyStageBest || {})[String(n)];
+    return typeof b === 'number' ? b : (n <= dailyStageCleared() ? STAGE_PASS : 0);
+  }
+  /** 레벨별 게임 한 판 결과 반영 — 7문제 이상이면 그 레벨 클리어(다음 레벨 해금) */
+  function finishDailyStage(level, correct) {
+    var lv = Math.max(1, Math.floor(level || 0) || dailyStageLevel());
+    var c = Math.max(0, correct || 0);
+    if (!S.dailyStageBest) S.dailyStageBest = {};
+    S.dailyStageBest[String(lv)] = Math.max(dailyStageBest(lv), c);
+    if (c >= STAGE_PASS && lv >= dailyStageLevel()) S.dailyStage = lv;
+    save();
+    return c >= STAGE_PASS;
   }
 
   /* ---------- 지난 문제 ---------- */
@@ -2116,6 +2151,9 @@ var Store = (function () {
     learnedWords: learnedWords, learnedCount: learnedCount,
     rankOf: rankOf, rankInfo: rankInfo,
     stageState: stageState, finishStage: finishStage, topicDone: topicDone, topicPct: topicPct, frontier: frontier,
+    /* v1.6.2 #6908 — 레벨별 게임 진행도 */
+    dailyStageCleared: dailyStageCleared, dailyStageLevel: dailyStageLevel, dailyStageBest: dailyStageBest,
+    finishDailyStage: finishDailyStage,
     firstDay: firstDay,
     markOpened: markOpened, isOpened: isOpened,
     setSetting: setSetting, bumpPlay: bumpPlay, resetData: resetData,

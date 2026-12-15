@@ -277,6 +277,61 @@ def check_home_noscroll(page):
     page.wait_for_timeout(240)
 
 
+def check_home_chest_state(page):
+    """v1.6.2 #6858 — 박종철 님 "왼쪽 상자와 좌측 상단 버튼이 겹쳐".
+       실기기 조건(하단 50~60px 배너로 줄어든 화면 + 오늘 10문제 완료로 '오늘 결과 보기' 노출 +
+       보물상자 1개 보유(노멀 배지·1/4))에서 왼쪽 6개 퀵메뉴와 상자 줄이 겹치지 않는지.
+       v1.6.2 #6886 — '게임 시작'과 '오늘 결과 보기' 사이 간격 6px 이상, '10 / 10' 카운터 한 줄."""
+    vp = page.viewport_size
+    for (w, h) in ((412, 800), (412, 749)):
+        page.set_viewport_size({"width": w, "height": h})
+        page.wait_for_timeout(120)
+        page.evaluate("""() => {
+          window.__bkDays = JSON.stringify(Store.state.days || {});
+          window.__bkSlots = JSON.stringify(Store.state.chestSlots || []);
+          const t = UI.date.today();
+          Store.state.days = Store.state.days || {};
+          Store.state.days[t] = { done: true, correct: 10,
+            results: new Array(10).fill(0).map((_, i) => ({ ok: true, qid: 'q' + i, cat: '속담' })) };
+          Store.state.chestSlots = [{ k: 'basic', at: Date.now(), until: null, opened: false, rw: null },
+                                    null, null, null];
+          Store.save(); App.render();
+        }""")
+        page.wait_for_timeout(280)
+        m = page.evaluate("""() => {
+          const rr = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+          const hit = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+          const q = rr('.gquick'), chest = rr('.gchestzone'), row = rr('.gchestrow'), head = rr('.gchesthead');
+          const tname = rr('.gchestrow .g-tname'), chip = rr('.gchestrow .g-chip');
+          const g = document.querySelector('.gscroll');
+          const play = rr('.gplay'), res = rr('.gtodayres');
+          const prog = rr('.gdbprog b'), sub = rr('.gdbsub');
+          const targets = [['상자줄', row], ['상자머리', head], ['노멀배지', tname], ['상자라벨', chip]];
+          return { gap: (q && chest) ? Math.round(chest.top - q.bottom) : null,
+                   overlaps: q ? targets.filter((x) => x[1] && hit(x[1], q)).map((x) => x[0]) : ['?'],
+                   res: !!res, resGap: (play && res) ? Math.round(res.top - play.bottom) : null,
+                   counterH: prog ? Math.round(prog.height) : null,
+                   counterW: (prog && sub) ? [Math.round(prog.left - sub.right)] : null,
+                   scroll: g ? g.scrollHeight - g.clientHeight : null };
+        }""")
+        check(bool(m) and m["res"] and m["gap"] is not None and m["gap"] >= 6,
+              "[%d] 퀵메뉴–상자 줄 이격 %spx(실기기 조건)(#6858)" % (w, m and m["gap"]), m)
+        check(bool(m) and not m["overlaps"], "[%d] 퀵메뉴–상자·노멀 배지 겹침 0(#6858)" % w, m and m["overlaps"])
+        check(bool(m) and m["resGap"] is not None and m["resGap"] >= 6,
+              "[%d] 게임 시작–오늘 결과 보기 간격 %spx(#6886)" % (w, m and m["resGap"]), m)
+        check(bool(m) and m["counterH"] is not None and m["counterH"] <= 20,
+              "[%d] '10 / 10' 카운터 한 줄(높이 %spx)(#6858)" % (w, m and m["counterH"]), m)
+        check(bool(m) and m["scroll"] == 0, "[%d] 상자·결과 버튼이 있어도 홈 무스크롤(#6858)" % w, m)
+        page.evaluate("""() => {
+          Store.state.days = JSON.parse(window.__bkDays || '{}');
+          Store.state.chestSlots = JSON.parse(window.__bkSlots || '[null,null,null,null]');
+          Store.save(); App.render();
+        }""")
+        page.wait_for_timeout(160)
+    page.set_viewport_size(vp)
+    page.wait_for_timeout(200)
+
+
 def review(page, key, label_kr):
     screens_seen.add(key)
     res = page.evaluate(JS)
@@ -491,6 +546,7 @@ def main():
                 review(page, "home", "[%d] 홈" % w)
                 shot(page, "홈", w)
                 check_home_noscroll(page)
+                check_home_chest_state(page)
 
                 # ── 게임 모드 선택 (v1.5.3) ──
                 page.click('[data-act="nav:modes"]')
