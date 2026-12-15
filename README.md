@@ -258,10 +258,10 @@ Playwright(Chromium)를 씁니다. `pip install playwright && playwright install
 | 디자인 레이아웃 (360×780 · 378×800) | **66/66 통과** — 33개 화면 × 2뷰포트(로그인·홈·출석·패스·상점·프로필(캐릭터 40칸)·풀이·힌트 시트·채점·4지선다·완료 바·결과·PvP 3종·점검·업데이트·12칩·직접 입력·큰 글씨), 글자 겹침·잘림·화면 밖 이탈 0 |
 | `npm run validate` | ✅ 검증 통과 |
 | 보안 규칙 | v1.4.0 게시 완료 — `users/{uid}` 확장 필드(코인·아이템·패스·차단) + 관리자 CS 읽기/쓰기, `pvp_queue`·`pvp_matches`(players) |
-| APK(릴리스 서명) | BUILD SUCCESSFUL(1m 45s) · `choseong-quiz-1.4.2-release.apk` 13,738,255B(13.1MB) · sha256 `0247970f8483ff285e71181d70783f284045a7a2ba128ec82ade8dd8feb97200` · jarsigner 검증 통과(CN=JC Lab) · versionCode 10 / versionName 1.4.2 · 앱 아이콘 = 3번 밀크 곰이 |
-| APK(디버그, GitHub Actions) | BUILD SUCCESSFUL (run `49435178230`) · pages build and deployment success (run `49435176277`) |
-| GitHub Pages | 웹 게임 200(APP_VERSION 1.4.2) · 관리자 200(admin.js?v=1.4.2) · 방침 200 · `releases/choseong-quiz-1.4.2-release.apk` 200 · **Pages APK sha256 = 로컬과 동일**(0247970f…) |
-| Firebase App Distribution | **1.4.2 (10)** 업로드 → 테스터 `jclabkorea@gmail.com` **배포 완료** (초대함 1·수락됨 1·다운로드 0) · 1.4.1 (9)도 배포 완료 상태 |
+| APK(릴리스 서명) | BUILD SUCCESSFUL(2m 53s) · `choseong-quiz-1.4.3-release.apk` 13,741,538B(13.1MB) · sha256 `319c63a01c5ab35934ffb4853073a87cba6c3338aa148cdf602177eb9cdb4a42` · apksigner 검증 통과(CN=JC Lab, SHA-1 `24FA…C837` 동일 키) · versionCode 11 / versionName 1.4.3 · 번들 `assets/www` APP_VERSION 1.4.3 |
+| APK(디버그, GitHub Actions) | BUILD SUCCESSFUL — run `49449409310` · pages build and deployment success — run `49449407592` (커밋 `db9a627`) |
+| GitHub Pages | 웹 게임 200(APP_VERSION 1.4.3) · 관리자 200(`admin.js?v=1.4.3`) · 방침 200 · `releases/choseong-quiz-1.4.3-release.apk` 200(13,741,538B) · **Pages APK sha256 = 로컬과 동일**(319c63a0…) · 배포본에서 초성 퀴즈→결과까지 실제 플레이 확인 |
+| Firebase App Distribution | **1.4.3 (11)** 업로드(2026-12-15 11:46 KST) → 테스터 `jclabkorea@gmail.com` **배포 완료** (초대함 1 · 수락됨 1 · 다운로드 0) · 출시 노트에 v1.4.3 변경 4줄 게시 |
 
 ## 7. APK 빌드 · 서명
 
