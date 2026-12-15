@@ -1380,6 +1380,12 @@ var Screens = (function () {
         '<b class="sm-rp">' + r.pct + '%</b></div>';
     }).join('');
 
+    var ownedRows = rates.map(function (r) {
+      var tierItems = (window.Mascot && Store.mascotList ? Store.mascotList().filter(function (m) { return Mascot.tier(m.id).key === r.key; }) : []);
+      var own = tierItems.filter(function (m) { return Store.isMascotUnlocked(m.id); }).length;
+      return '<div class="sm-orow"><span class="sm-orn" style="background:' + tierColor[r.key] + ';color:' + tierInk[r.key] + '">' + r.name + '</span>' +
+        '<b>' + own + ' / ' + tierItems.length + '</b></div>';
+    }).join('');
     var resultHtml = '';
     if (res && res.results) {
       var cards = res.results.map(function (r, i) {
@@ -1414,6 +1420,11 @@ var Screens = (function () {
           '<button class="sm-buy ten" data-act="summon:go" data-n="10"><span class="sm-bl">10회 소환</span><span class="sm-bp">' + ten + '</span></button>' +
         '</div>' +
         '<div class="sm-have">보유 소환권 <b>' + tickets + '</b>개 · 소환하면 소환권부터 써요</div>' +
+        '<div class="sm-own">' +
+          '<div class="sm-oh">등급별 보유 현황</div>' +
+          ownedRows + '</div>' +
+        '<div class="sm-tip"><span class="sm-tiprow">' + I('info', 13, 2) + '<span>소환권은 상점에서 코인 300 또는 ₩1,900에 살 수 있어요</span></span>' +
+          '<button class="sm-shop" data-act="shop:open">상점에서 소환권 사기</button></div>' +
         resultHtml +
       '</div>' +
       '</section>';

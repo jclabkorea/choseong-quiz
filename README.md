@@ -21,6 +21,8 @@ WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저
 - 관리자 사이트: <https://jclabkorea.github.io/choseong-quiz/admin/> — 16개 메뉴(장애 대응·배포 통제, 콘텐츠 검수, 감사·롤백, 이탈·수익화, 편지·선물, 푸시·CRM, RBAC·백업 포함)
 - 디자인: **담백한 파스텔(B안)** — `#F2F4F6` 라이트 그레이 바탕 · 24px 라운드 순백 카드 · 1px 구분선과 옅은 그림자(3D 눌림 보더 없음) · 포인트는 토스 블루 `#3182F6`(눌림 `#1B64DA`)와 연한 블루 틴트 `#E8F3FF` 하나로 · 큰 `0/10` 숫자 + 10분절 회색 트랙 + 파란 CTA · 얇은 4px 진행 바 · 흰 키캡 · Pretendard 로컬 번들(오프라인 안전)
 
+> **배포 후 남은 한 가지(수동)**: `firestore.rules`는 저장소만 갱신되어 있고 콘솔에는 아직 게시하지 않았습니다. 새 통계 필드(`iap_count`·`iap_krw`·`ad_banner`·상품별 `iap_*`)와 `purchases` 컬렉션은 게시 후에 기록됩니다. 게시 전에는 앱이 매출 로그를 조용히 건너뜁니다(게임 동작에는 영향 없음). 게시 방법: Firebase 콘솔 → Firestore → 규칙에 `firestore.rules` 내용을 붙여 넣고 **게시**, 또는 `firebase deploy --only firestore:rules`.
+
 ---
 
 ![화면 미리보기](doc/screens/contact.png)

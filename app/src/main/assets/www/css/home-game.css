@@ -780,3 +780,14 @@
   .sc-bs{ min-width:84px }
   .sc-n{ font-size:14px }
 }
+
+/* ---------- v1.5.1 소환 화면 — 등급별 보유 현황 · 상점 안내 ---------- */
+.sm-own{ margin-top:12px; background:#FFFDF8; border:1.5px solid var(--line); border-radius:16px; padding:12px 14px; box-shadow:0 2px 0 #F0E3D4 }
+.sm-oh{ font-size:12.5px; font-weight:800; color:var(--ink4); margin-bottom:8px }
+.sm-orow{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 0 }
+.sm-orow b{ font-size:13px; font-weight:900; color:var(--ink2) }
+.sm-orn{ font-size:12px; font-weight:800; border-radius:8px; padding:2px 8px }
+.sm-tip{ margin-top:10px; display:flex; flex-direction:column; gap:8px; font-size:12.5px; font-weight:600; color:var(--muted); line-height:1.45 }
+.sm-shop{ min-height:44px; border-radius:12px; font-size:13px; font-weight:800; background:var(--butter-t); color:var(--butter-d); border:1.5px solid #EBD9B4; box-shadow:0 2px 0 #EBD9B4 }
+.sm-shop:active{ transform:translateY(2px); box-shadow:none }
+.sm-tiprow{ display:flex; align-items:center; gap:6px; color:var(--muted) }
