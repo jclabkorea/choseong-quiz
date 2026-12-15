@@ -350,7 +350,8 @@ var Pvp = (function () {
     s.tiles = []; s.chipUsed = []; s.locked = {}; s.graded = false; s.chosen = null; s.lastGrade = null;
     s.flashAt = 0;
     var mb = Store.mascotBonus ? Store.mascotBonus() : { pvpTime: 0 };
-    s.qTime = QTIME + (mb.pvpTime || 0);
+    /* v1.5.7 #6449 — 캐릭터 +시간이 소수(0.05초/레벨)로 쌓이므로 초 단위로 반올림해 쓴다 */
+    s.qTime = QTIME + Math.round(mb.pvpTime || 0);
     s.left = s.qTime; s.qAt = now(); s.meaningHint = false; s.outOptions = [];
     if (s.q && s.q.answerMode === 'choseong') {
       for (var i = 0; i < s.q.answerLength; i++) s.tiles.push('');

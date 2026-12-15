@@ -735,8 +735,12 @@ def main():
                   return { lv1: lv1, lv2: lv2, lv10: lv10, lv30: lv30, boosted: boosted };
                 }""")
                 check(tl["lv1"]["total"] == 0, "[%d] 스테이지 1레벨은 시간제한 없음" % w, tl["lv1"])
-                check(tl["lv2"]["base"] == 25 and tl["lv30"]["base"] == 9,
-                      "[%d] 레벨이 오를수록 제한시간 단축(25→9초)" % w, [tl["lv2"], tl["lv30"]])
+                # v1.5.7 #6431 — 상위 스테이지로 갈수록 더 빠르게 짧아진다(Lv.2 25초 → Lv.10 10초 → Lv.12+ 6초)
+                tbl = page.evaluate("() => [2, 3, 5, 7, 10, 12, 20, 30].map((n) => Store.stageTimeFor(n))")
+                check(tbl == [25, 23, 20, 16, 10, 6, 6, 6],
+                      "[%d] 스테이지별 제한시간(2·3·5·7·10·12·20·30단계)" % w, tbl)
+                check(tbl == sorted(tbl, reverse=True) and tl["lv30"]["base"] == 6,
+                      "[%d] 레벨이 오를수록 제한시간 단축(25→6초)" % w, [tl["lv2"], tl["lv30"]])
                 check(tl["boosted"]["char"] > 0 and tl["boosted"]["total"] == tl["boosted"]["base"] + tl["boosted"]["char"],
                       "[%d] 장착 캐릭터 +시간이 제한시간에 더해짐" % w, tl["boosted"])
                 page.evaluate("""() => { Session.clear(); Store.state.xp = 4000; Store.save(); App.go('home', {replace:true}); }""")

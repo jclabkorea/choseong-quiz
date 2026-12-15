@@ -128,7 +128,7 @@
 
 /* v1.5.6 #6249 — 스테이지 맵 왼쪽 위 퀵아이콘(편지함·가방·출석·퀴즈패스·상점·캐릭터 도감)
    · 2열×3줄 → 세로 한 줄(1열×6줄). 아이콘 왼쪽 + 글씨 오른쪽의 가로형 버튼
-   · 버튼은 낮고(30px) 넓게(80px), 글씨는 11.5px 로 키워 읽기 쉽게
+   · v1.5.7 #6472 — 가로만 조금 줄이고(80→74px) 세로는 조금 키운다(30→33px). 글씨는 11.5px 유지
    · 배지(450·D1·Lv.1)는 오른쪽 위 바깥 모서리에 걸쳐 아이콘·글씨를 가리지 않는다
    · 6줄 전체 높이 204px — 지도 영역(최소 148px·최대 300px) 안에서 Lv 배지·보물상자와 겹치지 않게
      좁은 화면(max-height:640px)에서는 높이만 줄인다 */
@@ -137,8 +137,8 @@
   display:flex; flex-direction:column; gap:6px;
 }
 .gqbtn{
-  position:relative; width:80px; height:30px; border-radius:10px;
-  display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:5px; padding:0 8px 0 6px;
+  position:relative; width:74px; height:33px; border-radius:10px;
+  display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:4px; padding:0 6px 0 5px;
   background:linear-gradient(#FFFDF8,#FBF1E4); border:2px solid #E0C8A8;
   box-shadow:0 2px 0 #DCC2A0, inset 0 1.5px 0 #fff;
 }
@@ -153,7 +153,7 @@
   background:var(--peach); color:#fff; font-size:8.5px; font-weight:900; line-height:12px; text-align:center;
   border:1.5px solid #FFF6E9; box-shadow:0 1px 0 var(--peach-d); white-space:nowrap;
 }
-@media (max-height:640px){ .gquick{ top:8px; gap:4px } .gqbtn{ height:26px } }
+@media (max-height:640px){ .gquick{ top:8px; gap:4px } .gqbtn{ height:29px } }
 
 /* 캐릭터 탑승 */
 .ghero{

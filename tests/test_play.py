@@ -186,8 +186,8 @@ AUDIT_JS = r"""
       if (!r.width || !r.height) return;
       const cls = String(el.className || '');
       const act = String(el.getAttribute('data-act') || '');
-      /* v1.5.6 #6249 — 왼쪽 위 퀵메뉴(.gqbtn)는 1열×6줄로 쌓아야 해서 세로를 30px로 낮췄다.
-         (가로 80px 넓은 타깃 · 사용자가 직접 '세로를 줄여 달라'고 한 예외 → 높이 기준에서 제외) */
+      /* v1.5.6 #6249 — 왼쪽 위 퀵메뉴(.gqbtn)는 1열×6줄로 쌓아야 해서 낮은 버튼을 쓴다(v1.5.7 #6472 74×33px).
+         (가로 74px 넓은 타깃 · 사용자가 직접 크기를 지정한 예외 → 높이 기준에서 제외) */
       if (/gqbtn/.test(cls)) return;
       const isLink = /iconbtn|linkbtn|pl-back/.test(cls);
       const primary = !isLink && (__PRIMARY__.test(cls) || /^(daily:start|pvp:start|shop:buy|pass:claim|att:claim|chest:claim)$/.test(act));

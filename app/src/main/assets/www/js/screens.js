@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.5.6';
+  var APP_VERSION = '1.5.7';
 
   /* ---------- v1.5.4 성급 표시 ----------
      채운 별 = 지금 성급, 빈 별 = 이 등급의 최대 성급 */
@@ -1692,7 +1692,7 @@ var Screens = (function () {
     if (bon.score) bonTxt.push('점수 +' + Math.round(bon.score * 100) + '%');
     if (bon.coins) bonTxt.push('코인 +' + Math.round(bon.coins * 100) + '%');
     if (bon.combo) bonTxt.push('콤보 +' + Math.round(bon.combo * 100) + '%');
-    if (bon.pvpTime) bonTxt.push('시간 +' + bon.pvpTime + '초');
+    if (bon.pvpTime) bonTxt.push('시간 +' + (Math.round(bon.pvpTime * 10) / 10) + '초');
     /* v1.5.5 #6079 — 40종 캐릭터 도감 그리드는 독립 화면('캐릭터 도감')으로 옮기고,
        프로필에는 지금 장착한 캐릭터 요약과 바로가기만 남긴다. */
     var my = p.char || Store.charState(Store.mascotId()) || {};
@@ -1727,7 +1727,7 @@ var Screens = (function () {
             '<span class="pfc-av">' + pet(Store.mascotId(), 54, 'pet') + '</span>' +
             '<span class="pfc-tx"><b>' + E(my.name || '내 캐릭터') + '</b>' +
               '<em>★' + (my.star || 1) + ((my.starMax || 1) > 1 ? '/' + my.starMax : '') + ' · Lv.' + (my.lv || 1) + '</em>' +
-              '<span>점수 +' + Math.round((myBonus.score || 0) * 100) + '% · 코인 +' + Math.round((myBonus.coins || 0) * 100) + '% · 시간 +' + (myBonus.pvpTime || 0) + '초' +
+              '<span>점수 +' + Math.round((myBonus.score || 0) * 100) + '% · 코인 +' + Math.round((myBonus.coins || 0) * 100) + '% · 시간 +' + (Math.round((myBonus.pvpTime || 0) * 10) / 10) + '초' +
                 (myStats.plays ? ' · ' + myStats.plays + '판 함께' : '') + '</span></span>' +
           '</div>' +
           '<div class="pfc-btns">' +
@@ -1796,7 +1796,7 @@ var Screens = (function () {
           '<span class="dx-av">' + pet(equipped, 52, 'pet') + '</span>' +
           '<span class="dx-tx"><b>' + E(my.name) + '</b>' +
             '<em>★' + my.star + ((my.starMax || 1) > 1 ? '/' + my.starMax : '') + ' · Lv.' + my.lv + ' 장착 중</em>' +
-            '<span>점수 +' + Math.round((mb.score || 0) * 100) + '% · 코인 +' + Math.round((mb.coins || 0) * 100) + '% · 시간 +' + (mb.pvpTime || 0) + '초' +
+            '<span>점수 +' + Math.round((mb.score || 0) * 100) + '% · 코인 +' + Math.round((mb.coins || 0) * 100) + '% · 시간 +' + (Math.round((mb.pvpTime || 0) * 10) / 10) + '초' +
               (ms.plays ? ' · ' + ms.plays + '판 함께' : '') + '</span></span>' +
           '<button class="dx-go" data-act="nav:char">성장</button>' +
         '</div>'
@@ -1833,7 +1833,7 @@ var Screens = (function () {
         '<div class="dsh-top"><b>' + E(c.name) + '</b>' +
           '<span class="dsh-tier" style="background:' + t.bg + ';color:' + t.ink + ';border-color:' + t.edge + '">' + E(t.name) + '</span></div>' +
         '<em>' + (on ? '장착 중 · ' : '') + '★' + c.star + ((c.starMax || 1) > 1 ? '/' + c.starMax : '') + ' · Lv.' + c.lv + ' / ' + c.cap + '</em>' +
-        '<span>점수 +' + Math.round((b.score || 0) * 100) + '% · 코인 +' + Math.round((b.coins || 0) * 100) + '% · 시간 +' + (b.pvpTime || 0) + '초</span>' +
+        '<span>점수 +' + Math.round((b.score || 0) * 100) + '% · 코인 +' + Math.round((b.coins || 0) * 100) + '% · 시간 +' + (Math.round((b.pvpTime || 0) * 10) / 10) + '초</span>' +
       '</div></div>';
 
     var rows = '<div class="ds-sec"><div class="ch-sh"><b>이 캐릭터 전적</b>' +
@@ -1915,15 +1915,23 @@ var Screens = (function () {
       '</div>' +
       (equipped ? '' : '<button class="btn flat ch-equip" data-act="char:equip" data-id="' + E(sel.id) + '">이 캐릭터 장착하기</button>');
 
-    var stat = [      { k: '점수', v: Math.round(b.score * 100), unit: '%', tone: 'mint', step: Math.round(Store.GROWTH.scoreLv * 1000) / 10 },
-      { k: '코인', v: Math.round(b.coins * 100), unit: '%', tone: 'butter', step: Math.round(Store.GROWTH.coinLv * 1000) / 10 },
-      { k: '시간', v: Math.round(b.pvpTime || 0), unit: '초', tone: 'peach', step: '' }
+    /* v1.5.7 #6420·#6449 — 안내는 이 캐릭터 등급의 실제 상승폭과 만렙 목표를 그대로 읽는다 */
+    var gr = (Store.charRates ? Store.charRates(sel.id) : null) || { score: 0, coin: 0, time: 0, max: 0, maxTime: 0, cap: sel.cap, starMax: sel.starMax };
+    var stat = [      { k: '점수', v: Math.round(b.score * 100), unit: '%', tone: 'mint',
+        d: '1Lv마다 +' + (Math.round(gr.score * 10000) / 100) + '%p' },
+      { k: '코인', v: Math.round(b.coins * 100), unit: '%', tone: 'butter',
+        d: '1Lv마다 +' + (Math.round(gr.coin * 10000) / 100) + '%p' },
+      { k: '시간', v: Math.round((b.pvpTime || 0) * 10) / 10, unit: '초', tone: 'peach',
+        d: '1Lv마다 +' + (Math.round(gr.time * 1000) / 1000) + '초' }
     ];
     var stats = '<div class="ch-stats">' + stat.map(function (s) {
       return '<div class="ch-stat ' + s.tone + '"><span class="cs-k">' + s.k + '</span>' +
         '<b class="cs-v">+' + s.v + '<em>' + s.unit + '</em></b>' +
-        '<span class="cs-d">' + (s.k === '시간' ? Store.GROWTH.timeLvStep + 'Lv마다 +1초' : ('1Lv마다 +' + s.step + '%p')) + '</span></div>';
-    }).join('') + '</div>';
+        '<span class="cs-d">' + s.d + '</span></div>';
+    }).join('') + '</div>' +
+      '<div class="ch-maxnote" style="text-align:center;font-size:10.5px;color:#8A7F73;margin-top:6px">' +
+        '만렙(★' + (gr.starMax || sel.starMax) + ' · Lv.' + (gr.cap || sel.cap) + ')이면 점수·코인 +' +
+        Math.round(gr.max * 100) + '% · 시간 +' + (gr.maxTime || 0) + '초</div>';
 
     /* 레벨업 수단 3가지 — 포인트 · 현금 · 보상형 광고(하루 5회) */
     var upBtns;

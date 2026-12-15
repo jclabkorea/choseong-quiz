@@ -306,10 +306,18 @@ var Store = (function () {
     var lo = Math.max(1, lv - 1);
     return [lo, hi];
   }
-  /** 레벨에 맞는 출제 풀 — 구간 안에서 상위 레벨 문항에 가중치를 준다 */
+  /** 그 레벨에서 기대하는 문항 난이도(1~5) — 문항 데이터 분포와 같다(Lv.1~2=1 · 3~4=2 · 5~6=3 · 7~8=4 · 9~10=5) */
+  function expectedDiff(level) {
+    var lv = Math.max(1, Math.floor(level || 1));
+    return Math.max(1, Math.min(5, Math.ceil(lv / 2)));
+  }
+  /** 레벨에 맞는 출제 풀 — 구간 안에서 상위 레벨·어려운 문항에 가중치를 준다
+      v1.5.7 #6460 — 레벨이 오를수록 difficulty 가 높은 문항 비중을 높인다.
+      기대 난이도(expectedDiff) 이상인 문항은 풀에 한 번 더 들어가 뽑힐 확률이 커진다. */
   function poolForLevel(items, level) {
     var band = levelBand(level);
     var lo = band[0], hi = band[1];
+    var want = expectedDiff(level);
     var out = [], has = 0;
     (items || []).forEach(function (item) {
       if (!item) return;
@@ -318,6 +326,7 @@ var Store = (function () {
       has += 1;
       out.push(item);
       if (ql === hi) out.push(item);
+      if ((item.difficulty || 2) >= want) out.push(item);   /* #6460 어려운 문항 가중 */
     });
     /* 구간 안에 문항이 모자라면(팩을 아직 못 받았거나 주제 풀이 작을 때) 가장 가까운 레벨로 넓힌다 */
     if (has < SET_SIZE * 2) {
@@ -328,9 +337,20 @@ var Store = (function () {
         if (ql === lo - 1 || ql === hi + 1) out.push(item);
       });
     }
-    /* 그래도 모자라면(레벨 13+ 등 팩 범위 밖) 은행 전체에서 — 변형 엔진이 이어 받는다 */
+    /* 그래도 모자라면(레벨 13+ 등 팩 범위 밖) 은행에서 가장 높은 레벨 문항부터 —
+       예전처럼 은행 전체를 섞으면 상위 스테이지에서 쉬운 문항이 다시 나온다(#6460) */
     if (out.length < SET_SIZE) {
-      (items || []).forEach(function (item) { if (item) out.push(item); });
+      var maxLv = 0;
+      (items || []).forEach(function (item) { if (item && (item.level || 1) > maxLv) maxLv = item.level || 1; });
+      (items || []).forEach(function (item) {
+        if (!item) return;
+        if ((item.level || 1) < maxLv - 1) return;
+        out.push(item);
+        if ((item.difficulty || 2) >= 4) out.push(item);
+      });
+      if (out.length < SET_SIZE) {
+        (items || []).forEach(function (item) { if (item) out.push(item); });
+      }
     }
     return out;
   }
@@ -601,13 +621,21 @@ var Store = (function () {
     return materializeAll(refs);
   }
   function stageSet(cat, n, nonce) {
+    /* v1.5.7 #6460 — 스테이지 번호가 높을수록 문항 레벨도 함께 올린다(4단계마다 +1, 최대 10).
+       플레이어 레벨이 더 높으면 그쪽을 쓴다. */
+    var lv = Math.max(levelInfo().level, stageLevelFor(n));
     /* 회차(nonce)가 있으면 매번 새로 뽑고, 없으면 같은 판을 다시 보여 준다 */
-    var key = 's:' + cat + '|' + n + '|L' + levelInfo().level + (nonce ? '|r' + nonce : '');
+    var key = 's:' + cat + '|' + n + '|L' + lv + (nonce ? '|r' + nonce : '');
     if (!setCache[key]) {
-      setCache[key] = composeRefs(poolForLevel(itemsOf(cat), levelInfo().level),
-        'stage|' + cat + '|' + n + (nonce ? '|r' + nonce : ''), SET_SIZE);
+      setCache[key] = composeRefs(poolForLevel(itemsOf(cat), lv),
+        'stage|' + cat + '|' + n + '|L' + lv + (nonce ? '|r' + nonce : ''), SET_SIZE);
     }
     return materializeAll(setCache[key]);
+  }
+  /** 스테이지 번호 → 문항 레벨 하한 (1단계~4단계 1 · 5~8 2 · … 37단계+ 10) */
+  function stageLevelFor(stage) {
+    var n = Math.max(1, Math.floor(stage || 1));
+    return Math.min(localLevels(), 1 + Math.floor((n - 1) / 4));
   }
   function topicsOfSet(set) {
     var seen = [], out = [];
@@ -1605,18 +1633,47 @@ var Store = (function () {
     myth:   { start: 3, max: 6 }
   };
   /* 레벨·성급 1당 오르는 양 — 화면에 그대로 적어 두는 투명한 수치
-     v1.5.6 #6308 — 레벨업 상승폭을 조금씩으로 낮쳤다(1Lv당 점수 +0.08%p · 코인 +0.06%p).
-     노멀 Lv.14 도 점수 +3.0% · 코인 +2.8% 수준에 머문다. 성급·6성 보너스도 함께 절반 이하로. */
+     v1.5.7 #6420 — 등급별 '만렙 목표'에서 역산한다.
+     기본치는 v1.5.6 그대로 절반 이하(점수 2/5/9/15/22% · 코인 2/4/8/12/20%)이고,
+     만렙(최대 성급 + 최대 레벨)에서 점수·코인이 목표치에 딱 맞는다.
+       노멀 ★1 Lv.20 +20% · 희귀 ★3 Lv.60 +40% · 에픽 ★4 Lv.80 +60%
+       전설 ★5 Lv.100 +70% · 초월 ★6 Lv.100 +80%
+     레벨 몫 = (목표 − 기본치 − 성급 몫 − 6성 몫) ÷ (최대레벨 − 1)  ← 만렙에서 정확히 목표치가 된다. */
+  var TIER_MAX = { normal: 0.20, rare: 0.40, epic: 0.60, legend: 0.70, myth: 0.80 };
+  /* 만렙(최대 성급+최대 레벨) 도달 시 붙는 추가 시간(초) — v1.5.7 #6449 */
+  var TIER_MAX_TIME = { normal: 1, rare: 3, epic: 6, legend: 9, myth: 12 };
+  /* 성급 1 오를 때마다 붙는 점수·코인 %p (등급별) */
+  var STAR_GAIN = { normal: 0, rare: 0.05, epic: 0.06, legend: 0.07, myth: 0.08 };
   var GROWTH = {
-    scoreLv: 0.0008, coinLv: 0.0006,
-    scoreStar: 0.012, coinStar: 0.010,
-    timeLvStep: 40,      /* 40레벨마다 +1초(높은 레벨 구간에서만) */
     timeStar: 0.5,       /* 성급 1 오를 때마다 +0.5초 */
-    sixStar: { score: 0.02, coin: 0.02, time: 1 },
+    sixStar: { score: 0.06, coin: 0.06, time: 2 },
     adPerDay: 5,
     levelCashKrw: 1200,
     dupNeed: 2
   };
+  var rateCache = {};
+  /** 등급별 1레벨·1성급 상승폭 — 만렙에서 TIER_MAX 에 딱 맞도록 역산한다 */
+  function tierRates(rarity) {
+    var key = RARITY_STAR[rarity] ? rarity : 'normal';
+    if (rateCache[key]) return rateCache[key];
+    var r = RARITY_STAR[key];
+    var base = (window.MASCOT_TIERS && window.MASCOT_TIERS[key]) || { score: 0, coins: 0 };
+    var cap = STAR_CAP[r.max] || 20, extra = r.max - 1;
+    var six = r.max >= 6 ? GROWTH.sixStar : { score: 0, coin: 0 };
+    var target = (TIER_MAX[key] === undefined) ? TIER_MAX.normal : TIER_MAX[key];
+    var targetTime = (TIER_MAX_TIME[key] === undefined) ? TIER_MAX_TIME.normal : TIER_MAX_TIME[key];
+    var stars = STAR_GAIN[key] || 0;
+    var steps = Math.max(1, cap - 1);
+    rateCache[key] = {
+      rarity: key, max: target, maxTime: targetTime, cap: cap, starMax: r.max, star: stars,
+      score: (target - base.score - extra * stars - six.score) / steps,
+      coin: (target - base.coins - extra * stars - six.coin) / steps,
+      time: (targetTime - base.pvpTime - extra * GROWTH.timeStar - (six.time || 0)) / steps
+    };
+    return rateCache[key];
+  }
+  /** 화면용 — 이 캐릭터의 등급 성장률 */
+  function charRates(id) { return tierRates(rarityOf(id)); }
   function today() { return (window.UI && UI.date) ? UI.date.today() : new Date().toISOString().slice(0, 10); }
   function rarityOf(id) {
     var M = cat(); if (!M) return 'normal';
@@ -1713,19 +1770,20 @@ var Store = (function () {
       ticket: star < range.max ? ('ticket' + star) : ''
     };
   }
-  /** 성장 반영 능력치 — 등급 기본값 + 레벨 + 성급(+6성 진급 보너스) */
+  /** 성장 반영 능력치 — 등급 기본값 + 등급별 레벨·성급 성장(+6성 진급 보너스) */
   function charBonus(id) {
     var M = cat();
     var base = M ? M.bonus(id) : { score: 0, coins: 0, xp: 0, combo: 0, pvpTime: 0, freeHint: 0 };
     var c = charState(id);
     if (!c) return base;
+    var rates = tierRates(rarityOf(id));
     var lv = c.lv - 1, extra = c.star - 1;
     var six = c.star >= 6 ? GROWTH.sixStar : { score: 0, coin: 0, time: 0 };
     return {
-      score: base.score + GROWTH.scoreLv * lv + GROWTH.scoreStar * extra + six.score,
-      coins: base.coins + GROWTH.coinLv * lv + GROWTH.coinStar * extra + six.coin,
+      score: base.score + rates.score * lv + rates.star * extra + six.score,
+      coins: base.coins + rates.coin * lv + rates.star * extra + six.coin,
       xp: base.xp, combo: base.combo, freeHint: base.freeHint,
-      pvpTime: base.pvpTime + Math.floor(lv / GROWTH.timeLvStep) + GROWTH.timeStar * extra + six.time,
+      pvpTime: base.pvpTime + rates.time * lv + GROWTH.timeStar * extra + six.time,
       lv: c.lv, star: c.star, cap: c.cap
     };
   }
@@ -1810,12 +1868,17 @@ var Store = (function () {
   }
 
   /* ---------- 스테이지 시간제한 ----------
-     Lv.1 은 시간제한 없음. Lv.2 부터 문제당 제한시간이 붙고 레벨이 오를수록 짧아진다(최소 9초).
-     실제 적용 = 스테이지 기본 + 장착 캐릭터의 +시간(초) + (시간 +5초 아이템). */
+     Lv.1 은 시간제한 없음. Lv.2 부터 문제당 제한시간이 붙고 레벨이 오를수록 짧아진다.
+     실제 적용 = 스테이지 기본 + 장착 캐릭터의 +시간(초) + (시간 +5초 아이템).
+     v1.5.7 #6431 — 상위 스테이지로 갈수록 더 빠르게 짧아진다.
+       Lv.2 25초에서 레벨당 1.5초 + 제곱(0.05×(Lv−2)²)으로 깎아 Lv.11 7초 · Lv.12 부터 최소 6초.
+       (전: 25 − 1.4×(Lv−2), 최소 9초 — Lv.14 부터는 9초로 평평해 캐릭터 +시간이 무의미했다.)
+       Lv.2 25 · Lv.3 23 · Lv.5 20 · Lv.7 16 · Lv.10 10 · Lv.12+ 6 */
   function stageTimeFor(level) {
     var lv = Math.max(1, Math.floor(level || 1));
     if (lv <= 1) return 0;
-    return Math.max(9, Math.round(25 - (lv - 2) * 1.4));
+    var d = lv - 2;
+    return Math.max(6, Math.round(25 - 1.5 * d - 0.05 * d * d));
   }
   function quizTimeLimit(level) {
     var base = stageTimeFor(level);
@@ -2041,6 +2104,7 @@ var Store = (function () {
     mergeRemote: mergeRemote, isPublished: isPublished,
     dailySet: dailySet, stageSet: stageSet, pvpSet: pvpSet, nextRun: nextRun, noteShown: noteShown, isRecent: isRecent, topicsOfSet: topicsOfSet, progress: progress,
     composeRefs: composeRefs, materialize: materialize, poolForLevel: poolForLevel,
+    expectedDiff: expectedDiff, stageLevelFor: stageLevelFor,
     levelInfo: levelInfo, levelInfoFor: levelInfoFor, levelOf: levelOf, addXp: addXp, levelBand: levelBand, xpForAnswer: xpForAnswer, needFor: needFor,
     legacyLevelOf: legacyLevelOf, xpToReach: xpToReach,
     identity: identity, setIdentity: setIdentity, setGuest: setGuest, pvpRecord: pvpRecord, applyPvpResult: applyPvpResult,
@@ -2082,6 +2146,7 @@ var Store = (function () {
     summonRates: summonRates, summonPrice: summonPrice, summon: summon, summonOne: summonOne,
     /* v1.5.4 — 캐릭터 성장(1~6성) · 스테이지 시간제한 · 드랍 */
     STAR_CAP: STAR_CAP, RARITY_STAR: RARITY_STAR, GROWTH: GROWTH,
+    TIER_MAX: TIER_MAX, TIER_MAX_TIME: TIER_MAX_TIME, STAR_GAIN: STAR_GAIN, tierRates: tierRates, charRates: charRates,
     charState: charState, charBonus: charBonus, charList: charList,
     charLevelUp: charLevelUp, charLevelCost: charLevelCost, charLevelKrw: charLevelKrw,
     charAdLeft: charAdLeft, charAdUsed: function () { return S.charAdDate === today() ? (S.charAdUsed || 0) : 0; },

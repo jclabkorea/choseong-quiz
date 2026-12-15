@@ -8,7 +8,7 @@
 <meta name="format-detection" content="telephone=no">
 <title>초성상식</title>
 <link rel="stylesheet" href="css/app.css?v=1.5.6">
-<link rel="stylesheet" href="css/home-game.css?v=1.5.6">
+<link rel="stylesheet" href="css/home-game.css?v=1.5.7">
 </head>
 <body>
 <div class="app" id="app">
@@ -17,16 +17,16 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 </div>
 
-<!-- 버전 태그 — 문제 팩 캐시 무효화에 쓴다. v1.5.6 은 문항이 그대로라 1.5.1 유지.
-     바뀐 웹 자산(store·screens·app·quiz·pvp·auth·css)만 ?v=1.5.6 로 올린다. -->
+<!-- 버전 태그 — 문제 팩 캐시 무효화에 쓴다. v1.5.7 은 문항이 그대로라 1.5.1 유지.
+     바뀐 웹 자산(mascots·store·screens·pvp·home-game.css)만 ?v=1.5.7 로 올린다. -->
 <script>window.APP_VERSION_TAG = '1.5.1';</script>
 <!-- 문제은행 (자동 생성: tools/build-questions.mjs) -->
 <script src="js/questions-data.js?v=1.5.1"></script>
 <!-- 문제 유형 자동 변형(초성 ↔ 4지선다) — 앱·관리자·검증 공용 -->
 <script src="js/variants.js?v=1.5.1"></script>
 <script src="js/ui.js?v=1.5.1"></script>
-<script src="js/mascots.js?v=1.5.1"></script>
-  <script src="js/store.js?v=1.5.5"></script>
+<script src="js/mascots.js?v=1.5.7"></script>
+  <script src="js/store.js?v=1.5.7"></script>
 <!-- Firebase Analytics 단일 창구 (화면 이동·게임 행동 전부) -->
 <script src="js/analytics.js?v=1.5.1"></script>
 <!-- 전체 랭킹 보드 (Firestore + 로컬 시드) -->
@@ -39,13 +39,13 @@
 <!-- v1.5.1 웹용 구글 로그인(Firebase Auth Web · 로그인 누를 때 SDK 로드) -->
 <script src="js/webauth.js?v=1.5.4"></script>
 <!-- 1:1 대결(PvP) — Firestore 실시간 + 고스트 폴백 -->
-<script src="js/pvp.js?v=1.5.5"></script>
+<script src="js/pvp.js?v=1.5.7"></script>
 <!-- 보물상자 그림·개봉 연출 (v1.5.0 4칸 타이머 · v1.5.1 편지 선물 · v1.5.4 캐릭터 드랍) -->
 <script src="js/chest-ui.js?v=1.5.4"></script>
 <!-- v1.5.1 레벨 확장 팩(11레벨+) 백그라운드 프리페치 -->
 <script src="js/prefetch.js?v=1.5.1"></script>
 <script src="js/quiz.js?v=1.5.5"></script>
-<script src="js/screens.js?v=1.5.6"></script>
+<script src="js/screens.js?v=1.5.7"></script>
 <script src="js/app.js?v=1.5.5"></script>
 </body>
 </html>

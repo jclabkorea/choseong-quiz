@@ -238,8 +238,9 @@ def main():
             # v1.5.6 #6249 — 2열×3줄 → 세로 한 줄(1열×6줄), 낮고 넓은 가로형 버튼, 글씨 확대
             check(bool(quick) and len(set(quick["lefts"])) == 1 and len(set(quick["tops"])) == 6 and len(set(quick["hei"])) == 1,
                   "퀵아이콘 세로 한 줄(1열×6줄)(#6249)", quick and (quick["lefts"], quick["tops"]))
-            check(bool(quick) and all(74 <= w <= 84 for w in quick["wid"]) and all(28 <= h <= 31 for h in quick["hei"]),
-                  "퀵아이콘 낮고 넓은 가로형 버튼(#6249)", quick and (quick["wid"], quick["hei"]))
+            # v1.5.7 #6472 — 가로만 조금 줄이고(80→74px) 세로는 조금 키운다(30→33px)
+            check(bool(quick) and all(72 <= w <= 78 for w in quick["wid"]) and all(32 <= h <= 35 for h in quick["hei"]),
+                  "퀵아이콘 가로 74·세로 33px(#6472)", quick and (quick["wid"], quick["hei"]))
             check(bool(quick) and min(quick["fs"]) >= 11 and all(c <= 0 for c in quick["clip"]),
                   "퀵아이콘 글씨 11px 이상·잘림 없음(#6249)", quick and (quick["fs"], quick["clip"]))
             gapsq = page.evaluate("""() => {
@@ -630,6 +631,34 @@ def main():
             }""")
             check(low["band"] == [1, 1], "Lv.1 구간은 1레벨 문항", low["band"])
             check(all(1 <= d <= 2 for d in low["diffs"]), "Lv.1 은 쉬운 문항만", low["diffs"])
+            # v1.5.7 #6460 — 스테이지(레벨)가 올라갈수록 어려운 문항 비중이 높다
+            diffg = page.evaluate("""() => {
+              Store.state.xp = 0; Store.save();                 // 플레이어 Lv.1 로 고정
+              const flat = (x) => [].concat.apply([], x);
+              const avg = (a) => a.reduce((t, x) => t + x, 0) / a.length;
+              const grab = (n) => [1, 2, 3].map((k) => Store.stageSet('역사', n, 900 + k).map((q) => q.difficulty));
+              const pool = Store.poolForLevel(window.QUESTIONS_BANK.items, 6).map((q) => q.difficulty);
+              const raw = window.QUESTIONS_BANK.items.filter((q) => q.level === 5 || q.level === 6).map((q) => q.difficulty);
+              const far = Store.poolForLevel(window.QUESTIONS_BANK.items, 13);
+              return {
+                low: avg(flat(grab(1))), mid: avg(flat(grab(13))), high: avg(flat(grab(29))),
+                exp: [Store.expectedDiff(1), Store.expectedDiff(3), Store.expectedDiff(6), Store.expectedDiff(10)],
+                lvFor: [Store.stageLevelFor(1), Store.stageLevelFor(13), Store.stageLevelFor(29)],
+                poolHard: pool.filter((x) => x >= 3).length, rawHard: raw.filter((x) => x >= 3).length,
+                poolEasy: pool.filter((x) => x < 3).length, rawEasy: raw.filter((x) => x < 3).length,
+                farLv: far.map((q) => q.level), farHard: far.filter((q) => q.difficulty >= 4).length
+              };
+            }""")
+            check(diffg["exp"] == [1, 2, 3, 5], "레벨별 기대 난이도(1·3·6·10 → 1·2·3·5)", diffg["exp"])
+            check(diffg["lvFor"] == [1, 4, 8], "스테이지 → 문항 레벨(1·13·29 → 1·4·8, 4단계마다 +1)", diffg["lvFor"])
+            check(diffg["low"] < diffg["mid"] < diffg["high"] and diffg["low"] <= 1.5 and diffg["high"] >= 3.5,
+                  "스테이지가 높을수록 평균 난이도가 올라간다(#6460)",
+                  [round(diffg["low"], 2), round(diffg["mid"], 2), round(diffg["high"], 2)])
+            check((diffg["poolHard"] - diffg["rawHard"]) > (diffg["poolEasy"] - diffg["rawEasy"]) * 5,
+                  "출제 풀은 어려운 문항에만 가중(중복)된다(#6460)",
+                  [diffg["poolHard"], diffg["rawHard"], diffg["poolEasy"], diffg["rawEasy"]])
+            check(all(l >= 9 for l in diffg["farLv"]) and diffg["farHard"] * 2 >= len(diffg["farLv"]),
+                  "팩 범위 밖 레벨(13+)은 은행 최상위 레벨·고난도로 채운다(#6460)", diffg["farLv"][:12])
             up = page.evaluate("""() => {
               Store.state.xp = 0; Store.save();
               const before = Store.levelInfo().level;
@@ -784,10 +813,43 @@ def main():
             check(tier["n1"] == "normal" and tier["n10"] == "normal", "1~10 노멀", tier["n1"])
             check(tier["n11"] == "rare" and tier["n28"] == "epic" and tier["n29"] == "legend" and tier["n36"] == "myth",
                   "등급 경계 11·28·29·36", [tier["n11"], tier["n28"], tier["n29"], tier["n36"]])
-            # v1.5.6 #6308 — 초기 능력치를 절반 이하로(초월 점수 22% · 에픽 9%)
-            check(tier["myth"]["score"] == 0.22 and tier["myth"]["freeHint"] == 1 and tier["myth"]["pvpTime"] == 2,
-                  "초월 능력치(점수 22%·힌트+1·PvP+2초)", tier["myth"])
+            # v1.5.7 #6420·#6449 — 기본치는 절반 이하 그대로(초월 점수 22%·코인 20%·콤보 25%·힌트+1·PvP+3초)
+            check(abs(tier["myth"]["score"] - 0.22) < 1e-9 and abs(tier["myth"]["coins"] - 0.20) < 1e-9
+                  and tier["myth"]["combo"] == 0.25 and tier["myth"]["freeHint"] == 1 and tier["myth"]["pvpTime"] == 3,
+                  "초월 기본 능력치(점수 22%·코인 20%·콤보 25%·힌트+1·PvP+3초)", tier["myth"])
             check(tier["epic"]["score"] == 0.09 and tier["epic"]["pvpTime"] == 1, "에픽 능력치", tier["epic"])
+            # v1.5.7 #6420·#6449 — 등급 만렙(최대 성급+최대 레벨)의 점수·코인·추가 시간 목표
+            #   노멀 ★1 Lv.20 +20%/+1초 · 희귀 ★3 Lv.60 +40%/+3초 · 에픽 ★4 Lv.80 +60%/+6초
+            #   전설 ★5 Lv.100 +70%/+9초 · 초월 ★6 Lv.100 +80%/+12초
+            maxed = page.evaluate("""() => {
+              const ids = { normal: 'char_01', rare: 'char_11', epic: 'char_21', legend: 'char_29', myth: 'char_36' };
+              const out = {};
+              Object.keys(ids).forEach((k) => {
+                const id = ids[k];
+                const r = Store.charRates(id);
+                Store.state.chars[id] = { lv: r.cap, star: r.starMax };
+                const at = Store.charBonus(id);
+                Store.state.chars[id] = { lv: 1, star: Store.RARITY_STAR[k].start };
+                const from = Store.charBonus(id);
+                out[k] = { cap: r.cap, starMax: r.starMax, at: at, from: from, rates: r };
+              });
+              return out;
+            }""")
+            for key, target, tsec in [("normal", 0.20, 1), ("rare", 0.40, 3), ("epic", 0.60, 6),
+                                      ("legend", 0.70, 9), ("myth", 0.80, 12)]:
+                m = maxed[key]
+                check(abs(m["at"]["score"] - target) < 1e-9 and abs(m["at"]["coins"] - target) < 1e-9,
+                      "만렙 점수·코인 +%d%% — %s(★%d Lv.%d)" % (round(target * 100), key, m["starMax"], m["cap"]),
+                      m["at"])
+                check(abs(m["at"]["pvpTime"] - tsec) < 1e-9,
+                      "만렙 추가 시간 +%d초 — %s(★%d Lv.%d)" % (tsec, key, m["starMax"], m["cap"]), m["at"])
+            check(maxed["myth"]["at"]["combo"] == 0.25 and maxed["myth"]["at"]["freeHint"] == 1,
+                  "초월 만렙 콤보 25%·무료힌트 1회 유지", maxed["myth"]["at"])
+            base0 = page.evaluate("""() => ({ myth: Mascot.bonus('char_36'), normal: Mascot.bonus('char_01') })""")
+            check(abs(base0["myth"]["score"] - 0.22) < 1e-9 and abs(base0["myth"]["coins"] - 0.20) < 1e-9
+                  and abs(base0["normal"]["score"] - 0.02) < 1e-9,
+                  "등급 기본치(초월 22%/20% · 노멀 2%) — v1.5.6 그대로", base0)
+            # 노멀 레벨 곡선: Lv.1 +2% → Lv.14 +14.3% → Lv.20 +20%(#6420)
             low = page.evaluate("""() => {
               Store.state.chars['char_01'] = { lv: 1, star: 1 };
               const b1 = Store.charBonus('char_01');
@@ -795,10 +857,16 @@ def main():
               const b14 = Store.charBonus('char_01');
               return { lv1: b1, lv14: b14 };
             }""")
-            # 노멀 1레벨 점수 +2% → 14레벨에도 +2~3%대(1Lv당 +0.1%p 이하)
-            check(0.01 <= low["lv1"]["score"] <= 0.02 and 0.02 <= low["lv14"]["score"] <= 0.035
-                  and (low["lv14"]["score"] - low["lv1"]["score"]) <= 0.014,
-                  "노멀 캐릭터 Lv.14 능력치 상승폭 소폭(#6319)", low)
+            check(abs(low["lv1"]["score"] - 0.02) < 1e-9 and abs(low["lv14"]["score"] - 0.14316) < 1e-4,
+                  "노멀 Lv.1 +2% · Lv.14 +14.3%", low)
+            # 성장 화면 안내가 이 캐릭터의 실제 상승폭·만렙 목표를 읽는다(#6420·#6449)
+            page.evaluate("() => { App.state.charSel = 'char_01'; App.go('char'); }")
+            page.wait_for_timeout(320)
+            guide = page.inner_text(".scr.on")
+            check("1Lv마다 +0.95%p" in guide and "만렙(★1 · Lv.20)이면 점수·코인 +20% · 시간 +1초" in guide,
+                  "성장 화면 레벨당·만렙 안내(#6420·#6449)", guide[:400])
+            page.evaluate("() => App.go('profile')")
+            page.wait_for_timeout(280)
             page.click('[data-act="profile:nick"]')
             page.wait_for_timeout(300)
             page.fill("#nickIn", "종철")
