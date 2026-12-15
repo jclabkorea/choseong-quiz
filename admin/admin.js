@@ -1,5 +1,5 @@
 /* ============================================================
-   초성상식 관리자 · admin.js  (v1.4.0)
+   초성상식 관리자 · admin.js  (v1.4.1)
    ------------------------------------------------------------
    GitHub Pages: https://jclabkorea.github.io/choseong-quiz/admin/
    · Firebase Auth (Google / 이메일) — 관리자 계정만 통과
@@ -133,7 +133,7 @@ function defaultConfig() {
       waitMs: 5000, aiSpeed: 1, aiAccuracy: 55, levelRange: 2
     },
     shop: [],
-    version: { latest: "1.4.0", min: "1.0.0", storeUrl: "" },
+    version: { latest: "1.4.1", min: "1.0.0", storeUrl: "" },
     maintenance: { enabled: false, message: "", until: "" },
     flags: {
       directInput: true, bigText: true, infiniteVariation: true,
@@ -1344,7 +1344,7 @@ function renderOps() {
     <div class="desc">앱 버전과 비교해 <b>강제 업데이트</b>(최소 버전 미만) 또는 <b>권장 업데이트</b>(최신 버전 미만) 팝업을 띄웁니다.</div>
     <div class="formrow" style="margin-top:12px">
       <label class="fld"><span>최소 지원 버전 (강제)</span><input type="text" id="verMin" value="${esc(v.min || "")}" placeholder="1.0.0"></label>
-      <label class="fld"><span>최신 버전 (권장)</span><input type="text" id="verLatest" value="${esc(v.latest || "")}" placeholder="1.4.0"></label>
+      <label class="fld"><span>최신 버전 (권장)</span><input type="text" id="verLatest" value="${esc(v.latest || "")}" placeholder="1.4.1"></label>
     </div>
     <label class="fld"><span>스토어·배포 주소</span><input type="text" id="verStore" value="${esc(v.storeUrl || "")}" placeholder="https://play.google.com/store/apps/details?id=com.jclab.choseongquiz"></label>
     <div class="btns" style="margin-top:12px"><button class="btn primary" data-act="ops:version">버전 정책 저장</button></div>
@@ -1617,7 +1617,7 @@ function renderConfig() {
     <h2>버전 안내 <span class="chip">config/app</span></h2>
     <div class="desc">강제/권장 업데이트 정책은 <b>배포·점검</b> 메뉴에서 한 곳에 모아 관리합니다.</div>
     <div class="formrow" style="margin-top:14px">
-      <label class="fld"><span>최신 버전</span><input type="text" name="latest" value="${esc(c.version.latest || "")}" placeholder="1.4.0"></label>
+      <label class="fld"><span>최신 버전</span><input type="text" name="latest" value="${esc(c.version.latest || "")}" placeholder="1.4.1"></label>
       <label class="fld"><span>최소 지원 버전</span><input type="text" name="min" value="${esc(c.version.min || "")}" placeholder="1.0.0"></label>
     </div>
     <label class="fld"><span>스토어 주소</span><input type="text" name="storeUrl" value="${esc(c.version.storeUrl || "")}" placeholder="https://play.google.com/store/apps/details?id=com.jclab.choseongquiz"></label>
@@ -1635,7 +1635,7 @@ function renderNotice() {
     <label class="fld"><span>제목</span><input type="text" name="title" value="${esc(n.title || "")}" placeholder="초성상식 1.3.2 업데이트 안내"></label>
     <label class="fld"><span>본문</span><textarea name="body" rows="5" placeholder="새로운 기능과 고친 점을 적어 주세요.">${esc(n.body || "")}</textarea></label>
     <div class="formrow">
-      <label class="fld"><span>적용 버전</span><input type="text" name="version" value="${esc(n.version || "")}" placeholder="1.4.0"></label>
+      <label class="fld"><span>적용 버전</span><input type="text" name="version" value="${esc(n.version || "")}" placeholder="1.4.1"></label>
     </div>
     <div class="btns" style="margin-top:16px">
       <button class="btn primary" data-act="notice:save">공지 저장</button>

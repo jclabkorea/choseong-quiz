@@ -42,8 +42,8 @@ android {
         applicationId = "com.jclab.choseongquiz"
         minSdk = 24
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.4.0"
+        versionCode = 9
+        versionName = "1.4.1"
 
         resourceConfigurations += listOf("ko")
     }

@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.4.0';
+  var APP_VERSION = '1.4.1';
 
   var STAGE_NAMES = {
     '역사': ['선사와 고대', '삼국과 남북국', '고려와 조선', '조선 후기와 개항'],

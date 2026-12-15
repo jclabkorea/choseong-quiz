@@ -647,16 +647,16 @@ svg{ display:block }
 /* ---------- 점검·업데이트·신고 ---------- */
 .splash{ align-items:center; justify-content:center; padding-bottom:48px; background:var(--cream) }
 .logo{
-  width:82px; height:82px; border-radius:24px; background:var(--cream); border:2px solid var(--line2);
-  display:flex; align-items:center; justify-content:center; gap:5px; box-shadow:0 3px 0 #EFE0CF;
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  vertical-align:top;
 }
 .logo .lt{
-  width:29px; height:33px; border-radius:9px; border:2px solid var(--mint); background:var(--mint-t);
-  display:flex; align-items:center; justify-content:center; color:var(--mint-d); font-size:17px; font-weight:800;
+  width:34px; height:38px; border-radius:10px; border:2px solid var(--mint); background:var(--mint-t);
+  display:flex; align-items:center; justify-content:center; color:var(--mint-d); font-size:20px; font-weight:800;
 }
 .logo .lt:nth-child(2){ border-color:var(--peach); background:var(--peach-t); color:var(--peach-d) }
 .logo.dim{ filter:grayscale(.4); opacity:.8 }
-.splash .nm{ font-size:25px; font-weight:800; letter-spacing:-0.04em; margin-top:18px; color:var(--ink) }
+.splash .nm{ font-size:25px; font-weight:800; letter-spacing:-0.04em; margin-top:22px; color:var(--ink) }
 .splash .sb{ font-size:12.5px; font-weight:600; color:var(--ink3); margin-top:6px }
 .splash .ld{ margin-top:34px; text-align:center; width:128px }
 .splash .ld .lb{ font-size:11px; font-weight:600; color:var(--ink4); margin-top:9px }
@@ -1076,7 +1076,7 @@ svg{ display:block }
   58%{ transform:translateY(-4px) scale(1,1) }
   70%{ transform:translateY(0) scale(1,1) }
 }
-.splash .logo{ margin-top:2px }
+.splash .logo{ margin-top:26px }
 
 .mascot .map-pet{ width:84px; height:84px }
 .mascot .map-pet .pet{ width:84px; height:84px }
