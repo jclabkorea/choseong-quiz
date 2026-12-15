@@ -1351,6 +1351,8 @@ var App = (function () {
       /* 광고·시트 */
       case 'ad:grant': if (window.__adGrant) window.__adGrant(); break;
       case 'sheet:close': UI.closeSheet(); break;
+      /* 옛 화면이 data-act="close" 를 쓰더라도 시트가 닫힌다(#5819) */
+      case 'close': UI.closeSheet(true); break;
       default: break;
     }
   }

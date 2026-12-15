@@ -1429,7 +1429,7 @@ var Screens = (function () {
         ? (l.claimed
           ? '<div class="lt-done">' + I('check', 16, 2.4) + ' 이미 받은 선물이에요</div>' + del
           : '<button class="cta" data-act="letter:open" data-id="' + E(l.id) + '">선물 열기</button>')
-        : '<button class="btn" data-act="close">확인</button>' + del);
+        : '<button class="btn" data-act="sheet:close">확인</button>' + del);
   }
 
   /** 가방 — 보유 아이템을 한눈에, 바로 쓰거나 사러 간다 */

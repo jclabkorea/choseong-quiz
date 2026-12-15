@@ -864,8 +864,12 @@ def main():
                       "[%d] 선물 없는 편지 → 선물 칸·상자 열기 없음(#5721)" % w, ng)
                 check(page.evaluate("() => Store.letterClaim('nogift-1').reason") == "nogift",
                       "[%d] 선물 없는 편지 수령 차단" % w)
-                page.evaluate("() => { UI.closeSheet(true); }")
-                page.wait_for_timeout(220)
+                # #5819 — 선물 없는 편지의 '확인' 버튼이 시트를 닫는다
+                check(page.is_visible('#layer.on .sheet [data-act="sheet:close"]'),
+                      "[%d] 일반 편지 확인 버튼이 sheet:close" % w)
+                page.click('#layer.on .sheet [data-act="sheet:close"]')
+                page.wait_for_timeout(360)
+                check(not page.is_visible('#layer.on .sheet'), "[%d] 확인을 누르면 편지 시트가 닫힌다(#5819)" % w)
                 page.click('[data-act="mail:open"][data-id="gift-1"]')
                 page.wait_for_timeout(320)
                 g1 = page.evaluate("""() => { const s = document.querySelector('#layer.on .sheet');
