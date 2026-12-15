@@ -268,6 +268,10 @@ object FirebaseSync {
             "trophies" to data.optInt("trophies", 0),
             "removeAds" to data.optBoolean("removeAds", false),
             "passPremium" to data.optBoolean("passPremium", false),
+            /* v1.5.4 — 재방문율(D+1·D+7)용 방문 기록 */
+            "firstSeen" to data.optString("firstSeen", ""),
+            "lastSeen" to data.optString("lastSeen", ""),
+            "activeDays" to data.optInt("activeDays", 1),
             "updatedAt" to FieldValue.serverTimestamp()
         )
         upsertLeaderboard(uid, data)
@@ -333,7 +337,9 @@ object FirebaseSync {
     private val IAP_PRODUCTS = setOf(
         "removeads", "pass", "syll1", "syll5", "remove5", "meaning5",
         "time5", "double3", "shield2", "theme-paper", "summon_ticket",
-        "char_epic", "char_legend", "char_myth"
+        "char_epic", "char_legend", "char_myth",
+        /* v1.5.4 — 초월권 5종 · 현금 레벨업 */
+        "ticket1", "ticket2", "ticket3", "ticket4", "ticket5", "char_levelup"
     )
 
     private fun dayKey(): String =
@@ -427,7 +433,13 @@ object FirebaseSync {
             "correct" -> daily["correct"] = inc
             "wrong" -> daily["wrong"] = inc
             "hint_free", "hint_ad", "quiz_start", "home_view", "app_open",
-            "set_complete", "q1_done", "q10_done", "ad_banner", "ad_interstitial", "ad_rewarded" -> daily[key] = inc
+            "set_complete", "q1_done", "q10_done", "ad_banner", "ad_interstitial", "ad_rewarded",
+            /* v1.5.4 — 스테이지 이탈 · 캐릭터 성장/초월 · 상자 등급 · 캐릭터 드랍 · 앱 삭제 */
+            "stage_start", "stage_complete", "stage_timeout",
+            "char_level_coin", "char_level_cash", "char_level_ad",
+            "char_transcend_dup", "char_transcend_ticket", "char_drop",
+            "chest_normal", "chest_rare", "chest_epic", "chest_legend", "chest_myth",
+            "app_remove" -> daily[key] = inc
             /* v1.5.1 — 현금 결제(테스트 결제 포함). 건수 + 금액 + 상품별 건수를 한 문서에 남긴다. */
             "iap" -> {
                 daily["iap_count"] = inc
@@ -443,6 +455,23 @@ object FirebaseSync {
             db.collection("stats_daily").document(day)
                 .set(daily, SetOptions.merge())
         }.onFailure { Log.w(TAG, "stats_daily 쓰기 실패: ${it.message}") }
+
+        /* v1.5.4 — 레벨별 클리어율(stats_stages/{level}) : 도전 · 클리어 · 시간 초과 */
+        if (key == "stage_start" || key == "stage_complete" || key == "stage_timeout") {
+            val lv = data.optInt("level", 0)
+            if (lv in 1..999) {
+                val field = when (key) {
+                    "stage_start" -> "start"
+                    "stage_complete" -> "complete"
+                    else -> "timeout"
+                }
+                val row = hashMapOf<String, Any>("level" to lv, "at" to Timestamp.now(), field to inc)
+                runCatching {
+                    db.collection("stats_stages").document(lv.toString())
+                        .set(row, SetOptions.merge())
+                }.onFailure { Log.w(TAG, "stats_stages 쓰기 실패: ${it.message}") }
+            }
+        }
 
         /* 매출 상세 로그 — purchases(관리자만 읽기). 규칙 게시 전에는 조용히 실패한다. */
         if (key == "iap") {

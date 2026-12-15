@@ -140,23 +140,21 @@ BAG_NAMES = ['음절 공개권', '오답 절반 제거권', '뜻 힌트권', '�
 def bag_owned(page):
     """가방 화면에 보이는 카드 = 보유 수량 1개 이상인 아이템만 (#5525)"""
     return page.evaluate("""() => {
-      const keys = %s;
-      const names = %s;
+      const items = Store.bagItems();
       const rows = [].map.call(document.querySelectorAll('.bag-card'), (c) => c.innerText);
-      const owned = keys.filter((k) => Store.itemCount(k) > 0);
+      const owned = items.filter((i) => i.n > 0);
       if (rows.length !== owned.length) return { ok: false, rows: rows.length, owned: owned.length };
-      for (let i = 0; i < keys.length; i++) {
-        const r = rows.find((t) => t.indexOf(names[i]) >= 0);
-        const n = Store.itemCount(keys[i]);
-        if (n > 0) {
-          if (!r) return { ok: false, missing: names[i] };
-          if (r.indexOf(String(n)) < 0) return { ok: false, name: names[i], n: n, row: r };
+      for (const it of items) {
+        const r = rows.find((t) => t.indexOf(it.name) >= 0);
+        if (it.n > 0) {
+          if (!r) return { ok: false, missing: it.name };
+          if (r.indexOf(String(it.n)) < 0) return { ok: false, name: it.name, n: it.n, row: r };
         } else if (r) {
-          return { ok: false, leaked: names[i], row: r };
+          return { ok: false, leaked: it.name, row: r };
         }
       }
       return { ok: true, rows: rows.length, owned: owned.length };
-    }""" % (repr(BAG_KEYS).replace("'", '"'), repr(BAG_NAMES).replace("'", '"')))
+    }""")
 
 
 def main():
@@ -605,6 +603,308 @@ def main():
                 page.wait_for_timeout(320)
                 check(not page.is_visible(".sheet"), "[%d] 화면 이동 시 열린 시트 자동 닫힘" % w)
                 page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
+                page.wait_for_timeout(240)
+
+                # ── 11) v1.5.4 캐릭터 6성 · 레벨업 3수단 · 초월(합성/초월권) ──
+                page.evaluate("""() => {
+                  Store.state.chars = {}; Store.state.dups = {};
+                  Store.state.charAdDate = ''; Store.state.charAdUsed = 0; Store.state.items = {};
+                  Store.addCoins(200000);
+                  Store.state.xp = 3000;
+                  Store.gainCharacter('char_13', 1);
+                  Store.gainCharacter('char_22', 1);
+                  Store.gainCharacter('char_30', 2);
+                  Store.gainCharacter('char_38', 3);
+                  Store.save();
+                  App.go('char');
+                }""")
+                page.wait_for_timeout(420)
+                check(page.evaluate("() => App.state.screen") == "char", "[%d] 캐릭터 성장 화면" % w)
+                stars = page.evaluate("""() => ['char_01','char_13','char_22','char_30','char_38'].map((id) => {
+                  const c = Store.charState(id); return [c.rarity, c.star, c.starMax, c.cap]; })""")
+                check(stars == [["normal", 1, 1, 20], ["rare", 1, 3, 20], ["epic", 1, 4, 20],
+                                ["legend", 2, 5, 40], ["myth", 3, 6, 60]],
+                      "[%d] 등급별 시작 성급·최대 성급·레벨 상한" % w, stars)
+                check(page.is_visible('[data-act="char:lvlcoin"]') and page.is_visible('[data-act="char:lvlkrw"]')
+                      and page.is_visible('[data-act="char:lvlad"]'),
+                      "[%d] 레벨업 3수단 버튼(코인·현금·광고)" % w)
+                lv = page.evaluate("""() => {
+                  const id = 'char_13';
+                  const coins0 = Store.coins();
+                  const a = Store.charLevelUp(id, 'coin');
+                  const b = Store.charLevelUp(id, 'krw');
+                  const c1 = Store.charLevelUp(id, 'ad');
+                  let ads = 1;
+                  for (let i = 0; i < 10; i++) { const r = Store.charLevelUp(id, 'ad'); if (r.ok) ads++; }
+                  return { a: a.ok, b: b.ok, krw: b.krw, c: c1.ok, ads, left: Store.charAdLeft(),
+                           lv: Store.charState(id).lv, coins0, coins: Store.coins(), cost: a.cost };
+                }""")
+                check(lv["a"] and lv["b"] and lv["c"], "[%d] 레벨업 3수단 모두 동작" % w, lv)
+                check(lv["krw"] == 1200, "[%d] 현금 레벨업 단가 ₩1,200" % w, lv["krw"])
+                check(lv["coins"] == lv["coins0"] - lv["cost"], "[%d] 코인 레벨업은 코인 차감" % w, lv)
+                check(lv["ads"] == 5 and lv["left"] == 0, "[%d] 광고 레벨업 하루 5회 제한" % w, lv)
+                check(lv["lv"] == 8, "[%d] 레벨업 7회 반영(1→8)" % w, lv["lv"])
+                cap = page.evaluate("""() => {
+                  Store.state.chars['char_13'] = { lv: 60, star: 3 };
+                  const c = Store.charState('char_13');
+                  const r = Store.charLevelUp('char_13', 'coin');
+                  return { cap: c.cap, ok: r.ok, reason: r.reason };
+                }""")
+                check(cap["cap"] == 60 and cap["ok"] is False and cap["reason"] == "cap",
+                      "[%d] 성급별 최대 레벨에서 레벨업 차단(3성 60)" % w, cap)
+                tr = page.evaluate("""() => {
+                  const id = 'char_22';
+                  const out = {};
+                  Store.state.chars[id] = { lv: 19, star: 1 };
+                  out.before = Store.charTranscendInfo(id).ok;
+                  Store.state.chars[id] = { lv: 20, star: 1 };
+                  out.atCap = Store.charTranscendInfo(id).ok;
+                  out.noDup = Store.charTranscend(id, 'dup');
+                  Store.state.dups[id] = 2;
+                  out.dup = Store.charTranscend(id, 'dup');
+                  out.dupsLeft = Store.dupCount(id);
+                  Store.addItem('ticket2', 1);
+                  Store.state.chars[id] = { lv: 40, star: 2 };
+                  out.ticket = Store.charTranscend(id, 'ticket');
+                  out.ticketsLeft = Store.itemCount('ticket2');
+                  Store.state.chars[id] = { lv: 60, star: 3 };
+                  Store.addItem('ticket3', 2);
+                  out.three = Store.charTranscend(id, 'ticket');
+                  Store.state.chars[id] = { lv: 80, star: 4 };
+                  out.maxInfo = Store.charTranscendInfo(id);
+                  return out;
+                }""")
+                check(tr["before"] is False and tr["atCap"] is True, "[%d] 초월은 성급 최대 레벨 도달 시에만" % w, tr)
+                check(tr["noDup"]["ok"] is False and tr["dup"]["ok"] and tr["dup"]["to"] == 2,
+                      "[%d] 합성 초월(중복 2개)" % w, tr["dup"])
+                check(tr["dupsLeft"] == 0, "[%d] 합성에 중복 2개 소모" % w, tr["dupsLeft"])
+                check(tr["ticket"]["ok"] and tr["ticket"]["to"] == 3 and tr["ticketsLeft"] == 0,
+                      "[%d] 2성 초월권으로 2→3성" % w, tr["ticket"])
+                check(tr["three"]["ok"] and tr["three"]["to"] == 4, "[%d] 3성 초월권으로 3→4성" % w, tr["three"])
+                check(tr["maxInfo"]["reason"] == "max", "[%d] 에픽 최대 4성" % w, tr["maxInfo"])
+                six = page.evaluate("""() => {
+                  Store.state.chars['char_38'] = { lv: 100, star: 5 };
+                  Store.addItem('ticket5', 1);
+                  const before = Store.charBonus('char_38');
+                  const r = Store.charTranscend('char_38', 'ticket');
+                  const after = Store.charBonus('char_38');
+                  return { r: r, before: before, after: after, cap: Store.charState('char_38').cap };
+                }""")
+                check(six["r"]["ok"] and six["r"]["to"] == 6, "[%d] 5성 초월권으로 5→6성" % w, six["r"])
+                check(six["cap"] == 100, "[%d] 6성 레벨 상한 100 유지" % w, six["cap"])
+                check(six["after"]["score"] >= six["before"]["score"] + 0.1
+                      and six["after"]["pvpTime"] >= six["before"]["pvpTime"] + 2,
+                      "[%d] 6성 진급 보너스(점수·시간)" % w, [six["before"], six["after"]])
+                sb = page.evaluate("""() => {
+                  Store.state.chars['char_13'] = { lv: 1, star: 1 };
+                  const base = Store.charBonus('char_13');
+                  Store.state.chars['char_13'] = { lv: 100, star: 3 };
+                  const top = Store.charBonus('char_13');
+                  return { base: base, top: top };
+                }""")
+                check(sb["top"]["score"] > sb["base"]["score"] and sb["top"]["coins"] > sb["base"]["coins"]
+                      and sb["top"]["pvpTime"] > sb["base"]["pvpTime"],
+                      "[%d] 레벨·성급이 오르면 점수·코인·+시간 모두 상승" % w, sb)
+
+                page.evaluate("() => App.go('shop')")
+                page.wait_for_timeout(320)
+                tickets = page.evaluate("() => Store.shopItems().filter((p) => /^ticket/.test(p.id)).map((p) => [p.id, p.coin, p.krw])")
+                check(len(tickets) == 5 and all(t[1] > 0 and t[2] > 0 for t in tickets),
+                      "[%d] 상점 초월권 5종(코인·현금 모두)" % w, tickets)
+                check(page.is_visible('[data-act="shop:buy"][data-id="ticket3"][data-method="coin"]')
+                      and page.is_visible('[data-act="shop:buy"][data-id="ticket3"][data-method="krw"]'),
+                      "[%d] 초월권 카드에 코인·현금 구매 버튼" % w)
+                page.evaluate("() => { Store.addCoins(5000); App.render(); }")
+                page.wait_for_timeout(180)
+                page.click('[data-act="shop:buy"][data-id="ticket1"][data-method="coin"]')
+                page.wait_for_timeout(240)
+                page.click('[data-act="shop:buyok"]')
+                page.wait_for_timeout(360)
+                check(page.evaluate("() => Store.itemCount('ticket1')") >= 1, "[%d] 초월권 코인 구매 → 보유" % w)
+                page.evaluate("() => App.go('bag')")
+                page.wait_for_timeout(320)
+                check("1성 초월권" in page.inner_text(".scr.on"), "[%d] 가방에 초월권 표시" % w)
+
+                # ── 12) 스테이지 시간제한 (2레벨+) + 캐릭터 +시간 + 시간+5초 ──
+                tl = page.evaluate("""() => {
+                  Store.state.chars['char_13'] = { lv: 1, star: 1 };
+                  Store.save();
+                  const lv1 = Store.quizTimeLimit(1), lv2 = Store.quizTimeLimit(2);
+                  const lv10 = Store.quizTimeLimit(10), lv30 = Store.quizTimeLimit(30);
+                  Store.state.chars['char_13'] = { lv: 51, star: 2 };
+                  Store.setMascot('char_13');
+                  const boosted = Store.quizTimeLimit(10);
+                  return { lv1: lv1, lv2: lv2, lv10: lv10, lv30: lv30, boosted: boosted };
+                }""")
+                check(tl["lv1"]["total"] == 0, "[%d] 스테이지 1레벨은 시간제한 없음" % w, tl["lv1"])
+                check(tl["lv2"]["base"] == 25 and tl["lv30"]["base"] == 9,
+                      "[%d] 레벨이 오를수록 제한시간 단축(25→9초)" % w, [tl["lv2"], tl["lv30"]])
+                check(tl["boosted"]["char"] > 0 and tl["boosted"]["total"] == tl["boosted"]["base"] + tl["boosted"]["char"],
+                      "[%d] 장착 캐릭터 +시간이 제한시간에 더해짐" % w, tl["boosted"])
+                page.evaluate("""() => { Session.clear(); Store.state.xp = 4000; Store.save(); App.go('home', {replace:true}); }""")
+                page.wait_for_timeout(280)
+                open_level_game(page)
+                page.wait_for_timeout(300)
+                tinfo = page.evaluate("""() => { const s = Session.get();
+                  return { total: s.timerTotal, base: s.timerBase, ch: s.timerChar, left: s.timerLeft, lv: s.playLevel }; }""")
+                check(tinfo["base"] > 0 and tinfo["total"] == tinfo["base"] + tinfo["ch"],
+                      "[%d] 레벨별 게임(Lv.2+) 문제당 제한시간" % w, tinfo)
+                check(page.is_visible("#timer") and page.evaluate("() => !!document.getElementById('timebar')"),
+                      "[%d] 남은 시간 숫자 + 카운트다운 바" % w)
+                check(page.is_visible('[data-act="q:time"]'), "[%d] 퀴즈 중 시간 +5초 버튼" % w)
+                page.evaluate("() => { Store.addItem('time', 3); App.render(); }")
+                page.wait_for_timeout(200)
+                page.click('[data-act="q:time"]')
+                page.wait_for_timeout(300)
+                plus = page.evaluate("""() => { const s = Session.get();
+                  return { total: s.timerTotal, left: s.timerLeft, n: Store.itemCount('time') }; }""")
+                check(plus["total"] == tinfo["total"] + 5 and plus["n"] == 2,
+                      "[%d] 퀴즈 중 시간 +5초 아이템 사용" % w, plus)
+                page.evaluate("() => { const s = Session.get(); s.timerTotal = 2; s.timerLeft = 2; App.render(); }")
+                page.wait_for_timeout(3300)
+                to = page.evaluate("""() => { const s = Session.get();
+                  return s ? { graded: s.graded, how: s.lastGrade && s.lastGrade.how, ok: s.lastGrade && s.lastGrade.ok } : null; }""")
+                check(to and to["graded"] and to["how"] == "timeout" and to["ok"] is False,
+                      "[%d] 시간 초과 → 자동 오답 처리" % w, to)
+                page.evaluate("() => UI.closeSheet(true)")
+                page.wait_for_timeout(200)
+
+                # ── 13) 캐릭터 드랍률 ──
+                drops = page.evaluate("""() => {
+                  const t = (lv, r) => Store.rollDropStar(lv, r);
+                  return {
+                    lv1in: t(1, 0.19), lv1out: t(1, 0.2), lv3: t(3, 0.19),
+                    lv4a: t(4, 0.1), lv4b: t(4, 0.5), lv4c: t(4, 0.75),
+                    lv6a: t(6, 0.1), lv6b: t(6, 0.4), lv6c: t(6, 0.9),
+                    lv8a: t(8, 0.1), lv8b: t(8, 0.4), lv8c: t(8, 0.9),
+                    lv10: t(10, 0.1), lv20: t(20, 0.99),
+                    r10: Store.dropRates(10), r13: Store.dropRates(13), r16: Store.dropRates(16)
+                  };
+                }""")
+                check(drops["lv1in"] == 1 and drops["lv1out"] == 0, "[%d] 1~3레벨: 1성 20%%만" % w, drops)
+                check(drops["lv4a"] == 2 and drops["lv4b"] == 1 and drops["lv4c"] == 0,
+                      "[%d] 4~5레벨: 2성 20%%·1성 50%%" % w, drops)
+                check(drops["lv6a"] == 3 and drops["lv6b"] == 2 and drops["lv6c"] == 1,
+                      "[%d] 6~7레벨: 3성 20%%·2성 50%%·1성 80%%" % w, drops)
+                check(drops["lv8a"] == 4 and drops["lv8b"] == 3 and drops["lv8c"] == 2,
+                      "[%d] 8~9레벨: 4성 20%%·3성 50%%·2성 80%%" % w, drops)
+                check(drops["lv10"] == 5 and drops["lv20"] == 5, "[%d] 10레벨+ 5성 드랍" % w, drops)
+                check(drops["r10"] == {"1": 100, "2": 100, "3": 80, "4": 50, "5": 20}
+                      and drops["r13"] == {"1": 100, "2": 100, "3": 100, "4": 80, "5": 50}
+                      and drops["r16"] == {"1": 100, "2": 100, "3": 100, "4": 100, "5": 80},
+                      "[%d] 드랍 확률표(10·13·16레벨)" % w, [drops["r10"], drops["r13"], drops["r16"]])
+                real = page.evaluate("""() => {
+                  const before = Store.drops();
+                  let got = null;
+                  for (let i = 0; i < 30 && !got; i++) got = Store.rollCharacterDrop(20);
+                  Store.state.chestSlots = [{ k: 'myth', at: Date.now(), until: Date.now() - 1, opened: false, rw: null }, null, null, null];
+                  Store.save();
+                  const o = Store.chestOpen(0);
+                  return { got: got, chest: (o && o.reward && o.reward.char) || null, drops: Store.drops(), before: before };
+                }""")
+                check(real["got"] and real["got"]["star"] == 5, "[%d] 20레벨 이상 드랍은 5성" % w, real["got"])
+                check(bool(real["chest"]), "[%d] 보물상자 오픈 시 캐릭터 드랍" % w, real["chest"])
+                check(real["drops"] > real["before"], "[%d] 드랍 수 통계 증가" % w, real["drops"])
+
+                # ── 14) 결과 화면 XP 게이지 + 캐릭터 드랍 카드 ──
+                page.evaluate("""() => {
+                  Session.clear();
+                  Store.state.xp = 500; Store.state.chars = {}; Store.state.dups = {};
+                  Store.rollCharacterDrop = function (lv) {
+                    return { id: 'char_13', name: '아기 코알라', num: 13, star: 2, kind: 'new', level: lv };
+                  };
+                  Store.save(); App.go('home', {replace:true});
+                }""")
+                page.wait_for_timeout(280)
+                open_level_game(page)
+                play_set(page, lambda i: True)
+                page.wait_for_timeout(420)
+                check(page.is_visible(".scr.on .rs"), "[%d] 결과 화면 표시" % w)
+                xp = page.evaluate("""() => { const b = document.querySelector('.pvlv-bar.xpgain');
+                  return b ? { from: b.style.getPropertyValue('--from'), to: b.style.getPropertyValue('--to'),
+                               xp: (document.querySelector('.rsz-xp') || {}).textContent,
+                               line: (document.querySelector('.xpgain-line') || {}).textContent } : null; }""")
+                check(bool(xp) and "%" in xp["from"] and "%" in xp["to"] and xp["from"] != xp["to"],
+                      "[%d] 결과 XP 게이지 상승(from→to)" % w, xp)
+                check(bool(xp) and "+" in xp["xp"] and "XP" in xp["xp"], "[%d] 이번 판 +N XP 표시" % w, xp and xp["xp"])
+                check(bool(xp) and "XP" in xp["line"], "[%d] 현재/필요 XP 표시" % w, xp and xp["line"])
+                check(page.evaluate("() => !!(App.summary && App.summary.xpBefore && App.summary.xpAfter)"),
+                      "[%d] XP 오르기 전·뒤 기록" % w)
+                dcard = page.evaluate("() => { const d = document.querySelector('.rs-drop'); return d ? d.innerText : null; }")
+                check(bool(dcard) and "아기 코알라" in dcard and "2성" in dcard and "새 캐릭터" in dcard,
+                      "[%d] 결과 화면 캐릭터 드랍 카드" % w, dcard)
+                page.evaluate("() => { delete Store.rollCharacterDrop; App.go('home', {replace:true}); }")
+                page.wait_for_timeout(240)
+
+                # ── 15) #5721 선물 없는 편지 · #5730 편지 삭제 ──
+                pure = page.evaluate("""() => ({
+                  empty: Store.letterHasGift({ coins: 0, items: {}, chest: null }),
+                  zeroItems: Store.letterHasGift({ coins: 0, items: { syll: 0 } }),
+                  coin: Store.letterHasGift({ coins: 10 }),
+                  item: Store.letterHasGift({ items: { syll: 1 } }),
+                  chest: Store.letterHasGift({ chest: 'rare' }),
+                  none: Store.letterHasGift(null)
+                })""")
+                check(pure == {"empty": False, "zeroItems": False, "coin": True, "item": True, "chest": True, "none": False},
+                      "[%d] letterHasGift: 빈 보상은 선물 아님" % w, pure)
+                page.evaluate("""() => {
+                  Store.state.letters = {};
+                  Store.letterDebugAdd({ id: 'nogift-1', title: '게임 다운로드 감사해요', body: '고마워요', reward: { coins: 0, items: {}, chest: null } });
+                  Store.letterDebugAdd({ id: 'gift-1', title: '선물 도착', body: '받아 주세요', reward: { coins: 50 } });
+                  App.go('mailbox');
+                }""")
+                page.wait_for_timeout(360)
+                check(page.is_visible('[data-act="mail:open"][data-id="nogift-1"]'), "[%d] 선물 없는 편지가 목록에 표시" % w)
+                page.click('[data-act="mail:open"][data-id="nogift-1"]')
+                page.wait_for_timeout(320)
+                ng = page.evaluate("""() => { const s = document.querySelector('#layer.on .sheet');
+                  return s ? { gift: !!s.querySelector('.lt-gift'), open: !!s.querySelector('[data-act="letter:open"]'),
+                               del: !!s.querySelector('[data-act="mail:delete"]'), text: s.innerText } : null; }""")
+                check(bool(ng) and ng["gift"] is False and ng["open"] is False,
+                      "[%d] 선물 없는 편지 → 선물 칸·상자 열기 없음(#5721)" % w, ng)
+                check(page.evaluate("() => Store.letterClaim('nogift-1').reason") == "nogift",
+                      "[%d] 선물 없는 편지 수령 차단" % w)
+                page.evaluate("() => { UI.closeSheet(true); }")
+                page.wait_for_timeout(220)
+                page.click('[data-act="mail:open"][data-id="gift-1"]')
+                page.wait_for_timeout(320)
+                g1 = page.evaluate("""() => { const s = document.querySelector('#layer.on .sheet');
+                  return s ? { open: !!s.querySelector('[data-act="letter:open"]'),
+                               del: !!s.querySelector('[data-act="mail:delete"]') } : null; }""")
+                check(bool(g1) and g1["open"] is True and g1["del"] is False,
+                      "[%d] 선물 미수령 편지는 삭제 불가" % w, g1)
+                page.click('[data-act="letter:open"]')
+                page.wait_for_timeout(600)
+                page.evaluate("() => { if (window.ChestUI) ChestUI.fastForward(); }")
+                page.wait_for_timeout(700)
+                page.click('[data-act="letter:take"]')
+                page.wait_for_timeout(420)
+                check(page.evaluate("() => Store.letter('gift-1').claimed") is True, "[%d] 선물 수령" % w)
+                page.evaluate("() => App.go('mailbox')")
+                page.wait_for_timeout(320)
+                page.click('[data-act="mail:open"][data-id="gift-1"]')
+                page.wait_for_timeout(300)
+                check(page.evaluate("""() => { const s = document.querySelector('#layer.on .sheet');
+                  return !!(s && s.querySelector('[data-act="mail:delete"]')); }"""),
+                      "[%d] 선물 받은 편지는 삭제 버튼(#5730)" % w)
+                page.click('[data-act="mail:delete"]')
+                page.wait_for_timeout(280)
+                check(page.is_visible('#layer.on .sheet [data-act="mail:deleteok"]'), "[%d] 삭제 확인 시트" % w)
+                page.click('[data-act="mail:deleteok"]')
+                page.wait_for_timeout(360)
+                check(page.evaluate("() => !Store.lettersVisible().some((l) => l.id === 'gift-1')"),
+                      "[%d] 삭제한 편지는 목록에서 사라짐" % w)
+                check(page.evaluate("() => !!(Store.state.letters['gift-1'] || {}).deleted"),
+                      "[%d] S.letters[id].deleted 로 기록(동기화 대상)" % w)
+                check(page.is_visible('[data-act="mail:clearread"]'), "[%d] 읽은 편지 비우기 버튼" % w)
+                page.click('[data-act="mail:clearread"]')
+                page.wait_for_timeout(280)
+                page.click('[data-act="mail:clearreadok"]')
+                page.wait_for_timeout(360)
+                left = page.evaluate("""() => Store.lettersVisible().map((l) => [l.id, l.read, l.claimed, l.gift])""")
+                check(all((not r[1]) or (r[3] and not r[2]) for r in left) and not any(r[0] == "nogift-1" for r in left),
+                      "[%d] 읽은 편지 비우기 → 읽은 편지는 지워지고 미수령 선물만 남음" % w, left)
+                page.evaluate("() => { Store.state.letters = {}; Store.save(); App.go('home', {replace:true}); }")
                 page.wait_for_timeout(240)
 
                 check(not console, "[%d] 콘솔 오류 0건" % w, "; ".join(console[:3]))

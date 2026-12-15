@@ -241,6 +241,14 @@ var ChestUI = (function () {
       out += '<div class="cm-ritem"><span class="cm-ri xp">✦</span>' +
         '<span class="cm-rt"><b>XP +' + rw.xp + '</b><em>레벨 올리기</em></span></div>';
     }
+    /* v1.5.4 — 상자에서 나온 캐릭터 */
+    if (rw.char) {
+      var cd = rw.char;
+      var cnote = cd.kind === 'new' ? '새 캐릭터!' : (cd.kind === 'up' ? '성급 진급!' : '중복 +1 · 합성 재료');
+      out += '<div class="cm-ritem"><span class="cm-ri char">' +
+        ((window.Mascot && Mascot.draw) ? Mascot.draw(cd.id, 22, 'pet') : '') + '</span>' +
+        '<span class="cm-rt"><b>' + cd.name + ' ' + cd.star + '성</b><em>' + cnote + '</em></span></div>';
+    }
     return out;
   }
 
@@ -343,6 +351,9 @@ var ChestUI = (function () {
   /** v1.5.1 — 편지함의 선물을 같은 개봉 연출로 연다. 받기는 App 이 처리(letter:take). */
   function openLetter(letter) {
     if (!letter) return false;
+    /* #5721 — 선물이 없는 일반 편지는 상자를 열지 않는다 */
+    var has = (window.Store && Store.letterHasGift) ? Store.letterHasGift(letter.reward) : !!letter.reward;
+    if (!has) return false;
     var rw = letter.reward || {};
     var tier = rw.chest || 'epic';
     return (begin(tier, { coins: rw.coins || 0, items: rw.items || {}, xp: rw.xp || 0 },

@@ -222,6 +222,132 @@ def main():
         check("상점·가격" in views["shopcfg"] and "현금(₩)" in views["shopcfg"], "상점·가격 제어 화면")
         check("현금 전용" in views["shopcfg"], "코인·현금 이중 가격 편집")
 
+        print("[v1.5.4] 이탈·수익화 — 기간·단위(일별·월별·연도별) · 전환율 · 리텐션 · 스테이지 · 성장 · 앱 삭제")
+        an = page.evaluate("""() => {
+            const A = window.__choseongAdmin;
+            const days = [];
+            for (let d = 1; d <= 20; d++) {
+              const day = '2026-11-' + String(d).padStart(2, '0');
+              days.push({ id: day, date: day, app_open: 100 + d, home_view: 90 + d, quiz_start: 70 + d,
+                q1_done: 60 + d, q10_done: 40, set_complete: 30, answer: 300, correct: 200, wrong: 90, giveup: 10,
+                hint_free: 20, hint_ad: 30, ad_banner: 50, ad_interstitial: 10, ad_rewarded: 12,
+                iap_count: d % 2 ? 2 : 0, iap_krw: d % 2 ? 5800 : 0, iap_ticket2: d % 2 ? 1 : 0,
+                stage_start: 40, stage_complete: 30, stage_timeout: 6,
+                char_level_coin: 12, char_level_cash: 2, char_level_ad: 5,
+                char_transcend_dup: 1, char_transcend_ticket: 1, char_drop: 9,
+                chest_normal: 5, chest_rare: 3, chest_epic: 2, chest_legend: 1, chest_myth: 0,
+                app_remove: d % 5 === 0 ? 3 : 0 });
+            }
+            days.push({ id: '2026-12-01', date: '2026-12-01', app_open: 200, home_view: 180, quiz_start: 150,
+              q1_done: 140, q10_done: 90, set_complete: 80, answer: 800, correct: 600, wrong: 180, giveup: 20,
+              hint_free: 40, hint_ad: 60, ad_banner: 70, ad_interstitial: 20, ad_rewarded: 25,
+              iap_count: 3, iap_krw: 9900, stage_start: 80, stage_complete: 60, stage_timeout: 10,
+              char_level_ad: 7, chest_rare: 4, app_remove: 2 });
+            A.state.statsDays = days;
+            A.state.statsStages = [
+              { id: '2', level: 2, start: 100, complete: 80, timeout: 5 },
+              { id: '5', level: 5, start: 80, complete: 40, timeout: 20 }
+            ];
+            A.state.purchases = [
+              { id: 'p1', uid: 'u1', product: 'ticket2', krw: 3900, at: new Date('2026-11-19T10:00:00') },
+              { id: 'p2', uid: 'u2', product: 'pass', krw: 3500, at: new Date('2026-11-20T10:00:00') }
+            ];
+            A.state.users = [
+              { uid: 'u1', nick: '가', level: 3, firstSeen: '2026-11-01', lastSeen: '2026-11-05', activeDays: 3 },
+              { uid: 'u2', nick: '나', level: 5, firstSeen: '2026-11-02', lastSeen: '2026-11-02', activeDays: 1 },
+              { uid: 'u3', nick: '다', level: 1, firstSeen: '2026-11-03', lastSeen: '2026-11-12', activeDays: 2 }
+            ];
+            A.state.usersLoaded = true;
+            A.state.analytics = { unit: 'day', preset: 14, from: '', to: '', appRemove: '' };
+            A.go('analytics');
+            const v = document.querySelector('#view');
+            const period = A.test.analyticsPeriod();
+            const rows = A.test.statsIn(period);
+            const month = A.test.groupStats(rows, 'month');
+            const year = A.test.groupStats(rows, 'year');
+            return {
+              text: v.innerText,
+              period, n: rows.length,
+              monthKeys: month.map((b) => b.key), monthLabel: month[0] && month[0].label,
+              yearKeys: year.map((b) => b.key),
+              conv: A.test.conversionOf(rows, period),
+              ret: A.test.retentionOf(period, rows),
+              rm: A.test.appRemoveOf(rows, period),
+              g: A.test.growthStats(rows),
+              st: A.test.stageStats(),
+              unitBtns: Array.from(v.querySelectorAll('[data-act="an:unit"]')).map((b) => b.textContent),
+              presetBtns: Array.from(v.querySelectorAll('[data-act="an:preset"]')).map((b) => b.textContent),
+              hasFrom: !!v.querySelector('#anFrom'), hasTo: !!v.querySelector('#anTo'),
+              links: Array.from(v.querySelectorAll('a')).map((a) => a.getAttribute('href')),
+              ledgerTitle: (v.querySelectorAll('.card h2')[v.querySelectorAll('.card h2').length - 1] || {}).textContent
+            };
+        }""")
+        check(an["unitBtns"] == ["일별", "월별", "연도별"], "단위 전환 3종(일별·월별·연도별)", an["unitBtns"])
+        check(an["presetBtns"] == ["7일", "14일", "30일", "전체"], "기간 프리셋 7·14·30·전체", an["presetBtns"])
+        check(an["hasFrom"] and an["hasTo"], "직접 시작일~종료일 선택기")
+        check(an["period"]["days"] == 14, "기본 14일 기간", an["period"])
+        check(an["n"] == 4, "기간 안 stats_daily 만 집계(11.18~12.01 중 4일)", an["n"])
+        check(an["monthKeys"] == ["2026-11", "2026-12"] or an["monthKeys"] == ["2026-12"],
+              "월별 묶기(2026-11·2026-12)", an["monthKeys"])
+        check(an["monthLabel"] and "년" in an["monthLabel"] and "월" in an["monthLabel"],
+              "월별 라벨", an["monthLabel"])
+        check(an["yearKeys"] == ["2026"], "연도별 묶기", an["yearKeys"])
+        check(an["conv"]["payers"] == 2 and an["conv"]["convRate"] == 67,
+              "과금 전환율 = 결제자/사용자", an["conv"])
+        check(an["conv"]["iapKrw"] == 15700, "기간 결제 매출 합계(11.19·12.01)", an["conv"]["iapKrw"])
+        check(an["conv"]["arpu"] == 5233 and an["conv"]["arppu"] == 7850, "ARPU·ARPPU", an["conv"])
+        check(an["ret"]["d1"] == 67 and an["ret"]["d7"] == 33, "D+1·D+7 재방문율", an["ret"])
+        check(an["ret"]["dau"] == 40, "DAU(일 평균 앱 열기)", an["ret"])
+        check(an["rm"]["total"] == 5 and an["rm"]["rate"] == 1, "앱 삭제 합계·삭제율", an["rm"])
+        check(an["g"]["lvl"] == {"coin": 36, "cash": 6, "ad": 22}, "캐릭터 레벨업 3수단 집계", an["g"]["lvl"])
+        check(an["g"]["tr"] == {"dup": 3, "ticket": 3} and an["g"]["chestAll"] == 37,
+              "초월·상자 개봉 집계", an["g"])
+        check(len(an["st"]) == 2 and an["st"][0]["clearRate"] == 80 and an["st"][1]["timeoutRate"] == 25,
+              "스테이지별 클리어율·시간초과율", an["st"])
+        for label in ["과금 전환율", "ARPU", "ARPPU", "DAU(일 평균)", "D+1 재방문율", "D+7 재방문율",
+                      "스테이지별 클리어율", "캐릭터 성장", "앱 삭제", "app_remove", "일별 원장"]:
+            check(label in an["text"], "이탈·수익화 화면에 '%s'" % label)
+        check(any("firebase.google.com" in (h or "") for h in an["links"])
+              and any("play.google.com/console" in (h or "") for h in an["links"]),
+              "Firebase Analytics · Play Console 바로가기", an["links"][:3])
+
+        # 로그인 전에는 #main 이 숨겨져 있어 클릭 대신 DOM click() 으로 같은 핸들러를 돌린다
+        page.evaluate("() => document.querySelector('[data-act=\"an:unit\"][data-v=\"month\"]').click()")
+        page.wait_for_timeout(280)
+        check("월별 원장" in page.evaluate("() => document.querySelector('#view').innerText"), "월별 단위로 원장 전환")
+        page.evaluate("() => document.querySelector('[data-act=\"an:unit\"][data-v=\"year\"]').click()")
+        page.wait_for_timeout(280)
+        check("연도별 원장" in page.evaluate("() => document.querySelector('#view').innerText"), "연도별 단위로 원장 전환")
+        page.evaluate("() => document.querySelector('[data-act=\"an:unit\"][data-v=\"day\"]').click()")
+        page.wait_for_timeout(280)
+        page.evaluate("() => document.querySelector('[data-act=\"an:preset\"][data-v=\"30\"]').click()")
+        page.wait_for_timeout(320)
+        wide = page.evaluate("() => window.__choseongAdmin.test.analyticsPeriod()")
+        check(wide["days"] == 30, "30일 프리셋이 기간을 30일로", wide)
+        page.evaluate("""() => {
+            const f = document.querySelector('#anFrom'), t = document.querySelector('#anTo');
+            f.value = '2026-11-05'; f.dispatchEvent(new Event('input', { bubbles: true }));
+            t.value = '2026-11-10'; t.dispatchEvent(new Event('input', { bubbles: true }));
+            document.querySelector('[data-act="an:apply"]').click();
+        }""")
+        page.wait_for_timeout(320)
+        custom = page.evaluate("() => window.__choseongAdmin.test.analyticsPeriod()")
+        check(custom["from"] == "2026-11-05" and custom["to"] == "2026-11-10" and custom["days"] == 6,
+              "직접 기간 적용(시작~종료)", custom)
+        check("6일" in page.evaluate("() => document.querySelector('#view').innerText"),
+              "선택 기간이 화면에 반영")
+        page.evaluate("() => document.querySelector('[data-act=\"an:preset\"][data-v=\"14\"]').click()")
+        page.wait_for_timeout(260)
+        page.evaluate("""() => {
+            const A = window.__choseongAdmin;
+            A.state.statsDays = [{ id: '2026-12-13', date: '2026-12-13', app_open: 120, home_view: 110, quiz_start: 80,
+              q1_done: 75, q10_done: 40, set_complete: 38, answer: 380, correct: 260, wrong: 120, giveup: 20,
+              hint_free: 25, hint_ad: 45, ad_interstitial: 12, ad_rewarded: 15 }];
+            A.state.purchases = []; A.state.statsStages = [];
+            A.state.users = [{ uid: 'uid-1', nick: '테스터', email: 'user@gmail.com', level: 3, coins: 120, rating: 1000 }];
+            A.state.analytics = { unit: 'day', preset: 14, from: '', to: '', appRemove: '' };
+        }""")
+
         print("[v1.2.0] 대량 업로드 검사")
         bulk = page.evaluate("""async () => {
             const A = window.__choseongAdmin;

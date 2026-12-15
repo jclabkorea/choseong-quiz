@@ -73,6 +73,11 @@ const state = {
   admins: [],
   statsDays: [],
   statsQuestions: [],
+  statsStages: [],
+  purchases: [],
+  usersLoading: false,
+  /* v1.5.4 이탈·수익화 — 단위(일별·월별·연도별) · 기간 */
+  analytics: { unit: "day", preset: 14, from: "", to: "", appRemove: "" },
   loaded: false,
   quiz: {
     search: "", category: "전체", level: "전체", status: "전체", onlyRemote: false,
@@ -329,6 +334,9 @@ async function loadStats() {
   state.statsDays = await safeList("stats_daily", () => collection(db, "stats_daily"));
   state.statsDays.sort((a, b) => String(b.date || b.id).localeCompare(String(a.date || a.id)));
   state.statsQuestions = await safeList("stats_questions", () => collection(db, "stats_questions"));
+  /* v1.5.4 — 레벨별 클리어율(stats_stages) · 결제자 수(purchases, 관리자 읽기) */
+  state.statsStages = await safeList("stats_stages", () => collection(db, "stats_stages"));
+  state.purchases = await safeList("purchases", () => query(collection(db, "purchases"), limit(1000)));
 }
 async function loadAdmins() {
   state.admins = await safeList("admin_users", () => collection(db, "admin_users"));
@@ -1505,19 +1513,99 @@ async function saveOps(part) {
 }
 
 /* ============================================================
-   7. 이탈·수익화 지표
+   7. 이탈·수익화 지표 (v1.5.4 — 일별 / 월별 / 연도별 + 기간 선택)
+   ------------------------------------------------------------
+   · 화면 상단에서 ① 단위(일별·월별·연도별) ② 기간(7·14·30일·전체)
+     + 직접 시작일~종료일을 고르면, 아래 모든 카드·표가 같은 기준으로 다시 계산된다.
+   · 매출(원·건수) · 광고 예상 수익 · 이탈 퍼널 · 과금 전환율/ARPU/ARPPU ·
+     스테이지별 클리어율 · DAU/D+1·D+7 · 캐릭터 성장/아이템 소비 · 앱 삭제 추이
    ============================================================ */
+const UNIT_LABEL = { day: "일별", month: "월별", year: "연도별" };
+const PERIOD_PRESETS = [7, 14, 30, "all"];
+
+function dayKeyOf(r) {
+  const k = String((r && (r.date || r.id)) || "");
+  return /^\d{4}-\d{2}-\d{2}/.test(k) ? k.slice(0, 10) : "";
+}
+function allStatsSorted() {
+  return [...state.statsDays].filter((r) => dayKeyOf(r))
+    .sort((a, b) => dayKeyOf(a).localeCompare(dayKeyOf(b)));
+}
+function dayNum(key) {
+  const [y, m, d] = String(key).split("-").map(Number);
+  return Date.UTC(y || 1970, (m || 1) - 1, d || 1);
+}
+function shiftDay(key, delta) {
+  return todayKey(new Date(dayNum(key) + delta * 86400000));
+}
+function daysBetween(a, b) { return Math.max(0, Math.round((dayNum(b) - dayNum(a)) / 86400000)); }
+function monthOf(key) { return String(key).slice(0, 7); }
+function yearOf(key) { return String(key).slice(0, 4); }
+
+/** 지금 보고 있는 기간 — preset(7·14·30·all) 또는 직접 from~to */
+function analyticsPeriod(a) {
+  const cfg = a || state.analytics || {};
+  const all = allStatsSorted();
+  const last = all.length ? dayKeyOf(all[all.length - 1]) : todayKey();
+  let to = cfg.to || last;
+  let from = cfg.from || "";
+  if (!from) {
+    if (cfg.preset === "all") from = all.length ? dayKeyOf(all[0]) : to;
+    else from = shiftDay(to, -(Math.max(1, Number(cfg.preset) || 14) - 1));
+  }
+  if (from > to) { const t = from; from = to; to = t; }
+  return {
+    from, to, days: daysBetween(from, to) + 1,
+    label: from === to ? from : from + " ~ " + to,
+    unit: cfg.unit === "month" || cfg.unit === "year" ? cfg.unit : "day",
+    preset: cfg.preset === undefined ? 14 : cfg.preset
+  };
+}
+/** 기간 안의 stats_daily 행만 */
+function statsIn(period) {
+  return allStatsSorted().filter((r) => {
+    const k = dayKeyOf(r);
+    return k >= period.from && k <= period.to;
+  });
+}
+/** 단위별로 묶기 — 일별/월별/연도별 */
+function bucketOf(day, unit) {
+  return unit === "month" ? monthOf(day) : unit === "year" ? yearOf(day) : day;
+}
+function bucketLabel(key, unit) {
+  if (unit === "month") return key.slice(0, 4) + "년 " + Number(key.slice(5, 7)) + "월";
+  if (unit === "year") return key + "년";
+  return key.slice(5, 7) + "." + key.slice(8, 10);
+}
+function groupStats(rows, unit) {
+  const map = new Map();
+  rows.forEach((r) => {
+    const k = bucketOf(dayKeyOf(r), unit);
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(r);
+  });
+  return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([key, list]) => ({
+      key, rows: list, label: bucketLabel(key, unit),
+      sums: list.reduce((acc, r) => {
+        Object.keys(r).forEach((f) => { if (typeof r[f] === "number") acc[f] = (acc[f] || 0) + r[f]; });
+        return acc;
+      }, {})
+    }));
+}
+function sumOf(rows, field) { return rows.reduce((n, r) => n + num(r[field]), 0); }
+
+/** 하위 호환 — 숫자면 최근 N일, 'all' 이면 전체 */
 function statsRange(days = 14) {
-  const list = [...state.statsDays].sort((a, b) => String(a.date || a.id).localeCompare(String(b.date || b.id)));
-  return list.slice(-days);
+  const all = allStatsSorted();
+  return days === "all" ? all : all.slice(-Math.max(1, Number(days) || 14));
 }
 function funnelOf(rows) {
-  const sum = (f) => rows.reduce((n, r) => n + num(r[f]), 0);
-  const home = sum("home_view");
-  const start = sum("quiz_start");
-  const q1 = sum("q1_done");
-  const q10 = sum("q10_done");
-  const sets = sum("set_complete");
+  const home = sumOf(rows, "home_view");
+  const start = sumOf(rows, "quiz_start");
+  const q1 = sumOf(rows, "q1_done");
+  const q10 = sumOf(rows, "q10_done");
+  const sets = sumOf(rows, "set_complete");
   return [
     { key: "home", label: "홈 도달", value: home },
     { key: "start", label: "1번 문제 시작", value: start },
@@ -1552,19 +1640,126 @@ function ecpm() {
   };
 }
 function revenueOf(rows) {
-  const sum = (f) => rows.reduce((n, r) => n + num(r[f]), 0);
-  const iapKrw = sum("iap_krw"), iapCount = sum("iap_count");
-  const byProduct = SHOP_BASE.map((p) => ({ id: p.id, name: p.name, n: sum("iap_" + p.id) })).filter((x) => x.n > 0);
+  const iapKrw = sumOf(rows, "iap_krw"), iapCount = sumOf(rows, "iap_count");
+  const byProduct = SHOP_BASE.map((p) => ({ id: p.id, name: p.name, n: sumOf(rows, "iap_" + p.id) })).filter((x) => x.n > 0);
   const c = ecpm();
   const ads = {
-    banner: sum("ad_banner"), interstitial: sum("ad_interstitial"), rewarded: sum("ad_rewarded")
+    banner: sumOf(rows, "ad_banner"), interstitial: sumOf(rows, "ad_interstitial"), rewarded: sumOf(rows, "ad_rewarded")
   };
   const adKrw = Math.round(ads.banner / 1000 * c.banner + ads.interstitial / 1000 * c.interstitial + ads.rewarded / 1000 * c.rewarded);
   return { iapKrw, iapCount, byProduct, ads, adKrw, ecpm: c, total: iapKrw + adKrw };
 }
 
+/* ---------- v1.5.4 과금 전환율 · ARPU / ARPPU ---------- */
+function tsDay(v) {
+  if (!v) return "";
+  if (typeof v === "number") return todayKey(new Date(v));
+  if (typeof v === "string") return /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : "";
+  if (v instanceof Date) return todayKey(v);
+  if (typeof v === "object") {
+    if (typeof v.seconds === "number") return todayKey(new Date(v.seconds * 1000));
+    if (typeof v.toDate === "function") return todayKey(v.toDate());
+  }
+  return "";
+}
+function purchasesIn(period) {
+  return (state.purchases || []).filter((p) => {
+    const d = tsDay(p.at) || tsDay(p.createdAt);
+    return d && d >= period.from && d <= period.to;
+  });
+}
+function conversionOf(rows, period) {
+  const users = state.users || [];
+  const buys = purchasesIn(period);
+  const payers = new Set(buys.map((b) => String(b.uid || "")).filter(Boolean));
+  const iapKrw = sumOf(rows, "iap_krw"), iapCount = sumOf(rows, "iap_count");
+  const userCount = users.length;
+  /* purchases 문서를 못 읽는 권한이면 결제 건수를 결제자 수의 대용으로 쓴다(표에 명시) */
+  const payerCount = payers.size || iapCount;
+  const exact = payers.size > 0;
+  return {
+    users: userCount, payers: payerCount, exact, purchases: buys.length,
+    iapKrw, iapCount,
+    convRate: pct(payerCount, Math.max(1, userCount)),
+    arpu: Math.round(iapKrw / Math.max(1, userCount)),
+    arppu: Math.round(iapKrw / Math.max(1, payerCount))
+  };
+}
+
+/* ---------- v1.5.4 재방문율(D+1/D+7) · DAU ---------- */
+function userSeen(u) {
+  const first = tsDay(u.firstSeen) || tsDay(u.createdAt) || tsDay(u.updatedAt) || tsDay(u.at);
+  const last = tsDay(u.lastSeen) || tsDay(u.updatedAt) || tsDay(u.at) || first;
+  return { first, last, activeDays: num(u.activeDays, 0) };
+}
+function retentionOf(period, rows) {
+  const users = state.users || [];
+  const known = users.map(userSeen).filter((u) => u.first && u.last);
+  const cohort = (n) => known.filter((u) => u.first <= shiftDay(period.to, -n));
+  const kept = (n) => cohort(n).filter((u) => daysBetween(u.first, u.last) >= n);
+  const d1c = cohort(1), d7c = cohort(7);
+  const days = Math.max(1, period.days);
+  const opens = sumOf(rows, "app_open");
+  return {
+    users: users.length, known: known.length,
+    dau: Math.round(opens / days),
+    d1: pct(kept(1).length, d1c.length || 1), d1n: kept(1).length, d1base: d1c.length,
+    d7: pct(kept(7).length, d7c.length || 1), d7n: kept(7).length, d7base: d7c.length,
+    noSeen: users.length - known.length
+  };
+}
+
+/* ---------- v1.5.4 스테이지별 클리어율 ---------- */
+function stageStats() {
+  const list = (state.statsStages || []).map((s) => {
+    const level = num(s.level, num(String(s.id || "").replace(/\D/g, ""), 0));
+    const start = num(s.start, num(s.stage_start, 0));
+    const clear = num(s.complete, num(s.stage_complete, 0));
+    const timeout = num(s.timeout, num(s.stage_timeout, 0));
+    return { level, start, clear, timeout, clearRate: pct(clear, Math.max(1, start)), timeoutRate: pct(timeout, Math.max(1, start)) };
+  }).filter((s) => s.level > 0 && s.start > 0).sort((a, b) => a.level - b.level);
+  return list;
+}
+function stageTotals(rows) {
+  const start = sumOf(rows, "stage_start"), clear = sumOf(rows, "stage_complete"), timeout = sumOf(rows, "stage_timeout");
+  return { start, clear, timeout, clearRate: pct(clear, Math.max(1, start)), timeoutRate: pct(timeout, Math.max(1, start)) };
+}
+
+/* ---------- v1.5.4 캐릭터 성장 · 아이템 소비 ---------- */
+function growthStats(rows) {
+  const lvl = {
+    coin: sumOf(rows, "char_level_coin"), cash: sumOf(rows, "char_level_cash"), ad: sumOf(rows, "char_level_ad")
+  };
+  const tr = { dup: sumOf(rows, "char_transcend_dup"), ticket: sumOf(rows, "char_transcend_ticket") };
+  const chest = {
+    normal: sumOf(rows, "chest_normal"), rare: sumOf(rows, "chest_rare"), epic: sumOf(rows, "chest_epic"),
+    legend: sumOf(rows, "chest_legend"), myth: sumOf(rows, "chest_myth")
+  };
+  const chestAll = Object.keys(chest).reduce((n, k) => n + chest[k], 0);
+  return {
+    lvl, lvlAll: lvl.coin + lvl.cash + lvl.ad, tr, trAll: tr.dup + tr.ticket, chest,
+    chestAll, drift: sumOf(rows, "char_drop"), adHint: sumOf(rows, "hint_ad"), freeHint: sumOf(rows, "hint_free")
+  };
+}
+
+/* ---------- v1.5.4 앱 삭제(app_remove) ---------- */
+function appRemoveOf(rows, period) {
+  const total = sumOf(rows, "app_remove");
+  const opens = sumOf(rows, "app_open");
+  return { total, opens, rate: pct(total, Math.max(1, opens)), perDay: Math.round(total / Math.max(1, period.days)) };
+}
+
 function renderAnalytics() {
-  const rows = statsRange(14);
+  /* 유저 문서는 전환율·리텐션 카드에 필요하다 — 로그인했을 때 한 번만 당겨 온다 */
+  if (state.user && !state.usersLoaded && !state.usersLoading && !state.usersTried) {
+    state.usersTried = true;
+    state.usersLoading = true;
+    loadUsers().then(() => { state.usersLoading = false; }).catch(() => { state.usersLoading = false; });
+  }
+  const period = analyticsPeriod();
+  const rows = statsIn(period);
+  const unit = period.unit;
+  const buckets = groupStats(rows, unit);
   const f = funnelOf(rows);
   const base = Math.max(1, f[0].value);
   const bars = f.map((x, i) => {
@@ -1588,34 +1783,90 @@ function renderAnalytics() {
   }, {});
   const hintFree = num(sums.hint_free), hintAd = num(sums.hint_ad);
   const hintTotal = hintFree + hintAd;
-  const rank = rankQuestions().slice(0, 8);
-  const qRows = rank.length ? rank.map((r, i) => `<tr>
-      <td class="id">${i + 1}</td>
-      <td class="id">${esc(r.id)}</td>
-      <td><div class="q">${esc((questionIndex().get(r.id) || {}).question || "")}</div></td>
-      <td>${r.shown}</td>
-      <td><span class="chip ${r.wrongRate >= 50 ? "red" : r.wrongRate >= 30 ? "amber" : ""}">${r.wrongRate}%</span></td>
-      <td>${r.giveupRate}%</td>
+  const rev = revenueOf(rows);
+  const conv = conversionOf(rows, period);
+  const ret = retentionOf(period, rows);
+  const growth = growthStats(rows);
+  const appRemove = appRemoveOf(rows, period);
+  const stages = stageStats();
+  const stageSum = stageTotals(rows);
+
+  /* ── 기간·단위 선택기 ── */
+  const unitBtns = Object.keys(UNIT_LABEL).map((u) =>
+    `<button class="btn sm ${unit === u ? "primary" : "ghost"}" data-act="an:unit" data-v="${u}">${UNIT_LABEL[u]}</button>`).join(" ");
+  const presetBtns = PERIOD_PRESETS.map((p) => {
+    const on = String(period.preset) === String(p);
+    const label = p === "all" ? "전체" : p + "일";
+    return `<button class="btn sm ${on ? "primary" : "ghost"}" data-act="an:preset" data-v="${p}">${label}</button>`;
+  }).join(" ");
+  const picker = `<div class="formrow" style="margin-top:12px">
+      <label class="fld"><span>시작일</span><input type="date" id="anFrom" value="${esc(period.from)}"></label>
+      <label class="fld"><span>종료일</span><input type="date" id="anTo" value="${esc(period.to)}"></label>
+      <div class="btns" style="align-items:flex-end"><button class="btn primary" data-act="an:apply">기간 적용</button></div>
+    </div>`;
+
+  /* ── 원장(단위별) 표 ── */
+  const ledgerRows = buckets.slice().reverse().map((b) => {
+    const rv = revenueOf(b.rows);
+    return `<tr>
+      <td class="id">${esc(b.label)}</td>
+      <td>${num(b.sums.app_open).toLocaleString()}</td>
+      <td>${num(b.sums.quiz_start).toLocaleString()}</td>
+      <td>${num(b.sums.set_complete).toLocaleString()}</td>
+      <td>${num(b.sums.iap_count)}건 · ₩${rv.iapKrw.toLocaleString()}</td>
+      <td>${rv.ads.banner} / ${rv.ads.interstitial} / ${rv.ads.rewarded}</td>
+      <td>${num(b.sums.app_remove)}</td>
+    </tr>`;
+  }).join("");
+
+  const prodRows = rev.byProduct.map((x) => `<tr><td>${esc(x.name)}</td><td class="id">${esc(x.id)}</td><td>${x.n}건</td></tr>`).join("");
+
+  const stageRows = stages.length ? stages.map((s) => `<tr>
+      <td class="id">Lv.${s.level}</td>
+      <td>${s.start.toLocaleString()}</td>
+      <td>${s.clear.toLocaleString()}</td>
+      <td><span class="chip ${s.clearRate >= 70 ? "green" : s.clearRate >= 40 ? "amber" : "red"}">${s.clearRate}%</span></td>
+      <td><span class="chip ${s.timeoutRate >= 30 ? "red" : s.timeoutRate >= 15 ? "amber" : ""}">${s.timeoutRate}%</span></td>
     </tr>`).join("") : "";
 
-  const dayRows = rows.slice().reverse().map((r) => `<tr>
-      <td class="id">${esc(r.date || r.id)}</td>
-      <td>${num(r.app_open)}</td><td>${num(r.home_view)}</td><td>${num(r.quiz_start)}</td>
-      <td>${num(r.set_complete)}</td><td>${num(r.answer)}</td><td>${num(r.wrong)}</td><td>${num(r.giveup)}</td>
-    </tr>`).join("");
+  const chestBar = [["노멀", growth.chest.normal], ["희귀", growth.chest.rare], ["에픽", growth.chest.epic],
+    ["전설", growth.chest.legend], ["초월", growth.chest.myth]].map(([k, v]) =>
+    `<span class="chip">${k} ${v}</span>`).join(" ");
 
-  const rev = revenueOf(rows);
-  const prodRows = rev.byProduct.map((x) => `<tr><td>${esc(x.name)}</td><td class="id">${esc(x.id)}</td><td>${x.n}건</td></tr>`).join("");
   return `
-  <div class="grid c3">
-    <div class="stat green"><div class="k">결제 매출</div><div class="v">₩${rev.iapKrw.toLocaleString()}</div><div class="s">최근 ${rows.length}일 · ${rev.iapCount}건</div></div>
+  <div class="card">
+    <h2>기간 · 단위 <span class="chip">${esc(period.label)} · ${period.days}일</span></h2>
+    <div class="desc">일별·월별·연도별로 보고 싶은 단위를 고르고, 프리셋(7·14·30일·전체)이나 직접 시작일~종료일을 정하면 아래 모든 카드와 표가 <b>같은 기준</b>으로 다시 계산됩니다.</div>
+    <div class="btns" style="margin-top:12px;gap:6px">${unitBtns}</div>
+    <div class="btns" style="margin-top:8px;gap:6px">${presetBtns}</div>
+    ${picker}
+  </div>
+
+  <div class="grid c3" style="margin-top:12px">
+    <div class="stat green"><div class="k">결제 매출</div><div class="v">₩${rev.iapKrw.toLocaleString()}</div><div class="s">${esc(period.label)} · ${rev.iapCount}건</div></div>
     <div class="stat blue"><div class="k">광고 예상 수익</div><div class="v">₩${rev.adKrw.toLocaleString()}</div><div class="s">배너 ${rev.ads.banner} · 전면 ${rev.ads.interstitial} · 보상형 ${rev.ads.rewarded}</div></div>
     <div class="stat amber"><div class="k">합계(예상)</div><div class="v">₩${rev.total.toLocaleString()}</div><div class="s">실제 정산은 AdMob·스토어 콘솔 기준</div></div>
   </div>
 
+  <div class="grid c3" style="margin-top:12px">
+    <div class="stat blue"><div class="k">과금 전환율</div><div class="v">${conv.convRate}%</div><div class="s">결제자 ${conv.payers} / 사용자 ${conv.users}${conv.exact ? "" : " (결제 건수 기준)"}</div></div>
+    <div class="stat green"><div class="k">ARPU</div><div class="v">₩${conv.arpu.toLocaleString()}</div><div class="s">사용자 1인당 평균 매출</div></div>
+    <div class="stat amber"><div class="k">ARPPU</div><div class="v">₩${conv.arppu.toLocaleString()}</div><div class="s">결제자 1인당 평균 매출</div></div>
+  </div>
+
+  <div class="grid c3" style="margin-top:12px">
+    <div class="stat blue"><div class="k">DAU(일 평균)</div><div class="v">${ret.dau.toLocaleString()}</div><div class="s">앱 열기 ${num(sums.app_open).toLocaleString()} ÷ ${period.days}일</div></div>
+    <div class="stat green"><div class="k">D+1 재방문율</div><div class="v">${ret.d1}%</div><div class="s">${ret.d1n} / ${ret.d1base}명 (첫 방문 다음 날)</div></div>
+    <div class="stat amber"><div class="k">D+7 재방문율</div><div class="v">${ret.d7}%</div><div class="s">${ret.d7n} / ${ret.d7base}명 (7일 뒤)</div></div>
+  </div>
   <div class="card" style="margin-top:12px">
+    <h2>재방문율 기준 <span class="chip">users.firstSeen · lastSeen · activeDays</span></h2>
+    <div class="desc">로그인 사용자 ${ret.users}명 중 방문 기록이 있는 ${ret.known}명을 기준으로 계산합니다. 첫 방문일(firstSeen)과 마지막 방문일(lastSeen)의 차이가 1일·7일 이상이면 재방문으로 봅니다. 기록이 없는 사용자 ${ret.noSeen}명은 분모에서 빠집니다.</div>
+  </div>
+
+  <div class="card">
     <h2>결제 매출 상세 <span class="chip">stats_daily.iap_*</span></h2>
-    <div class="desc">앱에서 현금 결제가 끝나면 상품별 건수와 금액이 쌓입니다(스토어 등록 전에는 테스트 결제). 상품별 내역은 아래 표를 보세요.</div>
+    <div class="desc">선택한 기간의 상품별 결제 건수입니다(스토어 등록 전에는 테스트 결제). 과금 전환율·ARPU·ARPPU도 같은 기간 기준이에요.</div>
     <div class="tblwrap" style="margin-top:10px"><table class="tbl">
       <thead><tr><th>상품</th><th>ID</th><th>건수</th></tr></thead>
       <tbody>${prodRows || '<tr><td colspan="3" class="muted">아직 결제 기록이 없어요</td></tr>'}</tbody>
@@ -1634,15 +1885,66 @@ function renderAnalytics() {
   </div>
 
   <div class="card">
-    <h2>이탈 퍼널 <span class="chip">최근 ${rows.length}일 · stats_daily</span></h2>
-    <div class="desc">앱을 연 사람이 홈 → 1번 → 10번 → 세트 완료까지 어디서 빠지는지 봅니다. 앱이 기록한 일일 카운터를 합산한 값이에요.</div>
+    <h2>이탈 퍼널 <span class="chip">${esc(period.label)} · stats_daily</span></h2>
+    <div class="desc">앱을 연 사람이 홈 → 1번 → 10번 → 세트 완료까지 어디서 빠지는지 봅니다. 선택한 기간의 일일 카운터를 합산한 값이에요.</div>
     <div style="margin-top:12px">${rows.length ? bars : '<div class="emptybox"><div class="t">아직 쌓인 지표가 없어요</div><div class="s">앱을 설치해 플레이하면 stats_daily 에 하루 단위로 쌓입니다</div></div>'}</div>
   </div>
 
   <div class="grid c3" style="margin-top:12px">
-    <div class="stat blue"><div class="k">앱 열기</div><div class="v">${num(sums.app_open).toLocaleString()}</div><div class="s">최근 ${rows.length}일 합계</div></div>
+    <div class="stat blue"><div class="k">앱 열기</div><div class="v">${num(sums.app_open).toLocaleString()}</div><div class="s">${esc(period.label)} 합계</div></div>
     <div class="stat green"><div class="k">세트 완료</div><div class="v">${num(sums.set_complete).toLocaleString()}</div><div class="s">완주한 10문제 세트</div></div>
     <div class="stat amber"><div class="k">포기(모르겠어요)</div><div class="v">${num(sums.giveup).toLocaleString()}</div><div class="s">정답률 ${pct(num(sums.correct), Math.max(1, num(sums.answer)))}%</div></div>
+  </div>
+
+  <div class="card">
+    <h2>스테이지별 클리어율 · 이탈 지점 <span class="chip">stats_stages · stage_*</span></h2>
+    <div class="desc">레벨별로 <b>도전(stage_start)</b> 대비 <b>클리어(stage_complete)</b> 와 <b>시간 초과(stage_timeout)</b> 비율입니다. 시간 초과가 높은 레벨은 제한시간이 빡빡하다는 뜻이에요.</div>
+    <div class="wrap" style="margin-top:10px">
+      <span class="chip">도전 ${stageSum.start.toLocaleString()}</span>
+      <span class="chip green">클리어율 ${stageSum.clearRate}%</span>
+      <span class="chip amber">시간 초과 ${stageSum.timeoutRate}%</span>
+    </div>
+    <div class="tblwrap" style="margin-top:10px"><table class="tbl">
+      <thead><tr><th>스테이지</th><th>도전</th><th>클리어</th><th>클리어율</th><th>시간 초과율</th></tr></thead>
+      <tbody>${stageRows || '<tr><td colspan="5"><div class="emptybox"><div class="t">레벨별 기록이 아직 없어요</div><div class="s">stage_start · stage_complete · stage_timeout 이벤트가 stats_stages 에 쌓이면 레벨별로 보여 줍니다 (v1.5.4 앱 업데이트 후부터 기록)</div></div></td></tr>'}</tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2>캐릭터 성장 · 아이템 소비 <span class="chip">char_* · chest_*</span></h2>
+    <div class="desc">캐릭터 레벨업(코인·현금·광고)과 초월(합성·초월권), 상자 개봉 등급, 상품 판매 비중을 한눈에 봅니다.</div>
+    <div class="grid c2" style="margin-top:12px">
+      <div class="stat green"><div class="k">캐릭터 레벨업</div><div class="v">${growth.lvlAll.toLocaleString()}</div><div class="s">코인 ${growth.lvl.coin} · 현금 ${growth.lvl.cash} · 광고 ${growth.lvl.ad}</div></div>
+      <div class="stat amber"><div class="k">초월</div><div class="v">${growth.trAll.toLocaleString()}</div><div class="s">합성 ${growth.tr.dup} · 초월권 ${growth.tr.ticket}</div></div>
+    </div>
+    <div class="wrap" style="margin-top:10px">
+      <span class="chip">상자 개봉 ${growth.chestAll}</span>${chestBar}
+      <span class="chip">캐릭터 드랍 ${growth.drift}</span>
+      <span class="chip blue">무료 힌트 ${growth.freeHint} · 광고 힌트 ${growth.adHint}</span>
+    </div>
+    <div class="tblwrap" style="margin-top:10px"><table class="tbl">
+      <thead><tr><th>상품</th><th>ID</th><th>건수</th></tr></thead>
+      <tbody>${prodRows || '<tr><td colspan="3" class="muted">아직 결제 기록이 없어요</td></tr>'}</tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2>앱 삭제 <span class="chip">app_remove</span></h2>
+    <div class="desc"><b>앱 삭제는 Play 스토어·Firebase Analytics 의 <code>app_remove</code> 집계 기준</b>입니다. 앱이 스스로 삭제 이벤트를 보낼 수는 없어서, Firebase Analytics(또는 Play Console) 수치를 여기에 직접 넣어 함께 봅니다.</div>
+    <div class="grid c3" style="margin-top:12px">
+      <div class="stat amber"><div class="k">앱 삭제(기간 합)</div><div class="v">${appRemove.total.toLocaleString()}</div><div class="s">${esc(period.label)}</div></div>
+      <div class="stat blue"><div class="k">하루 평균 삭제</div><div class="v">${appRemove.perDay.toLocaleString()}</div><div class="s">앱 열기 ${appRemove.opens.toLocaleString()}회 대비</div></div>
+      <div class="stat green"><div class="k">삭제율</div><div class="v">${appRemove.rate}%</div><div class="s">삭제 ÷ 앱 열기(같은 기간)</div></div>
+    </div>
+    <div class="formrow" style="margin-top:12px">
+      <label class="fld"><span>오늘 삭제 수 입력</span><input type="number" id="anRemove" min="0" value="${state.analytics && state.analytics.appRemove !== "" ? state.analytics.appRemove : ""}" placeholder="예: 12"><div class="hint">Firebase Analytics → 이벤트 → app_remove 수치를 옮겨 적으면 위 카드·추이에 반영됩니다.</div></label>
+      <div class="btns" style="align-items:flex-end"><button class="btn primary" data-act="an:saveRemove">오늘 값 저장</button></div>
+    </div>
+    <div class="btns" style="margin-top:10px;gap:6px">
+      <a class="btn ghost sm" href="https://console.firebase.google.com/project/choseong-quiz/analytics/overview" target="_blank" rel="noopener">Firebase Analytics</a>
+      <a class="btn ghost sm" href="https://play.google.com/console/u/0/developers/7202593524567951156/app-list" target="_blank" rel="noopener">Play Console</a>
+    </div>
+    <div class="desc" style="margin-top:8px">Firebase: <code>Analytics → 이벤트 → app_remove</code> · Play Console: <code>앱 → 통계 → 설치 제거</code></div>
   </div>
 
   <div class="card">
@@ -1664,17 +1966,64 @@ function renderAnalytics() {
     <div class="desc">오답률이 높은 문항부터 보여 줍니다. 문제가 어렵거나 정답이 애매한 문항을 찾는 데 쓰세요.</div>
     <div class="tblwrap" style="margin-top:12px"><table class="tbl">
       <thead><tr><th>#</th><th>ID</th><th>문항</th><th>노출</th><th>오답률</th><th>포기율</th></tr></thead>
-      <tbody>${qRows || '<tr><td colspan="6"><div class="emptybox"><div class="t">문항별 지표가 아직 없어요</div><div class="s">앱에서 문제를 풀면 stats_questions 에 쌓입니다</div></div></td></tr>'}</tbody>
+      <tbody>${rankQuestions().slice(0, 8).map((r, i) => `<tr>
+      <td class="id">${i + 1}</td>
+      <td class="id">${esc(r.id)}</td>
+      <td><div class="q">${esc((questionIndex().get(r.id) || {}).question || "")}</div></td>
+      <td>${r.shown}</td>
+      <td><span class="chip ${r.wrongRate >= 50 ? "red" : r.wrongRate >= 30 ? "amber" : ""}">${r.wrongRate}%</span></td>
+      <td>${r.giveupRate}%</td>
+    </tr>`).join("") || '<tr><td colspan="6"><div class="emptybox"><div class="t">문항별 지표가 아직 없어요</div><div class="s">앱에서 문제를 풀면 stats_questions 에 쌓입니다</div></div></td></tr>'}</tbody>
     </table></div>
   </div>
 
   <div class="card">
-    <h2>일자별 원장 <span class="chip">stats_daily</span></h2>
+    <h2>${UNIT_LABEL[unit]} 원장 <span class="chip">stats_daily</span></h2>
+    <div class="desc">${esc(period.label)} 을(를) ${UNIT_LABEL[unit]} 단위로 묶은 표입니다. 위 카드와 같은 기간·같은 기준이에요.</div>
     <div class="tblwrap" style="margin-top:12px"><table class="tbl">
-      <thead><tr><th>날짜</th><th>앱 열기</th><th>홈</th><th>시작</th><th>세트 완료</th><th>답변</th><th>오답</th><th>포기</th></tr></thead>
-      <tbody>${dayRows || '<tr><td colspan="8"><div class="emptybox"><div class="t">기록 없음</div></div></td></tr>'}</tbody>
+      <thead><tr><th>${UNIT_LABEL[unit]}</th><th>앱 열기</th><th>시작</th><th>세트 완료</th><th>결제</th><th>광고(배너/전면/보상형)</th><th>앱 삭제</th></tr></thead>
+      <tbody>${ledgerRows || `<tr><td colspan="7"><div class="emptybox"><div class="t">기록 없음</div><div class="s">${esc(period.label)} 에 쌓인 stats_daily 가 없어요</div></div></td></tr>`}</tbody>
     </table></div>
   </div>`;
+}
+
+/* ---------- v1.5.4 기간·단위 조작 ---------- */
+function analyticsSetUnit(unit) {
+  state.analytics.unit = ["day", "month", "year"].indexOf(unit) >= 0 ? unit : "day";
+  render();
+}
+function analyticsSetPreset(p) {
+  const v = p === "all" ? "all" : Math.max(1, Number(p) || 14);
+  state.analytics.preset = v;
+  state.analytics.from = "";
+  state.analytics.to = "";
+  render();
+}
+function analyticsApplyRange() {
+  const from = String(($("#anFrom") || {}).value || "");
+  const to = String(($("#anTo") || {}).value || "");
+  if (!from || !to) { toast("시작일과 종료일을 모두 골라 주세요", "bad"); return; }
+  state.analytics.from = from;
+  state.analytics.to = to;
+  state.analytics.preset = "";
+  render();
+  toast("기간을 적용했어요 · " + from + " ~ " + to, "ok");
+}
+async function saveAppRemove() {
+  if (!guardWrite()) return;
+  const el = $("#anRemove");
+  const n = Math.max(0, Number(el && el.value) || 0);
+  const day = todayKey();
+  try {
+    await setDoc(doc(db, "stats_daily", day), { date: day, app_remove: n }, { merge: true });
+    state.analytics.appRemove = n;
+    await logAudit({ action: "stats.app_remove", target: "stats_daily", docPath: `stats_daily/${day}`, label: `앱 삭제 ${n}건 입력(${day})`, before: {}, after: { app_remove: n } });
+    toast("오늘 앱 삭제 수를 저장했어요", "ok");
+    await loadStats();
+    render();
+  } catch (e) {
+    toast("저장하지 못했어요: " + (e.message || e), "bad");
+  }
 }
 
 /* ============================================================
@@ -2063,9 +2412,12 @@ async function addLetter(data) {
     from: String(data.from || "운영자").slice(0, 20),
     at: Date.now(),
     target: data.target || { type: "all" },
-    reward: data.reward || { coins: 0, items: {}, chest: null },
     active: true
   };
+  /* #5721 — 선물이 없으면 reward 필드를 아예 넣지 않는다(빈 상자 오픈 방지) */
+  const rw = data.reward || {};
+  const giftItems = Object.keys(rw.items || {}).some((k) => Number(rw.items[k]) > 0);
+  if (Number(rw.coins) > 0 || giftItems || rw.chest) row.reward = rw;
   const next = [row].concat(list).slice(0, 200);
   await setDoc(doc(db, "config", "app"), { letters: next, updatedAt: serverTimestamp(), updatedBy: state.user.email }, { merge: true });
   state.config.letters = next;
@@ -2157,7 +2509,14 @@ const SHOP_BASE = [
   { id: "summon_ticket", name: "희귀 이상 소환권 1개", desc: "희귀·에픽·전설·초월 캐릭터 소환", coin: 300, krw: 1900, badge: "소환" },
   { id: "char_epic", name: "에픽 캐릭터 소환", desc: "에픽 등급 캐릭터 1종 즉시 해금", coin: 0, krw: 2900, cashOnly: true },
   { id: "char_legend", name: "전설 캐릭터 소환", desc: "전설 등급 캐릭터 1종 즉시 해금", coin: 0, krw: 5900, cashOnly: true },
-  { id: "char_myth", name: "초월 캐릭터 소환", desc: "초월 등급 캐릭터 1종 즉시 해금", coin: 0, krw: 9900, cashOnly: true }
+  { id: "char_myth", name: "초월 캐릭터 소환", desc: "초월 등급 캐릭터 1종 즉시 해금", coin: 0, krw: 9900, cashOnly: true },
+  /* v1.5.4 — 초월권 5종과 캐릭터 레벨업(현금) */
+  { id: "ticket1", name: "1성 초월권", desc: "1성 → 2성 초월", coin: 800, krw: 2900, badge: "초월" },
+  { id: "ticket2", name: "2성 초월권", desc: "2성 → 3성 초월", coin: 1200, krw: 3900, badge: "초월" },
+  { id: "ticket3", name: "3성 초월권", desc: "3성 → 4성 초월", coin: 1700, krw: 4900, badge: "초월" },
+  { id: "ticket4", name: "4성 초월권", desc: "4성 → 5성 초월", coin: 2300, krw: 5900, badge: "초월" },
+  { id: "ticket5", name: "5성 초월권", desc: "5성 → 6성 초월", coin: 3000, krw: 7900, badge: "초월" },
+  { id: "char_levelup", name: "캐릭터 레벨업(현금)", desc: "캐릭터를 바로 1레벨 올려요", coin: 0, krw: 1200, cashOnly: true }
 ];
 
 function shopRows() {
@@ -2823,6 +3182,11 @@ document.addEventListener("click", async (e) => {
   if (act === "users:letters") return go("letters");
   if (act === "letters:send") return sendLetterFromForm();
   if (act === "rev:save") return saveRevenue();
+  /* v1.5.4 이탈·수익화 — 단위·기간 */
+  if (act === "an:unit") return analyticsSetUnit(el.dataset.v);
+  if (act === "an:preset") return analyticsSetPreset(el.dataset.v);
+  if (act === "an:apply") return analyticsApplyRange();
+  if (act === "an:saveRemove") return saveAppRemove();
   if (act === "letters:del") return deleteLetter(el.dataset.id);
   if (act === "letters:gmail") {
     const l = letters().find((x) => x.id === el.dataset.id);
@@ -2969,6 +3333,10 @@ window.__choseongAdmin = {
   state, go, bootData, can,
   test: {
     parseBulk, analyzeBulk, funnelOf, rankQuestions, buildBackupSync, packValue, unpackValue,
-    statusOf, similarity, normText, deepMerge, defaultConfig, statsRange, letterTarget
+    statusOf, similarity, normText, deepMerge, defaultConfig, statsRange, letterTarget,
+    /* v1.5.4 — 기간·단위(일별·월별·연도별) · 전환율 · 리텐션 · 스테이지 · 성장 · 앱 삭제 */
+    analyticsPeriod, statsIn, groupStats, bucketOf, bucketLabel, shiftDay, daysBetween,
+    conversionOf, retentionOf, userSeen, stageStats, stageTotals, growthStats, appRemoveOf,
+    revenueOf, purchasesIn, tsDay
   }
 };

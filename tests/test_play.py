@@ -538,6 +538,20 @@ def main():
                     page.evaluate("() => UI.closeSheet(true)")
                     page.wait_for_timeout(240)
 
+                # ── v1.5.4: 캐릭터 성장(1~6성 · 레벨업 · 초월) ──
+                page.evaluate("""() => {
+                  Store.addCoins(12000);
+                  Store.gainCharacter('char_13', 2); Store.setMascot('char_13');
+                  Store.state.chars['char_13'] = { lv: 17, star: 2 };
+                  Store.state.dups['char_13'] = 2; Store.addItem('ticket2', 1);
+                  Store.save(); App.go('char');
+                }""")
+                page.wait_for_timeout(380)
+                review(page, "char", "[%d] 캐릭터 성장" % w)
+                shot(page, "캐릭터성장", w)
+                page.evaluate("() => App.go('home', {replace:true})")
+                page.wait_for_timeout(260)
+
                 # ── v1.5.1: 편지함 · 가방 · 희귀 소환 ──
                 page.evaluate("() => { Store.letterDebugAdd && Store.letterDebugAdd(); App.go('mailbox'); }")
                 page.wait_for_timeout(340)
@@ -565,9 +579,9 @@ def main():
                 shot(page, "가방", w)
                 # #5525 — 가방에는 보유 아이템만 (0개는 목록에 없다)
                 bagm = page.evaluate("""() => {
-                  const keys = ['syll', 'remove', 'meaning', 'time', 'double', 'shield', 'key', 'summon'];
+                  const items = Store.bagItems();
                   return { rows: document.querySelectorAll('.bag-card').length,
-                           owned: keys.filter((k) => Store.itemCount(k) > 0).length };
+                           owned: items.filter((i) => i.n > 0).length };
                 }""")
                 check(bagm["rows"] == bagm["owned"], "[%d] 가방에는 보유 아이템만" % w, bagm)
                 page.evaluate("() => { Store.state.items = {}; Store.save(); App.go('bag'); }")

@@ -53,7 +53,8 @@ var Store = (function () {
     pvpPlays: 0,
     guest: false,
     coins: 0,
-    items: { syll: 0, remove: 0, meaning: 0, time: 0, double: 0, shield: 0, key: 0, summon: 0, revive: 0 },
+    items: { syll: 0, remove: 0, meaning: 0, time: 0, double: 0, shield: 0, key: 0, summon: 0, revive: 0,
+             ticket1: 0, ticket2: 0, ticket3: 0, ticket4: 0, ticket5: 0 },
     letters: {},             /* v1.5.1 편지함 — 편지별 {read, claimed, at} */
     summonPity: 0,           /* v1.5.1 소환 천장 카운터 */
     summonCount: 0,
@@ -77,7 +78,12 @@ var Store = (function () {
     trophies: 0,
     mascot: 'char_03',
     hero: 'char_03',
-    extraUnlocks: []
+    extraUnlocks: [],
+    chars: {},               /* v1.5.4 캐릭터 성장 — { char_03: { lv: 1, star: 1 } } */
+    dups: {},                /* v1.5.4 같은 캐릭터 중복 수량(합성 재료) */
+    charAdDate: '',          /* 광고 레벨업을 센 날짜 */
+    charAdUsed: 0,           /* 오늘 광고 레벨업 횟수(최대 5) */
+    drops: 0                 /* 지금까지 캐릭터 드랍 획득 수(통계) */
   };
 
   var mem = null;
@@ -110,7 +116,8 @@ var Store = (function () {
     if (typeof S.guest !== 'boolean') S.guest = false;
     if (typeof S.coins !== 'number') S.coins = 0;
     if (!S.items || typeof S.items !== 'object' || Array.isArray(S.items)) S.items = {};
-    ['syll', 'remove', 'meaning', 'time', 'double', 'shield', 'key', 'summon', 'revive'].forEach(function (k) { if (typeof S.items[k] !== 'number') S.items[k] = 0; });
+    ['syll', 'remove', 'meaning', 'time', 'double', 'shield', 'key', 'summon', 'revive',
+     'ticket1', 'ticket2', 'ticket3', 'ticket4', 'ticket5'].forEach(function (k) { if (typeof S.items[k] !== 'number') S.items[k] = 0; });
     if (typeof S.theme !== 'string') S.theme = 'pastel';
     if (typeof S.removeAds !== 'boolean') S.removeAds = false;
     if (typeof S.passPremium !== 'boolean') S.passPremium = false;
@@ -131,6 +138,11 @@ var Store = (function () {
     if (typeof S.mascot !== 'string') S.mascot = 'char_03';
     if (typeof S.hero !== 'string') S.hero = 'char_03';
     if (!Array.isArray(S.extraUnlocks)) S.extraUnlocks = [];
+    if (!S.chars || typeof S.chars !== 'object' || Array.isArray(S.chars)) S.chars = {};
+    if (!S.dups || typeof S.dups !== 'object' || Array.isArray(S.dups)) S.dups = {};
+    if (typeof S.charAdDate !== 'string') S.charAdDate = '';
+    if (typeof S.charAdUsed !== 'number') S.charAdUsed = 0;
+    if (typeof S.drops !== 'number') S.drops = 0;
     if (!S.first) { S.first = FIRST; writeRaw(S); }
   })();
   function save() { writeRaw(S); }
@@ -206,14 +218,21 @@ var Store = (function () {
 
   /* ---------- 레벨·XP ----------
      레벨이 오를수록 어려운 문항 비중이 커진다. XP 는 정답마다(난이도·콤보 보너스) 쌓인다. */
-  function needFor(level) { return 100 + (level - 1) * 60; }      /* Lv.n → n+1 에 필요한 XP */
+  /* v1.5.4 — 레벨업을 천천히(#5664): Lv.1→2 에 220 XP, 이후 단계마다 조금씩 가파르게.
+     한 판(10문제) 만점이 약 200~250 XP 라서, 초반에는 한 판에 한 레벨 정도만 오른다.
+     스테이지가 끝없이 이어지는 게임이라 후반은 선형+제곱으로 넉넉히 벌려 둔다. */
+  function needFor(level) {
+    var lv = Math.max(1, level || 1);
+    return Math.round(220 + (lv - 1) * 70 + (lv - 1) * (lv - 1) * 6);   /* Lv.n → n+1 에 필요한 XP */
+  }
   function levelOf(xp) {
     var lv = 1, rest = Math.max(0, xp || 0);
     while (lv < 99 && rest >= needFor(lv)) { rest -= needFor(lv); lv += 1; }
     return lv;
   }
-  function levelInfo() {
-    var xp = Math.max(0, S.xp || 0);
+  /** 특정 XP 값의 레벨·진행도 — 결과 화면의 게이지가 '오르기 전 → 오른 뒤'를 계산할 때 쓴다 */
+  function levelInfoFor(xpRaw) {
+    var xp = Math.max(0, xpRaw || 0);
     var lv = levelOf(xp);
     var start = 0;
     for (var i = 1; i < lv; i++) start += needFor(i);
@@ -224,6 +243,7 @@ var Store = (function () {
       left: Math.max(0, need - cur)
     };
   }
+  function levelInfo() { return levelInfoFor(S.xp || 0); }
   function addXp(n) {
     var from = levelInfo().level;
     S.xp = Math.max(0, (S.xp || 0) + Math.max(0, Math.round(n || 0)));
@@ -939,10 +959,14 @@ var Store = (function () {
     var wobble = 1 + (Math.random() * 0.4 - 0.2);           /* ±20% 코인 흔들림 */
     var rw = { coins: Math.round(t.coins * wobble / 10) * 10, items: {}, xp: t.xp || 0, trophy: t.trophy || 0 };
     Object.keys(t.items || {}).forEach(function (k) { rw.items[k] = t.items[k]; });
+    /* v1.5.4 — 상자 등급·현재 레벨 기준 확률표대로 캐릭터 1종(개봉 연출 때 같이 보여 준다) */
+    var cd = chestDrop(t.key);
+    if (cd) rw.char = cd;
     slot.opened = true;
     slot.rw = rw;
     save();
-    if (window.Analytics) Analytics.event('chest_open', { tier: t.key, slot: i, coins: rw.coins });
+    if (window.Analytics) Analytics.event('chest_open', { tier: t.key, slot: i, coins: rw.coins, char: cd ? (cd.id + ':' + cd.star) : '' });
+    if (window.Remote && Remote.stat) Remote.stat('chest_' + t.key, { tier: t.key });
     return { ok: true, tier: t, reward: rw };
   }
   /** '받기' — 실제 지급 + 칸 비우기 */
@@ -1098,6 +1122,11 @@ var Store = (function () {
     { id: 'shield2', name: '연속 출석 보호권 2개', desc: '하루 걸러도 출석이 이어져요', coin: 650, krw: 900, item: 'shield', n: 2 },
     { id: 'theme-paper', name: '테마 · 종이와 먹', desc: '담백한 종이 질감 스킨', coin: 3000, krw: 1500, theme: 'paper' },
     { id: 'summon_ticket', name: '희귀 이상 소환권 1개', desc: '희귀·에픽·전설·초월 캐릭터 소환', coin: 300, krw: 1900, item: 'summon', n: 1, badge: '소환' },
+    { id: 'ticket1', name: '1성 초월권', desc: '1성 → 2성 초월 (Lv.20 도달 시)', coin: 800, krw: 2900, item: 'ticket1', n: 1, badge: '초월' },
+    { id: 'ticket2', name: '2성 초월권', desc: '2성 → 3성 초월 (Lv.40 도달 시)', coin: 1200, krw: 3900, item: 'ticket2', n: 1, badge: '초월' },
+    { id: 'ticket3', name: '3성 초월권', desc: '3성 → 4성 초월 (Lv.60 도달 시)', coin: 1700, krw: 4900, item: 'ticket3', n: 1, badge: '초월' },
+    { id: 'ticket4', name: '4성 초월권', desc: '4성 → 5성 초월 (Lv.80 도달 시)', coin: 2300, krw: 5900, item: 'ticket4', n: 1, badge: '초월' },
+    { id: 'ticket5', name: '5성 초월권', desc: '5성 → 6성 초월 (Lv.100 도달 시)', coin: 3000, krw: 7900, item: 'ticket5', n: 1, badge: '초월' },
     { id: 'char_epic', name: '에픽 캐릭터 소환', desc: '에픽 등급 캐릭터 1종 즉시 해금', krw: 2900, cashOnly: true, character: 'epic' },
     { id: 'char_legend', name: '전설 캐릭터 소환', desc: '전설 등급 캐릭터 1종 즉시 해금', krw: 5900, cashOnly: true, character: 'legend' },
     { id: 'char_myth', name: '초월 캐릭터 소환', desc: '초월 등급 캐릭터 1종 즉시 해금', krw: 9900, cashOnly: true, character: 'myth' }
@@ -1107,9 +1136,17 @@ var Store = (function () {
     var pool = M.list().filter(function (m) {
       return M.tier(m.id).key === tierKey && !isMascotUnlocked(m.id);
     });
-    if (!pool.length) return null;
+    if (!pool.length) {
+      /* 이미 그 등급을 다 모았으면 중복 1개(합성 재료)로 준다 — 결제가 헐무되지 않게 */
+      var all = M.list().filter(function (m) { return M.tier(m.id).key === tierKey; });
+      if (!all.length) return null;
+      var dupM = all[Math.floor(Math.random() * all.length)];
+      gainCharacter(dupM.id, charState(dupM.id).star);
+      return { id: dupM.id, name: dupM.name, num: dupM.num, dup: true };
+    }
     S.extraUnlocks = S.extraUnlocks || [];
     S.extraUnlocks.push(pool[0].id);
+    writeChar(pool[0].id, { lv: 1, star: starRangeOf(pool[0].id).start });
     save();
     return pool[0];
   }
@@ -1170,18 +1207,37 @@ var Store = (function () {
   }
   function setEmail(e) { S.email = String(e || ''); save(); }
 
-  /** 편지함 목록 — 새 편지가 위, 읽음·받음 상태 포함 */
+  /** 보상이 실제로 들어 있는 편지인가 — 빈 {coins:0, items:{}, chest:null} 은 선물 아님(#5721) */
+  function letterHasGift(rw) {
+    if (!rw || typeof rw !== 'object') return false;
+    if ((Number(rw.coins) || 0) > 0) return true;
+    if ((Number(rw.xp) || 0) > 0) return true;
+    if ((Number(rw.trophy) || 0) > 0) return true;
+    if (rw.chest) return true;
+    if (rw.items && typeof rw.items === 'object') {
+      var sum = 0;
+      Object.keys(rw.items).forEach(function (k) { sum += Math.max(0, Number(rw.items[k]) || 0); });
+      if (sum > 0) return true;
+    }
+    return !!(rw.passPremium || rw.removeAds);
+  }
+
+  /** 편지함 목록 — 새 편지가 위, 읽음·받음·삭제 상태 포함 */
   function letters() {
     var out = lettersRaw().filter(letterForMe).map(function (l) {
       var st = (S.letters || {})[l.id] || {};
       return {
         id: l.id, title: l.title || '편지', body: l.body || '', from: l.from || '운영자',
-        reward: l.reward || null, at: l.at || 0,
-        read: !!st.read, claimed: !!st.claimed
+        reward: l.reward || null, gift: letterHasGift(l.reward), at: l.at || 0,
+        read: !!st.read, claimed: !!st.claimed, deleted: !!st.deleted
       };
     });
     out.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
     return out;
+  }
+  /** 내 편지함에 보이는 편지 — 삭제(숨김)한 편지는 뺀다 */
+  function lettersVisible() {
+    return letters().filter(function (l) { return !l.deleted; });
   }
   function letter(id) {
     var all = letters();
@@ -1189,10 +1245,46 @@ var Store = (function () {
     return null;
   }
   function letterCounts() {
-    var all = letters();
+    var all = lettersVisible();
     var unread = 0, claimable = 0;
-    all.forEach(function (l) { if (!l.read) unread += 1; if (l.reward && !l.claimed) claimable += 1; });
+    all.forEach(function (l) { if (!l.read) unread += 1; if (l.gift && !l.claimed) claimable += 1; });
     return { total: all.length, unread: unread, claimable: claimable };
+  }
+  /** 삭제 가능한가 — 읽은 편지만. 선물이 있는 편지는 선물을 받은 뒤에만 */
+  function letterDeletable(id) {
+    var l = letter(id);
+    if (!l) return { ok: false, reason: 'none' };
+    if (!l.read) return { ok: false, reason: 'unread' };
+    if (l.gift && !l.claimed) return { ok: false, reason: 'gift' };
+    return { ok: true, letter: l };
+  }
+  function letterDelete(id) {
+    var chk = letterDeletable(id);
+    if (!chk.ok) return chk;
+    S.letters = S.letters || {};
+    var st = S.letters[id] = S.letters[id] || {};
+    st.read = true;
+    st.deleted = true;
+    st.deletedAt = Date.now();
+    save();
+    if (window.Analytics) Analytics.event('letter_delete', { id: id });
+    return { ok: true, id: id };
+  }
+  /** 읽은 편지 비우기 — 삭제 가능한(선물 받은) 편지를 한 번에 숨긴다 */
+  function lettersClearRead() {
+    var n = 0;
+    letters().forEach(function (l) {
+      if (l.deleted) return;
+      var chk = letterDeletable(l.id);
+      if (!chk.ok) return;
+      var st = (S.letters[l.id] = S.letters[l.id] || {});
+      st.deleted = true;
+      st.deletedAt = Date.now();
+      n += 1;
+    });
+    save();
+    if (n && window.Analytics) Analytics.event('letter_clear_read', { n: n });
+    return { ok: true, n: n };
   }
   function letterRead(id) {
     S.letters = S.letters || {};
@@ -1205,6 +1297,8 @@ var Store = (function () {
   function letterClaim(id) {
     var l = letter(id);
     if (!l) return { ok: false, reason: 'none' };
+    /* #5721 — 빈 보상 객체가 붙은 일반 편지는 선물이 아니다(빈 상자 오픈 방지) */
+    if (!l.gift) return { ok: false, reason: 'nogift' };
     S.letters = S.letters || {};
     var st = S.letters[id] = S.letters[id] || {};
     st.read = true;
@@ -1244,7 +1338,12 @@ var Store = (function () {
     { k: 'shield', name: '출석 보호권', desc: '하루 걸러도 출석이 이어져요', icon: 'lock', use: true },
     { k: 'key', name: '상자 열쇠', desc: '기다리지 않고 바로 열어요', icon: 'key', use: false },
     { k: 'summon', name: '캐릭터 소환권', desc: '희귀 이상 캐릭터를 소환해요', icon: 'ticket', use: false },
-    { k: 'revive', name: '부활권', desc: '한 판을 이어서 풀어요', icon: 'flame', use: false }
+    { k: 'revive', name: '부활권', desc: '한 판을 이어서 풀어요', icon: 'flame', use: false },
+    { k: 'ticket1', name: '1성 초월권', desc: '1성 캐릭터를 2성으로 초월', icon: 'xp', use: false },
+    { k: 'ticket2', name: '2성 초월권', desc: '2성 캐릭터를 3성으로 초월', icon: 'xp', use: false },
+    { k: 'ticket3', name: '3성 초월권', desc: '3성 캐릭터를 4성으로 초월', icon: 'xp', use: false },
+    { k: 'ticket4', name: '4성 초월권', desc: '4성 캐릭터를 5성으로 초월', icon: 'xp', use: false },
+    { k: 'ticket5', name: '5성 초월권', desc: '5성 캐릭터를 6성으로 초월', icon: 'xp', use: false }
   ];
   function bagItems() {
     return BAG_KINDS.map(function (b) {
@@ -1288,20 +1387,29 @@ var Store = (function () {
     if (tier.key === 'legend' || tier.key === 'myth') S.summonPity = 0;
     var pool = M.list().filter(function (m) { return M.tier(m.id).key === tier.key; });
     var fresh = pool.filter(function (m) { return !isMascotUnlocked(m.id); });
-    var got = null, dup = false, refund = 0;
+    var got = null, dup = false, refund = 0, dupsGot = 0;
     if (fresh.length) {
       got = fresh[Math.floor(Math.random() * fresh.length)];
       S.extraUnlocks = S.extraUnlocks || [];
       S.extraUnlocks.push(got.id);
+      writeChar(got.id, { lv: 1, star: starRangeOf(got.id).start });
     } else if (pool.length) {
       dup = true;
       got = pool[Math.floor(Math.random() * pool.length)];
-      refund = tier.refund;
-      addCoins(refund);
+      /* v1.5.4 — 중복은 바로 코인으로 바꾸지 않고 합성 재료(중복 수량)로 쌓는다.
+         이미 최대 성급까지 뚫린 캐릭터만 코인으로 돌려준다. */
+      var cs = charState(got.id);
+      if (cs && cs.star < cs.starMax) {
+        gainCharacter(got.id, cs.star);      /* 같은 성급 → 중복 +1 */
+        dupsGot = dupCount(got.id);
+      } else {
+        refund = tier.refund;
+        addCoins(refund);
+      }
     }
     S.summonCount = (S.summonCount || 0) + 1;
     save();
-    return { tier: tier.key, tierName: tier.name, pct: tier.pct, mascot: got ? { id: got.id, name: got.name, num: got.num } : null, dup: dup, refund: refund };
+    return { tier: tier.key, tierName: tier.name, pct: tier.pct, mascot: got ? { id: got.id, name: got.name, num: got.num } : null, dup: dup, refund: refund, dups: dupsGot };
   }
   /** n회 소환 — 소환권이 있으면 먼저 쓰고, 모자라면 코인 */
   function summon(n) {
@@ -1331,20 +1439,29 @@ var Store = (function () {
     var remote = (window.Remote && Remote.shopConfig) ? Remote.shopConfig() : null;
     if (!Array.isArray(remote) || !remote.length) return SHOP.slice();
     var out = [];
+    var seen = {};
     remote.forEach(function (r) {
       if (!r || !r.id || r.active === false) return;
       var base = SHOP.filter(function (x) { return x.id === r.id; })[0];
       if (!base) return;
+      seen[r.id] = 1;
       out.push({
         id: base.id, name: r.name || base.name, desc: r.desc || base.desc,
         price: (typeof r.price === 'number' ? r.price : base.price),
         coinPrice: (typeof r.coinPrice === 'number' ? r.coinPrice : (base.currency === 'coin' ? base.price : 0)),
         currency: r.currency || base.currency,
         badge: r.badge || '', order: (typeof r.order === 'number' ? r.order : 99),
-        item: base.item, n: base.n, theme: base.theme, character: base.character
+        item: base.item, n: base.n, theme: base.theme, character: base.character,
+        coin: base.coin, krw: base.krw, cashOnly: base.cashOnly, ad: base.ad
       });
     });
-    out.sort(function (a, b) { return a.order - b.order; });
+    /* v1.5.4 — 어드민 상점 목록이 예전 것이어도 새로 추가된 기본 상품(초월권 등)은 보인다 */
+    SHOP.forEach(function (p) { if (!seen[p.id]) out.push(p); });
+    out.sort(function (a, b) {
+      var ao = (typeof a.order === 'number') ? a.order : 99;
+      var bo = (typeof b.order === 'number') ? b.order : 99;
+      return ao - bo;
+    });
     return out.length ? out : SHOP.slice();
   }
   /** 상점 구매 — method: 'coin' | 'krw'. 현금은 스토어 등록 전까지 모의 결제로 처리한다. */
@@ -1416,12 +1533,272 @@ var Store = (function () {
   }
   function mascotBonus() {
     var M = cat(); if (!M) return { score: 0, coins: 0, xp: 0, combo: 0, pvpTime: 0, freeHint: 0 };
-    return M.bonus(mascotId());
+    return charBonus(mascotId());
   }
   function mascotTier() {
     var M = cat(); if (!M) return null;
     return M.tier(mascotId());
   }
+
+  /* ============================================================
+     v1.5.4 — 캐릭터 성장 (1~6성 · 레벨 1~100 · 합성/초월권)
+     ------------------------------------------------------------
+     · 등급별 시작 성급 → 최대 성급
+         노멀 1→1 · 희귀 1→3 · 에픽 1→4 · 전설 2→5 · 초월 3→6
+     · 성급별 레벨 상한: 1성 20 · 2성 40 · 3성 60 · 4성 80 · 5성 100 · 6성 100
+     · 능력치 3축(점수% · 코인% · +시간초)이 레벨·성급이 오를수록 함께 오른다.
+     · 레벨업: 포인트(코인) · 현금(₩, 테스트 결제) · 보상형 광고(하루 5회)
+     · 초월: 같은 캐릭터 중복 2개 합성 또는 N성 초월권
+     ============================================================ */
+  var STAR_CAP = { 1: 20, 2: 40, 3: 60, 4: 80, 5: 100, 6: 100 };
+  var RARITY_STAR = {
+    normal: { start: 1, max: 1 },
+    rare:   { start: 1, max: 3 },
+    epic:   { start: 1, max: 4 },
+    legend: { start: 2, max: 5 },
+    myth:   { start: 3, max: 6 }
+  };
+  /* 레벨·성급 1당 오르는 양 — 화면에 그대로 적어 두는 투명한 수치 */
+  var GROWTH = {
+    scoreLv: 0.004, coinLv: 0.003,
+    scoreStar: 0.05, coinStar: 0.04,
+    timeLvStep: 25,      /* 25레벨마다 +1초 */
+    timeStar: 1,         /* 성급 1 오를 때마다 +1초 */
+    sixStar: { score: 0.10, coin: 0.10, time: 2 },
+    adPerDay: 5,
+    levelCashKrw: 1200,
+    dupNeed: 2
+  };
+  function today() { return (window.UI && UI.date) ? UI.date.today() : new Date().toISOString().slice(0, 10); }
+  function rarityOf(id) {
+    var M = cat(); if (!M) return 'normal';
+    return (M.tier(id) || {}).key || 'normal';
+  }
+  function starRangeOf(id) {
+    var r = RARITY_STAR[rarityOf(id)] || RARITY_STAR.normal;
+    return { start: r.start, max: r.max };
+  }
+  function dupCount(id) { return (S.dups && S.dups[id]) || 0; }
+  /** 캐릭터 한 마리의 성장 상태 — 저장값이 없으면 등급 시작 성급 · Lv.1 */
+  function charState(id) {
+    var M = cat(); if (!M) return null;
+    var m = M.get(id); if (!m) return null;
+    var range = starRangeOf(id);
+    var st = (S.chars && S.chars[id]) || null;
+    var star = st ? Math.max(range.start, Math.min(range.max, Number(st.star) || range.start)) : range.start;
+    var cap = STAR_CAP[star] || 20;
+    var lv = st ? Math.max(1, Math.min(cap, Number(st.lv) || 1)) : 1;
+    var tier = M.tier(id);
+    return {
+      id: id, name: m.name, num: m.num, unlockLevel: m.unlockLevel,
+      rarity: rarityOf(id), tier: tier, tierName: tier.name,
+      star: star, starStart: range.start, starMax: range.max, cap: cap, lv: lv,
+      maxed: star >= range.max && lv >= cap,
+      dups: dupCount(id),
+      nextStar: star < range.max ? star + 1 : 0,
+      ticket: star < range.max ? ('ticket' + star) : ''
+    };
+  }
+  /** 성장 반영 능력치 — 등급 기본값 + 레벨 + 성급(+6성 진급 보너스) */
+  function charBonus(id) {
+    var M = cat();
+    var base = M ? M.bonus(id) : { score: 0, coins: 0, xp: 0, combo: 0, pvpTime: 0, freeHint: 0 };
+    var c = charState(id);
+    if (!c) return base;
+    var lv = c.lv - 1, extra = c.star - 1;
+    var six = c.star >= 6 ? GROWTH.sixStar : { score: 0, coin: 0, time: 0 };
+    return {
+      score: base.score + GROWTH.scoreLv * lv + GROWTH.scoreStar * extra + six.score,
+      coins: base.coins + GROWTH.coinLv * lv + GROWTH.coinStar * extra + six.coin,
+      xp: base.xp, combo: base.combo, freeHint: base.freeHint,
+      pvpTime: base.pvpTime + Math.floor(lv / GROWTH.timeLvStep) + GROWTH.timeStar * extra + six.time,
+      lv: c.lv, star: c.star, cap: c.cap
+    };
+  }
+  /** 다음 레벨까지 필요한 코인 — 레벨이 높을수록 조금씩 비싸진다 */
+  function charLevelCost(id) {
+    var c = charState(id);
+    if (!c) return 0;
+    return 20 + c.lv * 8;
+  }
+  function charLevelKrw() { return GROWTH.levelCashKrw; }
+  function charAdLeft() {
+    if (S.charAdDate !== today()) return GROWTH.adPerDay;
+    return Math.max(0, GROWTH.adPerDay - (S.charAdUsed || 0));
+  }
+  function bumpCharAd() {
+    if (S.charAdDate !== today()) { S.charAdDate = today(); S.charAdUsed = 0; }
+    S.charAdUsed = (S.charAdUsed || 0) + 1;
+    save();
+  }
+  function writeChar(id, patch) {
+    S.chars = S.chars || {};
+    var cur = S.chars[id] || { lv: 1, star: starRangeOf(id).start };
+    Object.keys(patch || {}).forEach(function (k) { cur[k] = patch[k]; });
+    S.chars[id] = cur;
+    save();
+    return charState(id);
+  }
+  /** 레벨업 — how: 'coin' | 'krw' | 'ad' */
+  function charLevelUp(id, how) {
+    var c = charState(id);
+    if (!c) return { ok: false, reason: 'none' };
+    if (!isMascotUnlocked(id)) return { ok: false, reason: 'locked' };
+    if (c.lv >= c.cap) return { ok: false, reason: 'cap', cap: c.cap, star: c.star };
+    var cost = charLevelCost(id), krw = 0;
+    if (how === 'coin') {
+      if ((S.coins || 0) < cost) return { ok: false, reason: 'coins', need: cost, coins: S.coins || 0 };
+      S.coins -= cost;
+    } else if (how === 'ad') {
+      if (charAdLeft() <= 0) return { ok: false, reason: 'ad', left: 0 };
+      bumpCharAd();
+    } else if (how === 'krw') {
+      krw = GROWTH.levelCashKrw;
+    } else {
+      return { ok: false, reason: 'how' };
+    }
+    var next = writeChar(id, { lv: c.lv + 1 });
+    if (window.Analytics) Analytics.event('char_levelup', { id: id, how: how, lv: next.lv, star: next.star });
+    return { ok: true, how: how, cost: cost, krw: krw, char: next, adLeft: charAdLeft() };
+  }
+  /** 초월 가능한지 — 현재 성급의 최대 레벨에 닿았고 아직 최대 성급이 아닐 때 */
+  function charTranscendInfo(id) {
+    var c = charState(id);
+    if (!c) return { ok: false, reason: 'none' };
+    if (c.star >= c.starMax) return { ok: false, reason: 'max', char: c };
+    var ticketKey = 'ticket' + c.star;
+    return {
+      ok: c.lv >= c.cap, reason: c.lv >= c.cap ? '' : 'level',
+      char: c, from: c.star, to: c.star + 1, needLv: c.cap, lv: c.lv,
+      dupNeed: GROWTH.dupNeed, dups: dupCount(id),
+      ticket: ticketKey, tickets: itemCount(ticketKey),
+      ticketName: (c.star) + '성 초월권'
+    };
+  }
+  /** 초월 — how: 'dup'(같은 캐릭터 중복 2개) | 'ticket'(N성 초월권) */
+  function charTranscend(id, how) {
+    var info = charTranscendInfo(id);
+    if (!info.ok) return { ok: false, reason: info.reason || 'no', info: info };
+    var c = info.char;
+    if (how === 'dup') {
+      if (dupCount(id) < GROWTH.dupNeed) return { ok: false, reason: 'dups', need: GROWTH.dupNeed, have: dupCount(id) };
+      S.dups[id] = dupCount(id) - GROWTH.dupNeed;
+    } else if (how === 'ticket') {
+      if (!useItem(info.ticket)) return { ok: false, reason: 'ticket', need: info.ticket };
+    } else {
+      return { ok: false, reason: 'how' };
+    }
+    var next = writeChar(id, { star: c.star + 1, lv: Math.min(c.lv, STAR_CAP[c.star + 1] || 100) });
+    if (window.Analytics) Analytics.event('char_transcend', { id: id, how: how, star: next.star });
+    return { ok: true, how: how, from: c.star, to: next.star, char: next };
+  }
+
+  /* ---------- 스테이지 시간제한 ----------
+     Lv.1 은 시간제한 없음. Lv.2 부터 문제당 제한시간이 붙고 레벨이 오를수록 짧아진다(최소 9초).
+     실제 적용 = 스테이지 기본 + 장착 캐릭터의 +시간(초) + (시간 +5초 아이템). */
+  function stageTimeFor(level) {
+    var lv = Math.max(1, Math.floor(level || 1));
+    if (lv <= 1) return 0;
+    return Math.max(9, Math.round(25 - (lv - 2) * 1.4));
+  }
+  function quizTimeLimit(level) {
+    var base = stageTimeFor(level);
+    var b = mascotBonus();
+    var bonus = Math.max(0, Math.round((b && b.pvpTime) || 0));
+    return { level: Math.max(1, level || 1), base: base, char: base ? bonus : 0, total: base ? base + bonus : 0 };
+  }
+
+  /* ---------- 캐릭터 드랍 ----------
+     스테이지 레벨(또는 상자 등급)별 성급 확률. 높은 성급부터 굴려서 여러 성급이
+     100%인 고레벨에서는 가장 높은 성급이 확정된다(표를 그대로 읽으면 된다). */
+  var DROP_TABLE = [
+    { min: 20, rates: { 1: 100, 2: 100, 3: 100, 4: 100, 5: 100 } },
+    { min: 16, rates: { 1: 100, 2: 100, 3: 100, 4: 100, 5: 80 } },
+    { min: 13, rates: { 1: 100, 2: 100, 3: 100, 4: 80, 5: 50 } },
+    { min: 10, rates: { 1: 100, 2: 100, 3: 80, 4: 50, 5: 20 } },
+    { min: 8,  rates: { 1: 100, 2: 80, 3: 50, 4: 20, 5: 0 } },
+    { min: 6,  rates: { 1: 80, 2: 50, 3: 20, 4: 0, 5: 0 } },
+    { min: 4,  rates: { 1: 50, 2: 20, 3: 0, 4: 0, 5: 0 } },
+    { min: 1,  rates: { 1: 20, 2: 0, 3: 0, 4: 0, 5: 0 } }
+  ];
+  function dropRates(level) {
+    var lv = Math.max(1, Math.floor(level || 1));
+    for (var i = 0; i < DROP_TABLE.length; i++) if (lv >= DROP_TABLE[i].min) return DROP_TABLE[i].rates;
+    return DROP_TABLE[DROP_TABLE.length - 1].rates;
+  }
+  /** 성급 뽑기 — rnd(0~1)를 넘기면 그 값으로 결정(테스트용) */
+  function rollDropStar(level, rnd) {
+    var rates = dropRates(level);
+    var r = (typeof rnd === 'number') ? Math.max(0, Math.min(0.999999, rnd)) : Math.random();
+    for (var star = 5; star >= 1; star--) {
+      var chance = (rates[star] || 0) / 100;
+      if (chance <= 0) continue;
+      if (r < chance) return star;
+      r -= chance;
+    }
+    return 0;
+  }
+  function dropPoolForStar(star) {
+    var M = cat(); if (!M) return [];
+    return M.list().filter(function (m) {
+      var r = RARITY_STAR[M.tier(m.id).key];
+      return !!r && star >= r.start && star <= r.max;
+    });
+  }
+  /** 캐릭터 한 마리 획득 — 처음이면 해금, 더 높은 성급이면 진급, 아니면 중복 +1 */
+  function gainCharacter(id, star) {
+    var c = charState(id);
+    if (!c) return null;
+    var s = Math.max(1, Math.min(6, Math.floor(star || 1)));
+    if (!isMascotUnlocked(id)) {
+      S.extraUnlocks = S.extraUnlocks || [];
+      if (S.extraUnlocks.indexOf(id) < 0) S.extraUnlocks.push(id);
+      writeChar(id, { lv: 1, star: Math.max(c.starStart, s) });
+      return { id: id, name: c.name, num: c.num, star: Math.max(c.starStart, s), kind: 'new' };
+    }
+    if (s > c.star) {
+      var next = writeChar(id, { star: s, lv: Math.min(c.lv, STAR_CAP[s] || 100) });
+      return { id: id, name: c.name, num: c.num, star: next.star, from: c.star, kind: 'up' };
+    }
+    S.dups = S.dups || {};
+    S.dups[id] = dupCount(id) + 1;
+    save();
+    return { id: id, name: c.name, num: c.num, star: c.star, kind: 'dup', dups: S.dups[id] };
+  }
+  /** 스테이지 클리어·상자 오픈 드랍 — 확률표에 걸리면 캐릭터 1종 */
+  function rollCharacterDrop(level, rnd) {
+    var star = rollDropStar(level, rnd);
+    if (!star) return null;
+    var pool = dropPoolForStar(star);
+    if (!pool.length) return null;
+    var m = pool[Math.floor(Math.random() * pool.length)];
+    var got = gainCharacter(m.id, star);
+    if (!got) return null;
+    S.drops = (S.drops || 0) + 1;
+    save();
+    got.level = Math.max(1, Math.floor(level || 1));
+    if (window.Analytics) Analytics.event('char_drop', { id: got.id, star: got.star, kind: got.kind, level: got.level });
+    if (window.Remote && Remote.stat) Remote.stat('char_drop', { id: got.id, star: got.star, level: got.level });
+    return got;
+  }
+  var CHEST_DROP_LEVEL = { normal: 2, rare: 5, epic: 9, legend: 13, myth: 17 };
+  /** 보물상자 오픈 드랍 — 상자 등급 기준과 현재 프로필 레벨 중 높은 쪽 */
+  function chestDrop(tierKey, rnd) {
+    var basis = CHEST_DROP_LEVEL[tierKey] || 2;
+    return rollCharacterDrop(Math.max(levelInfo().level, basis), rnd);
+  }
+
+  function mascotTierOf(id) { var M = cat(); return M ? M.tier(id) : null; }
+  function charList() {
+    var M = cat(); if (!M) return [];
+    return M.list().map(function (m) {
+      var c = charState(m.id);
+      c.unlocked = isMascotUnlocked(m.id);
+      return c;
+    });
+  }
+  function charDropTable(level) { return clone(dropRates(level)); }
+
   function score() {
     var b = mascotBonus();
     return Math.round(((S.stats.c || 0) * SCORE_PER + (S.pvpPlays || 0) * 20) * (1 + (b.score || 0)));
@@ -1450,6 +1827,7 @@ var Store = (function () {
       winRate: battles ? Math.round(rec.wins / battles * 100) : 0,
       accuracy: acc,
       mascot: mascotId(), hero: heroId(), tier: mascotTier(), bonus: mascotBonus(),
+      char: charState(mascotId()),
       mascotCount: mascotUnlockedCount(), mascotTotal: mascotList().length || 40,
       trophies: (S.trophies || 0) + stages + rec.wins,
       words: learnedCount(), total: BANK.items.length,
@@ -1477,7 +1855,7 @@ var Store = (function () {
     mergeRemote: mergeRemote, isPublished: isPublished,
     dailySet: dailySet, stageSet: stageSet, pvpSet: pvpSet, nextRun: nextRun, noteShown: noteShown, isRecent: isRecent, topicsOfSet: topicsOfSet, progress: progress,
     composeRefs: composeRefs, materialize: materialize, poolForLevel: poolForLevel,
-    levelInfo: levelInfo, levelOf: levelOf, addXp: addXp, levelBand: levelBand, xpForAnswer: xpForAnswer,
+    levelInfo: levelInfo, levelInfoFor: levelInfoFor, levelOf: levelOf, addXp: addXp, levelBand: levelBand, xpForAnswer: xpForAnswer, needFor: needFor,
     identity: identity, setIdentity: setIdentity, setGuest: setGuest, pvpRecord: pvpRecord, applyPvpResult: applyPvpResult,
     histOf: histOf, noteAnswer: noteAnswer,
     day: day, beginDay: beginDay, saveDayProgress: saveDayProgress, finishDay: finishDay,
@@ -1510,8 +1888,21 @@ var Store = (function () {
     /* v1.5.1 — 레벨·편지함·가방·소환 */
     levelBand: levelBand, levelProgress: levelProgress, needsPack: needsPack, localLevels: localLevels,
     letters: letters, letter: letter, letterCounts: letterCounts, letterRead: letterRead,
+    lettersVisible: lettersVisible, letterHasGift: letterHasGift, letterDeletable: letterDeletable,
+    letterDelete: letterDelete, lettersClearRead: lettersClearRead,
     letterClaim: letterClaim, letterDebugAdd: letterDebugAdd, setEmail: setEmail, myEmail: identityEmail,
     bagItems: bagItems, bagCount: bagCount,
-    summonRates: summonRates, summonPrice: summonPrice, summon: summon, summonOne: summonOne
+    summonRates: summonRates, summonPrice: summonPrice, summon: summon, summonOne: summonOne,
+    /* v1.5.4 — 캐릭터 성장(1~6성) · 스테이지 시간제한 · 드랍 */
+    STAR_CAP: STAR_CAP, RARITY_STAR: RARITY_STAR, GROWTH: GROWTH,
+    charState: charState, charBonus: charBonus, charList: charList,
+    charLevelUp: charLevelUp, charLevelCost: charLevelCost, charLevelKrw: charLevelKrw,
+    charAdLeft: charAdLeft, charAdUsed: function () { return S.charAdDate === today() ? (S.charAdUsed || 0) : 0; },
+    charTranscendInfo: charTranscendInfo, charTranscend: charTranscend,
+    gainCharacter: gainCharacter, dupCount: dupCount,
+    stageTimeFor: stageTimeFor, quizTimeLimit: quizTimeLimit,
+    dropRates: dropRates, charDropTable: charDropTable, rollDropStar: rollDropStar,
+    rollCharacterDrop: rollCharacterDrop, chestDrop: chestDrop, dropPoolForStar: dropPoolForStar,
+    drops: function () { return S.drops || 0; }
   };
 })();

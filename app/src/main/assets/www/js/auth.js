@@ -115,6 +115,10 @@ var Sync = (function () {
       coins: Store.coins(),
       items: Store.state.items || {},
       letters: Store.state.letters || {},
+      /* v1.5.4 — 재방문율(D+1·D+7) 계산용 방문 기록 */
+      firstSeen: Store.state.first || '',
+      lastSeen: (window.UI && UI.date) ? UI.date.today() : '',
+      activeDays: Object.keys(Store.state.playsByDay || {}).length || 1,
       removeAds: !!Store.state.removeAds,
       passPremium: !!Store.state.passPremium,
       trophies: (Store.state.trophies || 0) + Store.pvpRecord().wins,

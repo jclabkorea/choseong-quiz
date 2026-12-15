@@ -469,9 +469,13 @@ def main():
               Store.state.xp = 2000; Store.save();
               const info = Store.levelInfo();
               const set = Store.pvpSet(10, 'lvcheck');
-              return { level: info.level, band: Store.levelBand(info.level), diffs: set.map(q => q.level) };
+              return { level: info.level, band: Store.levelBand(info.level), diffs: set.map(q => q.level),
+                       need1: Store.needFor(1), need10: Store.needFor(10) };
             }""")
-            check(lv["level"] >= 7, "XP 2000 → Lv.7 이상", lv)
+            # v1.5.4 — 레벨업 곡선을 완만하게(#5664): Lv.1→2 에 220 XP
+            check(lv["need1"] == 220 and lv["need10"] > lv["need1"] * 4,
+                  "XP 곡선: Lv.1→2 220 XP · 단계마다 가파르게", [lv["need1"], lv["need10"]])
+            check(lv["level"] >= 6, "XP 2000 → Lv.6 이상(v1.5.4 곡선)", lv)
             check(lv["band"] == [lv["level"] - 1, lv["level"]], "레벨 구간 = [레벨-1, 레벨]", lv["band"])
             check(all(lv["band"][0] <= d <= lv["band"][1] for d in lv["diffs"]), "고레벨은 그 구간 문항만 출제", lv["diffs"])
             low = page.evaluate("""() => {

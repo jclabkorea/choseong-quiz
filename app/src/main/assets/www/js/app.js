@@ -22,6 +22,7 @@ var App = (function () {
     pendingBuy: null,
     afterUpdate: null,
     summonResult: null,
+    charSel: null,
     blocked: false
   };
   var autoTimer = null;
@@ -65,6 +66,7 @@ var App = (function () {
     else if (state.screen === 'mailbox') html = Screens.mailbox();
     else if (state.screen === 'bag') html = Screens.bag();
     else if (state.screen === 'summon') html = Screens.summon();
+    else if (state.screen === 'char') html = Screens.char();
     else html = Screens.home();
 
     els.screens.innerHTML = html;
@@ -297,6 +299,10 @@ var App = (function () {
         qid: cur ? cur.id : '', idx: s ? s.i : 0, variant: cur && cur.variant ? 1 : 0
       });
       if (!g.ok && how === 'giveup') Remote.stat('giveup', { qid: cur ? cur.id : '' });
+      /* v1.5.4 — 스테이지별 시간 초과 이탈 (2레벨+ 스테이지에서만) */
+      if (how === 'timeout' && s && s.playLevel > 1) {
+        Remote.stat('stage_timeout', { level: s.playLevel, stage: s.stage || 0, cat: s.cat || '' });
+      }
     }
     openGradeSheet();
     if (g.levelUp) UI.levelUp(g.levelUp.from, g.levelUp.to);
@@ -371,6 +377,11 @@ var App = (function () {
         kind: sum.kind, correct: sum.correct, total: sum.total, score: sum.score
       });
       if (window.Remote && Remote.stat) Remote.stat('set_complete', { kind: sum.kind, correct: sum.correct, total: sum.total });
+      /* v1.5.4 — 스테이지 클리어 기록(7문제 이상) */
+      if (sum.correct >= Store.STAGE_PASS && window.Remote && Remote.stat) {
+        var clLevel = sum.kind === 'stage' ? (sum.stage || 0) : (sum.srcKind === 'stage' ? (sum.stage || 0) : 0);
+        if (clLevel) Remote.stat('stage_complete', { level: clLevel, stage: clLevel, kind: sum.kind });
+      }
     }
     /* 홈에 돌아가면 상태가 바뀌어 있어야 하므로 결과 화면으로 */
     go('result', { replace: true });
@@ -461,11 +472,13 @@ var App = (function () {
     var s = Session.get();
     if (!s || s.graded) return;
     if (kind === 'remove' && s.q.answerMode !== 'choice') { UI.toast('4지선다 문제에서 쓸 수 있어요'); return; }
+    if (kind === 'time' && !s.timerTotal) { UI.toast('이 판은 시간제한이 없어요'); return; }
     if (!Store.useItem(kind)) { UI.toast('아이템이 모자라요 · 상점에서 살 수 있어요'); return; }
     if (window.Analytics) Analytics.event('hint_use', { type: 'item', item: kind });
     if (kind === 'syll') { Session.applyHint(); Sound.pop(); }
     else if (kind === 'remove') { Session.removeTwo(); Sound.pop(); }
     else if (kind === 'meaning') { Session.setMeaning(true); Sound.pop(); }
+    else if (kind === 'time') { Session.addTime(5); Sound.pop(); }
     UI.closeSheet(true);
     render();
     maybeAuto();
@@ -663,11 +676,192 @@ var App = (function () {
       case 'nav:mailbox': go('mailbox'); break;
       case 'nav:bag': go('bag'); break;
       case 'nav:summon': state.summonResult = null; go('summon'); break;
+      case 'nav:char': go('char'); break;
+
+      /* v1.5.4 — 캐릭터 성장 */
+      case 'char:sel':
+        if (Store.charState(d.id)) { state.charSel = d.id; render(); }
+        break;
+      case 'char:equip':
+        if (Store.setMascot(d.id)) {
+          state.charSel = Store.mascotId();
+          Sound.pop(); render();
+          UI.toast((window.Mascot ? Mascot.get(d.id).name : '캐릭터') + ' 장착했어요');
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        } else UI.toast('아직 열리지 않은 캐릭터예요');
+        break;
+      case 'char:lvlcoin': {
+        var lcId = d.id || (state.charSel || Store.mascotId());
+        var lc = Store.charState(lcId);
+        if (!lc) break;
+        if (lc.lv >= lc.cap) { UI.toast('최대 레벨이에요 · 초월하면 더 올릴 수 있어요'); break; }
+        confirmSheet({
+          title: lc.name + ' Lv.' + (lc.lv + 1),
+          body: '코인 ' + Number(Store.charLevelCost(lcId)).toLocaleString('ko-KR') + '을 쓰고 레벨을 올려요.\n점수 · 코인 · +시간이 함께 올라요.',
+          ok: '코인으로 레벨업', act: 'char:lvlcoinok'
+        });
+        state.pendingBuy = { kind: 'charcoin', id: lcId };
+        break;
+      }
+      case 'char:lvlcoinok': {
+        var pc = state.pendingBuy || {};
+        var r1 = Store.charLevelUp(pc.id, 'coin');
+        UI.closeSheet(true);
+        if (r1.ok) {
+          Sound.pop(); render();
+          UI.toast(r1.char.name + ' Lv.' + r1.char.lv + ' 달성!');
+          if (window.Remote && Remote.stat) Remote.stat('char_level_coin', { id: String(pc.id || ''), lv: r1.char.lv });
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        } else if (r1.reason === 'coins') UI.toast('코인이 모자라요 · ' + Number(r1.need || 0).toLocaleString('ko-KR') + '코인 필요');
+        else if (r1.reason === 'cap') UI.toast('최대 레벨이에요 · 초월하면 더 올릴 수 있어요');
+        else UI.toast('레벨업하지 못했어요');
+        break;
+      }
+      case 'char:lvlkrw': {
+        var lkId = d.id || (state.charSel || Store.mascotId());
+        var lk = Store.charState(lkId);
+        if (!lk) break;
+        if (lk.lv >= lk.cap) { UI.toast('최대 레벨이에요 · 초월하면 더 올릴 수 있어요'); break; }
+        confirmSheet({
+          title: lk.name + ' Lv.' + (lk.lv + 1),
+          body: '₩' + Number(Store.charLevelKrw()).toLocaleString('ko-KR') + ' · 바로 레벨이 올라가요.\n스토어 등록 전이라 테스트 결제로 동작해요.',
+          ok: '현금으로 레벨업', act: 'char:lvlkrwok'
+        });
+        state.pendingBuy = { kind: 'charcash', id: lkId };
+        break;
+      }
+      case 'char:lvlkrwok': {
+        var pk = state.pendingBuy || {};
+        var r2 = Store.charLevelUp(pk.id, 'krw');
+        UI.closeSheet(true);
+        if (r2.ok) {
+          Sound.pop();
+          /* 현금 결제 — 매출 집계(stats_daily.iap_*)와 purchases 로그 */
+          if (window.Remote && Remote.stat) Remote.stat('iap', {
+            product: 'char_levelup', krw: r2.krw,
+            platform: (window.AndroidBridge && AndroidBridge.appVersion) ? 'android' : 'web'
+          });
+          if (window.Remote && Remote.stat) Remote.stat('char_level_cash', { id: String(pk.id || ''), lv: r2.char.lv, krw: r2.krw });
+          if (window.Analytics) Analytics.event('purchase', { product: 'char_levelup', value: r2.krw, currency: 'KRW' });
+          render();
+          UI.toast(r2.char.name + ' Lv.' + r2.char.lv + ' 달성!');
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        } else UI.toast('레벨업하지 못했어요');
+        break;
+      }
+      case 'char:lvlad': {
+        var laId = d.id || (state.charSel || Store.mascotId());
+        var la = Store.charState(laId);
+        if (!la) break;
+        if (la.lv >= la.cap) { UI.toast('최대 레벨이에요 · 초월하면 더 올릴 수 있어요'); break; }
+        if (Store.charAdLeft() <= 0) { UI.toast('광고 레벨업은 하루 5회까지예요 · 내일 다시 와요'); break; }
+        UI.bridge.rewarded('charlevel', function (ok) {
+          if (!ok) { UI.toast('광고를 끝까지 봐야 받을 수 있어요'); return; }
+          var r3 = Store.charLevelUp(laId, 'ad');
+          if (r3.ok) {
+            if (window.Remote && Remote.stat) Remote.stat('ad_rewarded', { where: 'char', item: 'levelup' });
+            if (window.Remote && Remote.stat) Remote.stat('char_level_ad', { id: String(laId || ''), lv: r3.char.lv });
+            if (window.Analytics) Analytics.event('ad_watch', { type: 'charlevel', format: 'rewarded', where: 'char' });
+            Sound.pop(); render();
+            UI.toast(r3.char.name + ' Lv.' + r3.char.lv + ' 달성! · 오늘 ' + (Store.GROWTH.adPerDay - Store.charAdLeft()) + '/5회');
+            if (window.Sync && Sync.pushUser) Sync.pushUser();
+          } else if (r3.reason === 'ad') UI.toast('오늘 광고 레벨업을 모두 썼어요');
+          else if (r3.reason === 'cap') UI.toast('최대 레벨이에요');
+          else UI.toast('레벨업하지 못했어요');
+        });
+        break;
+      }
+      case 'char:dup': {
+        var ddId = d.id || (state.charSel || Store.mascotId());
+        var di = Store.charTranscendInfo(ddId);
+        if (!di.ok) { UI.toast(di.reason === 'max' ? '이미 최대 성급이에요' : ('Lv.' + (di.needLv || 0) + ' 까지 올려야 초월할 수 있어요')); break; }
+        confirmSheet({
+          title: di.char.name + ' ' + di.from + '성 → ' + di.to + '성',
+          body: '같은 캐릭터 중복 ' + di.dupNeed + '개를 합성 재료로 써요(보유 ' + di.dups + '개).\n초월하면 점수 · 코인 · +시간이 크게 올라요.',
+          ok: '합성해서 초월', act: 'char:dupok'
+        });
+        state.pendingBuy = { kind: 'chardup', id: ddId };
+        break;
+      }
+      case 'char:dupok': {
+        var pd = state.pendingBuy || {};
+        var tr1 = Store.charTranscend(pd.id, 'dup');
+        UI.closeSheet(true);
+        if (tr1.ok) {
+          Sound.correct(); render();
+          UI.toast('초월 성공! ' + tr1.char.name + ' ' + tr1.to + '성');
+          if (window.Remote && Remote.stat) Remote.stat('char_transcend_dup', { id: String(pd.id || ''), star: tr1.to });
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        } else UI.toast(tr1.reason === 'dups' ? '중복이 모자라요 · ' + (tr1.need || 2) + '개 필요' : '초월하지 못했어요');
+        break;
+      }
+      case 'char:ticket': {
+        var tkId = d.id || (state.charSel || Store.mascotId());
+        var ti = Store.charTranscendInfo(tkId);
+        if (!ti.ok) { UI.toast(ti.reason === 'max' ? '이미 최대 성급이에요' : ('Lv.' + (ti.needLv || 0) + ' 까지 올려야 초월할 수 있어요')); break; }
+        if (ti.tickets <= 0) { UI.toast(ti.ticketName + '이 없어요 · 상점에서 살 수 있어요'); go('shop'); break; }
+        confirmSheet({
+          title: ti.ticketName + ' 사용',
+          body: ti.ticketName + ' 1장을 써서 ' + ti.from + '성 → ' + ti.to + '성으로 초월해요(보유 ' + ti.tickets + '장).',
+          ok: '초월권 사용', act: 'char:ticketok'
+        });
+        state.pendingBuy = { kind: 'charticket', id: tkId };
+        break;
+      }
+      case 'char:ticketok': {
+        var pt = state.pendingBuy || {};
+        var tr2 = Store.charTranscend(pt.id, 'ticket');
+        UI.closeSheet(true);
+        if (tr2.ok) {
+          Sound.correct(); render();
+          UI.toast('초월 성공! ' + tr2.char.name + ' ' + tr2.to + '성');
+          if (window.Remote && Remote.stat) Remote.stat('char_transcend_ticket', { id: String(pt.id || ''), star: tr2.to });
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        } else UI.toast(tr2.reason === 'ticket' ? '초월권이 없어요 · 상점에서 살 수 있어요' : '초월하지 못했어요');
+        break;
+      }
 
       /* v1.5.1 — 편지함 · 선물 개봉 · 희귀 소환 */
       case 'mail:open':
         UI.sheet(Screens.letterSheet(d.id));
         break;
+      case 'mail:delete': {
+        var dl = Store.letterDeletable(d.id);
+        if (!dl.ok) { UI.toast(dl.reason === 'gift' ? '선물을 받은 뒤에 삭제할 수 있어요' : '읽은 편지만 삭제할 수 있어요'); break; }
+        confirmSheet({
+          title: '편지 삭제',
+          body: '「' + (dl.letter ? dl.letter.title : '편지') + '」를 편지함에서 지울게요.',
+          ok: '삭제', act: 'mail:deleteok', danger: true
+        });
+        state.pendingBuy = { kind: 'maildel', id: d.id };
+        break;
+      }
+      case 'mail:deleteok': {
+        var dp = state.pendingBuy || {};
+        var dr = Store.letterDelete(dp.id);
+        UI.closeSheet(true);
+        if (dr.ok) { render(); UI.toast('편지를 삭제했어요'); if (window.Sync && Sync.pushUser) Sync.pushUser(); }
+        else UI.toast('편지를 지우지 못했어요');
+        break;
+      }
+      case 'mail:clearread': {
+        var cl = Store.lettersVisible().filter(function (l) { return Store.letterDeletable(l.id).ok; }).length;
+        if (!cl) { UI.toast('지울 읽은 편지가 없어요'); break; }
+        confirmSheet({
+          title: '읽은 편지 비우기',
+          body: '읽은 편지 ' + cl + '통을 편지함에서 지울게요. 선물을 받지 않은 편지는 그대로 둬요.',
+          ok: '비우기', act: 'mail:clearreadok', danger: true
+        });
+        break;
+      }
+      case 'mail:clearreadok': {
+        var cr = Store.lettersClearRead();
+        UI.closeSheet(true);
+        render();
+        UI.toast(cr.n ? ('읽은 편지 ' + cr.n + '통을 비웠어요') : '지울 읽은 편지가 없어요');
+        if (cr.n && window.Sync && Sync.pushUser) Sync.pushUser();
+        break;
+      }
       case 'mail:refresh':
         refreshRemote();
         break;
@@ -675,6 +869,7 @@ var App = (function () {
         var lt = Store.letter(d.id);
         if (!lt) break;
         UI.closeSheet(true);
+        if (!lt.gift) { UI.toast('선물이 없는 편지예요'); render(); break; }
         if (lt.claimed) { UI.toast('이미 받은 선물이에요'); break; }
         if (!ChestUI.openLetter(lt)) UI.toast('선물을 열 수 없어요');
         break;
@@ -892,6 +1087,19 @@ var App = (function () {
 
       /* 아이템 사용 */
       case 'q:item': useQuizItem(d.k); break;
+      case 'q:time': {
+        var qs = Session.get();
+        if (!qs || qs.graded) break;
+        if (!qs.timerTotal) { UI.toast('이 판은 시간제한이 없어요'); break; }
+        if (Store.itemCount('time') <= 0) { UI.toast('시간 +5초가 없어요 · 상점에서 살 수 있어요'); go('shop'); break; }
+        Store.useItem('time');
+        Session.addTime(5);
+        Sound.pop();
+        if (window.Analytics) Analytics.event('hint_use', { type: 'item', item: 'time', where: 'quiz' });
+        render();
+        UI.toast('시간 +5초 · 남은 ' + Session.get().timerLeft + '초');
+        break;
+      }
       case 'pvp:item':
         if (Pvp.useItem(d.k)) { Sound.pop(); UI.closeSheet(true); render(); }
         else UI.toast('지금은 쓸 수 없어요');
@@ -1306,12 +1514,22 @@ var App = (function () {
       }
     });
 
-    /* 타이머 표시만 갱신 */
+    /* 타이머 표시만 갱신 — 숫자와 카운트다운 바를 함께 */
     window.QuizTimerTick = function (left) {
+      var s = Session.get();
       var t = document.getElementById('timer');
-      if (!t) return;
-      t.textContent = left + '초';
-      t.style.color = left <= 5 ? 'var(--peach-d)' : 'var(--ink3)';
+      if (t) {
+        t.textContent = left + '초';
+        t.style.color = left <= 5 ? 'var(--peach-d)' : 'var(--ink3)';
+      }
+      var bar = document.getElementById('timebar');
+      if (bar && s && s.timerTotal) {
+        bar.style.width = Math.max(0, Math.min(100, Math.round(left / s.timerTotal * 100))) + '%';
+        var wrap = bar.parentElement;
+        if (wrap) wrap.classList.toggle('warn', left <= 5);
+      }
+      var clock = document.getElementById('timer');
+      if (clock) clock.classList.toggle('warn', left <= 5);
     };
 
     state.screen = 'splash';

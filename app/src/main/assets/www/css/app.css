@@ -1477,7 +1477,7 @@ svg{ display:block }
 .qz-count em{ font-style:normal; color:var(--ink4); margin-left:1px }
 .qz-combo, .qz-clock{ font-size:12.5px; font-weight:800; color:var(--ink4); white-space:nowrap; padding:1px 2px }
 .qz-combo.on{ color:var(--peach-d) }
-.qz-clock{ color:var(--mint-d); font-size:13px; font-variant-numeric:tabular-nums }
+.qz-clock{ color:var(--mint-d); font-size:14.5px; font-weight:900; font-variant-numeric:tabular-nums }
 .qz-clock.warn{ color:var(--peach-d); animation:urg 1s ease-in-out infinite }
 
 /* ---- 진행 칸 ---- */
@@ -1671,3 +1671,119 @@ button.chip{ padding:0 12px }
   color:var(--mint-d); background:var(--mint-t); border-radius:8px; padding:2px 8px;
 }
 .rsz-lv .pvlv-top{ align-items:center }
+
+/* ============================================================
+   v1.5.4 — 성급 · 퀴즈 시간제한 · 결과 XP 게이지 · 캐릭터 성장
+   ============================================================ */
+/* 성급 별 */
+.stars{ display:inline-flex; gap:2px; line-height:1; font-size:13px }
+.stars b{ font-weight:900; color:#E7D6BE }
+.stars b.on{ color:var(--butter-d) }
+
+/* 퀴즈 상단 카운트다운 바 */
+.qz-timebar{ position:relative; height:9px; border-radius:5px; background:#EADCC8; overflow:hidden; box-shadow:inset 0 1px 1px rgba(120,95,70,.12) }
+.qz-timebar i{ display:block; height:100%; border-radius:5px; background:var(--mint-d); transition:width .3s linear }
+.qz-timebar.warn i{ background:var(--peach-d) }
+.tool.time{ background:var(--mint-t); border-color:var(--mint-b); color:var(--mint-d) }
+.tool .tmore{
+  font-style:normal; min-width:18px; height:18px; border-radius:6px; padding:0 4px;
+  background:#fff; border:1.5px solid var(--mint-b); color:var(--mint-d);
+  font-size:11px; font-weight:900; display:inline-flex; align-items:center; justify-content:center;
+}
+.pl-tools.three .tool{ font-size:12px; gap:3px; padding:0 3px }
+
+/* 결과 화면 XP 상승 게이지 */
+.pvlv-bar.xpgain i{ width:var(--to); animation:xpfill 1.15s cubic-bezier(.25,.9,.3,1) both }
+@keyframes xpfill{ from{ width:var(--from) } to{ width:var(--to) } }
+.xpgain-line{ display:flex; align-items:center; justify-content:space-between; margin-top:5px; font-size:11.5px; font-weight:800; color:var(--ink4); font-variant-numeric:tabular-nums }
+.xpgain-line b{ font-size:12px; font-weight:900; color:var(--peach-d) }
+.rsz-up b{ font-weight:900 }
+
+/* 결과 화면 캐릭터 드랍 */
+.rs-drop{
+  display:flex; align-items:center; gap:9px; margin-top:9px;
+  background:var(--mint-t); border:1.5px solid var(--mint-b); border-radius:14px; padding:8px 10px;
+}
+.rd-pet{ flex:0 0 44px; width:44px; height:44px; display:flex; align-items:center; justify-content:center; background:#fff; border:1.5px solid var(--mint-b); border-radius:12px }
+.rd-tx{ flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.3 }
+.rd-tx b{ font-size:13.5px; font-weight:900; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.rd-tx b em{ font-style:normal; color:var(--mint-d) }
+.rd-tx em{ font-style:normal; font-size:11.5px; font-weight:800; color:var(--mint-d) }
+.rd-go{ flex:0 0 auto; height:40px; min-height:40px; padding:0 12px; border-radius:11px; background:var(--mint); color:#fff; font-size:12.5px; font-weight:900; box-shadow:0 2px 0 var(--mint-d) }
+
+/* 캐릭터 성장 화면 */
+.ch-hero{ display:flex; align-items:center; gap:12px; background:var(--card); border:1.5px solid var(--line); border-radius:18px; padding:12px; box-shadow:0 2px 0 #F0E3D4 }
+.ch-pet{ flex:0 0 86px; width:86px; height:86px; border-radius:20px; background:var(--cbg); border:2px solid var(--cedge); display:flex; align-items:center; justify-content:center }
+.ch-pet .pet{ width:80px; height:80px }
+.ch-mid{ flex:1; min-width:0 }
+.ch-toprow{ display:flex; align-items:center; gap:6px }
+.ch-tier{ font-size:11.5px; font-weight:900; color:var(--cink); background:var(--cbg); border:1px solid var(--cedge); border-radius:7px; padding:1px 6px }
+.ch-eq{ font-size:11px; font-weight:900; color:#fff; background:var(--mint); border-radius:7px; padding:1px 6px }
+.ch-name{ font-size:18px; font-weight:900; margin-top:3px; letter-spacing:-.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.ch-stars{ margin-top:3px; font-size:14px }
+.ch-lvrow{ display:flex; align-items:baseline; gap:4px; margin-top:4px }
+.ch-lvrow b{ font-size:14px; font-weight:900; color:var(--mint-d) }
+.ch-lvrow em{ font-style:normal; font-size:12px; font-weight:800; color:var(--ink4) }
+.ch-lvrow span{ margin-left:auto; font-size:11.5px; font-weight:800; color:var(--ink4) }
+.ch-bar{ height:7px; border-radius:4px; background:#F1E4D5; margin-top:5px; overflow:hidden }
+.ch-bar i{ display:block; height:100%; border-radius:4px; background:var(--mint) }
+.ch-equip{ width:100%; margin-top:9px; height:44px; min-height:44px }
+.ch-stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:9px }
+.ch-stat{ background:var(--card); border:1.5px solid var(--line); border-radius:13px; padding:9px 6px; text-align:center; box-shadow:0 2px 0 #F0E3D4 }
+.ch-stat .cs-k{ font-size:11.5px; font-weight:800; color:var(--ink4) }
+.ch-stat .cs-v{ display:block; font-size:18px; font-weight:900; margin-top:2px; font-variant-numeric:tabular-nums }
+.ch-stat .cs-v em{ font-style:normal; font-size:11.5px; font-weight:800; margin-left:1px }
+.ch-stat.mint .cs-v{ color:var(--mint-d) }
+.ch-stat.butter .cs-v{ color:var(--butter-d) }
+.ch-stat.peach .cs-v{ color:var(--peach-d) }
+.ch-stat .cs-d{ display:block; font-size:10px; font-weight:700; color:var(--ink5); margin-top:2px; white-space:nowrap }
+.ch-sec{ margin-top:12px }
+.ch-sh{ display:flex; align-items:baseline; justify-content:space-between; padding:0 2px 6px }
+.ch-sh b{ font-size:14.5px; font-weight:900; color:var(--ink) }
+.ch-sh span{ font-size:12px; font-weight:800; color:var(--ink4) }
+.ch-ups{ display:flex; flex-direction:column; gap:6px }
+.ch-up{ display:flex; align-items:center; justify-content:space-between; height:48px; min-height:48px; padding:0 13px; border-radius:13px; border:1.5px solid var(--line); font-weight:800 }
+.ch-up .cu-l{ font-size:13.5px; font-weight:900 }
+.ch-up .cu-p{ font-size:12.5px; font-weight:900 }
+.ch-up.coin{ background:var(--butter-t); border-color:#F0DFC0; color:var(--butter-d); box-shadow:0 2px 0 #F0DFC0 }
+.ch-up.cash{ background:var(--peach); border-color:var(--peach-d); color:#4A2A1B; box-shadow:0 2px 0 var(--peach-d) }
+.ch-up.ad{ background:var(--card); color:var(--ink2); box-shadow:0 2px 0 #F0E3D4 }
+.ch-up.ad .cu-p{ color:var(--mint-d) }
+.ch-up.off{ opacity:.5 }
+.ch-up:active{ transform:translateY(2px); box-shadow:none }
+.ch-cap{ display:flex; align-items:center; gap:7px; background:var(--mint-t); border:1.5px solid var(--mint-b); border-radius:12px; padding:11px 12px; font-size:12.5px; font-weight:800; color:var(--mint-d); line-height:1.4 }
+.ch-tr{ margin-top:10px; background:var(--card); border:1.5px solid var(--line); border-radius:16px; padding:11px 12px; box-shadow:0 2px 0 #F0E3D4 }
+.ch-tr.done{ background:var(--soft) }
+.ct-h{ display:flex; align-items:baseline; justify-content:space-between; gap:8px }
+.ct-h b{ font-size:14.5px; font-weight:900; color:var(--ink) }
+.ct-h em{ font-style:normal; font-size:13px; font-weight:900; color:var(--peach-d); white-space:nowrap }
+.ct-d{ font-size:12.5px; font-weight:700; color:var(--ink4); margin-top:4px; line-height:1.45 }
+.ct-req{ display:flex; align-items:center; gap:4px; margin-top:5px; font-size:12.5px; font-weight:800; color:var(--ink4) }
+.ct-req.ok{ color:var(--mint-d) }
+.ct-btns{ display:flex; gap:6px; margin-top:8px }
+.ct-b{ flex:1; min-width:0; height:48px; min-height:48px; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; background:var(--soft); border:1.5px solid var(--line); box-shadow:0 2px 0 #F0E3D4 }
+.ct-b .cb-l{ max-width:100%; font-size:12px; font-weight:900; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.ct-b .cb-p{ font-size:11.5px; font-weight:800; color:var(--ink4) }
+.ct-b.dup{ background:var(--mint-t); border-color:var(--mint-b) }
+.ct-b.dup .cb-l{ color:var(--mint-d) }
+.ct-b.tk{ background:var(--butter-t); border-color:#F0DFC0 }
+.ct-b.tk .cb-l{ color:var(--butter-d) }
+.ct-b.off{ opacity:.45 }
+.ct-b:active{ transform:translateY(2px); box-shadow:none }
+.ct-shop{ display:flex; width:100%; min-height:40px; height:40px; align-items:center; justify-content:center; margin-top:6px; font-size:12.5px; font-weight:800 }
+.ch-list{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px }
+.ch-cell{ position:relative; display:flex; flex-direction:column; align-items:center; gap:1px; padding:7px 4px; min-height:84px; border-radius:12px; background:var(--card); border:1.5px solid var(--line); box-shadow:0 2px 0 #F0E3D4 }
+.ch-cell.on{ box-shadow:0 0 0 2px var(--peach), 0 2px 0 #F0E3D4 }
+.ch-cell .cc-pet{ width:38px; height:38px; display:flex; align-items:center; justify-content:center; background:var(--cbg); border-radius:11px }
+.ch-cell .cc-pet .pet{ width:34px; height:34px }
+.ch-cell .cc-n{ max-width:100%; font-size:11px; font-weight:800; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.ch-cell .cc-s{ font-size:10.5px; font-weight:900; color:var(--mint-d) }
+.ch-cell .cc-dup{ position:absolute; right:4px; top:4px; padding:0 4px; border-radius:6px; background:var(--peach); color:#fff; font-size:10px; font-weight:900 }
+.ch-note{ display:flex; align-items:flex-start; gap:6px; margin-top:11px; font-size:12px; font-weight:700; color:var(--ink4); line-height:1.45 }
+
+/* 편지 삭제 */
+.mb-clear{ display:inline-flex; align-items:center; gap:4px; min-height:40px; height:40px; padding:0 10px; border-radius:10px; background:#fff; border:1.5px solid var(--line); box-shadow:0 2px 0 #F0E3D4; font-size:12px; font-weight:800; color:var(--ink3); margin-left:auto }
+.mb-clear:active{ transform:translateY(2px); box-shadow:none }
+.lt-del{ display:flex; width:100%; min-height:44px; height:44px; align-items:center; justify-content:center; gap:5px; margin-top:8px; color:var(--peach-d) }
+.cm-ri.char{ background:#fff; border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden }
+.cm-ri.char .pet{ width:24px; height:24px }

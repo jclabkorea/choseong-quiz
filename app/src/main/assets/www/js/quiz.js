@@ -34,7 +34,25 @@ var Session = (function () {
     stopTimer();
   }
 
+  /** 이 판의 스테이지 레벨 — 1:1·오답·지난 문제는 0(시간제한 없음) */
+  function playLevelOf(opts) {
+    if (!opts) return 0;
+    if (opts.kind === 'stage') return Math.max(1, Math.floor(opts.stage || 1));
+    if (opts.kind === 'again' && opts.src) {
+      if (opts.src.kind === 'stage') return Math.max(1, Math.floor(opts.src.stage || 1));
+      if (opts.src.kind === 'daily') return Store.levelInfo().level;
+      return 0;
+    }
+    if (opts.kind === 'daily') return Store.levelInfo().level;
+    return 0;
+  }
+
   function start(opts) {
+    var playLevel = playLevelOf(opts);
+    /* v1.5.4 — 스테이지 2레벨부터 문제당 제한시간. Lv.1 은 시간제한 없음. */
+    var lim = (Store.quizTimeLimit && playLevel)
+      ? Store.quizTimeLimit(playLevel)
+      : { base: 0, char: 0, total: 0, level: playLevel };
     s = {
       kind: opts.kind,
       date: opts.date || null,
@@ -47,7 +65,11 @@ var Session = (function () {
       results: opts.results ? opts.results.slice() : [],
       freeHint: (opts.freeHint === undefined) ? 1 : opts.freeHint,
       mode: Store.state.settings.input === 'keyboard' ? 'keyboard' : 'chips',
-      timerTotal: Store.state.settings.timer ? 25 : 0,
+      playLevel: playLevel,
+      timerBase: lim.base,       /* 스테이지 기본 제한시간 */
+      timerChar: lim.char,       /* 장착 캐릭터 +시간 */
+      timerItem: 0,              /* 시간 +5초 아이템으로 더한 초 */
+      timerTotal: lim.total,
       timerBonus: 0,
       hintsUsed: 0,
       xpGain: 0,                 /* 이 세트에서 얻은 XP — 결과 화면 레벨 카드에 쓴다 */
@@ -56,7 +78,10 @@ var Session = (function () {
       startedAt: Date.now()
     };
     loadQuestion();
-    if (window.Analytics) Analytics.event('quiz_start', { kind: s.kind, total: s.items.length, timer: s.timerTotal ? 1 : 0 });
+    if (window.Analytics) Analytics.event('quiz_start', {
+      kind: s.kind, total: s.items.length, timer: s.timerTotal ? 1 : 0,
+      level: playLevel, time: s.timerTotal
+    });
     return s;
   }
   function get() { return s; }
@@ -188,7 +213,7 @@ var Session = (function () {
     if (how === 'giveup' || how === 'timeout') ok = false;
 
     var bonus = 0;
-    if (ok && s.timerTotal) bonus = Math.min(50, Math.round(s.timerLeft / s.timerTotal * 50));
+    if (ok && s.timerTotal && Store.state.settings.timer) bonus = Math.min(50, Math.round(s.timerLeft / s.timerTotal * 50));
 
     s.graded = true;
     s.pending = null;
@@ -285,21 +310,37 @@ var Session = (function () {
     Store.bumpPlay();
     /* 판을 끝내면 빈 칸이 있을 때 보물상자가 하나 생긴다 */
     var drop = Store.rewardPlay ? Store.rewardPlay(s.kind) : { ok: false };
+    /* v1.5.4 — 스테이지를 클리어하면 성급별 확률표대로 캐릭터가 드랍된다 */
+    var charDrop = null;
+    if (correct >= Store.STAGE_PASS) {
+      var stageLv = 0;
+      if (s.kind === 'stage') stageLv = s.stage || 1;
+      else if (s.kind === 'again' && s.src && s.src.kind === 'stage') stageLv = s.src.stage || 1;
+      else if (s.kind === 'daily' || (s.kind === 'again' && s.src && s.src.kind === 'daily')) stageLv = Store.levelInfo().level;
+      if (stageLv && Store.rollCharacterDrop) charDrop = Store.rollCharacterDrop(stageLv);
+    }
     /* v1.5.1 — Lv.10 을 다 풀었거나 Lv.11+ 로 올라가면 다음 200문항을 미리 받아 둔다 */
     if (window.Prefetch) setTimeout(function () { Prefetch.maybe(function () { App.render(); }); }, 400);
+    var after = Store.levelInfo();
+    var before = Store.levelInfoFor ? Store.levelInfoFor(Math.max(0, (Store.state.xp || 0) - (s.xpGain || 0))) : after;
     var summary = {
       kind: s.kind, date: s.date, cat: s.cat, stage: s.stage,
       items: s.items, results: s.results.slice(), correct: correct, score: sc,
       total: s.items.length, title: s.title,
       srcKind: s.src ? s.src.kind : null, srcDate: s.src ? s.src.date : null,
       chest: (drop && drop.ok) ? { i: drop.i, tier: drop.tier.name, key: drop.tier.key } : null,
-      xp: s.xpGain || 0, coins: s.coinsGain || 0
+      charDrop: charDrop || null,
+      xp: s.xpGain || 0, coins: s.coinsGain || 0,
+      xpBefore: { level: before.level, cur: before.cur, need: before.need, pct: before.pct },
+      xpAfter: { level: after.level, cur: after.cur, need: after.need, pct: after.pct },
+      timerTotal: s.timerTotal || 0, timerBase: s.timerBase || 0, timerChar: s.timerChar || 0
     };
-    var lvNow = Store.levelInfo().level;
+    var lvNow = after.level;
     if (lvNow > (s.lvAtStart || lvNow)) summary.levelUp = { from: s.lvAtStart, to: lvNow };
     if (window.Analytics) Analytics.event('quiz_complete', {
       kind: s.kind, correct: correct, total: s.items.length, score: sc,
-      xp: summary.xp || 0, chest: summary.chest ? summary.chest.key : ''
+      xp: summary.xp || 0, chest: summary.chest ? summary.chest.key : '',
+      drop: charDrop ? (charDrop.id + ':' + charDrop.star) : ''
     });
     return summary;
   }
@@ -321,6 +362,15 @@ var Session = (function () {
     if (timerId) { clearInterval(timerId); timerId = null; }
   }
   function pauseTimer() { stopTimer(); }
+  /** 시간 +5초 아이템 — 남은 시간과 이번 판 기준 시간을 함께 늘린다 */
+  function addTime(sec) {
+    if (!s || s.graded) return false;
+    var n = Math.max(1, Math.round(sec || 5));
+    s.timerItem = (s.timerItem || 0) + n;
+    s.timerTotal = (s.timerTotal || 0) + n;
+    s.timerLeft = (s.timerLeft || 0) + n;
+    return true;
+  }
 
   function clear() { stopTimer(); s = null; }
 
@@ -330,6 +380,6 @@ var Session = (function () {
     typeText: typeText, backspace: backspace, setMode: setMode, canHint: canHint, applyHint: applyHint,
     removeTwo: removeTwo, setMeaning: setMeaning,
     grade: grade, choose: choose, next: next, correctCount: correctCount, combo: combo, bestCombo: bestCombo, score: score, finish: finish,
-    startTimer: startTimer, stopTimer: stopTimer, pauseTimer: pauseTimer, clear: clear
+    startTimer: startTimer, stopTimer: stopTimer, pauseTimer: pauseTimer, addTime: addTime, clear: clear
   };
 })();

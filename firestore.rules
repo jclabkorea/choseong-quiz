@@ -1,6 +1,6 @@
 rules_version = '2';
 /* ============================================================
-   초성상식 Firestore 보안 규칙 (v1.4.0)
+   초성상식 Firestore 보안 규칙 (v1.5.4)
    ------------------------------------------------------------
    앱(비로그인)  : config · questions 읽기, reports 생성, stats_* 카운터 증가만
    앱(로그인)    : users/{uid} 본인 문서, pvp_queue · pvp_matches 참여
@@ -9,6 +9,11 @@ rules_version = '2';
        editor      : 콘텐츠·설정·푸시·감사 로그 쓰기
        viewer      : 읽기 전용
    기본 계정 jclabkorea@gmail.com 은 문서가 없어도 super_admin 이다.
+
+   v1.5.4 추가
+     · stats_daily : stage_* · char_* · chest_* · app_remove · iap_ticket1~5 · iap_char_levelup
+     · stats_stages/{level} : 레벨별 도전·클리어·시간 초과 (어드민 클리어율 표)
+     · users : email · letters · firstSeen · lastSeen · activeDays (리텐션 계산)
    ============================================================ */
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -93,20 +98,17 @@ service cloud.firestore {
                          'wrong', 'giveup', 'hint_free', 'hint_ad', 'set_complete',
                          'q1_done', 'q10_done', 'ad_interstitial', 'ad_rewarded',
                          'ad_banner', 'iap_count', 'iap_krw',
-                         'iap_removeads',
-                         'iap_pass',
-                         'iap_syll1',
-                         'iap_syll5',
-                         'iap_remove5',
-                         'iap_meaning5',
-                         'iap_time5',
-                         'iap_double3',
-                         'iap_shield2',
-                         'iap_theme-paper',
-                         'iap_summon_ticket',
-                         'iap_char_epic',
-                         'iap_char_legend',
-                         'iap_char_myth'])
+                         'iap_removeads', 'iap_pass', 'iap_syll1', 'iap_syll5',
+                         'iap_remove5', 'iap_meaning5', 'iap_time5', 'iap_double3',
+                         'iap_shield2', 'iap_theme-paper', 'iap_summon_ticket',
+                         'iap_char_epic', 'iap_char_legend', 'iap_char_myth',
+                         'iap_ticket1', 'iap_ticket2', 'iap_ticket3', 'iap_ticket4',
+                         'iap_ticket5', 'iap_char_levelup',
+                         'stage_start', 'stage_complete', 'stage_timeout',
+                         'char_level_coin', 'char_level_cash', 'char_level_ad',
+                         'char_transcend_dup', 'char_transcend_ticket', 'char_drop',
+                         'chest_normal', 'chest_rare', 'chest_epic', 'chest_legend',
+                         'chest_myth', 'app_remove'])
                     && !badStat(request.resource.data.get('app_open', 0))
                     && !badStat(request.resource.data.get('home_view', 0))
                     && !badStat(request.resource.data.get('quiz_start', 0))
@@ -124,7 +126,30 @@ service cloud.firestore {
                     && !badStat(request.resource.data.get('ad_banner', 0))
                     && !badStat(request.resource.data.get('iap_count', 0))
                     && !badStat(request.resource.data.get('iap_krw', 0))
-                    && !badStat(request.resource.data.get('iap_removeads', 0))\n                    && !badStat(request.resource.data.get('iap_pass', 0))\n                    && !badStat(request.resource.data.get('iap_syll1', 0))\n                    && !badStat(request.resource.data.get('iap_syll5', 0))\n                    && !badStat(request.resource.data.get('iap_remove5', 0))\n                    && !badStat(request.resource.data.get('iap_meaning5', 0))\n                    && !badStat(request.resource.data.get('iap_time5', 0))\n                    && !badStat(request.resource.data.get('iap_double3', 0))\n                    && !badStat(request.resource.data.get('iap_shield2', 0))\n                    && !badStat(request.resource.data.get('iap_theme-paper', 0))\n                    && !badStat(request.resource.data.get('iap_summon_ticket', 0))\n                    && !badStat(request.resource.data.get('iap_char_epic', 0))\n                    && !badStat(request.resource.data.get('iap_char_legend', 0))\n                    && !badStat(request.resource.data.get('iap_char_myth', 0));
+                    && !badStat(request.resource.data.get('stage_start', 0))
+                    && !badStat(request.resource.data.get('stage_complete', 0))
+                    && !badStat(request.resource.data.get('stage_timeout', 0))
+                    && !badStat(request.resource.data.get('char_level_coin', 0))
+                    && !badStat(request.resource.data.get('char_level_cash', 0))
+                    && !badStat(request.resource.data.get('char_level_ad', 0))
+                    && !badStat(request.resource.data.get('char_transcend_dup', 0))
+                    && !badStat(request.resource.data.get('char_transcend_ticket', 0))
+                    && !badStat(request.resource.data.get('char_drop', 0))
+                    && !badStat(request.resource.data.get('app_remove', 0));
+      allow delete: if isSuper();
+    }
+
+    /* ---------- 레벨별 스테이지 통계 (v1.5.4) ----------
+       앱은 {level, start|complete|timeout} 만 증가시킨다. */
+    match /stats_stages/{level} {
+      allow read: if isReader();
+      allow create, update: if request.resource.data.level is int
+                    && request.resource.data.level >= 1
+                    && request.resource.data.level <= 999
+                    && request.resource.data.keys().hasOnly(['level', 'start', 'complete', 'timeout', 'at'])
+                    && !badStat(request.resource.data.get('start', 0))
+                    && !badStat(request.resource.data.get('complete', 0))
+                    && !badStat(request.resource.data.get('timeout', 0));
       allow delete: if isSuper();
     }
 
@@ -152,9 +177,10 @@ service cloud.firestore {
                     && request.resource.data.nick is string
                     && request.resource.data.nick.size() <= 20
                     && request.resource.data.keys().hasOnly(
-                        ['uid', 'nick', 'level', 'xp', 'rating', 'wins', 'losses',
-                         'draws', 'solved', 'answered', 'coins', 'items',
-                         'removeAds', 'passPremium', 'trophies', 'blocked', 'updatedAt']);
+                        ['uid', 'nick', 'email', 'level', 'xp', 'rating', 'wins', 'losses',
+                         'draws', 'solved', 'answered', 'coins', 'items', 'letters',
+                         'removeAds', 'passPremium', 'trophies', 'blocked', 'updatedAt',
+                         'firstSeen', 'lastSeen', 'activeDays']);
       allow delete: if isSuper();
     }
 

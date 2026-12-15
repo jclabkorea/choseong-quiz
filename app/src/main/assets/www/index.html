@@ -7,8 +7,8 @@
 <meta name="description" content="초성으로 푸는 오늘의 상식 — 매일 10문제, 초성 퀴즈와 4지선다">
 <meta name="format-detection" content="telephone=no">
 <title>초성상식</title>
-<link rel="stylesheet" href="css/app.css?v=1.5.3">
-<link rel="stylesheet" href="css/home-game.css?v=1.5.3">
+<link rel="stylesheet" href="css/app.css?v=1.5.4">
+<link rel="stylesheet" href="css/home-game.css?v=1.5.4">
 </head>
 <body>
 <div class="app" id="app">
@@ -17,10 +17,8 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 </div>
 
-<!-- 버전 태그 — 자원 쿼리(?v)와 같은 값. 프리페치 팩 캐시 무효화에도 쓴다.
-     단, v1.5.3은 웹 자산 개편(홈 무스크롤 · 게임 모드 선택 화면)이라 바뀐 파일
-     (home-game.css · screens.js · app.js)만 쿼리를 올렸고, 문제 팩은 다시 받을 필요가 없어
-     이 태그는 1.5.1 그대로 둔다. -->
+<!-- 버전 태그 — 문제 팩 캐시 무효화에 쓴다. v1.5.4 는 문항이 그대로라 1.5.1 유지.
+     바뀐 웹 자산(store·screens·app·quiz·chest-ui·css)만 ?v=1.5.4 로 올린다. -->
 <script>window.APP_VERSION_TAG = '1.5.1';</script>
 <!-- 문제은행 (자동 생성: tools/build-questions.mjs) -->
 <script src="js/questions-data.js?v=1.5.1"></script>
@@ -28,7 +26,7 @@
 <script src="js/variants.js?v=1.5.1"></script>
 <script src="js/ui.js?v=1.5.1"></script>
 <script src="js/mascots.js?v=1.5.1"></script>
-  <script src="js/store.js?v=1.5.3"></script>
+  <script src="js/store.js?v=1.5.4"></script>
 <!-- Firebase Analytics 단일 창구 (화면 이동·게임 행동 전부) -->
 <script src="js/analytics.js?v=1.5.1"></script>
 <!-- 전체 랭킹 보드 (Firestore + 로컬 시드) -->
@@ -39,15 +37,15 @@
 <!-- 구글 로그인(Firebase Auth) · users/{uid} 동기화 -->
 <script src="js/auth.js?v=1.5.1"></script>
 <!-- v1.5.1 웹용 구글 로그인(Firebase Auth Web · 로그인 누를 때 SDK 로드) -->
-<script src="js/webauth.js?v=1.5.3"></script>
+<script src="js/webauth.js?v=1.5.4"></script>
 <!-- 1:1 대결(PvP) — Firestore 실시간 + 고스트 폴백 -->
 <script src="js/pvp.js?v=1.5.1"></script>
-<!-- 보물상자 그림·개봉 연출 (v1.5.0 4칸 타이머 · v1.5.1 편지 선물) -->
-<script src="js/chest-ui.js?v=1.5.1"></script>
+<!-- 보물상자 그림·개봉 연출 (v1.5.0 4칸 타이머 · v1.5.1 편지 선물 · v1.5.4 캐릭터 드랍) -->
+<script src="js/chest-ui.js?v=1.5.4"></script>
 <!-- v1.5.1 레벨 확장 팩(11레벨+) 백그라운드 프리페치 -->
 <script src="js/prefetch.js?v=1.5.1"></script>
-<script src="js/quiz.js?v=1.5.1"></script>
-<script src="js/screens.js?v=1.5.3"></script>
-<script src="js/app.js?v=1.5.3"></script>
+<script src="js/quiz.js?v=1.5.4"></script>
+<script src="js/screens.js?v=1.5.4"></script>
+<script src="js/app.js?v=1.5.4"></script>
 </body>
 </html>

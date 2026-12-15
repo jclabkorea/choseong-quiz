@@ -288,6 +288,16 @@ def main():
                     if SHOT and w == 378:
                         page.screenshot(path=str(DOWNLOADS / ("초성상식-1.4.0-%s.png" % name)))
 
+                # v1.5.4 캐릭터 성장
+                page.evaluate("""() => {
+                  Store.addCoins(12000); Store.gainCharacter('char_13', 2); Store.setMascot('char_13');
+                  Store.state.chars['char_13'] = { lv: 17, star: 2 };
+                  Store.state.dups['char_13'] = 2; Store.addItem('ticket2', 1);
+                  Store.save(); App.go('char');
+                }""")
+                page.wait_for_timeout(360)
+                review(page, "char", "[%d] 캐릭터 성장" % w)
+
                 page.evaluate("() => App.go('home', {replace:true})")
                 page.wait_for_timeout(300)
                 page.evaluate("() => App.go('modes')")
