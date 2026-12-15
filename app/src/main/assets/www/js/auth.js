@@ -129,6 +129,11 @@ var Sync = (function () {
       platform: (window.AndroidBridge && AndroidBridge.appVersion) ? 'android' : 'web',
       at: Date.now()
     };
+    /* v1.5.5 #6128·#6139 — 내가 지은 캐릭터 이름과 캐릭터별 전적.
+       값이 있을 때만 실어 보낸다(이 필드를 모르는 예전 보안 규칙에서도 나머지 동기화는 그대로 되게) */
+    if (Store.state.charNames && Object.keys(Store.state.charNames).length) p.charNames = Store.state.charNames;
+    if (Store.state.charStats && Object.keys(Store.state.charStats).length) p.charStats = Store.state.charStats;
+    return p;
   }
   function pushUser(force) {
     var t = Date.now();

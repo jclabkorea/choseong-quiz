@@ -84,6 +84,8 @@ var Store = (function () {
     shards: {},              /* v1.5.4 캐릭터 조각 — { char_03: 7 } (등급별 필요 조각을 채우면 완성) */
     charAdDate: '',          /* 광고 레벨업을 센 날짜 */
     charAdUsed: 0,           /* 오늘 광고 레벨업 횟수(최대 5) */
+    charNames: {},           /* v1.5.5 #6128 내가 지은 캐릭터 이름 — { char_03: '곰돌이' } */
+    charStats: {},           /* v1.5.5 #6139 캐릭터별 전적 — { char_03: { plays, correct, total, bestCombo, pvpPlays, pvpWins, coins, bestScore } } */
     drops: 0                 /* 지금까지 캐릭터 드랍 획득 수(통계) */
   };
 
@@ -144,6 +146,8 @@ var Store = (function () {
     if (!S.shards || typeof S.shards !== 'object' || Array.isArray(S.shards)) S.shards = {};
     if (typeof S.charAdDate !== 'string') S.charAdDate = '';
     if (typeof S.charAdUsed !== 'number') S.charAdUsed = 0;
+    if (!S.charNames || typeof S.charNames !== 'object' || Array.isArray(S.charNames)) S.charNames = {};
+    if (!S.charStats || typeof S.charStats !== 'object' || Array.isArray(S.charStats)) S.charStats = {};
     if (typeof S.drops !== 'number') S.drops = 0;
     /* v1.5.4 — XP 곡선이 완만해지면서 기존 사용자의 레벨이 내려가지 않게 한 번만 보정한다.
        (업데이트 전 곡선의 레벨을 기억하고, 그 레벨의 시작 XP 까지만 딱 맞춰 준다) */
@@ -1605,6 +1609,72 @@ var Store = (function () {
     return { start: r.start, max: r.max };
   }
   function dupCount(id) { return (S.dups && S.dups[id]) || 0; }
+
+  /* ---------- v1.5.5 #6128 캐릭터 이름 ---------- */
+  /** 내가 지은 이름 — 없으면 기본 이름. 화면은 모두 이 값을 쓴다 */
+  function charName(id) {
+    var M = cat(); if (!M) return '';
+    var m = M.get(id); if (!m) return '';
+    var n = (S.charNames && S.charNames[id]) ? String(S.charNames[id]).trim() : '';
+    return n || m.name;
+  }
+  /** 이름 짓기 — 빈 칸이면 기본 이름으로 되돌린다(최대 8자) */
+  function setCharName(id, name) {
+    var M = cat(); if (!M || !M.get(id)) return false;
+    var n = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 8);
+    S.charNames = S.charNames || {};
+    if (n) S.charNames[id] = n; else delete S.charNames[id];
+    save();
+    return n;
+  }
+
+  /* ---------- v1.5.5 #6139·#6147 캐릭터별 전적 ---------- */
+  var CHAR_STATS = ['plays', 'correct', 'total', 'bestCombo', 'pvpPlays', 'pvpWins', 'coins', 'bestScore',
+    'stagePlays', 'stageClears', 'stageCorrect', 'stageTotal',
+    'catPlays', 'catCorrect', 'catTotal'];
+  function charStats(id) {
+    var s = (S.charStats && S.charStats[id]) || {};
+    var out = {};
+    CHAR_STATS.forEach(function (k) { out[k] = Math.max(0, Number(s[k]) || 0); });
+    out.catCounts = (s.catCounts && typeof s.catCounts === 'object') ? s.catCounts : {};
+    out.accuracy = out.total ? Math.round(out.correct / out.total * 100) : 0;
+    out.pvpRate = out.pvpPlays ? Math.round(out.pvpWins / out.pvpPlays * 100) : 0;
+    out.stageRate = out.stageTotal ? Math.round(out.stageCorrect / out.stageTotal * 100) : 0;
+    out.catRate = out.catTotal ? Math.round(out.catCorrect / out.catTotal * 100) : 0;
+    /* 주력 주제 — 가장 많이 뛰은 주제 */
+    out.catMain = '';
+    Object.keys(out.catCounts).forEach(function (k) {
+      if (!out.catMain || out.catCounts[k] > out.catCounts[out.catMain]) out.catMain = k;
+    });
+    out.id = id;
+    return out;
+  }
+  /** 전적 누적 — 세트·대결이 끝날 때 장착 중인 캐릭터에 쌓는다.
+      bestCombo·bestScore 는 최고값, catCounts 는 주제별로 합산, 나머지는 누적 합계 */
+  function bumpCharStats(patch, id) {
+    var cid = id || mascotId();
+    if (!cid || !(window.Mascot && Mascot.get(cid))) return null;
+    S.charStats = S.charStats || {};
+    var cur = S.charStats[cid] || {};
+    Object.keys(patch || {}).forEach(function (k) {
+      if (k === 'catCounts') {
+        cur.catCounts = cur.catCounts || {};
+        var add = patch.catCounts || {};
+        Object.keys(add).forEach(function (c) {
+          var n = Math.max(0, Number(add[c]) || 0);
+          if (n) cur.catCounts[c] = (Number(cur.catCounts[c]) || 0) + n;
+        });
+        return;
+      }
+      if (CHAR_STATS.indexOf(k) < 0) return;
+      var v = Math.max(0, Number(patch[k]) || 0);
+      if (k === 'bestCombo' || k === 'bestScore') cur[k] = Math.max(Number(cur[k]) || 0, v);
+      else cur[k] = (Number(cur[k]) || 0) + v;
+    });
+    S.charStats[cid] = cur;
+    save();
+    return charStats(cid);
+  }
   /** 캐릭터 한 마리의 성장 상태 — 저장값이 없으면 등급 시작 성급 · Lv.1 */
   function charState(id) {
     var M = cat(); if (!M) return null;
@@ -1616,7 +1686,7 @@ var Store = (function () {
     var lv = st ? Math.max(1, Math.min(cap, Number(st.lv) || 1)) : 1;
     var tier = M.tier(id);
     return {
-      id: id, name: m.name, num: m.num, unlockLevel: m.unlockLevel,
+      id: id, name: charName(id), num: m.num, unlockLevel: m.unlockLevel,
       rarity: rarityOf(id), tier: tier, tierName: tier.name,
       star: star, starStart: range.start, starMax: range.max, cap: cap, lv: lv,
       maxed: star >= range.max && lv >= cap,
@@ -1641,11 +1711,12 @@ var Store = (function () {
       lv: c.lv, star: c.star, cap: c.cap
     };
   }
-  /** 다음 레벨까지 필요한 코인 — 레벨이 높을수록 조금씩 비싸진다 */
+  /** 다음 레벨까지 필요한 코인 — v1.5.5 #6104 밸런스: 100 + 50L + 3L² (Lv.1→153 · Lv.20→2,300 · Lv.80→23,300)
+      고레벨일수록 코인 부담이 커져 ₩1,200 현금 레벨업과 하루 5회 광고의 값어치가 살아난다. */
   function charLevelCost(id) {
     var c = charState(id);
     if (!c) return 0;
-    return 20 + c.lv * 8;
+    return 100 + c.lv * 50 + c.lv * c.lv * 3;
   }
   function charLevelKrw() { return GROWTH.levelCashKrw; }
   function charAdLeft() {
@@ -1997,6 +2068,8 @@ var Store = (function () {
     charAdLeft: charAdLeft, charAdUsed: function () { return S.charAdDate === today() ? (S.charAdUsed || 0) : 0; },
     charTranscendInfo: charTranscendInfo, charTranscend: charTranscend,
     gainCharacter: gainCharacter, dupCount: dupCount,
+    charName: charName, setCharName: setCharName,
+    charStats: charStats, bumpCharStats: bumpCharStats,
     stageTimeFor: stageTimeFor, quizTimeLimit: quizTimeLimit,
     dropRates: dropRates, charDropTable: charDropTable, rollDropStar: rollDropStar,
     rollCharacterDrop: rollCharacterDrop, chestDrop: chestDrop, dropPoolForStar: dropPoolForStar,

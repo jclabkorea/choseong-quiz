@@ -1106,8 +1106,9 @@ svg{ display:block }
 /* 프로필 — 캐릭터 */
 .pf-av{ display:flex; align-items:center; justify-content:center; overflow:visible }
 .pf-av .pf-pet{ width:62px; height:62px }
-.pf-tierrow{ display:flex; align-items:center; justify-content:center; gap:7px; margin-top:8px; flex-wrap:wrap }
-.pf-tier{ font-size:12.5px; font-weight:800; border:1px solid; border-radius:8px; padding:2px 8px }
+.pf-tierrow, .pfr-tierrow{ display:flex; align-items:center; justify-content:center; gap:7px; margin-top:8px; flex-wrap:wrap }
+.pf-tier, .pfr-tier{ font-size:12.5px; font-weight:800; border:1px solid; border-radius:8px; padding:2px 8px }
+.pfr-tierrow .pf-bonus{ min-width:0 }
 .pf-bonus{ font-size:12.5px; font-weight:800; color:var(--ink4) }
 .pf-hero{
   margin-top:10px; display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; background:var(--card);
@@ -1154,6 +1155,75 @@ svg{ display:block }
   position:absolute; top:4px; right:4px; width:15px; height:15px; border-radius:50%;
   background:rgba(0,0,0,.16); color:#fff; display:flex; align-items:center; justify-content:center;
 }
+
+/* ============================================================
+   v1.5.5 #6079 — 캐릭터 도감(독립 화면) · 프로필 내 캐릭터 카드
+   ============================================================ */
+.dx-top{ display:flex; align-items:center; gap:10px; background:var(--card); border:1.5px solid var(--line);
+  border-radius:16px; padding:10px 12px; box-shadow:0 2px 0 #F0E3D4 }
+.dx-av{ flex:0 0 56px; width:56px; height:56px; border-radius:16px; background:var(--butter-t);
+  display:flex; align-items:center; justify-content:center }
+.dx-av .pet{ width:52px; height:52px }
+.dx-tx{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px }
+.dx-tx b{ font-size:15px; font-weight:900; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.dx-tx em{ font-style:normal; font-size:12px; font-weight:800; color:var(--mint-d); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.dx-tx span{ font-size:11px; font-weight:700; color:var(--ink4); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.dx-go{ flex:0 0 auto; height:40px; min-height:40px; padding:0 14px; border-radius:11px;
+  background:var(--butter-t); border:1.5px solid #F0DFC0; color:var(--butter-d); font-size:12.5px; font-weight:900 }
+.dx-guide{ display:flex; align-items:center; gap:6px; margin-top:9px; padding:0 2px;
+  font-size:11.5px; font-weight:800; color:var(--ink4) }
+.dx-guide span{ min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.dx-sec{ margin-top:12px }
+.dx-h{ display:flex; align-items:center; gap:8px; padding:0 2px 2px }
+.dx-t{ font-size:12.5px; font-weight:900; color:var(--tink, var(--ink3)); background:var(--tbg, var(--soft));
+  border:1px solid var(--tedge, var(--line)); border-radius:8px; padding:1px 8px }
+.dx-c{ margin-left:auto; font-size:11.5px; font-weight:800; color:var(--ink4) }
+.dx-sec .pet-grid{ margin-top:7px; gap:6px }
+.dx-sec .pet-cell{ min-height:84px; padding:6px 3px 5px }
+.dx-sec .pet-cell.locked{ opacity:.82 }
+.dx-sec .pet-cell.locked .pc-n{ color:var(--ink3) }
+.dx-sec .pet-cell .pc-pet{ width:40px; height:40px }
+.dx-sec .pet-cell .pc-pet .pet{ width:38px; height:38px }
+.dx-sec .pet-cell .pc-n{ font-size:11px }
+.dx-sec .pet-cell .pc-t{ font-size:10.5px }
+
+/* 도감 상세 시트 */
+.dsh{ display:flex; align-items:center; gap:12px; margin-top:2px }
+.dsh-av{ flex:0 0 76px; width:76px; height:76px; border-radius:20px; border:2px solid; display:flex; align-items:center; justify-content:center }
+.dsh-av .pet{ width:70px; height:70px }
+.dsh-tx{ flex:1 1 auto; min-width:0 }
+.dsh-top{ display:flex; align-items:center; gap:6px }
+.dsh-top b{ font-size:17px; font-weight:900; color:var(--ink); min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.dsh-tier{ flex:0 0 auto; font-size:11px; font-weight:900; border:1px solid; border-radius:7px; padding:1px 6px }
+.dsh-tx em{ display:block; font-style:normal; font-size:12.5px; font-weight:800; color:var(--mint-d); margin-top:3px }
+.dsh-tx span{ display:block; font-size:11.5px; font-weight:700; color:var(--ink4); margin-top:2px }
+.dsn{ display:flex; align-items:center; gap:7px; margin-top:11px; background:var(--soft); border:1px solid var(--line);
+  border-radius:11px; padding:9px 11px; font-size:12px; font-weight:800; color:var(--ink3); line-height:1.4 }
+.dsn span{ min-width:0 }
+.dsb{ height:8px; border-radius:5px; background:#F1E4D5; margin-top:6px; overflow:hidden }
+.dsb i{ display:block; height:100%; border-radius:5px; background:var(--peach) }
+
+/* 프로필 — 내 캐릭터 요약 카드 */
+.pf-char{ margin-top:10px; background:var(--card); border:1.5px solid var(--line); border-radius:15px;
+  padding:10px 12px 11px; box-shadow:0 2px 0 #F0E3D4 }
+.pfc-h{ display:flex; align-items:baseline; justify-content:space-between }
+.pfc-h b{ font-size:14.5px; font-weight:900; color:var(--ink) }
+.pfc-h span{ font-size:12px; font-weight:800; color:var(--mint-d) }
+.pfc-main{ display:flex; align-items:center; gap:10px; margin-top:7px }
+.pfc-av{ flex:0 0 58px; width:58px; height:58px; border-radius:16px; background:var(--butter-t);
+  display:flex; align-items:center; justify-content:center }
+.pfc-av .pet{ width:54px; height:54px }
+.pfc-tx{ flex:1 1 auto; min-width:0 }
+.pfc-tx b{ display:block; font-size:14.5px; font-weight:900; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.pfc-tx em{ display:block; font-style:normal; font-size:12px; font-weight:800; color:var(--mint-d); margin-top:1px }
+.pfc-tx span{ display:block; font-size:11px; font-weight:700; color:var(--ink4); margin-top:2px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.pfc-btns{ display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:9px }
+.pfc-b{ display:flex; align-items:center; justify-content:center; gap:5px; height:42px; min-height:42px;
+  border-radius:11px; background:var(--surf2); border:1.5px solid var(--line2);
+  color:var(--ink2); font-size:12.5px; font-weight:900 }
+.pfc-b:active{ transform:translateY(2px) }
+
 
 /* ============================================================
    v1.4.2 · 1:1 대결판 — HUD 카드 · 원형 타이머 · 라운드 스트립
@@ -1720,7 +1790,10 @@ button.chip{ padding:0 12px }
 .ch-toprow{ display:flex; align-items:center; gap:6px }
 .ch-tier{ font-size:11.5px; font-weight:900; color:var(--cink); background:var(--cbg); border:1px solid var(--cedge); border-radius:7px; padding:1px 6px }
 .ch-eq{ font-size:11px; font-weight:900; color:#fff; background:var(--mint); border-radius:7px; padding:1px 6px }
-.ch-name{ font-size:18px; font-weight:900; margin-top:3px; letter-spacing:-.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.ch-name{ font-size:18px; font-weight:900; margin-top:3px; letter-spacing:-.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:5px; min-width:0 }
+.ch-rename{ flex:0 0 auto; display:grid; place-items:center; width:34px; height:40px; border-radius:9px;
+  background:var(--card); border:1.5px solid var(--line); color:var(--ink3); box-shadow:0 1px 0 #F0E3D4 }
+.ch-rename:active{ transform:translateY(1px); box-shadow:none }
 .ch-stars{ margin-top:3px; font-size:14px }
 .ch-lvrow{ display:flex; align-items:baseline; gap:4px; margin-top:4px }
 .ch-lvrow b{ font-size:14px; font-weight:900; color:var(--mint-d) }
@@ -1739,6 +1812,21 @@ button.chip{ padding:0 12px }
 .ch-stat.peach .cs-v{ color:var(--peach-d) }
 .ch-stat .cs-d{ display:block; font-size:10px; font-weight:700; color:var(--ink5); margin-top:2px; white-space:nowrap }
 .ch-sec{ margin-top:12px }
+/* v1.5.5 #6139·#6147 — 캐릭터 전적 6지표 + 모드별(레벨별·주제별·1:1) 줄 */
+.ch-rec{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+.ch-rec-c{ min-width:0; background:var(--card); border:1.5px solid var(--line); border-radius:11px;
+  padding:7px 6px; text-align:center; box-shadow:0 2px 0 #F0E3D4 }
+.ch-rec-c span{ display:block; font-size:10.5px; font-weight:800; color:var(--ink4); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.ch-rec-c b{ display:block; font-size:14px; font-weight:900; color:var(--ink); margin-top:1px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.ch-rec-c em{ display:block; font-style:normal; font-size:10px; font-weight:800; color:var(--mint-d); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.ch-modes{ margin-top:6px; display:flex; flex-direction:column; gap:4px }
+.ch-mode{ display:flex; align-items:center; gap:8px; min-height:30px; padding:5px 9px; border-radius:10px;
+  background:var(--soft); border:1px solid var(--line) }
+.ch-mode span{ flex:0 0 auto; font-size:11.5px; font-weight:900; color:var(--ink3) }
+.ch-mode b{ flex:1 1 auto; min-width:0; text-align:right; font-size:11.5px; font-weight:800; color:var(--ink2);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+/* 캐릭터 도감 시트 안의 전적 묶음 */
+.ds-sec{ margin-top:12px }
 .ch-sh{ display:flex; align-items:baseline; justify-content:space-between; padding:0 2px 6px }
 .ch-sh b{ font-size:14.5px; font-weight:900; color:var(--ink) }
 .ch-sh span{ font-size:12px; font-weight:800; color:var(--ink4) }

@@ -179,7 +179,7 @@ service cloud.firestore {
                     && request.resource.data.keys().hasOnly(
                         ['uid', 'nick', 'email', 'level', 'xp', 'rating', 'wins', 'losses',
                          'draws', 'solved', 'answered', 'coins', 'items', 'letters',
-                         'chars', 'shards', 'removeAds', 'passPremium', 'trophies', 'blocked', 'updatedAt',
+                         'chars', 'shards', 'charNames', 'charStats', 'removeAds', 'passPremium', 'trophies', 'blocked', 'updatedAt',
                          'firstSeen', 'lastSeen', 'activeDays']);
       allow delete: if isSuper();
     }

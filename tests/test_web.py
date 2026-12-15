@@ -205,8 +205,8 @@ def main():
             check("Lv.1" in txt, "상단 HUD 레벨", txt[:60])
             check("오늘부터" in txt or "연속" in txt, "연속 출석 칩")
             check("XP" in page.inner_text(".gxpwrap"), "XP 줄")
-            # v1.5.4 #5914 — 아래 타일은 4칸 한 줄, 편지함·가방·출석·상점은 맵 왼쪽 세로 퀵아이콘
-            check(page.locator(".gtile").count() == 4, "아이콘 타일 4개", page.locator(".gtile").count())
+            # v1.5.5 #6067·#6079 — 아래 타일은 3칸, 왼쪽 위 퀵아이콘은 6개(퀴즈패스·캐릭터 도감 포함)
+            check(page.locator(".gtile").count() == 3, "아이콘 타일 3칸", page.locator(".gtile").count())
             rows = page.evaluate("""() => {
               const g = document.querySelector('.gtiles');
               if (!g) return 0;
@@ -215,19 +215,60 @@ def main():
             }""")
             check(rows == 1, "타일 1줄", rows)
             labels = page.evaluate("() => [].map.call(document.querySelectorAll('.gtile'), (b) => b.innerText)")
-            for lbl in ["단어 도감", "오답노트", "내 등급", "퀴즈 패스"]:
+            for lbl in ["단어 도감", "오답노트", "내 등급"]:
                 check(any(lbl in t for t in labels), "%s 타일" % lbl, labels)
+            check(not any("퀴즈 패스" in t for t in labels), "퀴즈 패스는 아래 타일에서 빠짐(#6067)", labels)
             quick = page.evaluate("""() => {
               const box = document.querySelector('.gquick');
               if (!box) return null;
               const b = box.getBoundingClientRect();
               return { acts: [].map.call(box.querySelectorAll('.gqbtn'), (e) => e.dataset.act),
                        labels: [].map.call(box.querySelectorAll('.gqbtn'), (e) => e.innerText.replace(/\s+/g, '')),
-                       left: Math.round(b.left), width: Math.round(b.width) };
+                       left: Math.round(b.left), right: Math.round(b.right), width: Math.round(b.width),
+                       tops: [].map.call(box.querySelectorAll('.gqbtn'), (e) => Math.round(e.getBoundingClientRect().top)),
+                       hei: [].map.call(box.querySelectorAll('.gqbtn'), (e) => Math.round(e.getBoundingClientRect().height)) };
             }""")
-            check(bool(quick) and quick["acts"] == ["nav:mailbox", "nav:bag", "att:open", "shop:open"],
-                  "맵 왼쪽 세로 퀵아이콘 4종", quick)
-            check(bool(quick) and quick["left"] <= 8, "퀵아이콘은 왼쪽 끝", quick and quick["left"])
+            check(bool(quick) and quick["acts"] == ["nav:mailbox", "nav:bag", "att:open", "pass:open", "shop:open", "nav:dex"],
+                  "왼쪽 위 퀵아이콘 6종(편지함·가방·출석·퀴즈패스·상점·캐릭터)", quick)
+            check(bool(quick) and quick["left"] == 12, "퀵아이콘 왼쪽 여백 12px(#6067)", quick and quick["left"])
+            check(bool(quick) and len(set(quick["tops"])) == 3 and len(set(quick["hei"])) == 1,
+                  "퀵아이콘 2열×3줄 컴팩트 배치(#6067)", quick and quick["tops"])
+            gapsq = page.evaluate("""() => {
+              const btns = [].map.call(document.querySelectorAll('.gqbtn'), (e) => e.getBoundingClientRect());
+              const tops = Array.from(new Set(btns.map((r) => Math.round(r.top)))).sort((a, b) => a - b);
+              if (tops.length < 2) return null;
+              const h = Math.round(btns[0].height);
+              return Math.round(tops[1] - (tops[0] + h));
+            }""")
+            check(gapsq is not None and 0 <= gapsq <= 8, "퀵아이콘 세로 간격 좁힘(#6067)", gapsq)
+            budge = page.evaluate("""() => {
+              const box = document.querySelector('.gquick');
+              return [].map.call(box.querySelectorAll('.gqbadge'), (e) => {
+                const bb = e.getBoundingClientRect(), btn = e.closest('.gqbtn').getBoundingClientRect();
+                const icon = e.closest('.gqbtn').querySelector('.gqic').getBoundingClientRect();
+                const w = Math.min(bb.right, icon.right) - Math.max(bb.left, icon.left);
+                const h = Math.min(bb.bottom, icon.bottom) - Math.max(bb.top, icon.top);
+                return { out: Math.round(bb.right - btn.right), overlap: Math.round(Math.max(0, w) * Math.max(0, h)) };
+              });
+            }""")
+            check(bool(budge) and all(b["out"] > 0 for b in budge) and all(b["overlap"] <= 12 for b in budge),
+                  "퀵아이콘 배지는 버튼 바깥 모서리(그림을 가리지 않음)(#6067)", budge)
+            stack = page.evaluate("""() => {
+              const p = document.querySelector('.gplay').getBoundingClientRect();
+              const d = document.querySelector('.gduo').getBoundingClientRect();
+              return { gap: Math.round(d.top - p.bottom) };
+            }""")
+            check(stack["gap"] >= 12, "게임 시작 버튼 아래 간격 충분(#6067 — 3D 립 5px 포함)", stack)
+            tilesgap = page.evaluate("""() => {
+              const d = document.querySelector('.gduo').getBoundingClientRect();
+              const t = document.querySelector('.gtiles').getBoundingClientRect();
+              const t0 = document.querySelector('.gtile').getBoundingClientRect();
+              const b = document.querySelector('.gtile .gbadge');
+              const bb = b ? b.getBoundingClientRect() : null;
+              return { gap: Math.round(t.top - d.bottom), badgeOver: bb ? Math.round(d.bottom - bb.top) : 0 };
+            }""")
+            check(tilesgap["gap"] >= 10 and tilesgap["badgeOver"] <= 0,
+                  "아래 3칸이 위 카드와 겹치지 않음(#6067)", tilesgap)
             check(page.locator(".gsign").count() == 0, "상단 CHAPTER 팻말 삭제(#5914)")
             check(page.locator(".gnode").count() >= 2, "스테이지 길 노드", page.locator(".gnode").count())
             check(page.is_visible(".ghero .gheropet"), "캐릭터가 발판 위에 타고 있다")
@@ -430,6 +471,8 @@ def main():
                 page.screenshot(path=str(SHOTS / "v14-11-pvp-result.png"))
             rec = page.evaluate("() => Store.pvpRecord()")
             check(rec["wins"] + rec["losses"] + rec["draws"] == 1, "전적 1회 기록", rec)
+            pstat = page.evaluate("() => Store.charStats(Store.mascotId())")
+            check(pstat["pvpPlays"] >= 1, "1:1 대결 완료 → 캐릭터 1:1 전적 누적(#6139)", pstat)
             page.click('[data-act="pvp:home"]')
             page.wait_for_timeout(400)
             check(page.is_visible(".gscr"), "홈으로 돌아온다")
@@ -629,7 +672,30 @@ def main():
             check("밀크 곰이" in ptxt, "대표 캐릭터는 3번 밀크 곰이")
             check(page.evaluate("() => Store.heroId()") == "char_03", "hero = char_03")
             check(page.evaluate("() => Store.isMascotUnlocked('char_03')") is True, "char_03 은 Lv.1 기본 해금")
-            check(page.locator(".pet-cell").count() == 40, "캐릭터 도감 40칸", page.locator(".pet-cell").count())
+
+            # v1.5.5 #6079 — 40종 도감은 독립 화면으로. 프로필에는 요약 카드와 바로가기만
+            check(page.locator(".pet-cell").count() == 0, "프로필에는 40칸 도감 그리드 없음(#6079)", page.locator(".pet-cell").count())
+            check(page.is_visible('[data-act="nav:char"]') and page.is_visible('[data-act="nav:dex"]'),
+                  "프로필 → 캐릭터 성장 · 도감 바로가기(#6079)")
+            check("내 캐릭터" in ptxt, "프로필 내 캐릭터 요약 카드(#6079)")
+            page.evaluate("() => App.go('dex')")
+            page.wait_for_timeout(350)
+            check(page.evaluate("() => App.state.screen") == "dex", "캐릭터 도감 화면(#6079)")
+            check(page.locator(".pet-cell").count() == 40, "캐릭터 도감 40칸(#6079)", page.locator(".pet-cell").count())
+            dtxt = page.inner_text(".scr.on")
+            for label in ["노멀", "희귀", "에픽", "전설", "초월"]:
+                check(label in dtxt, "도감 등급 구역 · " + label)
+            dex_cells = page.evaluate("() => [].map.call(document.querySelectorAll('.dx-sec .pet-cell'), (e) => e.innerText.replace(/\s+/g, ' '))")
+            check(all("Lv." in c for c in dex_cells), "도감 칸마다 ★성급·Lv/해금 레벨 표시(#6079)", dex_cells[:3])
+            check(all("★" in c or "해금" in c or "조각" in c for c in dex_cells), "도감 칸마다 보유/미보유 구분(#6079)", dex_cells[:3])
+            page.evaluate("() => { const b = document.querySelector('.dx-sec .pet-cell'); if (b) b.click(); }")
+            page.wait_for_timeout(320)
+            check(page.is_visible(".sheet"), "도감 칸 → 캐릭터 시트(#6079)")
+            check("이 캐릭터 전적" in page.inner_text(".sheet"), "도감 시트에 전적 카드(#6139)")
+            page.evaluate("() => UI.closeSheet(true)")
+            page.wait_for_timeout(220)
+            page.evaluate("() => App.go('profile')")
+            page.wait_for_timeout(280)
             tier = page.evaluate("""() => ({
               n1: Mascot.tier('char_01').key, n10: Mascot.tier(Mascot.list()[9].id).key,
               n11: Mascot.tier(Mascot.list()[10].id).key, n28: Mascot.tier(Mascot.list()[27].id).key,
@@ -649,6 +715,60 @@ def main():
             page.click('[data-act="profile:nickok"]')
             page.wait_for_timeout(350)
             check(page.evaluate("() => Store.state.nick") == "종철", "닉네임 수정")
+
+            # v1.5.5 #6104 — 레벨업 코인 곡선: 100 + 50L + 3L² (Lv.1 153 · 20 2,300 · 80 23,300)
+            costs = page.evaluate("""() => {
+              const out = {};
+              [1, 10, 20, 40, 60, 80].forEach((n) => {
+                Store.state.chars['char_38'] = { lv: n, star: 6 };
+                out[n] = Store.charLevelCost('char_38');
+              });
+              return out;
+            }""")
+            check(costs["1"] == 153 and costs["10"] == 900 and costs["20"] == 2300 and costs["80"] == 23300,
+                  "캐릭터 레벨업 코인 곡선(#6104)", costs)
+            check(costs["80"] > costs["1"] * 100, "고레벨일수록 코인 부담이 크게 는다(#6104)", [costs["1"], costs["80"]])
+
+            # v1.5.5 #6128 — 캐릭터 이름 짓기(도감·성장·말풍선에 반영, 빈 칸이면 기본 이름)
+            page.evaluate("() => { Store.state.chars['char_13'] = { lv: 2, star: 1 }; Store.state.charNames = {}; App.state.charSel = 'char_13'; App.go('char'); }")
+            page.wait_for_timeout(320)
+            page.click('[data-act="char:rename"]')
+            page.wait_for_timeout(300)
+            page.fill("#charNameIn", "곰돌이")
+            page.click('[data-act="char:renameok"]')
+            page.wait_for_timeout(360)
+            check(page.evaluate("() => Store.charState('char_13').name") == "곰돌이", "캐릭터 이름 짓기(#6128)",
+                  page.evaluate("() => Store.charState('char_13').name"))
+            check("곰돌이" in page.inner_text(".scr.on"), "성장 화면에 지은 이름(#6128)")
+            page.evaluate("() => App.go('dex')")
+            page.wait_for_timeout(320)
+            dnames = page.evaluate("() => [].map.call(document.querySelectorAll('.dx-sec .pet-cell .pc-n'), (e) => e.innerText)")
+            check("곰돌이" in dnames, "도감에 지은 이름(#6128)", dnames[:3])
+            page.evaluate("() => { Store.setCharName('char_13', ''); App.go('char'); }")
+            page.wait_for_timeout(300)
+            check(page.evaluate("() => Store.charState('char_13').name") == "아기 코알라", "빈 칸이면 기본 이름 복원(#6128)")
+
+            # v1.5.5 #6139 — 캐릭터 전적 카드(6지표 + 모드별)
+            stats = page.evaluate("""() => {
+              Store.state.charStats = {};
+              Store.bumpCharStats({ plays: 2, correct: 15, total: 20, bestCombo: 5, coins: 44, bestScore: 900,
+                stagePlays: 2, stageClears: 1, stageCorrect: 13, stageTotal: 20,
+                catPlays: 1, catCorrect: 2, catTotal: 10, catCounts: { '역사': 1 } }, 'char_13');
+              return Store.charStats('char_13');
+            }""")
+            check(stats["accuracy"] == 75 and stats["stageRate"] == 65 and stats["catRate"] == 20 and stats["catMain"] == "역사",
+                  "캐릭터 전적 계산(정답률·레벨별·주제별·주력)(#6147)", stats)
+            page.evaluate("() => { App.state.charSel = 'char_13'; App.go('char'); }")
+            page.wait_for_timeout(320)
+            rec = page.evaluate("() => ({ cells: [].map.call(document.querySelectorAll('.ch-rec-c'), (e) => e.innerText.replace(/\\s+/g, ' ')), modes: [].map.call(document.querySelectorAll('.ch-mode'), (e) => e.innerText.replace(/\\s+/g, ' ')) })")
+            check(len(rec["cells"]) == 6, "캐릭터 성장에 전적 6지표(#6139)", rec["cells"])
+            check(any("75%" in c for c in rec["cells"]) and any("900" in c for c in rec["cells"]),
+                  "전적 카드 값 표시(#6139)", rec["cells"])
+            check(len(rec["modes"]) == 3 and any("레벨별" in m for m in rec["modes"])
+                  and any("주제별" in m and "역사" in m for m in rec["modes"]) and any("1:1" in m for m in rec["modes"]),
+                  "레벨별·주제별·1:1 모드별 전적(#6147)", rec["modes"])
+            page.evaluate("() => { Store.state.charStats = {}; App.go('home', {replace:true}); }")
+            page.wait_for_timeout(260)
 
             print("\n[Q14] 아이템 사용 (퀴즈)")
             page.evaluate("""() => {

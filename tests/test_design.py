@@ -281,7 +281,7 @@ def main():
                 page.evaluate("() => UI.closeSheet(true)")
                 page.wait_for_timeout(260)
 
-                for view, name in [("pass", "퀴즈 패스"), ("shop", "상점"), ("profile", "프로필")]:
+                for view, name in [("pass", "퀴즈 패스"), ("shop", "상점"), ("profile", "프로필"), ("dex", "캐릭터 도감")]:
                     page.evaluate("(v) => App.go(v)", view)
                     page.wait_for_timeout(320)
                     review(page, view, "[%d] %s" % (w, name))

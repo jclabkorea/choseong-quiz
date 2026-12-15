@@ -308,6 +308,23 @@ var Session = (function () {
       if (s.src.kind === 'stage') Store.finishStage(s.src.cat, s.src.stage, correct, correct);
     }
     Store.bumpPlay();
+    /* v1.5.5 #6139·#6147 — 이번 판을 함께한 캐릭터(장착 중)의 전적에 누적.
+       레벨별 게임(오늘의 10문제)·주제별 게임(단계)를 나눠서 센다 */
+    if (Store.bumpCharStats) {
+      var rec = { plays: 1, correct: correct, total: s.items.length,
+        bestCombo: bestCombo(), coins: s.coinsGain || 0, bestScore: sc };
+      var lvlKind = s.kind === 'daily' || (s.kind === 'again' && s.src && s.src.kind === 'daily');
+      var catKind = s.kind === 'stage' || (s.kind === 'again' && s.src && s.src.kind === 'stage');
+      if (lvlKind) {
+        rec.stagePlays = 1; rec.stageCorrect = correct; rec.stageTotal = s.items.length;
+        rec.stageClears = correct >= Store.STAGE_PASS ? 1 : 0;
+      } else if (catKind) {
+        var ccat = s.kind === 'stage' ? s.cat : (s.src ? s.src.cat : '');
+        rec.catPlays = 1; rec.catCorrect = correct; rec.catTotal = s.items.length;
+        if (ccat) { rec.catCounts = {}; rec.catCounts[ccat] = 1; }
+      }
+      Store.bumpCharStats(rec);
+    }
     /* v1.5.4 #6017 — 판을 끝내면 보물상자가 하나 생기고,
        그 상자를 열 때 '이번 판 정답 수'만큼(1~3) 캐릭터 조각이 나온다.
        (7~8점 1조각 · 9점 2조각 · 10점 3조각) */

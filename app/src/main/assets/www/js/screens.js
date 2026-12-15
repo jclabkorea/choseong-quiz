@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.5.4';
+  var APP_VERSION = '1.5.5';
 
   /* ---------- v1.5.4 성급 표시 ----------
      채운 별 = 지금 성급, 빈 별 = 이 등급의 최대 성급 */
@@ -118,28 +118,32 @@ var Screens = (function () {
 
     var chests = cs.slots.map(function (c) { return ChestUI.slotHTML(c); }).join('');
 
-    /* v1.5.4 #5914 — 편지함·가방·출석·상점은 스테이지 맵 왼쪽 세로 퀵아이콘으로,
-       아래 타일 줄에는 나머지 4칸만 한 줄로 남긴다. */
+    /* v1.5.5 #6067 — 아래 타일 4칸 중 '퀴즈 패스'를 왼쪽 위 퀵아이콘으로 올려, 맨 아래는 3칸만 남긴다. */
     var tiles = [
       { act: 'nav:wordbook', cls: 't-mint', badge: Store.learnedCount(), lbl: '단어 도감', ic: I('note', 22, 1.9) },
       { act: 'nav:wrong', cls: 't-peach', badge: Store.wrongList().length, lbl: '오답노트', ic: I('pencil', 22, 1.9) },
-      { act: 'nav:rank', cls: 't-butter', badge: Store.rankOf(Store.state.stats.c).name, lbl: '내 등급', ic: I('medal', 22, 1.9) },
-      { act: 'pass:open', cls: 't-mint', badge: 'Lv.' + lv.level, lbl: '퀴즈 패스', ic: I('ticket', 22, 1.9) }
+      { act: 'nav:rank', cls: 't-butter', badge: Store.rankOf(Store.state.stats.c).name, lbl: '내 등급', ic: I('medal', 22, 1.9) }
     ].map(function (x) {
       return '<button class="gtile ' + x.cls + '" data-act="' + x.act + '">' +
         '<span class="gbadge' + (x.wide ? ' wide' : '') + '">' + E(String(x.badge)) + '</span>' +
         '<span class="gic">' + x.ic + '</span><span class="glbl">' + x.lbl + '</span></button>';
     }).join('');
 
+    /* v1.5.5 #6067·#6079 — 왼쪽 위 컴팩트 퀵메뉴 6개(편지함·가방·출석보상·퀴즈패스·상점·캐릭터 도감).
+       배지는 아이콘을 가리지 않게 버튼 바깥 모서리에 붙인다. */
     var quick = [
-      { act: 'nav:mailbox', lbl: '편지함', ic: I('mail', 19, 2), badge: lc.unread ? String(lc.unread) : '' },
-      { act: 'nav:bag', lbl: '가방', ic: I('bag', 19, 2), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
-      { act: 'att:open', lbl: '출석보상', ic: I('cal', 19, 2), badge: att.claimed ? '' : ('D' + att.nextDay) },
-      { act: 'shop:open', lbl: '상점', ic: I('coin', 19, 2), badge: '' }
+      { act: 'nav:mailbox', lbl: '편지함', ic: I('mail', 16, 2), badge: lc.unread ? String(lc.unread) : '' },
+      { act: 'nav:bag', lbl: '가방', ic: I('bag', 16, 2), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
+      { act: 'att:open', lbl: '출석보상', ic: I('cal', 16, 2), badge: att.claimed ? '' : ('D' + att.nextDay) },
+      { act: 'pass:open', lbl: '퀴즈패스', ic: I('ticket', 16, 2), badge: 'Lv.' + lv.level },
+      { act: 'shop:open', lbl: '상점', ic: I('coin', 16, 2), badge: '' },
+      { act: 'nav:dex', lbl: '캐릭터', ic: I('grid', 16, 2), badge: '' }
     ].map(function (q) {
       return '<button class="gqbtn" data-act="' + q.act + '" aria-label="' + q.lbl + '">' +
-        '<span class="gqic">' + q.ic + (q.badge ? '<b class="gqbadge">' + E(q.badge) + '</b>' : '') + '</span>' +
-        '<span class="gqlbl">' + q.lbl + '</span></button>';
+        '<span class="gqic">' + q.ic + '</span>' +
+        '<span class="gqlbl">' + q.lbl + '</span>' +
+        (q.badge ? '<b class="gqbadge">' + E(q.badge) + '</b>' : '') +
+        '</button>';
     }).join('');
 
     return '<section class="scr on gscr">' +
@@ -868,7 +872,7 @@ var Screens = (function () {
             '<span class="plr-tx"><b>전체 랭킹</b><em>' + Leaderboard.myRankText() + '</em></span>' +
             '<span class="plr-go">' + I('chev', 15, 2.4) + '</span></button>' +
           '<button class="pvl-row" data-act="pass:pvpopen">' +
-            '<span class="plr-ic">' + I('ticket', 18, 1.9) + '</span>' +
+            '<span class="plr-ic">' + I('ticket', 16, 2) + '</span>' +
             '<span class="plr-tx"><b>1:1 대결 패스</b><em>' + pp.tier + '단계 · ' + pp.pts + 'P</em></span>' +
             '<span class="plr-go">' + I('chev', 15, 2.4) + '</span></button>' +
         '</div>' +
@@ -1685,25 +1689,11 @@ var Screens = (function () {
     if (bon.coins) bonTxt.push('코인 +' + Math.round(bon.coins * 100) + '%');
     if (bon.combo) bonTxt.push('콤보 +' + Math.round(bon.combo * 100) + '%');
     if (bon.pvpTime) bonTxt.push('시간 +' + bon.pvpTime + '초');
-    var cells = '';
-    (Store.mascotList() || []).forEach(function (m) {
-      var t = (window.Mascot ? Mascot.tier(m.id) : tier) || tier;
-      var on = Store.mascotId() === m.id;
-      var locked = m.unlockLevel > p.level;
-      var cs = Store.charState(m.id);
-      cells += '<button class="pet-cell' + (on ? ' on' : '') + (locked ? ' locked' : '') + '"' +
-        ' data-act="profile:equip" data-id="' + E(m.id) + '" style="--pbg:' + t.bg + ';--pedge:' + t.edge + '"' +
-        ' aria-label="' + E(m.name) + '">' +
-        '<span class="pc-num">' + m.num + '</span>' +
-        '<span class="pc-pet">' + pet(m.id, 42, 'pet') + '</span>' +
-        '<span class="pc-n">' + E(locked ? 'Lv.' + m.unlockLevel : m.name) + '</span>' +
-        '<span class="pc-t" style="color:' + t.ink + '">' + E(locked
-          ? (Store.shardCount && Store.shardCount(m.id) ? (Store.shardCount(m.id) + '/' + Store.shardNeed(m.id) + '조각') : t.name)
-          : ('★' + ((cs && cs.star) || 1) + ' · Lv.' + ((cs && cs.lv) || 1))) + '</span>' +
-        (locked ? '<span class="pc-lock">' + I('lock', 11, 2.2) + '</span>' : '') +
-        (on ? '<span class="pc-check">' + I('check', 11, 2.6) + '</span>' : '') +
-        '</button>';
-    });
+    /* v1.5.5 #6079 — 40종 캐릭터 도감 그리드는 독립 화면('캐릭터 도감')으로 옮기고,
+       프로필에는 지금 장착한 캐릭터 요약과 바로가기만 남긴다. */
+    var my = p.char || Store.charState(Store.mascotId()) || {};
+    var myBonus = Store.charBonus(Store.mascotId()) || {};
+    var myStats = Store.charStats ? Store.charStats(Store.mascotId()) : {};
     return '<section class="scr on">' +
       nav({ center: '<span class="ttl">프로필</span>', right: '코인 ' + p.coins.toLocaleString('ko-KR') }) +
       '<div class="body" style="padding-top:4px">' +
@@ -1724,22 +1714,169 @@ var Screens = (function () {
         '<div class="pf-grid">' + grid + '</div>' +
         '<div class="pf-hero">' +
           '<span class="ph-b">대표 캐릭터(앱 아이콘·인트로)</span>' +
-          '<span class="ph-n">' + E((window.Mascot ? Mascot.get(Store.heroId()).name : '고양이')) + '</span>' +
+          '<span class="ph-n">' + E(Store.charName(Store.heroId())) + '</span>' +
           '<button class="ph-btn" data-act="profile:hero">지금 캐릭터로 바꾸기</button>' +
         '</div>' +
-        '<div class="pet-sec">' +
-          '<div class="ps-h"><b>캐릭터 도감</b><span>' + p.mascotCount + ' / ' + p.mascotTotal + ' 해금</span></div>' +
-          '<div class="ps-sub">레벨이 오를 때마다 1종씩 열려요 · 눌러서 장착</div>' +
-          '<button class="pvl-row pf-char" data-act="nav:char" style="margin:0 0 9px">' +
-            '<span class="plr-ic">' + I('xp', 18, 1.9) + '</span>' +
-            '<span class="plr-tx"><b>캐릭터 성장</b><em>' + E((p.char ? starText(p.char.star, p.char.starMax) + ' · Lv.' + p.char.lv : '내 캐릭터 키우기')) + ' · 점수·코인·+시간</em></span>' +
-            '<span class="plr-go">' + I('chev', 15, 2.4) + '</span></button>' +
-          '<div class="pet-grid">' + cells + '</div>' +
+        '<div class="pf-char">' +
+          '<div class="pfc-h"><b>내 캐릭터</b><span>' + p.mascotCount + ' / ' + p.mascotTotal + ' 해금</span></div>' +
+          '<div class="pfc-main">' +
+            '<span class="pfc-av">' + pet(Store.mascotId(), 54, 'pet') + '</span>' +
+            '<span class="pfc-tx"><b>' + E(my.name || '내 캐릭터') + '</b>' +
+              '<em>★' + (my.star || 1) + ((my.starMax || 1) > 1 ? '/' + my.starMax : '') + ' · Lv.' + (my.lv || 1) + '</em>' +
+              '<span>점수 +' + Math.round((myBonus.score || 0) * 100) + '% · 코인 +' + Math.round((myBonus.coins || 0) * 100) + '% · 시간 +' + (myBonus.pvpTime || 0) + '초' +
+                (myStats.plays ? ' · ' + myStats.plays + '판 함께' : '') + '</span></span>' +
+          '</div>' +
+          '<div class="pfc-btns">' +
+            '<button class="pfc-b" data-act="nav:char">' + I('xp', 15, 2) + '캐릭터 성장</button>' +
+            '<button class="pfc-b" data-act="nav:dex">' + I('grid', 15, 2) + '캐릭터 도감</button>' +
+          '</div>' +
         '</div>' +
         '<div class="pf-foot">' + (p.removeAds ? '광고 제거 사용 중 · ' : '') + (p.premium ? '프리미엄 패스 사용 중' : '무료 이용 중') + '</div>' +
         '<div style="height:12px"></div>' +
       '</div>' +
       '</section>';
+  }
+
+  /* ============================================================
+     v1.5.5 #6079 — 캐릭터 도감 (프로필에서 분리한 독립 화면)
+     · 40종 전체를 등급별로 묶고, 보유/미보유·조각 진행률·★성급·Lv 를 한눈에
+     · 모든 칸은 Store.charState(id) 의 최신 값을 그대로 읽는다 → 레벨업·초월·조각 완성 뒤
+       돌아오면(그리고 render() 때마다) 바로 갱신된다 (#6113)
+     · 칸을 누르면 상세 시트에서 장착·성장으로 이동 (#6128 이름도 여기서 보인다)
+     ============================================================ */
+  function dex() {
+    var M = window.Mascot;
+    var list = Store.charList ? Store.charList() : [];
+    var total = list.length || 40;
+    var got = list.filter(function (c) { return c.unlocked; }).length;
+    var equipped = Store.mascotId();
+    var my = Store.charState(equipped);
+    var mb = Store.charBonus(equipped) || {};
+    var ms = Store.charStats ? Store.charStats(equipped) : {};
+    var shards = {};
+    (Store.shardList ? Store.shardList() : []).forEach(function (x) { shards[x.id] = x; });
+    var shardKinds = Object.keys(shards).length;
+
+    var tiers = (M && M.tierList) ? M.tierList() : [];
+    var secs = tiers.map(function (t) {
+      var rows = list.filter(function (c) { return c.rarity === t.key; });
+      if (!rows.length) return '';
+      var have = rows.filter(function (c) { return c.unlocked; }).length;
+      var cells = rows.map(function (c) {
+        var on = c.id === equipped;
+        var locked = !c.unlocked;
+        var sh = shards[c.id];
+        var sub = locked
+          ? (sh ? (sh.shards + '/' + sh.need + '조각') : ('Lv.' + c.unlockLevel + ' 해금'))
+          : ('★' + c.star + ((c.starMax || 1) > 1 ? '/' + c.starMax : '') + ' · Lv.' + c.lv);
+        return '<button class="pet-cell' + (on ? ' on' : '') + (locked ? ' locked' : '') + '"' +
+          ' data-act="dex:open" data-id="' + E(c.id) + '"' +
+          ' style="--pbg:' + t.bg + ';--pedge:' + t.edge + '" aria-label="' + E(c.name) + '">' +
+          '<span class="pc-num">' + c.num + '</span>' +
+          '<span class="pc-pet">' + pet(c.id, 42, 'pet') + '</span>' +
+          '<span class="pc-n">' + E(c.name) + '</span>' +
+          '<span class="pc-t" style="color:' + t.ink + '">' + E(sub) + '</span>' +
+          (locked ? '<span class="pc-lock">' + I('lock', 11, 2.2) + '</span>' : '') +
+          (on ? '<span class="pc-check">' + I('check', 11, 2.6) + '</span>' : '') +
+          '</button>';
+      }).join('');
+      return '<section class="dx-sec">' +
+        '<div class="dx-h" style="--tbg:' + t.bg + ';--tedge:' + t.edge + ';--tink:' + t.ink + '">' +
+          '<span class="dx-t">' + E(t.name) + '</span>' +
+          '<span class="dx-c">' + have + ' / ' + rows.length + ' 해금</span></div>' +
+        '<div class="pet-grid">' + cells + '</div></section>';
+    }).join('');
+
+    var head = my
+      ? '<div class="dx-top">' +
+          '<span class="dx-av">' + pet(equipped, 52, 'pet') + '</span>' +
+          '<span class="dx-tx"><b>' + E(my.name) + '</b>' +
+            '<em>★' + my.star + ((my.starMax || 1) > 1 ? '/' + my.starMax : '') + ' · Lv.' + my.lv + ' 장착 중</em>' +
+            '<span>점수 +' + Math.round((mb.score || 0) * 100) + '% · 코인 +' + Math.round((mb.coins || 0) * 100) + '% · 시간 +' + (mb.pvpTime || 0) + '초' +
+              (ms.plays ? ' · ' + ms.plays + '판 함께' : '') + '</span></span>' +
+          '<button class="dx-go" data-act="nav:char">성장</button>' +
+        '</div>'
+      : '';
+
+    return '<section class="scr on">' +
+      nav({ center: '<span class="ttl">캐릭터 도감</span>', right: got + ' / ' + total + ' 해금' }) +
+      '<div class="body" style="padding-top:4px">' +
+        head +
+        '<div class="dx-guide">' + I('info', 13, 2) +
+          '<span>' + (shardKinds ? shardKinds + '종 조각을 모으는 중이에요 · ' : '') +
+            '캐릭터를 누르면 장착·성장으로 이동해요</span></div>' +
+        secs +
+        '<div style="height:14px"></div>' +
+      '</div>' +
+      '</section>';
+  }
+
+  /* 캐릭터 하나의 상세 시트 — 장착 · 성장 이동 · 조각 완성 */
+  function dexSheet(id) {
+    var c = Store.charState(id);
+    if (!c) return '<div class="sh-t">캐릭터</div>';
+    var t = c.tier || { name: '노멀', bg: '#F4EFE6', edge: '#E4DACA', ink: '#6B6156' };
+    var b = Store.charBonus(id) || {};
+    var st = Store.charStats ? Store.charStats(id) : {};
+    var sh = Store.shardCount(id), need = Store.shardNeed(id);
+    var locked = !Store.isMascotUnlocked(id);
+    var on = Store.mascotId() === id;
+    var full = sh >= need;
+
+    var info = '<div class="dsh">' +
+      '<span class="dsh-av" style="background:' + t.bg + ';border-color:' + t.edge + '">' + pet(id, 72, 'pet') + '</span>' +
+      '<div class="dsh-tx">' +
+        '<div class="dsh-top"><b>' + E(c.name) + '</b>' +
+          '<span class="dsh-tier" style="background:' + t.bg + ';color:' + t.ink + ';border-color:' + t.edge + '">' + E(t.name) + '</span></div>' +
+        '<em>' + (on ? '장착 중 · ' : '') + '★' + c.star + ((c.starMax || 1) > 1 ? '/' + c.starMax : '') + ' · Lv.' + c.lv + ' / ' + c.cap + '</em>' +
+        '<span>점수 +' + Math.round((b.score || 0) * 100) + '% · 코인 +' + Math.round((b.coins || 0) * 100) + '% · 시간 +' + (b.pvpTime || 0) + '초</span>' +
+      '</div></div>';
+
+    var rows = '<div class="ds-sec"><div class="ch-sh"><b>이 캐릭터 전적</b>' +
+      '<span>' + (st.plays ? '함께한 ' + st.plays + '판' : '아직 기록이 없어요') + '</span></div>' +
+      charRecord(st) + '</div>';
+
+    var state = locked
+      ? '<div class="dsn">' + I('lock', 13, 2.2) + '<span>' +
+          (sh > 0
+            ? (full ? '조각을 다 모았어요 — 아래에서 완성하면 바로 쓸 수 있어요'
+                    : '조각 ' + sh + ' / ' + need + '개 · ' + (need - sh) + '개 더 모으면 완성돼요')
+            : ('Lv.' + c.unlockLevel + '에 열려요 · 상자를 열면 조각이 나와요')) +
+        '</span></div>' + (sh > 0
+          ? '<div class="dsb"><i style="width:' + Math.min(100, Math.round(sh / need * 100)) + '%"></i></div>' : '')
+      : '';
+
+    var btns = '';
+    if (!locked && !on) btns += '<button class="cta" data-act="dex:equip" data-id="' + E(id) + '">이 캐릭터 장착하기</button>';
+    if (locked && full) btns += '<button class="cta" data-act="char:sharddone" data-id="' + E(id) + '">조각 완성하기</button>';
+    if (!locked) btns += '<button class="btn flat" style="margin-top:8px" data-act="dex:char" data-id="' + E(id) + '">캐릭터 성장 보기</button>';
+
+    return '<div class="sh-t">캐릭터 정보</div>' +
+      info + state + rows +
+      '<div style="margin-top:12px">' + btns + '</div>';
+  }
+
+  /* 캐릭터 전적 한 묶음 — 성장 화면과 도감 시트가 같은 모양을 쓴다 (#6139·#6147) */
+  function recCell(k, v, sub) {
+    return '<div class="ch-rec-c"><span>' + E(k) + '</span><b>' + E(String(v)) + '</b>' +
+      (sub ? '<em>' + E(String(sub)) + '</em>' : '') + '</div>';
+  }
+  function modeRow(k, v) {
+    return '<div class="ch-mode"><span>' + E(k) + '</span><b>' + E(String(v)) + '</b></div>';
+  }
+  function charRecord(st, opts) {
+    opts = opts || {};
+    var lose = Math.max(0, st.pvpPlays - st.pvpWins);
+    var cells = recCell('함께한 판', st.plays + '판') +
+      recCell('정답률', st.accuracy + '%') +
+      recCell('최고 콤보', st.bestCombo) +
+      recCell('1:1 전적', st.pvpWins + '승 ' + lose + '패', '승률 ' + st.pvpRate + '%') +
+      recCell('누적 코인', Number(st.coins).toLocaleString('ko-KR')) +
+      recCell('최고 점수', st.bestScore);
+    var rows = modeRow('레벨별 게임', st.stagePlays + '판 · 클리어 ' + st.stageClears + ' · 정답률 ' + st.stageRate + '%') +
+      modeRow('주제별 게임', st.catPlays + '판 · 정답률 ' + st.catRate + '% · 주력 ' + (st.catMain || '—')) +
+      modeRow('1:1 대결', st.pvpPlays + '판 · ' + st.pvpWins + '승 ' + lose + '패 · 승률 ' + st.pvpRate + '%');
+    return '<div class="ch-rec">' + cells + '</div><div class="ch-modes">' + rows + '</div>';
   }
 
   /* ============================================================
@@ -1763,7 +1900,9 @@ var Screens = (function () {
       '<div class="ch-mid">' +
         '<div class="ch-toprow"><span class="ch-tier">' + E(tier.name) + '</span>' +
           (equipped ? '<span class="ch-eq">장착 중</span>' : '') + '</div>' +
-        '<div class="ch-name">' + E(sel.name) + '</div>' +
+        '<div class="ch-name">' + E(sel.name) +
+          '<button class="ch-rename" data-act="char:rename" data-id="' + E(sel.id) + '" aria-label="이름 바꾸기">' +
+            I('pencil', 12, 2) + '</button></div>' +
         starRow(sel.star, sel.starMax, 'ch-stars') +
         '<div class="ch-lvrow"><b>Lv.' + sel.lv + '</b><em>/ ' + sel.cap + '</em>' +
           '<span>중복 ' + sel.dups + '개</span></div>' +
@@ -1772,8 +1911,7 @@ var Screens = (function () {
       '</div>' +
       (equipped ? '' : '<button class="btn flat ch-equip" data-act="char:equip" data-id="' + E(sel.id) + '">이 캐릭터 장착하기</button>');
 
-    var stat = [
-      { k: '점수', v: Math.round(b.score * 100), unit: '%', tone: 'mint', step: Math.round(Store.GROWTH.scoreLv * 1000) / 10 },
+    var stat = [      { k: '점수', v: Math.round(b.score * 100), unit: '%', tone: 'mint', step: Math.round(Store.GROWTH.scoreLv * 1000) / 10 },
       { k: '코인', v: Math.round(b.coins * 100), unit: '%', tone: 'butter', step: Math.round(Store.GROWTH.coinLv * 1000) / 10 },
       { k: '시간', v: Math.round(b.pvpTime || 0), unit: '초', tone: 'peach', step: '' }
     ];
@@ -1864,6 +2002,9 @@ var Screens = (function () {
       nav({ center: '<span class="ttl">캐릭터 성장</span>', right: '코인 ' + Store.coins().toLocaleString('ko-KR') }) +
       '<div class="body ch-body">' +
         hero + stats +
+        '<div class="ch-sec"><div class="ch-sh"><b>이 캐릭터 전적</b>' +
+          '<span>' + (Store.charStats(sel.id).plays ? '함께한 ' + Store.charStats(sel.id).plays + '판' : '아직 기록이 없어요') + '</span></div>' +
+          charRecord(Store.charStats(sel.id)) + '</div>' +
         '<div class="ch-sec"><div class="ch-sh"><b>레벨업</b><span>최대 Lv.' + sel.cap + '</span></div>' + upBtns + '</div>' +
         trCard +
         shardCard +
@@ -2329,6 +2470,7 @@ var Screens = (function () {
     pvpModes: pvpModes, pvpFriend: pvpFriend, modes: modes,
     attendanceSheet: attendanceSheet, pass: pass, shop: shop, profile: profile, itemSheet: itemSheet,
     mailbox: mailbox, letterSheet: letterSheet, bag: bag, summon: summon, char: char,
+    dex: dex, dexSheet: dexSheet,
     maintenance: maintenance, updateSheet: updateSheet, blocked: blocked,
     gradeSheet: gradeSheet, archiveSheet: archiveSheet, gradedBar: gradedBar,
     STAGE_NAMES: STAGE_NAMES, stageName: stageName, progressLine: progressLine, APP_VERSION: APP_VERSION,

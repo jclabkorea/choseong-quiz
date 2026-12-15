@@ -855,6 +855,41 @@ def main():
                 page.evaluate("() => { App.go('home', {replace:true}); }")
                 page.wait_for_timeout(240)
 
+                # ── 14-b) v1.5.5 #6139 · #6147 — 판을 마치면 그 캐릭터 전적에 쌓인다 ──
+                cstat = page.evaluate("() => Store.charStats(Store.mascotId())")
+                check(cstat["plays"] == 1 and cstat["stagePlays"] == 1 and cstat["stageClears"] == 1
+                      and cstat["correct"] == 10 and cstat["stageRate"] == 100,
+                      "[%d] 레벨별 게임 완료 → 캐릭터 전적 누적(#6139·#6147)" % w, cstat)
+                page.evaluate("() => App.go('char')")
+                page.wait_for_timeout(360)
+                rectxt = page.inner_text(".scr.on")
+                check("이 캐릭터 전적" in rectxt and "레벨별 게임" in rectxt and "주제별 게임" in rectxt
+                      and "1:1 대결" in rectxt,
+                      "[%d] 캐릭터 성장에 모드별 전적 카드(#6139·#6147)" % w)
+
+                # ── 14-c) v1.5.5 #6113 — 레벨업한 값이 도감에 바로 보인다 ──
+                page.evaluate("""() => {
+                  const id = Store.mascotId();
+                  Store.state.chars[id] = { lv: 1, star: 1 };
+                  Store.state.charAdDate = ''; Store.state.charAdUsed = 0;
+                  Store.addCoins(5000);
+                  Store.charLevelUp(id, 'coin');
+                  App.go('dex');
+                }""")
+                page.wait_for_timeout(400)
+                cell = page.evaluate("() => { const b = document.querySelector('.dx-sec .pet-cell[data-id=\"' + Store.mascotId() + '\"]'); return b ? b.innerText : null; }")
+                check(bool(cell) and "Lv.2" in cell, "[%d] 레벨업 → 캐릭터 도감에 Lv.2 표시(#6113)" % w, cell)
+                page.evaluate("""() => {
+                  const id = Store.mascotId();
+                  Store.state.chars[id] = { lv: 7, star: 1 };
+                  App.go('char'); App.go('dex');
+                }""")
+                page.wait_for_timeout(360)
+                cell2 = page.evaluate("() => { const b = document.querySelector('.dx-sec .pet-cell[data-id=\"' + Store.mascotId() + '\"]'); return b ? b.innerText : null; }")
+                check(bool(cell2) and "Lv.7" in cell2, "[%d] 다시 들어와도 최신 레벨(#6113)" % w, cell2)
+                page.evaluate("() => { Store.state.charStats = {}; App.go('home', {replace:true}); }")
+                page.wait_for_timeout(240)
+
                 # ── 15) #5721 선물 없는 편지 · #5730 편지 삭제 ──
                 pure = page.evaluate("""() => ({
                   empty: Store.letterHasGift({ coins: 0, items: {}, chest: null }),

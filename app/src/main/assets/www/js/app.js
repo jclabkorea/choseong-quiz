@@ -67,6 +67,7 @@ var App = (function () {
     else if (state.screen === 'bag') html = Screens.bag();
     else if (state.screen === 'summon') html = Screens.summon();
     else if (state.screen === 'char') html = Screens.char();
+    else if (state.screen === 'dex') html = Screens.dex();
     else html = Screens.home();
 
     els.screens.innerHTML = html;
@@ -637,6 +638,11 @@ var App = (function () {
     var box = document.querySelector('#layer .sheet');
     if (box) box.innerHTML = '<div class="grab"></div>' + Screens.archiveSheet();
   }
+  /* 캐릭터 도감 시트를 연 채로 값이 바뀌면(장착·조각 완성) 그 자리에서 다시 그린다 */
+  function refreshDexSheet() {
+    var box = document.querySelector('#layer .sheet');
+    if (box && state.dexSel && UI.sheetOpen()) box.innerHTML = '<div class="grab"></div>' + Screens.dexSheet(state.dexSel);
+  }
 
   /* ---------- 액션 ---------- */
   function handle(act, el) {
@@ -679,6 +685,22 @@ var App = (function () {
       case 'nav:bag': go('bag'); break;
       case 'nav:summon': state.summonResult = null; go('summon'); break;
       case 'nav:char': go('char'); break;
+      case 'nav:dex': go('dex'); break;
+
+      /* v1.5.5 #6079 — 캐릭터 도감(장착·성장 이동) */
+      case 'dex:open': state.dexSel = d.id; UI.sheet(Screens.dexSheet(d.id)); break;
+      case 'dex:equip':
+        if (Store.setMascot(d.id)) {
+          state.dexSel = d.id;
+          Sound.pop(); render(); refreshDexSheet();
+          UI.toast(Store.charName(d.id) + ' 장착했어요');
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        } else UI.toast('아직 열리지 않은 캐릭터예요');
+        break;
+      case 'dex:char':
+        state.charSel = d.id;
+        go('char');
+        break;
 
       /* v1.5.4 — 캐릭터 성장 */
       case 'char:sel':
@@ -688,10 +710,31 @@ var App = (function () {
         if (Store.setMascot(d.id)) {
           state.charSel = Store.mascotId();
           Sound.pop(); render();
-          UI.toast((window.Mascot ? Mascot.get(d.id).name : '캐릭터') + ' 장착했어요');
+          UI.toast(Store.charName(d.id) + ' 장착했어요');
           if (window.Sync && Sync.pushUser) Sync.pushUser();
         } else UI.toast('아직 열리지 않은 캐릭터예요');
         break;
+      /* v1.5.5 #6128 — 캐릭터 이름 짓기(빈 칸이면 기본 이름으로) */
+      case 'char:rename': {
+        var rnId = d.id || (state.charSel || Store.mascotId());
+        var rn = Store.charState(rnId);
+        if (!rn) break;
+        UI.sheet('<div class="sh-t">캐릭터 이름</div>' +
+          '<div class="sh-s">' + UI.esc(rn.name) + '의 이름을 지어 주세요 · 최대 8자, 비우면 기본 이름으로 돌아가요</div>' +
+          '<input class="rep-in" id="charNameIn" type="text" maxlength="8" value="' + UI.esc((Store.state.charNames && Store.state.charNames[rnId]) || '') + '" placeholder="' + UI.esc(rn.name) + '" aria-label="캐릭터 이름">' +
+          '<div class="btnrow" style="margin-top:14px"><button class="btn flat" data-act="sheet:close">취소</button>' +
+          '<button class="btn" data-act="char:renameok" data-id="' + UI.esc(rnId) + '">저장</button></div>');
+        break;
+      }
+      case 'char:renameok': {
+        var inName = document.getElementById('charNameIn');
+        var renamed = Store.setCharName(d.id, inName ? inName.value : '');
+        UI.closeSheet(true);
+        render();
+        UI.toast(renamed ? ('이름을 바꿨어요 · ' + renamed) : '기본 이름으로 돌아갔어요');
+        if (window.Sync && Sync.pushUser) Sync.pushUser();
+        break;
+      }
       case 'char:lvlcoin': {
         var lcId = d.id || (state.charSel || Store.mascotId());
         var lc = Store.charState(lcId);
@@ -803,6 +846,7 @@ var App = (function () {
           Sound.pop();
           UI.toast(sres.result.kind === 'new' ? (sres.result.name + ' 완성!') : (sres.result.name + ' 완성 · 중복 +1'));
           render();
+          refreshDexSheet();
           if (window.Sync && Sync.pushUser) Sync.pushUser();
         } else UI.toast('조각이 아직 모자라요');
         break;
@@ -1081,7 +1125,7 @@ var App = (function () {
       case 'profile:equip':
         if (Store.setMascot(d.id)) {
           Sound.pop(); render();
-          UI.toast((window.Mascot ? Mascot.get(d.id).name : '캐릭터') + ' 장착했어요');
+          UI.toast(Store.charName(d.id) + ' 장착했어요');
         } else UI.toast('레벨이 더 올라야 열려요');
         break;
       case 'profile:hero':
@@ -1576,6 +1620,8 @@ var App = (function () {
     get wordFilter() { return state.wordFilter; },
     get openWord() { return state.openWord; },
     get archiveMonth() { return state.archiveMonth; },
+    get charSel() { return state.charSel; },
+    set charSel(v) { state.charSel = v; },
     get archiveSel() { return state.archiveSel; },
     get passTab() { return state.passTab; },
     backToPrev: backToPrev,

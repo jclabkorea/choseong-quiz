@@ -531,6 +531,10 @@ var Pvp = (function () {
     if (mb.score) s.score = Math.round(s.score * (1 + mb.score));
     var res = s.score > s.oppScore ? 'win' : (s.score < s.oppScore ? 'lose' : 'draw');
     var r = Store.applyPvpResult(res, s.opp ? s.opp.rating : 1000, s.ghost);
+    /* v1.5.5 #6139 — 함께한 캐릭터의 1:1 대결 전적에 누적 */
+    if (Store.bumpCharStats) {
+      Store.bumpCharStats({ plays: 1, pvpPlays: 1, pvpWins: res === 'win' ? 1 : 0, bestScore: s.score || 0 });
+    }
     var xp = res === 'win' ? 40 : res === 'draw' ? 20 : 10;
     var xpInfo = Store.addXp(xp);
     /* v1.5.0 — 1:1 대결 패스 포인트 적립 + 보물상자 1개 */
