@@ -53,7 +53,10 @@ var Store = (function () {
     pvpPlays: 0,
     guest: false,
     coins: 0,
-    items: { syll: 0, remove: 0, meaning: 0, time: 0, double: 0, shield: 0 },
+    items: { syll: 0, remove: 0, meaning: 0, time: 0, double: 0, shield: 0, key: 0, summon: 0, revive: 0 },
+    letters: {},             /* v1.5.1 편지함 — 편지별 {read, claimed, at} */
+    summonPity: 0,           /* v1.5.1 소환 천장 카운터 */
+    summonCount: 0,
     theme: 'pastel',
     removeAds: false,
     passPremium: false,
@@ -228,37 +231,67 @@ var Store = (function () {
     save();
     return { from: from, to: to, up: to > from, xp: S.xp, info: levelInfo() };
   }
-  /** 레벨별 난이도 구간 — Lv.1 [1,2], Lv.3 [2,3], Lv.5 [3,4], Lv.7+ [4,5] */
+  /* ---------- 레벨 구간 (v1.5.1) ----------
+     문항마다 level(1~10)이 있다. 플레이어 레벨 L 이면 L-1 · L 레벨 문항을 낸다.
+     (Lv.1 은 Lv.1 문항만) 그래서 처음엔 쉬운 문항, 오를수록 어려운 문항이 나온다.
+     11레벨 이상은 원격 확장 팩(lv11.json = Lv.11~12)을 프리페치해서 이어 간다. */
+  var LOCAL_LEVELS = 10;
+  function localLevels() { return BANK.levels || LOCAL_LEVELS; }
+  /** 플레이어 레벨 → 문항 레벨 구간 [lo, hi] */
   function levelBand(level) {
-    var lv = level || levelInfo().level;
-    var hi = Math.max(1, Math.min(5, 1 + Math.ceil(lv / 2)));
-    var lo = Math.max(1, hi - 1);
+    var lv = Math.max(1, level || levelInfo().level);
+    var hi = lv;
+    var lo = Math.max(1, lv - 1);
     return [lo, hi];
   }
-  /** 레벨에 맞는 출제 풀 — 높은 난이도 문항에 가중치를 주어 두 번 넣는다 */
+  /** 레벨에 맞는 출제 풀 — 구간 안에서 상위 레벨 문항에 가중치를 준다 */
   function poolForLevel(items, level) {
     var band = levelBand(level);
     var lo = band[0], hi = band[1];
     var out = [], has = 0;
     (items || []).forEach(function (item) {
       if (!item) return;
-      var d = item.difficulty || 2;
-      if (d < lo || d > hi) return;
+      var ql = item.level || 1;
+      if (ql < lo || ql > hi) return;
       has += 1;
       out.push(item);
-      if (d === hi) out.push(item);
+      if (ql === hi) out.push(item);
     });
-    /* 구간 안에 문항이 너무 적으면(신규 주제·소규모 풀) 가까운 난이도로 넓힌다 */
+    /* 구간 안에 문항이 모자라면(팩을 아직 못 받았거나 주제 풀이 작을 때) 가장 가까운 레벨로 넓힌다 */
     if (has < SET_SIZE * 2) {
       (items || []).forEach(function (item) {
         if (!item) return;
-        var d = item.difficulty || 2;
-        if (d >= lo && d <= hi) return;
-        if (Math.abs(d - hi) <= 1 || Math.abs(lo - d) <= 1) out.push(item);
+        var ql = item.level || 1;
+        if (ql >= lo && ql <= hi) return;
+        if (ql === lo - 1 || ql === hi + 1) out.push(item);
       });
+    }
+    /* 그래도 모자라면(레벨 13+ 등 팩 범위 밖) 은행 전체에서 — 변형 엔진이 이어 받는다 */
+    if (out.length < SET_SIZE) {
+      (items || []).forEach(function (item) { if (item) out.push(item); });
     }
     return out;
   }
+
+  /** 이 레벨 문항을 몇 개 풀었는지 — 레벨별 정복 진행(레벨당 100문항) */
+  function levelProgress(level) {
+    var lv = Math.max(1, level || levelInfo().level);
+    var total = 0, solved = 0;
+    (BANK.items || []).forEach(function (item) {
+      if ((item.level || 1) !== lv) return;
+      total += 1;
+      if (histOf(item.id)) solved += 1;
+    });
+    return { level: lv, total: total, solved: solved, pct: total ? Math.round(solved / total * 100) : 0 };
+  }
+  /** 레벨 10 문항을 다 풀었는지 / 11레벨 이상에 도전하는지 — 프리페치 신호 */
+  function needsPack() {
+    var lv = levelInfo().level;
+    if (lv >= localLevels()) return true;
+    var lp = levelProgress(localLevels());
+    return lp.total > 0 && lp.solved >= lp.total;
+  }
+
   function xpForAnswer(item, combo) {
     var d = (item && item.difficulty) || 2;
     return XP_BASE + d * 2 + Math.min(10, Math.max(0, combo || 0) * 2);
@@ -270,8 +303,14 @@ var Store = (function () {
     if (nick) S.nick = String(nick).slice(0, 20);
     save();
   }
-  function setGuest(v) { S.guest = !!v; save(); }  function identity() {
-    return { uid: S.uid || '', nick: S.nick || '', level: levelInfo().level, xp: S.xp || 0, rating: S.rating || RATING_START };
+  function setIdentity(uid, nick) {
+    S.uid = uid || '';
+    S.nick = nick || '';
+    save();
+  }
+  function setGuest(v) { S.guest = !!v; save(); }
+  function identity() {
+    return { uid: S.uid || '', nick: S.nick || '', email: S.email || '', level: levelInfo().level, xp: S.xp || 0, rating: S.rating || RATING_START };
   }
   function pvpRecord() {
     return { wins: S.wins || 0, losses: S.losses || 0, draws: S.draws || 0, rating: S.rating || RATING_START };
@@ -1046,19 +1085,20 @@ var Store = (function () {
 
   /* ---------- 상점 ---------- */
   var SHOP = [
-    { id: 'removeads', name: '광고 제거 패스', desc: '모든 배너·전면 광고를 끕니다', price: 3900, currency: 'krw' },
-    { id: 'pass', name: '퀴즈 패스 프리미엄', desc: '프리미엄 보상 10단계 해금', price: 4900, currency: 'krw' },
-    { id: 'syll1', name: '음절 공개권 1개', desc: '정답 한 글자를 공개해요', price: 150, currency: 'coin', item: 'syll', n: 1 },
-    { id: 'syll5', name: '음절 공개권 5개', desc: '정답 한 글자를 공개해요', price: 600, currency: 'coin', item: 'syll', n: 5 },
-    { id: 'remove5', name: '오답 절반 제거권 5개', desc: '4지선다 오답 2개를 지워요', price: 600, currency: 'coin', item: 'remove', n: 5 },
-    { id: 'meaning5', name: '뜻 힌트권 5개', desc: '해설을 먼저 볼 수 있어요', price: 500, currency: 'coin', item: 'meaning', n: 5 },
-    { id: 'time5', name: '시간 +5초 연장 5개', desc: '1:1 대결에서 시간을 늘려요', price: 450, currency: 'coin', item: 'time', n: 5 },
-    { id: 'double3', name: '점수 2배 3개', desc: '1:1 대결 한 판 점수를 2배로', price: 600, currency: 'coin', item: 'double', n: 3 },
-    { id: 'shield2', name: '연속 출석 보호권 2개', desc: '하루 걸러도 출석이 이어져요', price: 400, currency: 'coin', item: 'shield', n: 2 },
-    { id: 'theme-paper', name: '테마 · 종이와 먹', desc: '담백한 종이 질감 스킨', price: 2500, currency: 'krw', theme: 'paper' },
-    { id: 'char_epic', name: '에픽 캐릭터 소환', desc: '에픽 등급 캐릭터 1종 즉시 해금', price: 4900, currency: 'krw', character: 'epic' },
-    { id: 'char_legend', name: '전설 캐릭터 소환', desc: '전설 등급 캐릭터 1종 즉시 해금', price: 9900, currency: 'krw', character: 'legend' },
-    { id: 'char_myth', name: '초월 캐릭터 소환', desc: '초월 등급 캐릭터 1종 즉시 해금', price: 19900, currency: 'krw', character: 'myth' }
+    { id: 'removeads', name: '광고 제거 패스', desc: '모든 배너·전면 광고를 끕니다', krw: 2900, cashOnly: true, badge: '패스' },
+    { id: 'pass', name: '퀴즈 패스 프리미엄', desc: '프리미엄 보상 10단계 해금', krw: 3500, cashOnly: true, badge: '패스' },
+    { id: 'syll1', name: '음절 공개권 1개', desc: '정답 한 글자를 공개해요', coin: 250, krw: 900, item: 'syll', n: 1, ad: 'syll' },
+    { id: 'syll5', name: '음절 공개권 5개', desc: '정답 한 글자를 공개해요', coin: 900, krw: 1100, item: 'syll', n: 5, ad: 'syll' },
+    { id: 'remove5', name: '오답 절반 제거권 5개', desc: '4지선다 오답 2개를 지워요', coin: 900, krw: 1100, item: 'remove', n: 5, ad: 'remove' },
+    { id: 'meaning5', name: '뜻 힌트권 5개', desc: '해설을 먼저 볼 수 있어요', coin: 800, krw: 1000, item: 'meaning', n: 5 },
+    { id: 'time5', name: '시간 +5초 연장 5개', desc: '1:1 대결에서 시간을 늘려요', coin: 750, krw: 1000, item: 'time', n: 5 },
+    { id: 'double3', name: '점수 2배 3개', desc: '1:1 대결 한 판 점수를 2배로', coin: 900, krw: 1000, item: 'double', n: 3 },
+    { id: 'shield2', name: '연속 출석 보호권 2개', desc: '하루 걸러도 출석이 이어져요', coin: 650, krw: 900, item: 'shield', n: 2 },
+    { id: 'theme-paper', name: '테마 · 종이와 먹', desc: '담백한 종이 질감 스킨', coin: 3000, krw: 1500, theme: 'paper' },
+    { id: 'summon_ticket', name: '희귀 이상 소환권 1개', desc: '희귀·에픽·전설·초월 캐릭터 소환', coin: 300, krw: 1900, item: 'summon', n: 1, badge: '소환' },
+    { id: 'char_epic', name: '에픽 캐릭터 소환', desc: '에픽 등급 캐릭터 1종 즉시 해금', krw: 2900, cashOnly: true, character: 'epic' },
+    { id: 'char_legend', name: '전설 캐릭터 소환', desc: '전설 등급 캐릭터 1종 즉시 해금', krw: 5900, cashOnly: true, character: 'legend' },
+    { id: 'char_myth', name: '초월 캐릭터 소환', desc: '초월 등급 캐릭터 1종 즉시 해금', krw: 9900, cashOnly: true, character: 'myth' }
   ];
   function grantCharacter(tierKey) {
     var M = cat(); if (!M) return null;
@@ -1070,6 +1110,213 @@ var Store = (function () {
     S.extraUnlocks.push(pool[0].id);
     save();
     return pool[0];
+  }
+
+  /* ============================================================
+     v1.5.1 — 편지함 · 가방 · 희귀 이상 소환
+     ============================================================ */
+
+  /* ---------- 편지함 ----------
+     어드민이 config/app.letters 에 넣은 편지 + 앱에 들어 있는 기본 편지.
+     대상(target)은 all / uid / nick / level / email 네 가지이고, 여기서 내 것으로
+     골라 낸다(서버 규칙은 '로그인 사용자 읽기'만 열려 있어 앱이 직접 거른다). */
+  var SEED_LETTERS = [
+    {
+      id: 'welcome-1', title: '초성상식에 오신 걸 환영해요', from: '제이씨랩',
+      body: '매일 10문제씩, 초성으로 상식을 채워 보세요.\n첫 선물로 보물상자 하나를 드려요. 편지 아래 받기 버튼을 눌러 주세요.',
+      target: { type: 'all' }, reward: { chest: 'rare', coins: 100, items: { syll: 1 } }, at: 0
+    }
+  ];
+
+  function lettersRaw() {
+    var out = [];
+    var remote = (window.Remote && Remote.letters) ? Remote.letters() : null;
+    (SEED_LETTERS || []).forEach(function (l) { out.push(l); });
+    if (Array.isArray(remote)) {
+      remote.forEach(function (l) {
+        if (!l || !l.id) return;
+        if (out.some(function (x) { return x.id === l.id; })) return;
+        out.push(l);
+      });
+    }
+    return out;
+  }
+
+  /** 내 레벨·uid·닉네임·이메일에 맞는 편지인가 */
+  function letterForMe(l) {
+    var t = l.target || { type: 'all' };
+    var id = identity();
+    var lv = levelInfo().level;
+    if (!t.type || t.type === 'all') return true;
+    if (t.type === 'uid') return !!t.uid && t.uid === id.uid;
+    if (t.type === 'nick') return !!t.nick && t.nick === (id.nick || S.nick);
+    if (t.type === 'level') return lv >= (Number(t.level) || 1);
+    if (t.type === 'email') return !!t.email && String(t.email).toLowerCase() === String(identityEmail()).toLowerCase();
+    return false;
+  }
+  function identityEmail() {
+    if (S.email) return S.email;
+    if (window.Auth && Auth.current && Auth.current()) return (Auth.current() || {}).email || '';
+    return '';
+  }
+  function setEmail(e) { S.email = String(e || ''); save(); }
+
+  /** 편지함 목록 — 새 편지가 위, 읽음·받음 상태 포함 */
+  function letters() {
+    var out = lettersRaw().filter(letterForMe).map(function (l) {
+      var st = (S.letters || {})[l.id] || {};
+      return {
+        id: l.id, title: l.title || '편지', body: l.body || '', from: l.from || '운영자',
+        reward: l.reward || null, at: l.at || 0,
+        read: !!st.read, claimed: !!st.claimed
+      };
+    });
+    out.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    return out;
+  }
+  function letter(id) {
+    var all = letters();
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return null;
+  }
+  function letterCounts() {
+    var all = letters();
+    var unread = 0, claimable = 0;
+    all.forEach(function (l) { if (!l.read) unread += 1; if (l.reward && !l.claimed) claimable += 1; });
+    return { total: all.length, unread: unread, claimable: claimable };
+  }
+  function letterRead(id) {
+    S.letters = S.letters || {};
+    var st = S.letters[id] = S.letters[id] || {};
+    st.read = true; st.at = Date.now();
+    save();
+    return true;
+  }
+  /** 받기 — 코인·아이템·상자·XP·트로피를 한 번만 지급한다 */
+  function letterClaim(id) {
+    var l = letter(id);
+    if (!l) return { ok: false, reason: 'none' };
+    S.letters = S.letters || {};
+    var st = S.letters[id] = S.letters[id] || {};
+    st.read = true;
+    if (st.claimed) return { ok: false, reason: 'done' };
+    var rw = l.reward || {};
+    var got = { coins: 0, items: {}, xp: 0, chest: null, trophy: 0 };
+    if (rw.coins) { addCoins(rw.coins); got.coins = rw.coins; }
+    if (rw.items) Object.keys(rw.items).forEach(function (k) { addItem(k, rw.items[k]); got.items[k] = rw.items[k]; });
+    if (rw.xp) { addXp(rw.xp); got.xp = rw.xp; }
+    if (rw.trophy) { S.trophies = (S.trophies || 0) + rw.trophy; got.trophy = rw.trophy; }
+    if (rw.chest) {
+      var d = dropChest(rw.chest);
+      got.chest = d.ok ? rw.chest : null;
+      if (d.ok) got.chestSlot = d.i;
+    }
+    st.claimed = true; st.claimedAt = Date.now();
+    save();
+    return { ok: true, letter: l, reward: got };
+  }
+  /* 테스트·개발용 — 편지 하나를 강제로 넣는다 */
+  function letterDebugAdd(l) {
+    S.letters = S.letters || {};
+    S.letters['__extra'] = S.letters['__extra'] || {};
+    SEED_LETTERS.push(Object.assign({ id: 'dbg-' + (SEED_LETTERS.length + 1) }, l));
+    save();
+    return SEED_LETTERS[SEED_LETTERS.length - 1].id;
+  }
+
+  /* ---------- 가방 ----------
+     보유 아이템을 한눈에. kind 는 퀴즈·대결에서 그대로 쓰는 키다. */
+  var BAG_KINDS = [
+    { k: 'syll', name: '음절 공개권', desc: '정답 한 글자를 열어 줘요', icon: 'sparkle', use: true },
+    { k: 'remove', name: '오답 절반 제거권', desc: '4지선다 오답 2개를 지워요', icon: 'check', use: true },
+    { k: 'meaning', name: '뜻 힌트권', desc: '해설을 먼저 볼 수 있어요', icon: 'note', use: true },
+    { k: 'time', name: '시간 +5초', desc: '1:1 대결에서 시간을 늘려요', icon: 'clock', use: true },
+    { k: 'double', name: '점수 2배', desc: '대결 한 판 점수를 2배로', icon: 'chart', use: true },
+    { k: 'shield', name: '출석 보호권', desc: '하루 걸러도 출석이 이어져요', icon: 'lock', use: true },
+    { k: 'key', name: '상자 열쇠', desc: '기다리지 않고 바로 열어요', icon: 'key', use: false },
+    { k: 'summon', name: '캐릭터 소환권', desc: '희귀 이상 캐릭터를 소환해요', icon: 'ticket', use: false },
+    { k: 'revive', name: '부활권', desc: '한 판을 이어서 풀어요', icon: 'flame', use: false }
+  ];
+  function bagItems() {
+    return BAG_KINDS.map(function (b) {
+      return { k: b.k, name: b.name, desc: b.desc, icon: b.icon, use: b.use, n: itemCount(b.k) };
+    });
+  }
+  function bagCount() { return BAG_KINDS.reduce(function (a, b) { return a + itemCount(b.k); }, 0); }
+
+  /* ---------- 희귀 이상 캐릭터 소환 ----------
+     확률은 투명하게 화면에 그대로 적는다. 이미 가진 캐릭터가 나오면 코인으로 돌려준다. */
+  var SUMMON_RATES = [
+    { key: 'rare', name: '희귀', pct: 60, refund: 150 },
+    { key: 'epic', name: '에픽', pct: 28, refund: 400 },
+    { key: 'legend', name: '전설', pct: 9, refund: 900 },
+    { key: 'myth', name: '초월', pct: 3, refund: 2200 }
+  ];
+  var SUMMON_COIN = 300;          /* 1회 */
+  var SUMMON_TEN_COIN = 2700;     /* 10회(10% 할인) */
+  var SUMMON_PITY = 30;           /* 30회 안에 전설 이상 1회 보장 */
+
+  function summonRates() { return SUMMON_RATES.map(function (r) { return { key: r.key, name: r.name, pct: r.pct, refund: r.refund }; }); }
+  function summonPrice() { return { coin: SUMMON_COIN, tenCoin: SUMMON_TEN_COIN, pity: SUMMON_PITY, ticket: 'summon' }; }
+  function rollTier(r) {
+    var pick = typeof r === 'number' ? r : Math.random();
+    var acc = 0;
+    for (var i = 0; i < SUMMON_RATES.length; i++) {
+      acc += SUMMON_RATES[i].pct / 100;
+      if (pick < acc) return SUMMON_RATES[i];
+    }
+    return SUMMON_RATES[SUMMON_RATES.length - 1];
+  }
+  /** 등급 하나 뽑기 — 중복이면 환급 코인을 정해 돌려준다 */
+  function summonOne(forceTier) {
+    var M = cat(); if (!M) return null;
+    S.summonPity = (S.summonPity || 0) + 1;
+    var tier = forceTier ? (SUMMON_RATES.filter(function (r) { return r.key === forceTier; })[0] || rollTier()) : rollTier();
+    /* 천장 — 30회째에는 전설 이상 */
+    if (!forceTier && S.summonPity >= SUMMON_PITY && (tier.key === 'rare' || tier.key === 'epic')) {
+      tier = SUMMON_RATES.filter(function (r) { return r.key === 'legend'; })[0];
+    }
+    if (tier.key === 'legend' || tier.key === 'myth') S.summonPity = 0;
+    var pool = M.list().filter(function (m) { return M.tier(m.id).key === tier.key; });
+    var fresh = pool.filter(function (m) { return !isMascotUnlocked(m.id); });
+    var got = null, dup = false, refund = 0;
+    if (fresh.length) {
+      got = fresh[Math.floor(Math.random() * fresh.length)];
+      S.extraUnlocks = S.extraUnlocks || [];
+      S.extraUnlocks.push(got.id);
+    } else if (pool.length) {
+      dup = true;
+      got = pool[Math.floor(Math.random() * pool.length)];
+      refund = tier.refund;
+      addCoins(refund);
+    }
+    S.summonCount = (S.summonCount || 0) + 1;
+    save();
+    return { tier: tier.key, tierName: tier.name, pct: tier.pct, mascot: got ? { id: got.id, name: got.name, num: got.num } : null, dup: dup, refund: refund };
+  }
+  /** n회 소환 — 소환권이 있으면 먼저 쓰고, 모자라면 코인 */
+  function summon(n) {
+    var count = n === 10 ? 10 : 1;
+    var need = count === 10 ? SUMMON_TEN_COIN : SUMMON_COIN;
+    var tickets = itemCount('summon');
+    var useTickets = Math.min(tickets, count);
+    var coinNeed = 0;
+    if (useTickets < count) {
+      /* 소환권을 쓰고 남은 횟수는 코인 — 10회 가격은 10회 모두 코인일 때만 */
+      coinNeed = (count - useTickets) * SUMMON_COIN;
+      if (useTickets === 0 && count === 10) coinNeed = Math.min(SUMMON_TEN_COIN, coinNeed);
+    }
+    if ((S.coins || 0) < coinNeed) return { ok: false, reason: 'coins', need: coinNeed, coins: S.coins || 0, tickets: tickets };
+    if (coinNeed) addCoins(-coinNeed);
+    if (useTickets) for (var i = 0; i < useTickets; i++) useItem('summon');
+    var out = [];
+    for (var k = 0; k < count; k++) out.push(summonOne());
+    /* 10회에는 에픽 이상 1종 보장 — 없으면 마지막을 에픽으로 */
+    if (count === 10) {
+      var hasHigh = out.some(function (x) { return x && (x.tier === 'epic' || x.tier === 'legend' || x.tier === 'myth'); });
+      if (!hasHigh) out[9] = summonOne('epic');
+    }
+    return { ok: true, results: out, spentCoins: coinNeed, spentTickets: useTickets, coins: S.coins || 0 };
   }
   function shopItems() {
     var remote = (window.Remote && Remote.shopConfig) ? Remote.shopConfig() : null;
@@ -1091,28 +1338,39 @@ var Store = (function () {
     out.sort(function (a, b) { return a.order - b.order; });
     return out.length ? out : SHOP.slice();
   }
-  function buyProduct(id) {
+  /** 상점 구매 — method: 'coin' | 'krw'. 현금은 스토어 등록 전까지 모의 결제로 처리한다. */
+  function buyProduct(id, method) {
     var p = shopItems().filter(function (x) { return x.id === id; })[0];
-    if (!p) return { ok: false };
-    var coinPrice = p.coinPrice || (p.currency === 'coin' ? p.price : 0);
-    if (p.currency === 'coin' || (coinPrice > 0 && (S.coins || 0) >= coinPrice && p.currency !== 'krw')) {
-      if ((S.coins || 0) < coinPrice) return { ok: false, reason: 'coins' };
-      S.coins -= coinPrice;
-      if (p.item) addItem(p.item, p.n);
-      if (p.theme) S.theme = p.theme;
-      save();
-      return { ok: true, product: p, coins: S.coins };
+    if (!p) return { ok: false, reason: 'none' };
+    var useCoin = method === 'coin' && !p.cashOnly && p.coin > 0;
+    if (method === 'coin' && !useCoin) return { ok: false, reason: 'cashOnly' };
+    if (!method) useCoin = !p.cashOnly && p.coin > 0 && !(p.krw > 0 && (S.coins || 0) < p.coin);
+    if (useCoin) {
+      if ((S.coins || 0) < p.coin) return { ok: false, reason: 'coins', need: p.coin };
+      S.coins -= p.coin;
     }
+    if (p.item) addItem(p.item, p.n);
+    if (p.theme) S.theme = p.theme;
     if (id === 'removeads') S.removeAds = true;
     if (id === 'pass') S.passPremium = true;
-    if (p.theme) S.theme = p.theme;
     var got = null;
     if (p.character) got = grantCharacter(p.character);
     save();
-    return { ok: true, product: p, simulated: true, character: got };
+    return {
+      ok: true, product: p, method: useCoin ? 'coin' : 'krw',
+      coin: useCoin ? p.coin : 0, krw: useCoin ? 0 : (p.krw || 0),
+      simulated: !useCoin, character: got
+    };
   }
 
-  /* ---------- 캐릭터(40종) ---------- */
+  /** 보상형 광고로 아이템 1개 받기 (상점) */
+  function adRewardItem(kind) {
+    if (kind !== 'syll' && kind !== 'remove') return { ok: false };
+    addItem(kind, 1);
+    save();
+    return { ok: true, kind: kind, n: itemCount(kind) };
+  }
+
   function cat() { return window.Mascot || null; }
   function levelNow() { return levelInfo().level; }
   function mascotList() { var M = cat(); return M ? M.list() : []; }
@@ -1233,12 +1491,18 @@ var Store = (function () {
     passState: passState, claimPass: claimPass, setPremium: setPremium,
     addPvpPass: addPvpPass, pvpPassState: pvpPassState, claimPvpPass: claimPvpPass,
     PVP_PASS_STEP: PVP_PASS_STEP,
-    shopItems: shopItems, buyProduct: buyProduct,
+    shopItems: shopItems, buyProduct: buyProduct, adRewardItem: adRewardItem,
     setNick: setNick, profileStats: profileStats, bumpTrophy: bumpTrophy,
     mascotList: mascotList, mascotId: mascotId, setMascot: setMascot, heroId: heroId, setHero: setHero,
     grantCharacter: grantCharacter,
     mascotBonus: mascotBonus, mascotTier: mascotTier, mascotUnlockedCount: mascotUnlockedCount,
     isMascotUnlocked: isMascotUnlocked, score: score, setTheme: setTheme, setAdsOff: setAdsOff,
-    variantEnabled: variantEnabled
+    variantEnabled: variantEnabled,
+    /* v1.5.1 — 레벨·편지함·가방·소환 */
+    levelBand: levelBand, levelProgress: levelProgress, needsPack: needsPack, localLevels: localLevels,
+    letters: letters, letter: letter, letterCounts: letterCounts, letterRead: letterRead,
+    letterClaim: letterClaim, letterDebugAdd: letterDebugAdd, setEmail: setEmail,
+    bagItems: bagItems, bagCount: bagCount,
+    summonRates: summonRates, summonPrice: summonPrice, summon: summon, summonOne: summonOne
   };
 })();

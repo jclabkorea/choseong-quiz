@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.5.0';
+  var APP_VERSION = '1.5.1';
 
   var STAGE_NAMES = {
     '역사': ['선사와 고대', '삼국과 남북국', '고려와 조선', '조선 후기와 개항'],
@@ -95,6 +95,7 @@ var Screens = (function () {
     var att = Store.attendanceState();
     var cs = Store.chests();
     var pp = Store.pvpPassState();
+    var lc = Store.letterCounts();
     var cat = Store.CATS.indexOf(App.homeCat) >= 0 ? App.homeCat : Store.CATS[0];
     var battles = rec.wins + rec.losses + rec.draws;
 
@@ -105,6 +106,8 @@ var Screens = (function () {
     var chests = cs.slots.map(function (c) { return ChestUI.slotHTML(c); }).join('');
 
     var tiles = [
+      { act: 'nav:mailbox', cls: 't-peach', badge: lc.unread ? ('새 ' + lc.unread) : '편지', lbl: '편지함', ic: I('mail', 24, 1.9) },
+      { act: 'nav:bag', cls: 't-mint', badge: Store.bagCount(), lbl: '가방', ic: I('bag', 24, 1.9) },
       { act: 'nav:wordbook', cls: 't-mint', badge: Store.learnedCount(), lbl: '단어 도감', ic: I('note', 24, 1.9) },
       { act: 'nav:wrong', cls: 't-peach', badge: Store.wrongList().length, lbl: '오답노트', ic: I('pencil', 24, 1.9) },
       { act: 'nav:rank', cls: 't-butter', badge: Store.rankOf(Store.state.stats.c).name, lbl: '내 등급', ic: I('medal', 24, 1.9), wide: true },
@@ -719,6 +722,7 @@ var Screens = (function () {
   /* ---------- 구글 로그인 ---------- */
   function login() {
     var can = window.Auth ? Auth.available() : false;
+    var webAuth = !!(window.Auth && Auth.isWeb && Auth.isWeb());
     return '<section class="scr on login">' +
       '<div class="lg">' +
         '<div class="lg-mark"><span class="lt">ㅊ</span><span class="lt">ㅅ</span></div>' +
@@ -735,7 +739,9 @@ var Screens = (function () {
               '<path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.1-5.5c-2 1.4-4.6 2.2-8.8 2.2-6.4 0-11.8-3.6-13.7-8.7l-7.8 6.1C6.4 42.6 14.6 48 24 48z"/>' +
             '</svg>Google로 시작하기</button>' +
           '<div class="lg-note">' + (can
-            ? '레벨·전적을 기기를 바꿔도 이어서 · 1:1 대결에 참여'
+            ? (webAuth
+              ? '브라우저에서 구글 로그인 · 레벨·가방·편지함을 기기와 이어서'
+              : '레벨·전적을 기기를 바꿔도 이어서 · 1:1 대결에 참여')
             : '앱에서 구글 로그인을 사용할 수 있어요. 미리보기에서는 둘러보기로 진행') + '</div>' +
         '</div>' +
 
@@ -1249,8 +1255,168 @@ var Screens = (function () {
       if (r.items.time) parts.push('시간 ' + r.items.time);
       if (r.items.double) parts.push('2배 ' + r.items.double);
       if (r.items.shield) parts.push('보호 ' + r.items.shield);
+      if (r.items.key) parts.push('열쇠 ' + r.items.key);
+      if (r.items.summon) parts.push('소환권 ' + r.items.summon);
+      if (r.items.revive) parts.push('부활 ' + r.items.revive);
     }
+    if (r.chest) parts.push(({ normal: '노멀', rare: '희귀', epic: '에픽', legend: '전설', myth: '초월' }[r.chest] || r.chest) + ' 상자');
+    if (r.xp) parts.push('XP ' + r.xp);
+    if (r.trophy) parts.push('트로피 ' + r.trophy);
     return parts.join(' · ') || '보상';
+  }
+
+  /* ============================================================
+     v1.5.1 — 편지함 · 가방 · 희귀 소환
+     ============================================================ */
+
+  function stampOf(at) {
+    if (!at) return '오늘';
+    var d = new Date(at);
+    if (isNaN(d.getTime())) return '';
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+
+  /** 편지함 — 운영자 편지·선물이 모인다. 받지 않은 선물은 배지로 표시. */
+  function mailbox() {
+    var list = Store.letters();
+    var c = Store.letterCounts();
+    var rows = list.map(function (l) {
+      var gift = l.reward ? rewardLabel(l.reward) : '';
+      return '<button class="mb-item' + (l.read ? '' : ' new') + (l.claimed ? ' done' : '') + '"' +
+        ' data-act="mail:open" data-id="' + E(l.id) + '">' +
+        '<span class="mb-ic ' + (l.reward ? 'gift' : '') + '">' + I(l.reward ? 'gift' : 'mail', 20, 1.9) + '</span>' +
+        '<span class="mb-tx"><b>' + E(l.title) + '</b>' +
+          '<em>' + E(l.from) + ' · ' + E(stampOf(l.at)) + '</em>' +
+          (gift ? '<span class="mb-gift">' + E(gift) + '</span>' : '') + '</span>' +
+        '<span class="mb-tag">' + (l.reward ? (l.claimed ? '받음' : '선물') : (l.read ? '' : '새 편지')) + '</span>' +
+        '</button>';
+    }).join('');
+
+    return '<section class="scr on">' +
+      nav({ center: '<span class="ttl">편지함</span>',
+        right: '<button class="mb-refresh" data-act="mail:refresh" aria-label="새로고침">' + I('refresh', 17, 2.2) + '</button>' }) +
+      '<div class="body">' +
+        '<div class="mb-head">' +
+          '<span class="mb-num"><b>' + c.total + '</b>통</span>' +
+          (c.unread ? '<span class="mb-new">새 편지 ' + c.unread + '</span>' : '') +
+          (c.claimable ? '<span class="mb-wait">받을 선물 ' + c.claimable + '</span>' : '') +
+        '</div>' +
+        (rows ? '<div class="mb-list">' + rows + '</div>' :
+          '<div class="mb-empty"><span class="mb-eic">' + I('mail', 34, 1.6) + '</span>' +
+          '<b>아직 편지가 없어요</b><em>운영자가 보낸 선물과 안내가 여기로 와요</em></div>') +
+        '<div class="mb-note">' + I('info', 14, 2) + ' 선물은 <b>선물 열기</b>를 눌러 상자를 까면 가방에 들어와요</div>' +
+      '</div>' +
+      '</section>';
+  }
+
+  /** 편지 한 통 — 본문과 선물, 받기 버튼 */
+  function letterSheet(id) {
+    var l = Store.letter(id);
+    if (!l) return '<div class="sh-t">편지를 찾을 수 없어요</div>';
+    Store.letterRead(id);
+    var body = String(l.body || '').replace(/\n/g, '<br>');
+    var rw = '';
+    if (l.reward) {
+      rw = '<div class="lt-gift"><span class="lt-gt">' + I('gift', 16, 2) + ' 선물</span>' +
+        '<b>' + E(rewardLabel(l.reward)) + '</b></div>';
+    }
+    return '<div class="lt-head"><span class="lt-ic">' + I(l.reward ? 'gift' : 'mail', 20, 1.9) + '</span>' +
+      '<div class="lt-h"><div class="sh-t" style="margin:0">' + E(l.title) + '</div>' +
+      '<div class="sh-s" style="margin:2px 0 0">' + E(l.from) + ' · ' + E(stampOf(l.at)) + '</div></div></div>' +
+      '<div class="lt-body">' + body + '</div>' + rw +
+      (l.reward
+        ? (l.claimed
+          ? '<div class="lt-done">' + I('check', 16, 2.4) + ' 이미 받은 선물이에요</div>'
+          : '<button class="cta" data-act="letter:open" data-id="' + E(l.id) + '">선물 열기</button>')
+        : '<button class="btn" data-act="close">확인</button>');
+  }
+
+  /** 가방 — 보유 아이템을 한눈에, 바로 쓰거나 사러 간다 */
+  function bag() {
+    var items = Store.bagItems();
+    var total = Store.bagCount();
+    var cards = items.map(function (it) {
+      var usable = it.use && it.n > 0;
+      var extra = '';
+      if (it.k === 'summon') extra = '<button class="bag-go" data-act="nav:summon">소환하기</button>';
+      else if (it.k === 'key') extra = '<button class="bag-go" data-act="nav:home">상자에 쓰기</button>';
+      else if (usable) extra = '<button class="bag-go" data-act="nav:home">문제에서 쓰기</button>';
+      else extra = '<button class="bag-go buy" data-act="shop:open">상점</button>';
+      return '<div class="bag-card' + (it.n ? '' : ' off') + '">' +
+        '<span class="bag-ic">' + I(it.icon === 'key' ? 'key' : it.icon, 20, 1.9) + '</span>' +
+        '<span class="bag-tx"><b>' + E(it.name) + '</b><em>' + E(it.desc) + '</em></span>' +
+        '<span class="bag-n">' + it.n + '</span>' + extra + '</div>';
+    }).join('');
+
+    return '<section class="scr on">' +
+      nav({ center: '<span class="ttl">가방</span>', right: '코인 ' + Store.coins().toLocaleString('ko-KR') }) +
+      '<div class="body">' +
+        '<div class="bag-sum">' +
+          '<div class="bs-l"><span class="bs-ic">' + I('bag', 22, 1.9) + '</span>' +
+            '<span class="bs-t"><b>보유 아이템 ' + total + '개</b><em>퀴즈·대결에서 바로 써요</em></span></div>' +
+          '<div class="bs-r"><span>소환권 <b>' + Store.itemCount('summon') + '</b></span>' +
+            '<span>열쇠 <b>' + Store.itemCount('key') + '</b></span></div>' +
+        '</div>' +
+        '<div class="bag-list">' + cards + '</div>' +
+        '<div class="bag-note">' + I('info', 14, 2) + ' 아이템은 문제 화면의 <b>힌트</b> 버튼이나 1:1 대결에서 써요</div>' +
+      '</div>' +
+      '</section>';
+  }
+
+  /** 희귀 이상 캐릭터 소환 — 확률을 그대로 보여 주고, 중복은 코인으로 돌려준다 */
+  function summon() {
+    var price = Store.summonPrice();
+    var rates = Store.summonRates();
+    var tickets = Store.itemCount('summon');
+    var res = App.summonResult;
+    var maxPct = rates[0].pct;
+    var tierColor = { rare: '#DFF2EB', epic: '#EAE3F7', legend: '#FCE9D2', myth: '#FADFE8' };
+    var tierInk = { rare: '#4A7F70', epic: '#6A549B', legend: '#9A6A2E', myth: '#9C4A69' };
+
+    var rateRows = rates.map(function (r) {
+      return '<div class="sm-rate">' +
+        '<span class="sm-rt" style="background:' + tierColor[r.key] + ';color:' + tierInk[r.key] + '">' + r.name + '</span>' +
+        '<span class="sm-bar"><i style="width:' + Math.round(r.pct / maxPct * 100) + '%;background:' + tierInk[r.key] + '"></i></span>' +
+        '<b class="sm-rp">' + r.pct + '%</b></div>';
+    }).join('');
+
+    var resultHtml = '';
+    if (res && res.results) {
+      var cards = res.results.map(function (r, i) {
+        if (!r) return '';
+        var t = (window.Mascot ? Mascot.tierList().filter(function (x) { return x.key === r.tier; })[0] : null) || { bg: '#F4EFE6', edge: '#E4DACA', ink: '#6B6156', name: r.tierName };
+        return '<div class="sm-card pop" style="--smb:' + t.bg + ';--sme:' + t.edge + ';--smk:' + t.ink + ';animation-delay:' + (i * 90) + 'ms">' +
+          '<span class="sm-crar">' + E(r.tierName) + '</span>' +
+          '<span class="sm-cpet">' + pet(r.mascot ? r.mascot.id : Store.mascotId(), 52, 'pet') + '</span>' +
+          '<span class="sm-cnm">' + E(r.mascot ? r.mascot.name : '—') + '</span>' +
+          (r.dup ? '<span class="sm-cdup">중복 · 코인 +' + r.refund + '</span>' : '<span class="sm-cnew">새 캐릭터!</span>') +
+          '</div>';
+      }).join('');
+      resultHtml = '<div class="sm-result"><div class="sm-rh">소환 결과</div>' +
+        '<div class="sm-grid">' + cards + '</div>' +
+        '<button class="btn" data-act="summon:close">확인</button></div>';
+    }
+
+    var one = '코인 ' + price.coin.toLocaleString('ko-KR');
+    var ten = '코인 ' + price.tenCoin.toLocaleString('ko-KR');
+
+    return '<section class="scr on">' +
+      nav({ center: '<span class="ttl">희귀 캐릭터 소환</span>', right: '코인 ' + Store.coins().toLocaleString('ko-KR') }) +
+      '<div class="body">' +
+        '<div class="sm-hero">' +
+          '<span class="sm-orbit"><span class="sm-orb">' + I('sparkle', 30, 1.7) + '</span></span>' +
+          '<div class="sm-ht"><b>희귀 이상 캐릭터가 나와요</b><em>이미 가진 캐릭터가 나오면 코인으로 돌려드려요</em></div>' +
+        '</div>' +
+        '<div class="sm-rates"><div class="sm-rh">등급별 확률</div>' + rateRows +
+          '<div class="sm-pity">' + I('info', 13, 2) + ' ' + price.pity + '회 안에 전설 이상 1종 보장 · 10회 소환은 에픽 이상 1종 보장</div></div>' +
+        '<div class="sm-buys">' +
+          '<button class="sm-buy one" data-act="summon:go" data-n="1"><span class="sm-bl">1회 소환</span><span class="sm-bp">' + one + '</span></button>' +
+          '<button class="sm-buy ten" data-act="summon:go" data-n="10"><span class="sm-bl">10회 소환</span><span class="sm-bp">' + ten + '</span></button>' +
+        '</div>' +
+        '<div class="sm-have">보유 소환권 <b>' + tickets + '</b>개 · 소환하면 소환권부터 써요</div>' +
+        resultHtml +
+      '</div>' +
+      '</section>';
   }
 
   /* ---------- 퀴즈 패스 (일반 · 1:1 대결 두 트랙) ---------- */
@@ -1337,14 +1503,27 @@ var Screens = (function () {
     var items = Store.shopItems();
     var cards = '';
     items.forEach(function (p) {
-      var coin = p.coinPrice || (p.currency === 'coin' ? p.price : 0);
-      var price = p.currency === 'coin' ? ('코인 ' + coin) : ('₩' + Number(p.price).toLocaleString('ko-KR'));
+      var coin = p.coinPrice || (p.currency === 'coin' ? p.price : p.coin) || 0;
+      var krw = p.krw || (p.currency === 'krw' ? p.price : 0) || 0;
+      var buttons = '';
+      if (coin > 0) {
+        buttons += '<button class="sc-b coin" data-act="shop:buy" data-id="' + E(p.id) + '" data-method="coin">' +
+          '<i>' + I('coin', 14, 1.9) + '</i>' + Number(coin).toLocaleString('ko-KR') + '</button>';
+      }
+      if (krw > 0) {
+        buttons += '<button class="sc-b krw" data-act="shop:buy" data-id="' + E(p.id) + '" data-method="krw">' +
+          '₩' + Number(krw).toLocaleString('ko-KR') + '</button>';
+      }
+      var adBtn = p.ad
+        ? '<button class="sc-ad" data-act="shop:ad" data-k="' + E(p.ad) + '">' + '📺 광고 보고 1개 받기</button>'
+        : '';
       cards += '<div class="shop-card">' +
         '<div class="sc-l"><div class="sc-n">' + E(p.name) + (p.badge ? '<span class="sc-badge">' + E(p.badge) + '</span>' : '') + '</div>' +
         '<div class="sc-d">' + E(p.desc) + '</div>' +
         (p.item ? '<div class="sc-own">보유 ' + Store.itemCount(p.item) + '개</div>' : '') +
-        (p.character ? '<div class="sc-own">' + (Store.mascotList().filter(function (m) { return (window.Mascot ? Mascot.tier(m.id).key : '') === p.character && !Store.isMascotUnlocked(m.id); }).length) + '종 남음</div>' : '') + '</div>' +
-        '<button class="sc-b ' + (p.currency === 'coin' ? 'coin' : 'krw') + '" data-act="shop:buy" data-id="' + E(p.id) + '">' + price + '</button>' +
+        (p.character ? '<div class="sc-own">' + (Store.mascotList().filter(function (m) { return (window.Mascot ? Mascot.tier(m.id).key : '') === p.character && !Store.isMascotUnlocked(m.id); }).length) + '종 남음</div>' : '') +
+        adBtn + '</div>' +
+        '<div class="sc-bs">' + buttons + '</div>' +
         '</div>';
     });
     return '<section class="scr on">' +
@@ -1354,8 +1533,9 @@ var Screens = (function () {
           '<b>' + Store.coins().toLocaleString('ko-KR') + '</b><span class="sw-l">코인</span>' +
           '<div class="sw-h"><span>음절 ' + Store.itemCount('syll') + '</span><span>오답 ' + Store.itemCount('remove') + '</span>' +
             '<span>뜻 ' + Store.itemCount('meaning') + '</span><span>시간 ' + Store.itemCount('time') + '</span>' +
-            '<span>2배 ' + Store.itemCount('double') + '</span><span>보호 ' + Store.itemCount('shield') + '</span></div></div>' +
-        '<div class="shop-note">결제는 스토어 등록 전이라 테스트 구매로 동작해요 · 구매 내역은 계정에 저장됩니다</div>' +
+            '<span>2배 ' + Store.itemCount('double') + '</span><span>보호 ' + Store.itemCount('shield') + '</span>' +
+            '<span>소환권 ' + Store.itemCount('summon') + '</span></div></div>' +
+        '<div class="shop-note">패스는 현금 결제 전용 · 아이템은 코인·현금·광고로 받을 수 있어요<br>결제는 스토어 등록 전이라 테스트 구매로 동작합니다</div>' +
         '<div class="shop-list">' + cards + '</div>' +
         '<div style="height:12px"></div>' +
       '</div>' +
@@ -1859,15 +2039,18 @@ var Screens = (function () {
     var v = (window.Remote && Remote.state) ? Remote.state.version : { latest: '', min: '' };
     var force = status === 'force';
     var ver = force ? v.min : v.latest;
-    return '<div class="sh-t">' + (force ? '업데이트가 필요해요' : '새 버전이 나왔어요') + '</div>' +
-      '<div class="sh-s" style="margin-top:8px">' +
-        (force ? '지금 버전으로는 더 이상 플레이할 수 없어요. 아래 버튼으로 업데이트해 주세요.'
-               : 'v' + E(String(ver || '')) + '에서 더 편해졌어요. 지금 업데이트하면 바로 적용됩니다.') +
-      '</div>' +
+    /* v1.5.1 — 어드민 '버전 통제'에서 입력한 제목·내용을 그대로 쓴다(비면 기본 문구) */
+    var t = (v.title || '').trim();
+    var m = (v.message || '').trim();
+    if (!t) t = force ? '업데이트가 필요해요' : '새 버전이 나왔어요';
+    if (!m) m = force ? '지금 버전으로는 더 이상 플레이할 수 없어요. 아래 버튼으로 업데이트해 주세요.'
+                     : 'v' + String(ver || '') + '에서 더 편해졌어요. 지금 업데이트하면 바로 적용됩니다.';
+    return '<div class="sh-t">' + E(t) + '</div>' +
+      '<div class="sh-s" style="margin-top:8px">' + E(m).replace(/\n/g, '<br>') + '</div>' +
       '<div class="updbox">' +
         '<span class="medal">ㅊ</span>' +
         '<div style="min-width:0"><div style="font-size:14px;font-weight:700">초성상식 v' + E(String(ver || '')) + '</div>' +
-        '<div class="cap" style="margin-top:2px">담백한 파스텔 디자인 · 버그 수정</div></div>' +
+        '<div class="cap" style="margin-top:2px">' + (force ? '강제 업데이트 · 이 버전 미만은 이용할 수 없어요' : '권장 업데이트 · 지금 하면 바로 적용') + '</div></div>' +
       '</div>' +
       (force ? '' : '<div class="btnrow" style="margin-top:16px"><button class="btn flat" data-act="upd:later">나중에</button>' +
         '<button class="cta small" data-act="upd:go">업데이트</button></div>') +
@@ -1880,8 +2063,10 @@ var Screens = (function () {
     pvpLobby: pvpLobby, pvpBattle: pvpBattle, pvpResult: pvpResult, leaderboard: leaderboard,
     pvpModes: pvpModes, pvpFriend: pvpFriend,
     attendanceSheet: attendanceSheet, pass: pass, shop: shop, profile: profile, itemSheet: itemSheet,
+    mailbox: mailbox, letterSheet: letterSheet, bag: bag, summon: summon,
     maintenance: maintenance, updateSheet: updateSheet, blocked: blocked,
     gradeSheet: gradeSheet, archiveSheet: archiveSheet, gradedBar: gradedBar,
-    STAGE_NAMES: STAGE_NAMES, stageName: stageName, progressLine: progressLine, APP_VERSION: APP_VERSION
+    STAGE_NAMES: STAGE_NAMES, stageName: stageName, progressLine: progressLine, APP_VERSION: APP_VERSION,
+    rewardLabel: rewardLabel
   };
 })();

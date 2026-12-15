@@ -14,7 +14,13 @@ var Auth = (function () {
   function bridge() { return window.AndroidBridge; }
   function available() {
     var b = bridge();
-    return !!(b && typeof b.signInGoogle === 'function');
+    if (b && typeof b.signInGoogle === 'function') return true;
+    /* v1.5.1 — 브라우저에서도 구글 로그인(Firebase Auth Web) */
+    return !!(window.WebAuth && WebAuth.available && WebAuth.available());
+  }
+  function isWeb() {
+    var b = bridge();
+    return !(b && typeof b.signInGoogle === 'function') && !!(window.WebAuth && WebAuth.available && WebAuth.available());
   }
   function applyUser(o) {
     if (!o || !o.uid) return null;
@@ -25,12 +31,13 @@ var Auth = (function () {
       photo: String(o.photo || '')
     };
     Store.setIdentity(user.uid, user.nick);
+    Store.setEmail(user.email);
     Store.setGuest(false);
     if (window.Analytics) {
       Analytics.setUser(user.uid);
       Analytics.syncUserProps('google');
     }
-    if (window.Sync && Sync.pushUser) Sync.pushUser();
+    if (window.Sync && Sync.pushUser) Sync.pushUser(true);
     return user;
   }
   function restore() {
@@ -44,6 +51,10 @@ var Auth = (function () {
     return user;
   }
   function signIn() {
+    if (isWeb()) {
+      if (window.Analytics) Analytics.login('google_web', {});
+      return WebAuth.signIn();
+    }
     if (!available()) {
       UI.toast('앱에서 구글 로그인을 쓸 수 있어요. 지금은 둘러보기로 시작합니다');
       return false;
@@ -69,8 +80,10 @@ var Auth = (function () {
   function signOut() {
     var b = bridge();
     if (b && typeof b.signOutGoogle === 'function') { try { b.signOutGoogle(); } catch (e) {} }
+    if (window.WebAuth && WebAuth.current && WebAuth.current()) WebAuth.signOut();
     user = null;
     Store.setIdentity('', '');
+    Store.setEmail('');
     Store.setGuest(true);
     UI.toast('로그아웃했어요');
     App.go('home', { replace: true });
@@ -82,7 +95,7 @@ var Auth = (function () {
   }
   function current() { return user; }
 
-  return { available: available, restore: restore, signIn: signIn, signOut: signOut, guest: guest, current: current, applyUser: applyUser };
+  return { available: available, restore: restore, signIn: signIn, signOut: signOut, guest: guest, current: current, applyUser: applyUser, isWeb: isWeb };
 })();
 
 /* ---------- users/{uid} 동기화 ---------- */
@@ -95,16 +108,18 @@ var Sync = (function () {
     var lv = Store.levelInfo();
     var rec = Store.pvpRecord();
     return {
-      uid: id.uid, nick: id.nick || '이용자',
+      uid: id.uid, nick: id.nick || '이용자', email: id.email || '',
       level: lv.level, xp: lv.xp, rating: rec.rating,
       wins: rec.wins, losses: rec.losses, draws: rec.draws,
       solved: Store.state.stats.c, total: Store.state.stats.a,
       coins: Store.coins(),
       items: Store.state.items || {},
+      letters: Store.state.letters || {},
       removeAds: !!Store.state.removeAds,
       passPremium: !!Store.state.passPremium,
       trophies: (Store.state.trophies || 0) + Store.pvpRecord().wins,
       score: Store.score(),
+      platform: (window.AndroidBridge && AndroidBridge.appVersion) ? 'android' : 'web',
       at: Date.now()
     };
   }
@@ -112,10 +127,15 @@ var Sync = (function () {
     var t = Date.now();
     if (!force && t - last < 1500) return false;      /* 과도한 쓰기 방지 */
     last = t;
-    var b = window.AndroidBridge;
-    if (!b || typeof b.syncUser !== 'function') return false;
     var p = payload();
     if (!p.uid) return false;
+    /* 웹 로그인이면 Firebase Web SDK 로, 앱이면 네이티브 브리지로 */
+    if (window.WebAuth && WebAuth.current && WebAuth.current()) {
+      WebAuth.pushUser(p);
+      return true;
+    }
+    var b = window.AndroidBridge;
+    if (!b || typeof b.syncUser !== 'function') return false;
     try { b.syncUser(JSON.stringify(p)); return true; } catch (e) { return false; }
   }
   return { pushUser: pushUser, payload: payload };

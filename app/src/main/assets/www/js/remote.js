@@ -40,6 +40,7 @@ var Remote = (function () {
     version: { latest: '', min: '', storeUrl: '' },
     maintenance: { enabled: false, message: '', until: '' },
     flags: { directInput: true, bigText: true, infiniteVariation: true, abTest: { on: true, everyA: 2, everyB: 4 } },
+    letters: [],
     schedule: {}
   };
 
@@ -91,7 +92,13 @@ var Remote = (function () {
       state.version.latest = str(ver.latest, '');
       state.version.min = str(ver.min, '');
       state.version.storeUrl = str(ver.storeUrl, '');
+      /* v1.5.1 — 어드민 버전 통제에서 입력한 팝업 제목·내용 */
+      state.version.title = str(ver.title || ver.verTitle, '');
+      state.version.message = str(ver.message || ver.verMessage, '');
     }
+
+    /* v1.5.1 — 어드민이 보낸 편지/선물 목록 */
+    if (Array.isArray(cfg.letters)) state.letters = cfg.letters.slice(0, 200);
 
     if (cfg.maintenance) {
       var mt = cfg.maintenance;
@@ -263,6 +270,12 @@ var Remote = (function () {
     };
   }
   function shopConfig() { return state.shop; }
+  /** 어드민이 보낸 편지 목록(대상별 거르기는 Store 가 한다) */
+  function letters() { return state.letters || []; }
+  /** 버전 팝업 제목·내용 (비어 있으면 화면 기본 문구) */
+  function versionText() {
+    return { title: state.version.title || '', message: state.version.message || '' };
+  }
 
   /* ---------- 경량 일일 통계 (stats_daily / stats_questions) ----------
      네이티브에서는 AndroidBridge.logStat → Firestore increment.
@@ -334,6 +347,8 @@ var Remote = (function () {
     pvpBusyBody: pvpBusyBody,
     pvpParams: pvpParams,
     shopConfig: shopConfig,
+    letters: letters,
+    versionText: versionText,
     stat: stat,
     localStats: localStats
   };

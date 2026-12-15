@@ -1,0 +1,6585 @@
+{
+ "schemaVersion": 1,
+ "updatedAt": "2026-12-15",
+ "version": "1.0.0",
+ "levels": [
+  11,
+  12
+ ],
+ "count": 200,
+ "items": [
+  {
+   "id": "PK-0001",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "1950년 6월 25일 북한의 남침으로 시작되어 1953년 휴전으로 끝난 전쟁은?",
+   "answer": "한국전쟁",
+   "aliases": [
+    "한국전쟁"
+   ],
+   "choices": [
+    "한국전쟁",
+    "을지문덕",
+    "목민심서",
+    "경세유표"
+   ],
+   "hints": [
+    "인천상륙작전으로 전세가 뒤집혔어요"
+   ],
+   "explanation": "1950년 시작되어 3년 동안 이어진 전쟁이다.",
+   "explanationFull": "1950년 6월 25일 북한군이 남침하면서 시작되었다. 유엔군이 참전해 인천상륙작전으로 전세를 뒤집었으나 중국군 개입으로 다시 밀렸고, 1953년 7월 휴전협정으로 전투가 멈췄다.",
+   "tags": [
+    "현대사",
+    "전쟁"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0022"
+  },
+  {
+   "id": "PK-0002",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "1970년대 농촌의 환경 개선과 소득 증대를 이끌어 낸 국민 운동은?",
+   "answer": "새마을운동",
+   "aliases": [
+    "새마을운동"
+   ],
+   "choices": [
+    "새마을운동",
+    "광개토대왕",
+    "한산도대첩",
+    "조선통신사"
+   ],
+   "hints": [
+    "지붕 개량이 대표적인 사업이었어요"
+   ],
+   "explanation": "1970년부터 농촌 생활 환경을 바꾸려고 시작된 운동이다.",
+   "explanationFull": "1970년 정부가 마을 단위 사업을 지원하면서 시작되었다. 초가 지붕 개량, 마을 길 정비, 공동 우물 설치 같은 사업으로 생활 환경이 크게 바뀌었고 이후 도시 지역으로도 확대되었다.",
+   "tags": [
+    "현대사",
+    "농촌"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0023"
+  },
+  {
+   "id": "PK-0003",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "몽골의 침입을 부처의 힘으로 물리치려고 고려가 새긴 목판 불경은?",
+   "answer": "팔만대장경",
+   "aliases": [
+    "팔만대장경"
+   ],
+   "choices": [
+    "강화도조약",
+    "광개토대왕",
+    "해동제국기",
+    "팔만대장경"
+   ],
+   "hints": [
+    "합천 해인사에 보관되어 있어요"
+   ],
+   "explanation": "고려가 몽골 침입 때 만든 목판 대장경이다.",
+   "explanationFull": "1236년부터 1251년까지 16년에 걸쳐 완성되었다. 8만여 장의 목판에 부처의 가르침을 새겼고, 오늘날 합천 해인사 장경판전에 보관되어 유네스코 세계기록유산으로 등재되었다.",
+   "tags": [
+    "고려",
+    "불교"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0024"
+  },
+  {
+   "id": "PK-0004",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "태조부터 철종까지 왕의 재위 기록을 날짜 순으로 모은 조선의 사서는?",
+   "answer": "조선왕조실록",
+   "aliases": [
+    "조선왕조실록"
+   ],
+   "choices": [
+    "동의수세보원",
+    "인천상륙작전",
+    "조선왕조실록",
+    "초가지붕개량"
+   ],
+   "hints": [
+    "국보로 지정된 국왕 기록이에요"
+   ],
+   "explanation": "조선 왕들의 실록을 모은 편년체 사서다.",
+   "explanationFull": "태조부터 철종까지 25대 왕의 재위 기간을 기록한 편년체 역사서다. 사관이 작성한 사초를 바탕으로 왕이 죽은 뒤 편찬했고, 서울과 여러 사고에 나누어 보관했다. 유네스코 세계기록유산이다.",
+   "tags": [
+    "조선",
+    "기록"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 6,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0027"
+  },
+  {
+   "id": "PK-0005",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "1907년 빚을 국민의 힘으로 갚아 나라의 주권을 지키려 한 운동은?",
+   "answer": "국채보상운동",
+   "aliases": [
+    "국채보상운동"
+   ],
+   "choices": [
+    "칠사공동성명",
+    "동의수세보원",
+    "인천상륙작전",
+    "국채보상운동"
+   ],
+   "hints": [
+    "담배를 끊고 한 끼를 굶으며 성금을 모았어요"
+   ],
+   "explanation": "1907년 대구에서 시작된 국민 성금 운동이다.",
+   "explanationFull": "1907년 대구에서 신문을 내던 서상돈과 김광제가 제안해 전국으로 퍼졌다. 담배를 끊고 한 끼를 굶는 방식으로 성금을 모아 국채를 갚으려 했으나 일제의 방해로 중단되고 말았다.",
+   "tags": [
+    "항일",
+    "1907"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 6,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0030"
+  },
+  {
+   "id": "PK-0006",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "조선이 에도 막부에 보낸 외교 사절단으로, 2018년 그 길이 기록에서 찾아낸 것은?",
+   "answer": "조선통신사",
+   "aliases": [
+    "조선통신사"
+   ],
+   "choices": [
+    "조선통신사",
+    "노비안검법",
+    "대동여지도",
+    "위화도회군"
+   ],
+   "hints": [
+    "11대부터 200년간 열두 번 다녀갔어요"
+   ],
+   "explanation": "조선이 일본 에도 막부에 파견한 공식 외교 사절단이다.",
+   "explanationFull": "1607년부터 1811년까지 모두 12차례 일본을 다녀갔다. 300~500명 규모로 한양에서 에도를 왕복했고, 학식과 예절로 일본 학계에 큰 영향을 주었다. 요코스카에 묻힌 사람들의 기록이 남아 있다.",
+   "tags": [
+    "조선",
+    "외교"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0032"
+  },
+  {
+   "id": "PK-0007",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "고구려가 건국된 해는?",
+   "answer": "기원전 37년",
+   "aliases": [
+    "기원전 37년"
+   ],
+   "choices": [
+    "기원전 37년",
+    "기원전 18년",
+    "기원전 57년",
+    "기원후 37년"
+   ],
+   "hints": [
+    "신라보다 20년 늦었어요"
+   ],
+   "explanation": "기원전 37년 주몽이 고구려를 세웠다.",
+   "explanationFull": "삼국사기에 따르면 고구려는 기원전 37년 주몽이 세웠고, 백제는 기원전 18년 온조가, 신라는 기원전 57년 박혁거세가 세웠다. 이 가운데 기록상 가장 먼저 세워진 나라는 신라다.",
+   "tags": [
+    "고구려",
+    "연도"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 6,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0036"
+  },
+  {
+   "id": "PK-0008",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "조선왕조실록을 여러 곳에 나누어 보관하던 서고를 이르는 말은?",
+   "answer": "사고",
+   "aliases": [
+    "사고"
+   ],
+   "choices": [
+    "계백",
+    "사고",
+    "호패",
+    "태종"
+   ],
+   "hints": [
+    "전국 네 곳에 두었어요"
+   ],
+   "explanation": "사고는 조선왕조실록을 나누어 보관하던 서고를 이르는 말이다.",
+   "explanationFull": "사고는 조선왕조실록을 화재와 재난에 대비해 여러 지역에 나누어 보관하던 서고다. 지리산·태백산·오대산·적상산 등 네 곳에 두었다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0184"
+  },
+  {
+   "id": "PK-0009",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "조선왕조실록을 보관했던 서고 가운데 지금도 실록이 남아 있는 곳은?",
+   "answer": "태백산사고",
+   "aliases": [
+    "태백산사고"
+   ],
+   "choices": [
+    "동북아홉성",
+    "승정원일기",
+    "광개토대왕",
+    "태백산사고"
+   ],
+   "hints": [
+    "경북 봉화에 있어요"
+   ],
+   "explanation": "태백산사고는 조선왕조실록 원본이 남아 있는 보관처다.",
+   "explanationFull": "태백산사고는 경상북도 봉화의 태백산 자락에 있던 실록 보관처로, 임진왜란 뒤 세워졌다. 지금도 조선왕조실록 일부가 보관되어 있다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0185"
+  },
+  {
+   "id": "PK-0010",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "조선 왕실의 혼례·장례 같은 큰 행사의 과정을 그림과 글로 기록한 책은?",
+   "answer": "의궤",
+   "aliases": [
+    "의궤"
+   ],
+   "choices": [
+    "의궤",
+    "광종",
+    "유민",
+    "태종"
+   ],
+   "hints": [
+    "행사 기록화예요"
+   ],
+   "explanation": "의궤는 왕실의 큰 행사를 그림과 글로 자세히 기록한 책이다.",
+   "explanationFull": "의궤는 조선 왕실이 혼례·장례·잔치 같은 중요한 행사를 치르며 그 과정과 참여자, 물품을 그림과 글로 남긴 기록물이다. 유네스코 세계기록유산이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0186"
+  },
+  {
+   "id": "PK-0011",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "조선 왕의 비서 기관이 매일의 국정을 기록한 일기는?",
+   "answer": "승정원일기",
+   "aliases": [
+    "승정원일기"
+   ],
+   "choices": [
+    "한산도대첩",
+    "남귀여가혼",
+    "동북아홉성",
+    "승정원일기"
+   ],
+   "hints": [
+    "가장 방대한 일기예요"
+   ],
+   "explanation": "승정원일기는 왕의 비서 기관이 매일의 국정과 왕의 동정을 기록한 일기다.",
+   "explanationFull": "승정원일기는 왕의 명령과 신하들의 논의를 날짜별로 기록한 방대한 일기다. 국보로 지정되어 있으며, 조선 시대 정치를 연구하는 1차 사료다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0187"
+  },
+  {
+   "id": "PK-0012",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "정조가 규장각에서 왕의 일과 정사를 기록하게 한 일기는?",
+   "answer": "일성록",
+   "aliases": [
+    "일성록"
+   ],
+   "choices": [
+    "화랑도",
+    "맥아더",
+    "삼별초",
+    "일성록"
+   ],
+   "hints": [
+    "정조 때 시작됐어요"
+   ],
+   "explanation": "일성록은 정조 때부터 왕의 일과 국정을 기록한 일기다.",
+   "explanationFull": "일성록은 1760년부터 정조가 직접 쓰기 시작해 이후 왕들도 이어 기록한 일기다. 왕의 하루와 정책 결정 과정을 보여 주는 귀중한 사료다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0188"
+  },
+  {
+   "id": "PK-0013",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "임진왜란 뒤 국방과 외교의 중요한 일을 논의하던 최고 회의 기구는?",
+   "answer": "비변사",
+   "aliases": [
+    "비변사"
+   ],
+   "choices": [
+    "비변사",
+    "김정호",
+    "규장각",
+    "별무반"
+   ],
+   "hints": [
+    "조선 후기 권력의 중심이에요"
+   ],
+   "explanation": "비변사는 임진왜란 뒤 설치되어 국방과 외교를 논의한 최고 회의 기구다.",
+   "explanationFull": "비변사는 1510년 삼포왜란을 계기로 설치되어 임진왜란 뒤 상설 기구가 되었다. 국방과 외교, 인사까지 다루며 조선 후기 최고 권력 기구로 자리 잡았다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0189"
+  },
+  {
+   "id": "PK-0014",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "임진왜란 중에 만든, 조선 최초의 상비군 조직은?",
+   "answer": "훈련도감",
+   "aliases": [
+    "훈련도감"
+   ],
+   "choices": [
+    "북한산비",
+    "훈련도감",
+    "서대문역",
+    "목민심서"
+   ],
+   "hints": [
+    "포수·사수·살수로 나뉘었어요"
+   ],
+   "explanation": "훈련도감은 임진왜란 중 유성룡의 건의로 만든 상비군 조직이다.",
+   "explanationFull": "훈련도감은 1593년 유성룡의 건의로 만든 조선 최초의 상비군으로, 포수·사수·살수의 삼수병으로 편성되었다. 양반과 상민을 가리지 않고 뽑았다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0190"
+  },
+  {
+   "id": "PK-0015",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "조선 후기 양반과 상민이 함께 편성된 지방 군대는?",
+   "answer": "속오군",
+   "aliases": [
+    "속오군"
+   ],
+   "choices": [
+    "박지원",
+    "현량과",
+    "속오군",
+    "배중손"
+   ],
+   "hints": [
+    "신분을 섞어 편성했어요"
+   ],
+   "explanation": "속오군은 양반과 상민을 함께 편성한 조선 후기의 지방 군대다.",
+   "explanationFull": "속오군은 임진왜란 뒤 부족해진 군사를 채우기 위해 양반과 상민을 함께 편성한 지방 군대다. 신분에 따른 군역의 구분이 흔들리는 계기가 되었다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0191"
+  },
+  {
+   "id": "PK-0016",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "조선 시대 성인 남자에게 나이와 신분을 적어 주던 패는?",
+   "answer": "호패",
+   "aliases": [
+    "호패"
+   ],
+   "choices": [
+    "광종",
+    "신라",
+    "호패",
+    "설날"
+   ],
+   "hints": [
+    "허리에 차고 다녔어요"
+   ],
+   "explanation": "호패는 조선 시대 16세 이상 남자에게 발급한 신분 증명 패다.",
+   "explanationFull": "호패는 태종 때부터 시행된 제도로, 16세 이상 남자에게 나이와 신분을 적은 패를 차게 했다. 인구와 군역을 파악하기 위한 수단이었다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0192"
+  },
+  {
+   "id": "PK-0017",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "백성이 억울한 일을 왕에게 직접 호소할 수 있도록 궁궐 앞에 둔 북은?",
+   "answer": "신문고",
+   "aliases": [
+    "신문고"
+   ],
+   "choices": [
+    "현충일",
+    "상하이",
+    "대동법",
+    "신문고"
+   ],
+   "hints": [
+    "두드리면 왕이 들어요"
+   ],
+   "explanation": "신문고는 백성이 억울함을 호소하도록 궁궐 앞에 설치한 북이다.",
+   "explanationFull": "신문고는 태종 때 설치된 제도로, 억울한 백성이 북을 두드려 왕에게 직접 호소할 수 있게 했다. 실제 운영은 관리들에게 막히기 일쑤였다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0193"
+  },
+  {
+   "id": "PK-0018",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "이성계가 1388년 요동 정벌을 중단하고 군대를 되돌린 사건은?",
+   "answer": "위화도회군",
+   "aliases": [
+    "위화도회군"
+   ],
+   "choices": [
+    "한산도대첩",
+    "위화도회군",
+    "대동여지도",
+    "해동제국기"
+   ],
+   "hints": [
+    "군대를 돌려 개경으로 갔어요"
+   ],
+   "explanation": "위화도회군은 이성계가 요동 정벌을 포기하고 군사를 돌린 사건이다.",
+   "explanationFull": "위화도회군은 1388년 이성계가 요동 정벌에 나섰다가 위화도에서 군사를 되돌려 개경으로 간 사건이다. 최영과 우왕을 몰아내고 새 정권의 기반을 마련했다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0194"
+  },
+  {
+   "id": "PK-0019",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "세종이 북방을 개척하며 개척한 네 군과 여섯 진을 아울러 이르는 말은?",
+   "answer": "사군육진",
+   "aliases": [
+    "사군육진"
+   ],
+   "choices": [
+    "을미의병",
+    "사군육진",
+    "강동육주",
+    "기축옥사"
+   ],
+   "hints": [
+    "압록강·두만강 방면이요"
+   ],
+   "explanation": "사군육진은 세종이 압록강과 두만강 방면에 개척한 네 군과 여섯 진이다.",
+   "explanationFull": "사군육진은 세종 때 최윤덕과 김종서가 개척한 여진·야인 지역의 군사 시설이다. 압록강과 두만강 유역을 지켜 북방 영토를 넓혔다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0195"
+  },
+  {
+   "id": "PK-0020",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "1712년 조선과 청이 백두산에 세운 국경 표지비는?",
+   "answer": "백두산정계비",
+   "aliases": [
+    "백두산정계비"
+   ],
+   "choices": [
+    "백두산정계비",
+    "칠사공동성명",
+    "전민변정도감",
+    "직지심체요절"
+   ],
+   "hints": [
+    "1712년에 세웠어요"
+   ],
+   "explanation": "백두산정계비는 1712년 조선과 청이 백두산에 세운 국경 표지비다.",
+   "explanationFull": "백두산정계비는 1712년 조선의 접반사 박권과 청의 목극등이 백두산에 세워 두 나라의 국경을 정한 비석이다. 지금도 백두산 기슭에 남아 있다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 6,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0196"
+  },
+  {
+   "id": "PK-0021",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "흥선대원군이 서양과의 교류를 막기 위해 전국에 세운 비석은?",
+   "answer": "척화비",
+   "aliases": [
+    "척화비"
+   ],
+   "choices": [
+    "국내성",
+    "척화비",
+    "승정원",
+    "상하이"
+   ],
+   "hints": [
+    "'洋夷侵犯'이라고 새겼어요"
+   ],
+   "explanation": "척화비는 흥선대원군이 서양 세력과의 교류를 배척하며 세운 비석이다.",
+   "explanationFull": "척화비는 1871년 신미양요 뒤 흥선대원군이 전국에 세운 비석으로, 서양 세력을 배척하고 문을 닫으라는 내용을 새겼다. 지금도 일부가 남아 있다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0197"
+  },
+  {
+   "id": "PK-0022",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "1876년 조선이 일본과 맺은 불평등 조약은?",
+   "answer": "강화도조약",
+   "aliases": [
+    "강화도조약"
+   ],
+   "choices": [
+    "해동제국기",
+    "새마을운동",
+    "강화도조약",
+    "한산도대첩"
+   ],
+   "hints": [
+    "조선이 처음 맺은 근대 조약이에요"
+   ],
+   "explanation": "강화도조약은 1876년 조선과 일본이 맺은 근대적 조약이다.",
+   "explanationFull": "강화도조약은 1876년 운요호사건을 계기로 체결된 조약으로, 조선을 자주국으로 인정하고 부산 등 세 항구를 개항하게 했다. 치외법권을 인정한 불평등 조약이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0198"
+  },
+  {
+   "id": "PK-0023",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "1882년 구식 군인에 대한 차별 대우로 일어난 군인들의 폭동은?",
+   "answer": "임오군란",
+   "aliases": [
+    "임오군란"
+   ],
+   "choices": [
+    "임오군란",
+    "을지문덕",
+    "동국통감",
+    "서대문역"
+   ],
+   "hints": [
+    "대원군이 다시 권력을 잡았어요"
+   ],
+   "explanation": "임오군란은 1882년 구식 군인들이 차별에 분노해 일으킨 폭동이다.",
+   "explanationFull": "임오군란은 1882년 봉급을 제대로 받지 못한 구식 군인들이 개화 정책과 차별에 분노해 일으킨 사건이다. 청군이 개입해 진압되고 흥선대원군이 잠시 권력을 잡았다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0199"
+  },
+  {
+   "id": "PK-0024",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "신라 진흥왕이 한강 유역을 차지한 뒤 세운 순수비는?",
+   "answer": "북한산비",
+   "aliases": [
+    "북한산비"
+   ],
+   "choices": [
+    "초계문신",
+    "임시정부",
+    "동래왜관",
+    "북한산비"
+   ],
+   "hints": [
+    "한강 북쪽 산에 있어요"
+   ],
+   "explanation": "북한산비는 진흥왕이 한강 유역을 차지한 것을 기념해 세운 순수비다.",
+   "explanationFull": "북한산비는 555년 무렵 진흥왕이 한강 유역을 차지한 것을 기념해 세운 순수비다. 진흥왕은 한강 유역을 확보해 중국과 직접 교류할 수 있는 발판을 마련했다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0200"
+  },
+  {
+   "id": "PK-0025",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "신라 진흥왕 때 세운 순수비 가운데 창녕에 있는 것은?",
+   "answer": "창녕비",
+   "aliases": [
+    "창녕비"
+   ],
+   "choices": [
+    "춘향전",
+    "양기탁",
+    "광해군",
+    "창녕비"
+   ],
+   "hints": [
+    "경남 창녕에 있어요"
+   ],
+   "explanation": "창녕비는 진흥왕이 세운 순수비로 경남 창녕에 남아 있다.",
+   "explanationFull": "창녕비는 561년 진흥왕이 낙동강 유역을 차지한 뒤 세운 순수비다. 진흥왕 순수비 가운데 원형이 가장 잘 남아 있어 신라의 영토 확장을 보여 준다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0201"
+  },
+  {
+   "id": "PK-0026",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "신라 법흥왕이 율령을 반포하고 병부를 설치한 해는?",
+   "answer": "520년",
+   "aliases": [
+    "520년"
+   ],
+   "choices": [
+    "520년",
+    "545년",
+    "555년",
+    "562년"
+   ],
+   "hints": [
+    "6세기 초예요"
+   ],
+   "explanation": "법흥왕은 520년 율령을 반포하고 병부를 두어 국가 체제를 정비했다.",
+   "explanationFull": "법흥왕은 520년 율령을 반포하고 병부를 설치해 군사와 행정 체계를 정비했다. 532년 금관가야를 병합하고 불교를 공인해 왕권을 강화했다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0202"
+  },
+  {
+   "id": "PK-0027",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "신라 법흥왕 때 불교를 공인받기 위해 순교한 인물은?",
+   "answer": "이차돈",
+   "aliases": [
+    "이차돈"
+   ],
+   "choices": [
+    "현충일",
+    "정중부",
+    "이차돈",
+    "제헌절"
+   ],
+   "hints": [
+    "목이 잘려도 흰 피가 나왔다고 해요"
+   ],
+   "explanation": "이차돈은 법흥왕 때 불교 공인을 위해 순교한 신라의 승려다.",
+   "explanationFull": "이차돈은 527년 불교를 공인받기 위해 자신이 목숨을 바치겠다고 나서 처형되었다. 전설에 목에서 흰 피가 솟았다고 하며, 이를 계기로 신라는 불교를 공인했다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0203"
+  },
+  {
+   "id": "PK-0028",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "고구려 장수왕이 수도를 국내성에서 평양으로 옮긴 것은?",
+   "answer": "427년",
+   "aliases": [
+    "427년"
+   ],
+   "choices": [
+    "427년",
+    "475년",
+    "494년",
+    "551년"
+   ],
+   "hints": [
+    "5세기 초예요"
+   ],
+   "explanation": "장수왕은 427년 수도를 국내성에서 평양으로 옮겼다.",
+   "explanationFull": "장수왕은 427년 수도를 평양으로 옮겨 남진 정책을 본격화했다. 475년 백제의 한성을 함락시키고 한강 유역을 차지해 고구려의 전성기를 열었다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0204"
+  },
+  {
+   "id": "PK-0029",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "백제 성왕이 도읍을 웅진에서 사비로 옮긴 해는?",
+   "answer": "538년",
+   "aliases": [
+    "538년"
+   ],
+   "choices": [
+    "538년",
+    "475년",
+    "660년",
+    "554년"
+   ],
+   "hints": [
+    "6세기 중반이에요"
+   ],
+   "explanation": "성왕은 538년 도읍을 웅진에서 사비로 옮기고 국호를 남부여로 바꿨다.",
+   "explanationFull": "성왕은 538년 도읍을 웅진에서 사비로 옮기고 국호를 남부여로 고쳤다. 중앙 관청을 정비하고 신라와 힘을 합쳐 고구려를 공격했으나 관산성에서 전사했다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0205"
+  },
+  {
+   "id": "PK-0030",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "고구려 광개토대왕의 업적을 기리려 장수왕이 세운 비석은?",
+   "answer": "광개토대왕릉비",
+   "aliases": [
+    "광개토대왕릉비"
+   ],
+   "choices": [
+    "칠사공동성명",
+    "대한민국건국강령",
+    "세종실록지리지",
+    "광개토대왕릉비"
+   ],
+   "hints": [
+    "지린성 통구에 있어요"
+   ],
+   "explanation": "광개토대왕릉비는 장수왕이 아버지 광개토대왕의 업적을 기려 세운 비석이다.",
+   "explanationFull": "광개토대왕릉비는 414년 장수왕이 아버지 광개토대왕의 업적을 기리려 세운 거대한 비석이다. 고구려의 건국과 정복 활동이 자세히 새겨져 있다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 7,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0206"
+  },
+  {
+   "id": "PK-0031",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "조선 태종 때 편찬된, 우리나라와 중국·일본의 관계를 정리한 책은?",
+   "answer": "해동제국기",
+   "aliases": [
+    "해동제국기"
+   ],
+   "choices": [
+    "노비안검법",
+    "조선통신사",
+    "해동제국기",
+    "광개토대왕"
+   ],
+   "hints": [
+    "일본과의 외교 기록이에요"
+   ],
+   "explanation": "해동제국기는 태종 때 이예가 일본에 다녀와 쓴 외교 기록이다.",
+   "explanationFull": "해동제국기는 1471년 신숙주가 편찬에 참여한 책으로, 일본의 지리와 풍속, 외교 절차를 정리했다. 조선이 일본과 외교를 어떻게 이어 갔는지 보여 주는 자료다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0207"
+  },
+  {
+   "id": "PK-0032",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "세종 때 편찬된, 우리나라 역사를 중국 역사와 함께 정리한 책은?",
+   "answer": "동국통감",
+   "aliases": [
+    "동국통감"
+   ],
+   "choices": [
+    "훈민정음",
+    "의산문답",
+    "재산상속",
+    "동국통감"
+   ],
+   "hints": [
+    "성종 때 완성됐어요"
+   ],
+   "explanation": "동국통감은 우리나라 역사를 중국 역사와 비교해 정리한 편년체 역사서다.",
+   "explanationFull": "동국통감은 1485년 성종 때 완성된 편년체 역사서로, 단군부터 고려 말까지를 다룬다. 《자치통감》을 본떠 우리 역사를 정리했다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0208"
+  },
+  {
+   "id": "PK-0033",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "세종 때 편찬된, 우리말로 지은 최초의 시조집은?",
+   "answer": "청구영언",
+   "aliases": [
+    "청구영언"
+   ],
+   "choices": [
+    "팔조법금",
+    "육조거리",
+    "청구영언",
+    "보국안민"
+   ],
+   "hints": [
+    "영조 때 김천택이 지었어요"
+   ],
+   "explanation": "청구영언은 영조 때 김천택이 편찬한 우리말 시조집이다.",
+   "explanationFull": "청구영언은 1728년 김천택이 편찬한 시조집으로, 고려 말부터 조선 후기까지의 시조를 모았다. 우리말 노래를 문자로 남긴 최초의 본격 시조집으로 평가받는다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0209"
+  },
+  {
+   "id": "PK-0034",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "조선 후기 판소리를 글로 정리한 신재효가 다듬은 작품은?",
+   "answer": "춘향가",
+   "aliases": [
+    "춘향가"
+   ],
+   "choices": [
+    "과거제",
+    "화랑도",
+    "춘향가",
+    "대동법"
+   ],
+   "hints": [
+    "판소리 다섯 마당 중 하나예요"
+   ],
+   "explanation": "신재효는 춘향가 등 판소리 여섯 마당을 글로 정리한 인물이다.",
+   "explanationFull": "신재효는 19세기 전라도 고창의 부농으로, 판소리 여섯 마당을 글로 정리하고 후원했다. 춘향가와 심청가는 오늘날 판소리의 기본이 되었다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0210"
+  },
+  {
+   "id": "PK-0035",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "조선 시대 한글 소설 가운데 가장 널리 읽힌 작품은?",
+   "answer": "춘향전",
+   "aliases": [
+    "춘향전"
+   ],
+   "choices": [
+    "춘향전",
+    "공민왕",
+    "성균관",
+    "거북선"
+   ],
+   "hints": [
+    "양반과 기생의 사랑 이야기예요"
+   ],
+   "explanation": "춘향전은 조선 후기 한글 소설로 가장 널리 읽힌 작품이다.",
+   "explanationFull": "춘향전은 이몽룡과 성춘향의 사랑을 그린 조선 후기 소설로, 한글로 쓰여 서민에게 널리 퍼졌다. 판소리와 소설로 함께 즐겨 읽혔다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0211"
+  },
+  {
+   "id": "PK-0036",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "조선 후기 실학자 홍대용이 우주와 지구를 설명한 책은?",
+   "answer": "의산문답",
+   "aliases": [
+    "의산문답"
+   ],
+   "choices": [
+    "서울성곽",
+    "팔조법금",
+    "의산문답",
+    "세종대왕"
+   ],
+   "hints": [
+    "지전설을 주장했어요"
+   ],
+   "explanation": "의산문답은 홍대용이 지구가 돈다는 지전설을 주장한 책이다.",
+   "explanationFull": "의산문답은 1765년 홍대용이 쓴 책으로, 우주가 무한하고 지구가 자전한다는 지전설을 주장했다. 성리학적 세계관을 넘어선 과학적 사고를 보여 준다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0212"
+  },
+  {
+   "id": "PK-0037",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "정약용이 지은, 조선의 토지 제도를 개혁하려는 주장을 담은 책은?",
+   "answer": "경세유표",
+   "aliases": [
+    "경세유표"
+   ],
+   "choices": [
+    "훈민정음",
+    "강동육주",
+    "임오군란",
+    "경세유표"
+   ],
+   "hints": [
+    "관제 개혁을 다뤘어요"
+   ],
+   "explanation": "경세유표는 정약용이 국가 제도 개혁을 주장하며 쓴 책이다.",
+   "explanationFull": "경세유표는 정약용이 1817년 무렵 쓴 책으로, 중앙과 지방의 관제와 토지·재정 제도의 개혁을 제안했다. 실학의 종합적인 개혁안으로 평가받는다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0213"
+  },
+  {
+   "id": "PK-0038",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "대한제국이 1899년 문을 연, 서울에 세워진 최초의 근대 철도역은?",
+   "answer": "서대문역",
+   "aliases": [
+    "서대문역"
+   ],
+   "choices": [
+    "서대문역",
+    "갑오개혁",
+    "경세유표",
+    "삼일운동"
+   ],
+   "hints": [
+    "경인선이 지나갔어요"
+   ],
+   "explanation": "서대문역은 1899년 경인선 개통과 함께 문을 연 서울의 역이다.",
+   "explanationFull": "서대문역은 1899년 경인선이 개통되며 서울과 인천을 잇는 철도역으로 문을 열었다. 우리나라 철도 역사의 시작을 보여 주는 곳이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0214"
+  },
+  {
+   "id": "PK-0039",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "1899년 서울과 인천을 잇는 우리나라 최초의 철도는?",
+   "answer": "경인선",
+   "aliases": [
+    "경인선"
+   ],
+   "choices": [
+    "과거제",
+    "한글날",
+    "대동법",
+    "경인선"
+   ],
+   "hints": [
+    "노량진과 인천을 이었어요"
+   ],
+   "explanation": "경인선은 1899년 개통된 우리나라 최초의 철도다.",
+   "explanationFull": "경인선은 1899년 노량진과 인천 사이를 이은 우리나라 최초의 철도로, 이후 서울까지 이어졌다. 일본이 부산~서울을 잇는 경부선을 놓으며 철도를 침략에 이용했다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0215"
+  },
+  {
+   "id": "PK-0040",
+   "category": "역사",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "고려 말 신진 사대부와 손잡고 과전법을 시행한 고려의 왕은?",
+   "answer": "공양왕",
+   "aliases": [
+    "공양왕"
+   ],
+   "choices": [
+    "광복절",
+    "북학의",
+    "이순신",
+    "공양왕"
+   ],
+   "hints": [
+    "고려의 마지막 왕이에요"
+   ],
+   "explanation": "공양왕은 신진 사대부와 함께 과전법을 시행한 고려의 마지막 왕이다.",
+   "explanationFull": "공양왕은 1390년 신진 사대부의 건의를 받아들여 과전법을 시행했다. 이 제도로 권문세족의 토지 독점이 무너지고 조선 건국의 경제적 바탕이 마련되었다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "HIS-0216"
+  },
+  {
+   "id": "PK-0041",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "큰 그릇은 늦게 이루어진다는 뜻으로, 사람이 늦게 크게 성공함을 이르는 사자성어는?",
+   "answer": "대기만성",
+   "aliases": [
+    "대기만성"
+   ],
+   "choices": [
+    "금석맹약",
+    "임전무퇴",
+    "대기만성",
+    "이심전심"
+   ],
+   "hints": [
+    "그릇이 클수록 완성에 시간이 걸려요"
+   ],
+   "explanation": "사람이 늦게라도 크게 성공한다는 뜻이다.",
+   "explanationFull": "큰 그릇을 만드는 데 오랜 시간이 걸린다는 뜻에서 나왔다. 성취가 늦더라도 꾸준히 준비한 사람이 결국 큰 성과를 낸다는 의미로 쓴다.",
+   "tags": [
+    "성공",
+    "비유"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0024"
+  },
+  {
+   "id": "PK-0042",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "물이 천 리를 거침없이 흐른다는 뜻으로, 일이 아주 빠르게 진행됨을 이르는 사자성어는?",
+   "answer": "일사천리",
+   "aliases": [
+    "일사천리"
+   ],
+   "choices": [
+    "무괴아심",
+    "일사천리",
+    "구사일생",
+    "사면초가"
+   ],
+   "hints": [
+    "물이 흐르듯 일이 술술 풀려요"
+   ],
+   "explanation": "일이 거침없이 빠르게 진행되는 것을 이른다.",
+   "explanationFull": "물이 천 리를 단숨에 흐른다는 뜻으로, 어떤 일이 막힘 없이 빠르게 처리되는 모습을 가리킨다. 회의나 사업이 속도를 낼 때 자주 쓴다.",
+   "tags": [
+    "진행",
+    "비유"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0026"
+  },
+  {
+   "id": "PK-0043",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "하늘은 높고 말은 살찐다는 뜻으로, 가을철을 일컫는 사자성어는?",
+   "answer": "천고마비",
+   "aliases": [
+    "천고마비"
+   ],
+   "choices": [
+    "명불허전",
+    "사소취대",
+    "다다익선",
+    "천고마비"
+   ],
+   "hints": [
+    "가장 살기 좋은 계절이라는 말이에요"
+   ],
+   "explanation": "가을의 맑고 풍요로운 정경을 이른다.",
+   "explanationFull": "가을에는 하늘이 맑고 높아지며 말도 먹이가 많아 살이 찐다는 뜻이다. 독서와 운동에 좋은 계절이라는 의미로도 쓰인다.",
+   "tags": [
+    "계절",
+    "가을"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0027"
+  },
+  {
+   "id": "PK-0044",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "하늘과 땅 사이에 가득 찬 큰 기운을 이르며, 원대한 기상을 뜻하는 사자성어는?",
+   "answer": "호연지기",
+   "aliases": [
+    "호연지기"
+   ],
+   "choices": [
+    "명실상부",
+    "호연지기",
+    "수주대토",
+    "고진감래"
+   ],
+   "hints": [
+    "맹자가 길렀다고 한 기운이에요"
+   ],
+   "explanation": "원대하고 당당한 기상과 포부를 이른다.",
+   "explanationFull": "맹자가 '나에게 호연지기를 잘 기르는 일이 있다'고 한 데서 나왔다. 옳다고 믿는 바를 굽히지 않는 바르고 큰 기운, 또는 원대한 포부를 뜻한다.",
+   "tags": [
+    "기상",
+    "고사"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0028"
+  },
+  {
+   "id": "PK-0045",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "이제 막 들은 소문이라는 뜻으로, 처음 듣는 이야기를 이르는 사자성어는?",
+   "answer": "금시초문",
+   "aliases": [
+    "금시초문"
+   ],
+   "choices": [
+    "인자무적",
+    "일언천년",
+    "유유상종",
+    "금시초문"
+   ],
+   "hints": [
+    "지금 막 처음 들었어요"
+   ],
+   "explanation": "처음 듣는 말이나 소문을 이르며, 생소한 이야기에 놀랄 때 쓴다.",
+   "explanationFull": "이제 막 처음 들었다는 뜻으로, 생소한 이야기나 처음 접하는 주장에 놀라며 쓰는 말이다. 비슷한 말로 금시발복처럼 오늘 처음 일어난 일을 이르는 말도 있다.",
+   "tags": [
+    "소식",
+    "비유"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0029"
+  },
+  {
+   "id": "PK-0046",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "아홉 번 죽을 뻔하고 한 번 살아남는다는 뜻으로, 가까스로 목숨을 건짐을 이르는 사자성어는?",
+   "answer": "구사일생",
+   "aliases": [
+    "구사일생"
+   ],
+   "choices": [
+    "형설지공",
+    "전무후무",
+    "독단전행",
+    "구사일생"
+   ],
+   "hints": [
+    "위험을 고비마다 넘겼어요"
+   ],
+   "explanation": "죽을 고비를 여러 번 넘기고 가까스로 살아남음을 이른다.",
+   "explanationFull": "아홉 번은 죽을 뻔한 고비를 넘기고 한 번 살았다는 뜻으로, 위험에서 극적으로 목숨을 구한 상황에 쓴다. 대형 사고에서 무사히 구조된 경우에 자주 인용된다.",
+   "tags": [
+    "위기",
+    "생환"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0030"
+  },
+  {
+   "id": "PK-0047",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "모든 일은 결국 바른 데로 돌아간다는 뜻의 사자성어는?",
+   "answer": "사필귀정",
+   "aliases": [
+    "사필귀정"
+   ],
+   "choices": [
+    "사필귀정",
+    "시종일관",
+    "호시탐탐",
+    "명불허전"
+   ],
+   "hints": [
+    "거짓은 오래가지 못해요"
+   ],
+   "explanation": "모든 일은 결국 옳고 바른 길로 돌아간다는 뜻이다.",
+   "explanationFull": "잘못되거나 옳지 않은 일도 시간이 지나면 결국 바른대로 판명되고 정의가 이긴다는 뜻이다. 오랜 다툼이 진실을 드러내며 마무리될 때 쓴다.",
+   "tags": [
+    "정의",
+    "교훈"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0031"
+  },
+  {
+   "id": "PK-0048",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "잘못을 고치고 마음을 새로이 하여 좋은 사람이 된다는 뜻의 사자성어는?",
+   "answer": "개과천선",
+   "aliases": [
+    "개과천선"
+   ],
+   "choices": [
+    "견물생심",
+    "중과부적",
+    "개과천선",
+    "수주대토"
+   ],
+   "hints": [
+    "죄를 지은 사람이 새 삶을 사는 것이에요"
+   ],
+   "explanation": "잘못을 뉘우치고 새 사람이 된다는 뜻이다.",
+   "explanationFull": "지난 잘못을 고치고 마음을 고쳐 새 사람이 된다는 뜻으로, 잘못을 크게 뉘우치고 행동을 바꾸는 경우에 쓴다. 형기를 마치고 새 삶을 사는 사람에게 붙이는 말로도 쓰인다.",
+   "tags": [
+    "변화",
+    "교훈"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0032"
+  },
+  {
+   "id": "PK-0049",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "울부짖고 곡소리 하는 지옥 같은 참혹한 상황을 이르는 사자성어는?",
+   "answer": "아비규환",
+   "aliases": [
+    "아비규환"
+   ],
+   "choices": [
+    "이유격강",
+    "노심초사",
+    "반포지효",
+    "아비규환"
+   ],
+   "hints": [
+    "참혹한 지옥이에요"
+   ],
+   "explanation": "아비규환은 아비지옥과 규환지옥이라는 뜻으로, 몹시 참혹한 상황을 이른다.",
+   "explanationFull": "아비규환(阿鼻叫喚)은 불교에서 말하는 아비지옥과 규환지옥의 소란을 뜻으로, 큰 재난이나 사고로 처참하게 된 상황을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0185"
+  },
+  {
+   "id": "PK-0050",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "적은 수로 많은 수를 대적하기 어려움을 이르는 사자성어는?",
+   "answer": "중과부적",
+   "aliases": [
+    "중과부적"
+   ],
+   "choices": [
+    "유야무야",
+    "천지개벽",
+    "유지필성",
+    "중과부적"
+   ],
+   "hints": [
+    "수가 적어요"
+   ],
+   "explanation": "중과부적은 수가 적어 많은 것을 대적할 수 없음을 이르는 사자성어다.",
+   "explanationFull": "중과부적(衆寡不敵)은 적은 사람이 많은 사람을 당해 낼 수 없다는 뜻으로, 힘의 차이가 커 대항하기 어려운 형세를 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0186"
+  },
+  {
+   "id": "PK-0051",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "막을 수 없고 어찌할 도리가 없음을 이르는 사자성어는?",
+   "answer": "막무가내",
+   "aliases": [
+    "막무가내"
+   ],
+   "choices": [
+    "막무가내",
+    "만장일치",
+    "호연지기",
+    "사소취대"
+   ],
+   "hints": [
+    "엉뚱하게 우겨요"
+   ],
+   "explanation": "막무가내는 막을 수도 없고 어찌할 도리도 없다는 뜻의 사자성어다.",
+   "explanationFull": "막무가내(莫無可奈)는 막을 수 없고 어찌할 수 없다는 뜻으로, 고집이 세거나 사납게 굴어 어떻게 할 수 없는 상황을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0187"
+  },
+  {
+   "id": "PK-0052",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "사람이라면 누구나 다 가지는 떳떳한 마음을 이르는 사자성어는?",
+   "answer": "인지상정",
+   "aliases": [
+    "인지상정"
+   ],
+   "choices": [
+    "인지상정",
+    "측은지심",
+    "수주대토",
+    "일희일비"
+   ],
+   "hints": [
+    "사람이면 다 그래요"
+   ],
+   "explanation": "인지상정은 사람이라면 누구나 가지는 보편적인 마음을 이르는 사자성어다.",
+   "explanationFull": "인지상정(人之常情)은 사람이라면 누구나 지니는 떳떳하고 보편적인 감정이나 마음을 이르는 사자성어다. 지극히 당연한 인정을 뜻한다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0188"
+  },
+  {
+   "id": "PK-0053",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "남편이 따르면 아내도 따르며 사이가 좋음을 이르는 사자성어는?",
+   "answer": "부창부수",
+   "aliases": [
+    "부창부수"
+   ],
+   "choices": [
+    "용호상박",
+    "부창부수",
+    "파죽지세",
+    "일사천리"
+   ],
+   "hints": [
+    "부부가 함께해요"
+   ],
+   "explanation": "부창부수는 남편이 먼저 말하면 아내가 따라서 화합함을 이르는 사자성어다.",
+   "explanationFull": "부창부수(夫唱婦隨)는 남편이 부르면 아내가 따른다는 뜻으로, 부부가 마음이 맞고 사이가 좋음을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0189"
+  },
+  {
+   "id": "PK-0054",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "부부가 서로 아끼며 다정하게 지내는 즐거움을 이르는 사자성어는?",
+   "answer": "금슬지락",
+   "aliases": [
+    "금슬지락"
+   ],
+   "choices": [
+    "백옥무하",
+    "임전무퇴",
+    "일심전력",
+    "금슬지락"
+   ],
+   "hints": [
+    "부부의 즐거움이에요"
+   ],
+   "explanation": "금슬지락은 부부가 서로 정답게 지내는 즐거움을 이르는 사자성어다.",
+   "explanationFull": "금슬지락(琴瑟之樂)은 거문고와 비파의 소리가 서로 조화를 이루듯 부부가 서로 아끼고 정답게 지내는 즐거움을 이르는 사자성어다. 부부 화합을 뜻한다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0190"
+  },
+  {
+   "id": "PK-0055",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "난초와 향초 같은 사귐이라는 뜻으로, 군자끼리의 맑은 교분을 이르는 사자성어는?",
+   "answer": "지란지교",
+   "aliases": [
+    "지란지교"
+   ],
+   "choices": [
+    "지란지교",
+    "독단전행",
+    "하심하의",
+    "학부오거"
+   ],
+   "hints": [
+    "향기로운 사귐이에요"
+   ],
+   "explanation": "지란지교는 난초와 향초의 향기 같은 맑은 친구 사이를 이르는 사자성어다.",
+   "explanationFull": "지란지교(芝蘭之交)는 난초와 향기로운 풀처럼 서로에게 향기로운 영향을 주는 맑고 바른 벗 사이를 이르는 사자성어다. 좋은 벗의 소중함을 담았다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0191"
+  },
+  {
+   "id": "PK-0056",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "나이를 잊을 만큼 허물없이 지내는 친구를 이르는 사자성어는?",
+   "answer": "망년지교",
+   "aliases": [
+    "망년지교"
+   ],
+   "choices": [
+    "망년지교",
+    "금석맹약",
+    "반신반의",
+    "수주대토"
+   ],
+   "hints": [
+    "나이를 잊은 친구예요"
+   ],
+   "explanation": "망년지교는 나이 차이를 잊고 허물없이 사귀는 친구 사이를 이르는 사자성어다.",
+   "explanationFull": "망년지교(忘年之交)는 나이의 차이를 잊을 만큼 마음이 잘 맞아 허물없이 지내는 친구 사이를 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0192"
+  },
+  {
+   "id": "PK-0057",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "대나무 말을 타고 노는 어린 시절의 친구를 이르는 사자성어는?",
+   "answer": "죽마고우",
+   "aliases": [
+    "죽마고우"
+   ],
+   "choices": [
+    "결자해지",
+    "죽마고우",
+    "이심전심",
+    "부화뇌동"
+   ],
+   "hints": [
+    "어릴 때 친구예요"
+   ],
+   "explanation": "죽마고우는 대나무로 만든 말을 타고 함께 놀던 어린 시절 친구를 이르는 사자성어다.",
+   "explanationFull": "죽마고우(竹馬故友)는 대나무 말을 타고 놀던 어릴 적 친구라는 뜻으로, 오래전부터 함께 자란 가까운 친구를 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0193"
+  },
+  {
+   "id": "PK-0058",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "유비가 제갈량을 세 번 찾아가 예를 다해 모셔 온 고사에서 나온 사자성어는?",
+   "answer": "삼고초려",
+   "aliases": [
+    "삼고초려"
+   ],
+   "choices": [
+    "삼고초려",
+    "위기일발",
+    "지족지심",
+    "노심초사"
+   ],
+   "hints": [
+    "세 번 찾아갔어요"
+   ],
+   "explanation": "삼고초려는 유비가 제갈량을 세 번 찾아가 모셔 온 데서 나온 사자성어다.",
+   "explanationFull": "삼고초려(三顧草廬)는 유비가 제갈량을 초가집으로 세 번 찾아가 예를 갖추어 모셔 왔다는 고사에서, 인재를 얻기 위해 정성을 다함을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0194"
+  },
+  {
+   "id": "PK-0059",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "쏟아지는 물살처럼 거침없이 나아가는 기세를 이르는 사자성어는?",
+   "answer": "파죽지세",
+   "aliases": [
+    "파죽지세"
+   ],
+   "choices": [
+    "학부오거",
+    "흥진비래",
+    "우왕좌왕",
+    "파죽지세"
+   ],
+   "hints": [
+    "대나무를 쪼개듯 나가요"
+   ],
+   "explanation": "파죽지세는 대나무를 쪼개듯 거침없이 나아가는 기세를 이르는 사자성어다.",
+   "explanationFull": "파죽지세(破竹之勢)는 대나무를 한 번 쪼개면 끝까지 갈라지듯 막힘없이 거세게 나아가는 기세를 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0195"
+  },
+  {
+   "id": "PK-0060",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "열 번 중 아홉 번은 틀림없다는 뜻으로, 거의 확실함을 이르는 사자성어는?",
+   "answer": "십중팔구",
+   "aliases": [
+    "십중팔구"
+   ],
+   "choices": [
+    "십중팔구",
+    "개과천선",
+    "인자무적",
+    "이열치열"
+   ],
+   "hints": [
+    "거의 확실해요"
+   ],
+   "explanation": "십중팔구는 열 중 여덟아홉이 그러하다는 뜻으로, 거의 확실함을 이르는 사자성어다.",
+   "explanationFull": "십중팔구(十中八九)는 열 가운데 여덟이나 아홉은 그렇게 된다는 뜻으로, 어떤 일이 거의 틀림없이 그렇게 됨을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0196"
+  },
+  {
+   "id": "PK-0061",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "남의 의견을 듣지 않고 자기 마음대로만 하는 태도를 이르는 사자성어는?",
+   "answer": "독단전행",
+   "aliases": [
+    "독단전행"
+   ],
+   "choices": [
+    "금상첨화",
+    "독단전행",
+    "오합지졸",
+    "이유격강"
+   ],
+   "hints": [
+    "혼자 결정해요"
+   ],
+   "explanation": "독단전행은 다른 사람과 상의 없이 자기 뜻대로만 일을 처리함을 이르는 사자성어다.",
+   "explanationFull": "독단전행(獨斷專行)은 여러 사람의 의견을 듣지 않고 혼자서 판단해 마음대로 일을 처리하는 태도를 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0197"
+  },
+  {
+   "id": "PK-0062",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "부지런히 일한 만큼 반드시 보람이 있다는 뜻의 사자성어는?",
+   "answer": "노력성과",
+   "aliases": [
+    "노력성과"
+   ],
+   "choices": [
+    "안분지족",
+    "어부지리",
+    "노력성과",
+    "이열치열"
+   ],
+   "hints": [
+    "일한 만큼 얻어요"
+   ],
+   "explanation": "노력성과는 부지런히 애쓴 만큼 결과가 따라온다는 뜻이다.",
+   "explanationFull": "노력성과(勞力成果)는 부지런히 노력한 만큼 그에 합당한 결실이 나타난다는 뜻으로, 꾸준한 노력의 가치를 강조하는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0198"
+  },
+  {
+   "id": "PK-0063",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "한 가지 일에만 마음을 쏟아 다른 것을 보지 못함을 이르는 사자성어는?",
+   "answer": "일심전력",
+   "aliases": [
+    "일심전력"
+   ],
+   "choices": [
+    "인자무적",
+    "여어득수",
+    "일심전력",
+    "노발대발"
+   ],
+   "hints": [
+    "한곳에만 집중해요"
+   ],
+   "explanation": "일심전력은 한 가지 일에 마음을 모아 온 힘을 쏟는 것을 이르는 사자성어다.",
+   "explanationFull": "일심전력(一心專力)은 한 가지 일에 마음을 모으고 온 힘을 다해 집중하는 것을 이르는 사자성어다. 집중의 중요성을 강조한다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0199"
+  },
+  {
+   "id": "PK-0064",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "마음먹기에 따라 어떤 일이든 이루어 낼 수 있음을 이르는 사자성어는?",
+   "answer": "유지필성",
+   "aliases": [
+    "유지필성"
+   ],
+   "choices": [
+    "위기일발",
+    "신출귀몰",
+    "의기소침",
+    "유지필성"
+   ],
+   "hints": [
+    "뜻이 있으면 이뤄져요"
+   ],
+   "explanation": "유지필성은 뜻을 세우면 반드시 이루어진다는 뜻의 사자성어다.",
+   "explanationFull": "유지필성(有志必成)은 뜻을 굳게 세우면 반드시 그 일을 이룬다는 뜻으로, 의지와 노력의 힘을 강조하는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0200"
+  },
+  {
+   "id": "PK-0065",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "앞뒤를 잘라 버린다는 뜻으로, 요점만 간단히 말함을 이르는 사자성어는?",
+   "answer": "거두절미",
+   "aliases": [
+    "거두절미"
+   ],
+   "choices": [
+    "각주구검",
+    "시종일관",
+    "거두절미",
+    "망양지탄"
+   ],
+   "hints": [
+    "요점만 말해요"
+   ],
+   "explanation": "거두절미는 앞뒤를 잘라내고 요점만 간단히 말한다는 뜻의 사자성어다.",
+   "explanationFull": "거두절미(去頭截尾)는 머리와 꼬리를 잘라낸다는 뜻으로, 군더더기 없이 핵심만 간단히 말하는 것을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0201"
+  },
+  {
+   "id": "PK-0066",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "칼을 뽑아 곧바로 들어간다는 뜻으로, 기회를 보자마자 바로 나섬을 이르는 사자성어는?",
+   "answer": "단도직입",
+   "aliases": [
+    "단도직입"
+   ],
+   "choices": [
+    "반신반의",
+    "교언영색",
+    "단도직입",
+    "명약관화"
+   ],
+   "hints": [
+    "바로 본론으로 들어가요"
+   ],
+   "explanation": "단도직입은 칼을 뽑아 곧바로 찌르듯 바로 본론으로 들어감을 이르는 사자성어다.",
+   "explanationFull": "단도직입(單刀直入)은 칼 한 자루로 곧바로 들어간다는 뜻으로, 빙 돌리지 않고 바로 본론을 말하는 것을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0202"
+  },
+  {
+   "id": "PK-0067",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "불을 보듯 뻔함을 이르는 사자성어는?",
+   "answer": "명약관화",
+   "aliases": [
+    "명약관화"
+   ],
+   "choices": [
+    "명약관화",
+    "금석맹약",
+    "백옥무하",
+    "설왕설래"
+   ],
+   "hints": [
+    "누가 봐도 뻔해요"
+   ],
+   "explanation": "명약관화는 불을 보듯이 뚜렷하고 분명함을 이르는 사자성어다.",
+   "explanationFull": "명약관화(明若觀火)는 불을 보는 것처럼 밝고 분명하다는 뜻으로, 어떤 일의 결과가 누구에게나 뻔히 드러나 있음을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0203"
+  },
+  {
+   "id": "PK-0068",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "백 번 듣는 것이 한 번 보는 것만 못하다는 뜻의 사자성어는?",
+   "answer": "백문불여일견",
+   "aliases": [
+    "백문불여일견"
+   ],
+   "choices": [
+    "옥불탁불성기",
+    "단도직입",
+    "백문불여일견",
+    "자승자박"
+   ],
+   "hints": [
+    "듣기보다 보기예요"
+   ],
+   "explanation": "백문불여일견은 백 번 듣는 것이 한 번 보는 것보다 못함을 이르는 사자성어다.",
+   "explanationFull": "백문불여일견(百聞不如一見)은 백 번 듣는 것이 한 번 직접 보는 것만 못하다는 뜻으로, 직접 경험하는 것이 가장 확실한 배움임을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 6,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0204"
+  },
+  {
+   "id": "PK-0069",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "고생 속에서도 굳게 싸운다는 뜻으로, 어려움을 무릅쓰고 분투함을 이르는 사자성어는?",
+   "answer": "고군분투",
+   "aliases": [
+    "고군분투"
+   ],
+   "choices": [
+    "용호상박",
+    "감언이설",
+    "고군분투",
+    "망년지교"
+   ],
+   "hints": [
+    "혼자서 애쓰며 싸워요"
+   ],
+   "explanation": "고군분투는 적은 군사로 힘써 싸운다는 뜻으로, 어려움 속에서 분투함을 이르는 사자성어다.",
+   "explanationFull": "고군분투(孤軍奮鬪)는 고립된 군사가 힘써 싸운다는 뜻으로, 남의 도움 없이 어려운 상황에서 홀로 애쓰며 노력하는 것을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0205"
+  },
+  {
+   "id": "PK-0070",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "이런 말 저런 말로 왔다 갔다 한다는 뜻으로, 여러 말이 오가며 의견이 분분함을 이르는 사자성어는?",
+   "answer": "설왕설래",
+   "aliases": [
+    "설왕설래"
+   ],
+   "choices": [
+    "흥진비래",
+    "구구절절",
+    "이심전심",
+    "설왕설래"
+   ],
+   "hints": [
+    "말이 오가요"
+   ],
+   "explanation": "설왕설래는 이런저런 말이 오가며 서로 옳고 그름을 다툼을 이르는 사자성어다.",
+   "explanationFull": "설왕설래(說往說來)는 이쪽에서도 저쪽에서도 말이 오간다는 뜻으로, 어떤 일에 대해 여러 사람의 의견이 분분하고 소문이 자자함을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0206"
+  },
+  {
+   "id": "PK-0071",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "이쪽저쪽을 살펴 결정을 내리지 못함을 이르는 사자성어는?",
+   "answer": "좌고우면",
+   "aliases": [
+    "좌고우면"
+   ],
+   "choices": [
+    "좌불안석",
+    "흥진비래",
+    "자화자찬",
+    "좌고우면"
+   ],
+   "hints": [
+    "이리저리 눈치를 봐요"
+   ],
+   "explanation": "좌고우면은 이쪽저쪽을 다 살피며 결단을 내리지 못함을 이르는 사자성어다.",
+   "explanationFull": "좌고우면(左顧右眄)은 왼쪽을 돌아보고 오른쪽을 살핀다는 뜻으로, 눈치를 보며 결단을 내리지 못하는 태도를 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0207"
+  },
+  {
+   "id": "PK-0072",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "흐지부지되어 어렵풋이 넘어감을 이르는 사자성어는?",
+   "answer": "유야무야",
+   "aliases": [
+    "유야무야"
+   ],
+   "choices": [
+    "유야무야",
+    "고집불통",
+    "노력성과",
+    "이유격강"
+   ],
+   "hints": [
+    "대충 넘어가요"
+   ],
+   "explanation": "유야무야는 어렴풋하고 흐릿해 흐지부지됨을 이르는 사자성어다.",
+   "explanationFull": "유야무야(有耶無耶)는 있는 듯 없는 듯 어렴풋하다는 뜻으로, 어떤 일이 명확하게 결론 나지 않고 흐지부지 넘어가는 것을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0208"
+  },
+  {
+   "id": "PK-0073",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "여러 사람이 저마다 제멋대로 말하고 행동해 갈피를 못 잡는 모습은?",
+   "answer": "중구난방",
+   "aliases": [
+    "중구난방"
+   ],
+   "choices": [
+    "천의무봉",
+    "중구난방",
+    "언중유골",
+    "고군분투"
+   ],
+   "hints": [
+    "여럿이 제멋대로예요"
+   ],
+   "explanation": "중구난방은 여러 사람이 저마다 제멋대로 말하고 행동함을 이르는 사자성어다.",
+   "explanationFull": "중구난방(衆口難防)은 여러 사람의 입을 막기 어렵다는 뜻으로, 여럿이 저마다 제멋대로 말해 통제하기 어려운 상황을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0209"
+  },
+  {
+   "id": "PK-0074",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "한 마디 한 마디가 간절하고 애틋함을 이르는 사자성어는?",
+   "answer": "구구절절",
+   "aliases": [
+    "구구절절"
+   ],
+   "choices": [
+    "구구절절",
+    "설왕설래",
+    "경국지색",
+    "수어지교"
+   ],
+   "hints": [
+    "말마다 간절해요"
+   ],
+   "explanation": "구구절절은 말 한 마디 한 마디가 모두 간절하고 정성이 담겨 있음을 이르는 사자성어다.",
+   "explanationFull": "구구절절(句句節節)은 글의 구절마다라는 뜻으로, 말이나 글의 한 마디 한 마디에 간절한 마음과 정성이 담겨 있음을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0210"
+  },
+  {
+   "id": "PK-0075",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "기쁨과 슬픔이 번갈아 온다는 뜻으로, 감정의 기복을 이르는 사자성어는?",
+   "answer": "일희일비",
+   "aliases": [
+    "일희일비"
+   ],
+   "choices": [
+    "다정다감",
+    "구구절절",
+    "청풍명월",
+    "일희일비"
+   ],
+   "hints": [
+    "기쁨과 슬픔이 반복돼요"
+   ],
+   "explanation": "일희일비는 기쁨과 슬픔이 번갈아 일어남을 이르는 사자성어다.",
+   "explanationFull": "일희일비(一喜一悲)는 한 번 기쁘고 한 번 슬프다는 뜻으로, 감정이나 상황이 좋았다 나빴다 하며 오르내리는 것을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0211"
+  },
+  {
+   "id": "PK-0076",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "기쁨이 다하면 슬픔이 온다는 뜻으로, 즐거움도 끝이 있음을 이르는 사자성어는?",
+   "answer": "흥진비래",
+   "aliases": [
+    "흥진비래"
+   ],
+   "choices": [
+    "지족지심",
+    "이열치열",
+    "흥진비래",
+    "단도직입"
+   ],
+   "hints": [
+    "기쁨 뒤에 슬픔이 와요"
+   ],
+   "explanation": "흥진비래는 기쁜 일이 다하면 슬픈 일이 온다는 뜻의 사자성어다.",
+   "explanationFull": "흥진비래(興盡悲來)는 즐거움이 다하면 슬픔이 찾아온다는 뜻으로, 좋은 일이 오래가지 않고 나쁜 일도 반드시 이어진다는 것을 이르는 사자성어다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0212"
+  },
+  {
+   "id": "PK-0077",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choseong",
+   "difficulty": 5,
+   "question": "놀라거나 참담해 어쩔 줄 모르는 모습을 이르는 사자성어는?",
+   "answer": "악어",
+   "aliases": [
+    "악어"
+   ],
+   "choices": null,
+   "hints": [
+    "두려워하며 봐요"
+   ],
+   "explanation": "두려움이나 놀라움에 눈을 크게 뜨고 바라보는 모습을 이르는 말이다.",
+   "explanationFull": "눈을 크게 뜨고 바라본다는 뜻의 사자성어로는 악어(愕然)를 들 수 있다. 놀라 참담한 마음으로 어쩔 줄 모르는 상태를 이른다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": "ㅇㅇ",
+   "answerLength": 2,
+   "chips": [
+    "가",
+    "촉",
+    "금",
+    "악",
+    "설",
+    "편",
+    "상",
+    "어"
+   ],
+   "hintOrder": [
+    0,
+    1
+   ],
+   "from": "IDM-0213"
+  },
+  {
+   "id": "PK-0078",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "마치 귀신이 곡할 만큼 기묘하고 신통함을 이르는 사자성어는?",
+   "answer": "신출귀몰",
+   "aliases": [
+    "신출귀몰"
+   ],
+   "choices": [
+    "동분서주",
+    "신출귀몰",
+    "화룡점정",
+    "무릉도원"
+   ],
+   "hints": [
+    "귀신처럼 나타났다 사라져요"
+   ],
+   "explanation": "신출귀몰은 귀신처럼 나타났다 사라져 종잡을 수 없음을 이르는 사자성어다.",
+   "explanationFull": "신출귀몰(神出鬼沒)은 귀신이 나타났다 사라지듯 변화무쌍해 종잡을 수 없음을 이르는 사자성어다. 뛰어난 재주를 비유할 때도 쓴다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0214"
+  },
+  {
+   "id": "PK-0079",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "오직 한 길만을 고집하며 굽히지 않음을 이르는 사자성어는?",
+   "answer": "외길고집",
+   "aliases": [
+    "외길고집"
+   ],
+   "choices": [
+    "외길고집",
+    "어불성설",
+    "백년해로",
+    "명불허전"
+   ],
+   "hints": [
+    "한길만 가요"
+   ],
+   "explanation": "외길고집은 오직 한쪽으로만 생각하고 굽히지 않는 태도를 이르는 말이다.",
+   "explanationFull": "외길고집은 다른 길은 생각하지 않고 오직 한 가지 방향만 고집하는 태도를 이른다. 고집이 세면 융통성이 떨어질 수 있음을 보여 준다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0215"
+  },
+  {
+   "id": "PK-0080",
+   "category": "사자성어",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "남의 잘못을 크게 벌하지 않고 너그럽게 넘겨 줌을 이르는 사자성어는?",
+   "answer": "관용",
+   "aliases": [
+    "관용"
+   ],
+   "choices": [
+    "처세",
+    "도봉검",
+    "악어",
+    "관용"
+   ],
+   "hints": [
+    "너그럽게 넘겨요"
+   ],
+   "explanation": "관용은 남의 잘못을 너그럽게 받아들여 넘겨 주는 태도를 이른다.",
+   "explanationFull": "관용(寬容)은 다른 사람의 잘못이나 다름을 너그럽게 이해하고 받아들이는 태도다. 공동체 안에서 갈등을 줄이는 중요한 태도다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "IDM-0216"
+  },
+  {
+   "id": "PK-0081",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "누워서 얼굴을 향해 내뱉은 침은 자기에게 떨어진다는 뜻으로, 남에게 해를 끼치려다 자기에게 되돌아옴을 이르는 속담은?",
+   "answer": "누워서침뱉기",
+   "aliases": [
+    "누워서침뱉기"
+   ],
+   "choices": [
+    "낙동강오리알",
+    "가는날이장날",
+    "누워서침뱉기",
+    "솥씻고밥한다"
+   ],
+   "hints": [
+    "고개를 든 채 침을 뱉으면 어떻게 될까요"
+   ],
+   "explanation": "남에게 해를 끼치려다 자기에게 화가 돌아온다는 뜻이다.",
+   "explanationFull": "누운 채로 침을 뱉으면 자기 얼굴에 떨어진다는 데서 나왔다. 남을 해치려는 행동은 결국 자기에게 돌아온다는 뜻으로, 험담이나 꾀가 자기에게 손해가 될 때 쓴다.",
+   "tags": [
+    "보응",
+    "비유"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 6,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0003"
+  },
+  {
+   "id": "PK-0082",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "김칫국을 남보다 먼저 마셔 버린다는 뜻으로, 일이 일어나기도 전에 지레 겁먹거나 앞서 나감을 이르는 속담은?",
+   "answer": "김칫국부터마신다",
+   "aliases": [
+    "김칫국부터마신다"
+   ],
+   "choices": [
+    "방귀뀐놈이성낸다",
+    "고생끝에낙이온다",
+    "공든탑이무너지랴",
+    "김칫국부터마신다"
+   ],
+   "hints": [
+    "국물이 텁텁해집니다"
+   ],
+   "explanation": "일이 생기기도 전에 지레 짐작하는 것을 이른다.",
+   "explanationFull": "김칫국을 먼저 마셔 버리는 사람처럼 일이 벌어지기 전에 지레 걱정하거나 앞질러 행동한다는 뜻이다. 성급함이나 지나친 걱정을 꼬집을 때 쓴다.",
+   "tags": [
+    "성급함",
+    "비유"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 8,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0015"
+  },
+  {
+   "id": "PK-0083",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "짚으로 만든 보잘것없는 신발도 한 짝이 있다는 뜻으로, 아무리 변변치 않은 사람도 인연이 있음을 이르는 속담은?",
+   "answer": "짚신도짝이있다",
+   "aliases": [
+    "짚신도짝이있다"
+   ],
+   "choices": [
+    "개천에서용난다",
+    "등잔밑이어둡다",
+    "짚신도짝이있다",
+    "목구멍이포도청"
+   ],
+   "hints": [
+    "짚으로 만든 신발이에요"
+   ],
+   "explanation": "보잘것없는 사람도 짝이 있다는 뜻이다.",
+   "explanationFull": "짚으로 만든 보잘것없는 신발도 한 짝이 있는데 사람에게 짝이 없겠느냐는 뜻이다. 조건이 변변치 않은 사람도 인연을 만난다는 의미로 쓰이며, 결혼을 재촉할 때 농담처럼 쓰기도 한다.",
+   "tags": [
+    "인연",
+    "비유"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 7,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0017"
+  },
+  {
+   "id": "PK-0084",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "쥐도 알고 새도 모른다는 뜻으로, 남의 눈과 귀를 피해 아주 은밀하게 일을 하는 것을 이르는 속담은?",
+   "answer": "쥐도새도모르게",
+   "aliases": [
+    "쥐도새도모르게"
+   ],
+   "choices": [
+    "늦바람이무섭다",
+    "쥐도새도모르게",
+    "개발에불붙은듯",
+    "구름뒤에해있다"
+   ],
+   "hints": [
+    "아주 조용하고 은밀하게 한다는 뜻이에요"
+   ],
+   "explanation": "아무도 알아채지 못할 만큼 은밀하게 함을 이른다.",
+   "explanationFull": "집 안에서 사는 쥐조차 모르고 지나가는 새도 모를 만큼 은밀하게 일을 처리한다는 뜻이다. 비밀리에 조용히 일을 진행하는 모습을 가리킨다.",
+   "tags": [
+    "은밀",
+    "비유"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 7,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0028"
+  },
+  {
+   "id": "PK-0085",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "산을 넘었더니 또 산이 나온다는 뜻으로, 어려움을 해결해도 계속 새로운 어려움이 닥침을 이르는 속담은?",
+   "answer": "산넘어산",
+   "aliases": [
+    "산넘어산"
+   ],
+   "choices": [
+    "새발의피",
+    "발등의불",
+    "산넘어산",
+    "그림의떡"
+   ],
+   "hints": [
+    "고개를 넘으면 또 고개예요"
+   ],
+   "explanation": "어려운 일을 겪고 나면 또 다른 어려움이 이어진다는 뜻이다.",
+   "explanationFull": "가파른 산을 힘들게 넘었는데 눈앞에 또 다른 산이 나타난다는 뜻이다. 한 가지 문제를 풀어도 곧 다른 문제가 생기는 상황을 비유한다.",
+   "tags": [
+    "난관",
+    "비유"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0029"
+  },
+  {
+   "id": "PK-0086",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "'아니 땐 굴뚝에 연기 나랴'가 뜻하는 바로 알맞은 것은?",
+   "answer": "원인 없는 결과는 없다",
+   "aliases": [
+    "원인 없는 결과는 없다"
+   ],
+   "choices": [
+    "원인 없는 결과는 없다",
+    "굴뚝은 겨울에만 연기가 난다",
+    "불을 끄면 연기도 끈다",
+    "소문은 대개 거짓이다"
+   ],
+   "hints": [
+    "불을 때지 않으면 연기가 나지 않아요"
+   ],
+   "explanation": "어떤 결과에는 반드시 그 원인이 있다는 뜻이다.",
+   "explanationFull": "불을 때지 않았는데 굴뚝에서 연기가 날 수 없다는 뜻이다. 소문이나 결과에는 반드시 그에 맞는 이유가 있다는 의미로 쓰이며, 사건의 배경을 따져 보라는 뜻으로도 읽힌다.",
+   "tags": [
+    "뜻풀이",
+    "인과"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 9,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0038"
+  },
+  {
+   "id": "PK-0087",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "'우는 아이 떡 하나 더 준다'가 뜻하는 바로 알맞은 것은?",
+   "answer": "떼를 쓰는 사람이 이득을 본다",
+   "aliases": [
+    "떼를 쓰는 사람이 이득을 본다"
+   ],
+   "choices": [
+    "떼를 쓰는 사람이 이득을 본다",
+    "아이는 떡을 먹어야 큰다",
+    "먼저 온 사람이 먼저 먹는다",
+    "울면 체력이 떨어진다"
+   ],
+   "hints": [
+    "보채는 사람이 더 챙겨 받아요"
+   ],
+   "explanation": "떼를 쓰거나 요구를 세게 하는 쪽이 이익을 본다는 뜻이다.",
+   "explanationFull": "여럿에게 떡을 나누다 보면 우는 아이에게 한 개를 더 주게 된다는 데서 나왔다. 조용히 참는 사람보다 목소리를 내는 사람이 더 챙겨 받는 경우를 이르며, 억울함을 토로할 때도 쓴다.",
+   "tags": [
+    "뜻풀이",
+    "요구"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 12,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0039"
+  },
+  {
+   "id": "PK-0088",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "'티끌 모아 태산'과 뜻이 가장 가까운 속담은?",
+   "answer": "낙숫물이 바위를 뚫는다",
+   "aliases": [
+    "낙숫물이 바위를 뚫는다"
+   ],
+   "choices": [
+    "낙숫물이 바위를 뚫는다",
+    "가는 말이 고와야 오는 말이 곱다",
+    "꿩 먹고 알 먹기",
+    "빈 수레가 요란하다"
+   ],
+   "hints": [
+    "작은 힘도 계속 쌓이면 큰일을 해요"
+   ],
+   "explanation": "작은 것도 꾸준히 쌓으면 큰 결실을 이룬다는 뜻이 통한다.",
+   "explanationFull": "낙숫물이란 처마 끝에서 떨어지는 물방울이다. 작은 물방울도 오랜 세월 떨어지면 바위에 구멍을 낸다는 뜻으로, 꾸준한 노력이 큰 성과를 이룬다는 점에서 티끌 모아 태산과 통한다.",
+   "tags": [
+    "뜻풀이",
+    "노력"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 10,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0040"
+  },
+  {
+   "id": "PK-0089",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "아주 드물게 어떤 일이 생기거나 사람이 나타남을 이르는 속담은?",
+   "answer": "가뭄에콩나듯",
+   "aliases": [
+    "가뭄에콩나듯"
+   ],
+   "choices": [
+    "사돈남말하듯",
+    "고양이앞에쥐",
+    "소귀에경읽기",
+    "가뭄에콩나듯"
+   ],
+   "hints": [
+    "아주 드물어요"
+   ],
+   "explanation": "가뭄에콩나듯은 가물 때 콩이 싹트는 것처럼 아주 드물게 일어남을 이르는 속담이다.",
+   "explanationFull": "가뭄에콩나듯은 물이 귀한 가뭄에도 간혹 콩이 싹을 내듯 아주 드물게 어떤 일이 생기거나 사람이 나타남을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 6,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0169"
+  },
+  {
+   "id": "PK-0090",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "어려운 일에 적극적으로 나서서 돕는다는 뜻으로, 신발을 벗고 뛰어든다는 속담은?",
+   "answer": "발벗고나서다",
+   "aliases": [
+    "발벗고나서다"
+   ],
+   "choices": [
+    "사돈남말하듯",
+    "우물안개구리",
+    "발벗고나서다",
+    "죽쒀서개준다"
+   ],
+   "hints": [
+    "적극적으로 도와요"
+   ],
+   "explanation": "발벗고나서다는 신발을 벗어 던지고 뛰어들 만큼 적극적으로 일에 나섬을 이르는 속담이다.",
+   "explanationFull": "발벗고나서다는 어떤 일에 아주 적극적으로 나서서 돕는다는 뜻의 속담이다. 어려운 사람을 도울 때 몸을 아끼지 않는다는 뜻으로 쓰인다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 6,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0170"
+  },
+  {
+   "id": "PK-0091",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "귀에 걸면 귀걸이 코에 걸면 코걸이라는 뜻으로, 자기 마음대로 해석함을 이르는 속담은?",
+   "answer": "귀에걸면귀걸이코에걸면코걸이",
+   "aliases": [
+    "귀에걸면귀걸이코에걸면코걸이"
+   ],
+   "choices": [
+    "귀에걸면귀걸이코에걸면코걸이",
+    "아전인수",
+    "제눈에안경",
+    "눈에콩깍지가씌었다"
+   ],
+   "hints": [
+    "아무 데나 갖다 붙여요"
+   ],
+   "explanation": "귀에걸면귀걸이코에걸면코걸이는 어떤 사물이든 제 마음대로 갖다 붙여 해석함을 이르는 속담이다.",
+   "explanationFull": "귀에걸면귀걸이코에걸면코걸이는 같은 물건을 귀에 걸면 귀걸이가 되고 코에 걸면 코걸이가 된다는 뜻으로, 어떤 일을 자기 마음대로 해석하고 끼워 맞추는 태도를 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 14,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0171"
+  },
+  {
+   "id": "PK-0092",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "어물전 망신은 꼴뚜기가 시킨다는 뜻으로, 못난 사람이 일에 끼어 일을 망침을 이르는 속담은?",
+   "answer": "어물전망신은꼴뚜기가시킨다",
+   "aliases": [
+    "어물전망신은꼴뚜기가시킨다"
+   ],
+   "choices": [
+    "어물전망신은꼴뚜기가시킨다",
+    "고양이앞에쥐",
+    "소귀에경읽기",
+    "개밥에도토리"
+   ],
+   "hints": [
+    "못난 사람이 일을 망쳐요"
+   ],
+   "explanation": "어물전망신은꼴뚜기가시킨다는 못난 꼴뚜기 때문에 어물전 전체가 망신을 당한다는 뜻의 속담이다.",
+   "explanationFull": "어물전망신은꼴뚜기가시킨다는 생김새가 못난 꼴뚜기가 어물전에 끼어 있어 어물전 전체가 망신을 당한다는 뜻으로, 한 사람의 못남이 여럿에게 해를 끼치는 경우를 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 13,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0172"
+  },
+  {
+   "id": "PK-0093",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "고양이에게 생선을 맡긴다는 뜻으로, 믿을 수 없는 사람에 맡기는 어리석음을 이르는 속담은?",
+   "answer": "고양이에게생선을맡긴다",
+   "aliases": [
+    "고양이에게생선을맡긴다"
+   ],
+   "choices": [
+    "고양이에게생선을맡긴다",
+    "고양이앞에쥐",
+    "도둑놈더러자물쇠를맡긴다",
+    "고양이쥐사정보듯한다"
+   ],
+   "hints": [
+    "맡기면 안 될 사람이에요"
+   ],
+   "explanation": "고양이에게생선을맡긴다는 생선을 좋아하는 고양이에게 생선을 맡긴다는 뜻으로, 믿을 수 없는 사람에게 귀한 것을 맡김을 이르는 속담이다.",
+   "explanationFull": "고양이에게생선을맡긴다는 고양이가 생선을 먹어 버릴 것이 뻔한데도 생선을 맡긴다는 뜻으로, 탐내는 사람에게 그 물건을 맡기는 어리석음을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 11,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0173"
+  },
+  {
+   "id": "PK-0094",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "참새가 방앗간을 그냥 지나치지 않는다는 뜻으로, 좋아하는 곳은 그냥 지나치기 어려움을 이르는 속담은?",
+   "answer": "참새가방앗간을그냥지나치지않는다",
+   "aliases": [
+    "참새가방앗간을그냥지나치지않는다"
+   ],
+   "choices": [
+    "참새가방앗간을그냥지나치지않는다",
+    "고양이에게생선을맡긴다",
+    "고양이앞에쥐",
+    "개밥에도토리"
+   ],
+   "hints": [
+    "좋아하는 곳은 지나치기 어려워요"
+   ],
+   "explanation": "참새가방앗간을그냥지나치지않는다는 참새가 좋아하는 방앗간을 그냥 지나칠 수 없다는 뜻의 속담이다.",
+   "explanationFull": "참새가방앗간을그냥지나치지않는다는 참새가 곡식을 훔쳐 먹을 수 있는 방앗간 앞을 그냥 지나치지 않는다는 뜻으로, 자기가 좋아하는 일이나 이익이 되는 곳은 그냥 지나치지 못함을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 16,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0174"
+  },
+  {
+   "id": "PK-0095",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "똥구멍이 찢어지게 가난하다는 뜻으로, 몹시 가난한 형편을 이르는 속담은?",
+   "answer": "똥구멍이찢어지게가난하다",
+   "aliases": [
+    "똥구멍이찢어지게가난하다"
+   ],
+   "choices": [
+    "똥구멍이찢어지게가난하다",
+    "빈수레가요란하다",
+    "개똥도약에쓰려면없다",
+    "목구멍이포도청"
+   ],
+   "hints": [
+    "아주 가난해요"
+   ],
+   "explanation": "똥구멍이찢어지게가난하다는 형편이 몹시 어려워 먹을 것도 없는 상태를 이르는 속담이다.",
+   "explanationFull": "똥구멍이찢어지게가난하다는 먹을 것이 없어 똥까지 나오지 않을 만큼 가난하다는 뜻으로, 살림이 몹시 어려운 형편을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 12,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0175"
+  },
+  {
+   "id": "PK-0096",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "부뚜막의 소금도 집어넣어야 짜다는 뜻으로, 모든 일에 손을 대야 결과가 생김을 이르는 속담은?",
+   "answer": "부뚜막의소금도집어넣어야짜다",
+   "aliases": [
+    "부뚜막의소금도집어넣어야짜다"
+   ],
+   "choices": [
+    "부뚜막의소금도집어넣어야짜다",
+    "가만히있으면절반은간다",
+    "첫단추를잘꿰어야한다",
+    "돌다리도두들겨보고건너라"
+   ],
+   "hints": [
+    "손대야 해요"
+   ],
+   "explanation": "부뚜막의소금도집어넣어야짜다는 가까이 있는 소금도 국에 넣어야 짠맛이 나듯 무슨 일이든 해야 결과가 생김을 이르는 속담이다.",
+   "explanationFull": "부뚜막의소금도집어넣어야짜다는 부뚜막에 있는 소금이라도 국에 집어넣어야 짠맛이 나듯, 아무리 가까이 있는 좋은 것도 써야 효과가 나타난다는 뜻의 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 14,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0176"
+  },
+  {
+   "id": "PK-0097",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "남의 잔치에 가서 국수 그릇을 깨뜨린다는 뜻으로, 남의 좋은 일에 끼어 일을 망침을 이르는 속담은?",
+   "answer": "남의잔치에가서국수그릇깨뜨린다",
+   "aliases": [
+    "남의잔치에가서국수그릇깨뜨린다"
+   ],
+   "choices": [
+    "남의잔치에가서국수그릇깨뜨린다",
+    "어물전망신은꼴뚜기가시킨다",
+    "고양이앞에쥐",
+    "빈대잡으려다집터뜬다"
+   ],
+   "hints": [
+    "남의 일에 와서 망쳐요"
+   ],
+   "explanation": "남의잔치에가서국수그릇깨뜨린다는 남의 좋은 일에 끼어 일을 그르친다는 뜻의 속담이다.",
+   "explanationFull": "남의잔치에가서국수그릇깨뜨린다는 남의 잔치에 초대받아 가서 국수 그릇을 깨뜨려 일을 망친다는 뜻으로, 남의 기쁜 일에 끼어 폐를 끼치는 경우를 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 15,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0177"
+  },
+  {
+   "id": "PK-0098",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choseong",
+   "difficulty": 5,
+   "question": "열 사람이 백 말을 한다는 뜻으로, 여럿이 저마다 말이 많음을 이르는 속담은?",
+   "answer": "열사람이백말한다",
+   "aliases": [
+    "열사람이백말한다"
+   ],
+   "choices": null,
+   "hints": [
+    "사람마다 말이 많아요"
+   ],
+   "explanation": "열사람이백말한다는 열 사람이 모이면 백 가지 말이 나온다는 뜻의 속담이다.",
+   "explanationFull": "열사람이백말한다는 열 사람이 모이면 저마다 말을 보태 백 가지 말이 나온다는 뜻으로, 여럿이 모이면 의견이 많고 말이 많아짐을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": "ㅇㅅㄹㅇㅂㅁㅎㄷ",
+   "answerLength": 8,
+   "chips": [
+    "한",
+    "열",
+    "람",
+    "이",
+    "날",
+    "사",
+    "마",
+    "귀",
+    "다",
+    "말",
+    "백",
+    "까"
+   ],
+   "hintOrder": [
+    7,
+    1,
+    0,
+    2,
+    4,
+    6,
+    3,
+    5
+   ],
+   "from": "PRV-0178"
+  },
+  {
+   "id": "PK-0099",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "먼 친척보다 가까운 이웃이 낫다는 뜻으로, 이웃의 소중함을 이르는 속담은?",
+   "answer": "먼사촌보다가까운이웃",
+   "aliases": [
+    "먼사촌보다가까운이웃"
+   ],
+   "choices": [
+    "먼사촌보다가까운이웃",
+    "이웃이사촌",
+    "누이좋고매부좋다",
+    "사돈남말하듯"
+   ],
+   "hints": [
+    "가까운 이웃이 도움돼요"
+   ],
+   "explanation": "먼사촌보다가까운이웃은 멀리 사는 친척보다 가까이 사는 이웃이 더 도움이 된다는 뜻의 속담이다.",
+   "explanationFull": "먼사촌보다가까운이웃은 멀리 떨어져 있어 만나기 어려운 친척보다 가까이 살며 서로 돕는 이웃이 더 낫다는 뜻으로, 이웃과 잘 지낼 것을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 10,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0179"
+  },
+  {
+   "id": "PK-0100",
+   "category": "속담",
+   "level": 11,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "소 먹이는 아이가 소를 타고 간다는 뜻으로, 자기 일을 하면서 이익도 챙김을 이르는 속담은?",
+   "answer": "소먹이는아이가소를타고간다",
+   "aliases": [
+    "소먹이는아이가소를타고간다"
+   ],
+   "choices": [
+    "소먹이는아이가소를타고간다",
+    "도랑치고가재잡고",
+    "누이좋고매부좋다",
+    "꿩먹고알먹기"
+   ],
+   "hints": [
+    "일하며 이득도 챙겨요"
+   ],
+   "explanation": "소먹이는아이가소를타고간다는 소를 먹이러 가면서 소를 타고 가는 것처럼 자기 일과 이익을 함께 챙김을 이르는 속담이다.",
+   "explanationFull": "소먹이는아이가소를타고간다는 소를 먹이러 가는 아이가 걸어가지 않고 소를 타고 가듯, 해야 할 일을 하면서 그와 함께 이익도 챙기는 경우를 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 13,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0180"
+  },
+  {
+   "id": "PK-0101",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "한 번 지나간 기회는 다시 오지 않는다는 뜻으로, 기회를 놓치지 말라는 속담은?",
+   "answer": "한번지나간기회는다시오지않는다",
+   "aliases": [
+    "한번지나간기회는다시오지않는다"
+   ],
+   "choices": [
+    "한번지나간기회는다시오지않는다",
+    "쇠뿔도단김에빼라",
+    "첫단추를잘꿰어야한다",
+    "우물을파도한우물을파라"
+   ],
+   "hints": [
+    "기회는 다시 안 와요"
+   ],
+   "explanation": "한번지나간기회는다시오지않는다는 기회가 왔을 때 잡아야 함을 이르는 속담이다.",
+   "explanationFull": "한번지나간기회는다시오지않는다는 때가 지나면 같은 기회가 다시 찾아오지 않는다는 뜻으로, 기회가 왔을 때 망설이지 말고 잡아야 함을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 15,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0181"
+  },
+  {
+   "id": "PK-0102",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choseong",
+   "difficulty": 5,
+   "question": "가까운 일일수록 오히려 잘 모르기 쉬움을 이르는 속담은?",
+   "answer": "등잔밑이어둡다",
+   "aliases": [
+    "등잔밑이어둡다"
+   ],
+   "choices": null,
+   "hints": [
+    "가까운 곳을 몰라요"
+   ],
+   "explanation": "등잔밑이어둡다는 불을 켠 등잔 바로 아래가 가장 어둡다는 뜻으로, 가까운 일을 모르기 쉬움을 이르는 속담이다.",
+   "explanationFull": "등잔밑이어둡다는 등잔불을 밝혀도 정작 그 바로 아래는 어둡다는 뜻으로, 아무리 가까이 있고 잘 아는 일이라도 정작 중요한 것을 모르기 쉬움을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": "ㄷㅈㅁㅇㅇㄷㄷ",
+   "answerLength": 7,
+   "chips": [
+    "이",
+    "잡",
+    "잔",
+    "둡",
+    "다",
+    "등",
+    "려",
+    "밑",
+    "어",
+    "대",
+    "으",
+    "빈"
+   ],
+   "hintOrder": [
+    4,
+    5,
+    3,
+    6,
+    1,
+    0,
+    2
+   ],
+   "from": "PRV-0182"
+  },
+  {
+   "id": "PK-0103",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "벼룩이 자리를 옮긴들 고를 것이 없다는 뜻으로, 이리저리 옮겨도 마찬가지임을 이르는 속담은?",
+   "answer": "벼룩이자리를옮긴들고를것이없다",
+   "aliases": [
+    "벼룩이자리를옮긴들고를것이없다"
+   ],
+   "choices": [
+    "벼룩이자리를옮긴들고를것이없다",
+    "이웃이사촌",
+    "제눈에안경",
+    "남의떡이더커보인다"
+   ],
+   "hints": [
+    "옮겨도 똑같아요"
+   ],
+   "explanation": "벼룩이자리를옮긴들고를것이없다는 이리저리 자리를 옮겨도 사정이 나아지지 않음을 이르는 속담이다.",
+   "explanationFull": "벼룩이자리를옮긴들고를것이없다는 벼룩이 이 자리에서 저 자리로 옮겨 다닌들 살기 좋은 곳이 없기는 마찬가지라는 뜻으로, 여기저기 옮겨 봐야 별 차이가 없음을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 15,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0183"
+  },
+  {
+   "id": "PK-0104",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "한 번 엎지른 물은 다시 담을 수 없다는 뜻으로, 지난 일은 되돌릴 수 없음을 이르는 속담은?",
+   "answer": "엎지른물은다시담을수없다",
+   "aliases": [
+    "엎지른물은다시담을수없다"
+   ],
+   "choices": [
+    "엎지른물은다시담을수없다",
+    "이미엎질러진물",
+    "소잃고외양간고친다",
+    "후회막급"
+   ],
+   "hints": [
+    "되돌릴 수 없어요"
+   ],
+   "explanation": "엎지른물은다시담을수없다는 한 번 쏟은 물은 담을 수 없다는 뜻으로, 지난 일은 되돌릴 수 없음을 이르는 속담이다.",
+   "explanationFull": "엎지른물은다시담을수없다는 그릇이 넘어져 쏟아진 물은 다시 그릇에 담을 수 없다는 뜻으로, 한 번 저지른 일이나 지나간 일은 되돌릴 수 없음을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 12,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0184"
+  },
+  {
+   "id": "PK-0105",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "개도 낯이 있으면 짖지 않는다는 뜻으로, 아는 사람을 알아본다는 속담은?",
+   "answer": "개도낯이있으면짖지않는다",
+   "aliases": [
+    "개도낯이있으면짖지않는다"
+   ],
+   "choices": [
+    "개도낯이있으면짖지않는다",
+    "고양이앞에쥐",
+    "호랑이도제말하면온다",
+    "개밥에도토리"
+   ],
+   "hints": [
+    "짐승도 아는 사람은 알아봐요"
+   ],
+   "explanation": "개도낯이있으면짖지않는다는 짐승도 아는 사람에게는 짖지 않는다는 뜻의 속담이다.",
+   "explanationFull": "개도낯이있으면짖지않는다는 개도 낯이 익은 사람에게는 짖지 않는다는 뜻으로, 짐승도 아는 사람을 알아본다는 것을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 12,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0185"
+  },
+  {
+   "id": "PK-0106",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "아이 싸움에 어른이 끼면 일이 커진다는 뜻으로, 아이들 일에 어른이 나서지 말라는 속담은?",
+   "answer": "아이싸움에어른이끼면일이커진다",
+   "aliases": [
+    "아이싸움에어른이끼면일이커진다"
+   ],
+   "choices": [
+    "아이싸움에어른이끼면일이커진다",
+    "고래싸움에새우등터진다",
+    "도랑치고가재잡고",
+    "누이좋고매부좋다"
+   ],
+   "hints": [
+    "어른이 끼면 커져요"
+   ],
+   "explanation": "아이싸움에어른이끼면일이커진다는 작은 다툼에 어른이 나서면 일이 커진다는 뜻의 속담이다.",
+   "explanationFull": "아이싸움에어른이끼면일이커진다는 아이들끼리 금방 풀릴 다툼도 어른들이 나서면 오히려 크게 번진다는 뜻으로, 작은 일에 함부로 끼어들지 말라는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 15,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0186"
+  },
+  {
+   "id": "PK-0107",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "닭의 목을 비틀어도 새벽은 온다는 뜻으로, 억지로 막아도 될 일은 된다는 속담은?",
+   "answer": "닭의목을비틀어도새벽은온다",
+   "aliases": [
+    "닭의목을비틀어도새벽은온다"
+   ],
+   "choices": [
+    "닭의목을비틀어도새벽은온다",
+    "설마가사람잡는다",
+    "아니땐굴뚝에연기나랴",
+    "우물을파도한우물을파라"
+   ],
+   "hints": [
+    "막아도 될 일은 돼요"
+   ],
+   "explanation": "닭의목을비틀어도새벽은온다는 억지로 막아도 반드시 일어날 일은 일어난다는 뜻의 속담이다.",
+   "explanationFull": "닭의목을비틀어도새벽은온다는 닭이 울지 못하게 목을 비틀어도 아침은 어김없이 온다는 뜻으로, 어떤 일이든 억지로 막을 수 없는 것은 막을 수 없다는 것을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 13,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0187"
+  },
+  {
+   "id": "PK-0108",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "사람은 날 때부터 착한 마음을 지닌다는 뜻으로, 사람의 본성이 착함을 이르는 속담은?",
+   "answer": "사람은날때부터착하다",
+   "aliases": [
+    "사람은날때부터착하다"
+   ],
+   "choices": [
+    "사람은날때부터착하다",
+    "세살버릇여든간다",
+    "원숭이도나무에서떨어진다",
+    "눈에콩깍지가씌었다"
+   ],
+   "hints": [
+    "사람은 본래 착해요"
+   ],
+   "explanation": "사람은날때부터착하다는 사람의 본성은 착하다는 뜻의 속담이다.",
+   "explanationFull": "사람은날때부터착하다는 사람은 태어날 때부터 착한 마음을 지니고 있다는 뜻으로, 사람의 본성을 믿고 선하게 대하라는 가르침을 담은 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 10,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0188"
+  },
+  {
+   "id": "PK-0109",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "물에 빠진 사람은 지푸라기라도 잡는다는 뜻으로, 급하면 무엇이든 붙잡음을 이르는 속담은?",
+   "answer": "물에빠진사람은지푸라기라도잡는다",
+   "aliases": [
+    "물에빠진사람은지푸라기라도잡는다"
+   ],
+   "choices": [
+    "물에빠진사람은지푸라기라도잡는다",
+    "발등의불",
+    "목구멍이포도청",
+    "개똥도약에쓰려면없다"
+   ],
+   "hints": [
+    "급하면 뭐든 잡아요"
+   ],
+   "explanation": "물에빠진사람은지푸라기라도잡는다는 다급한 처지에서는 작은 것이라도 의지하려 함을 이르는 속담이다.",
+   "explanationFull": "물에빠진사람은지푸라기라도잡는다는 물에 빠져 죽게 된 사람은 가느다란 지푸라기라도 붙잡으려 한다는 뜻으로, 몹시 급한 처지에서는 작은 것이라도 의지하게 됨을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 16,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0189"
+  },
+  {
+   "id": "PK-0110",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "호랑이는 죽어서 가죽을 남기고 사람은 죽어서 이름을 남긴다는 뜻으로, 떳떳하게 살아 좋은 이름을 남기라는 속담은?",
+   "answer": "범은죽어가죽을남긴다",
+   "aliases": [
+    "범은죽어가죽을남긴다"
+   ],
+   "choices": [
+    "범은죽어가죽을남긴다",
+    "사람은죽어이름을남긴다",
+    "호랑이도제말하면온다",
+    "무던한사람이화내면무섭다"
+   ],
+   "hints": [
+    "이름을 남겨요"
+   ],
+   "explanation": "범은죽어가죽을남기고사람은죽어이름을남긴다는 사람은 죽어서도 그 이름이 남는다는 뜻의 속담이다.",
+   "explanationFull": "범은죽어가죽을남기고사람은죽어이름을남긴다는 호랑이는 죽어서 가죽을 남기지만 사람은 죽어서 이름과 행실을 남긴다는 뜻으로, 떳떳하게 살아 좋은 이름을 남기라는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 10,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0190"
+  },
+  {
+   "id": "PK-0111",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "남의 손에 장을 지진다?의 뜻이 아니라, 남의 집 재산을 함부로 여김을 이르는 속담은?",
+   "answer": "남의집제사에감놓고배놓는다",
+   "aliases": [
+    "남의집제사에감놓고배놓는다"
+   ],
+   "choices": [
+    "남의집제사에감놓고배놓는다",
+    "남의제사에감놓고배놓는다",
+    "사돈남말하듯",
+    "어물전망신은꼴뚜기가시킨다"
+   ],
+   "hints": [
+    "남의 일에 간섭해요"
+   ],
+   "explanation": "남의집제사에감놓고배놓는다는 남의 일에 지나치게 간섭함을 이르는 속담이다.",
+   "explanationFull": "남의집제사에감놓고배놓는다는 남의 집 제사상에 함부로 감과 배를 올린다는 뜻으로, 자기와 상관없는 일에 지나치게 참견하는 태도를 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 13,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0191"
+  },
+  {
+   "id": "PK-0112",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "낮은 곳으로 물이 모이듯 사람도 겸손한 사람에게 모인다는 뜻의 속담은?",
+   "answer": "물은낮은곳으로흐른다",
+   "aliases": [
+    "물은낮은곳으로흐른다"
+   ],
+   "choices": [
+    "물은낮은곳으로흐른다",
+    "벼는익을수록고개를숙인다",
+    "무던한사람이화내면무섭다",
+    "가는정이있어야오는정이있다"
+   ],
+   "hints": [
+    "낮은 데로 모여요"
+   ],
+   "explanation": "물은낮은곳으로흐른다는 물이 낮은 곳으로 모이듯 사람도 겸손한 사람에게 모인다는 뜻의 속담이다.",
+   "explanationFull": "물은낮은곳으로흐른다는 물이 높은 곳에서 낮은 곳으로 흐르듯, 사람도 자기를 낮추고 겸손한 사람에게 마음이 모인다는 것을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 10,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0192"
+  },
+  {
+   "id": "PK-0113",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choseong",
+   "difficulty": 5,
+   "question": "봄비에 땅이 부드러워진다는 뜻으로, 좋은 때를 만나 일이 잘 풀림을 이르는 속담은?",
+   "answer": "봄비에땅이풀린다",
+   "aliases": [
+    "봄비에땅이풀린다"
+   ],
+   "choices": null,
+   "hints": [
+    "좋은 때를 만나요"
+   ],
+   "explanation": "봄비에땅이풀린다는 봄비를 맞아 얼었던 땅이 풀리듯 좋은 때를 만나 일이 잘 풀림을 이르는 속담이다.",
+   "explanationFull": "봄비에땅이풀린다는 겨우내 얼었던 땅이 봄비를 맞아 부드러워진다는 뜻으로, 때를 잘 만나 어려웠던 일이 순조롭게 풀리는 경우를 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": "ㅂㅂㅇㄸㅇㅍㄹㄷ",
+   "answerLength": 8,
+   "chips": [
+    "말",
+    "린",
+    "발",
+    "없",
+    "다",
+    "땅",
+    "봄",
+    "에",
+    "풀",
+    "이",
+    "비",
+    "는"
+   ],
+   "hintOrder": [
+    4,
+    0,
+    5,
+    6,
+    7,
+    1,
+    2,
+    3
+   ],
+   "from": "PRV-0193"
+  },
+  {
+   "id": "PK-0114",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "꼬리 아홉 달린 여우도 굴이 있다는데, 아무리 지혜로운 사람도 실수한다는 뜻의 속담은?",
+   "answer": "꼬리아홉달린여우도굴이있다",
+   "aliases": [
+    "꼬리아홉달린여우도굴이있다"
+   ],
+   "choices": [
+    "꼬리아홉달린여우도굴이있다",
+    "원숭이도나무에서떨어진다",
+    "호랑이도제말하면온다",
+    "고양이앞에쥐"
+   ],
+   "hints": [
+    "지혜로운 사람도 실수해요"
+   ],
+   "explanation": "꼬리아홉달린여우도굴이있다는 아무리 꾀 많은 여우도 숨을 굴이 있듯 지혜로운 사람도 실수한다는 뜻의 속담이다.",
+   "explanationFull": "꼬리아홉달린여우도굴이있다는 꼬리가 아홉 달린 영리한 여우도 숨을 굴을 마련해 둔다는 뜻으로, 아무리 지혜로운 사람도 만일을 대비해야 하고 실수할 수 있음을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 13,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0194"
+  },
+  {
+   "id": "PK-0115",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "고양이 세수하듯 한다는 뜻으로, 겉만 대충 씻고 마는 모습을 이르는 속담은?",
+   "answer": "고양이세수하듯한다",
+   "aliases": [
+    "고양이세수하듯한다"
+   ],
+   "choices": [
+    "고양이세수하듯한다",
+    "고양이앞에쥐",
+    "고양이쥐사정보듯한다",
+    "개밥에도토리"
+   ],
+   "hints": [
+    "대충 씻어요"
+   ],
+   "explanation": "고양이세수하듯한다는 고양이가 앞발로 얼굴을 대충 문지르듯 겉만 대충 씻는 모습을 이르는 속담이다.",
+   "explanationFull": "고양이세수하듯한다는 고양이가 앞발에 침을 묻혀 얼굴을 대충 씻는 것처럼, 씻는 시늉만 하고 대충 넘기는 모습을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 9,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0195"
+  },
+  {
+   "id": "PK-0116",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "손톱 밑에 가시가 들어도 참는다는 뜻으로, 작은 고통을 참고 견딤을 이르는 속담은?",
+   "answer": "손톱밑에가시가들어도참는다",
+   "aliases": [
+    "손톱밑에가시가들어도참는다"
+   ],
+   "choices": [
+    "손톱밑에가시가들어도참는다",
+    "바늘방석에앉은것같다",
+    "무던한사람이화내면무섭다",
+    "발등의불"
+   ],
+   "hints": [
+    "작은 아픔은 참아요"
+   ],
+   "explanation": "손톱밑에가시가들어도참는다는 손톱 밑에 가시가 박혀도 참는다는 뜻으로, 작은 고통을 견딤을 이르는 속담이다.",
+   "explanationFull": "손톱밑에가시가들어도참는다는 아주 예민한 손톱 밑에 가시가 들어가도 꾹 참는다는 뜻으로, 작은 아픔이나 어려움은 견뎌 낸다는 것을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 13,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0196"
+  },
+  {
+   "id": "PK-0117",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "낫 하나로 논을 다 맬 수 없다는 뜻으로, 혼자서 큰일을 다 할 수 없음을 이르는 속담은?",
+   "answer": "낫하나로논을다맬수없다",
+   "aliases": [
+    "낫하나로논을다맬수없다"
+   ],
+   "choices": [
+    "낫하나로논을다맬수없다",
+    "손바닥도마주쳐야소리가난다",
+    "우물을파도한우물을파라",
+    "열번찍어안넘어가는나무없다"
+   ],
+   "hints": [
+    "혼자서는 어려워요"
+   ],
+   "explanation": "낫하나로논을다맬수없다는 낫 하나로 넓은 논의 풀을 다 벨 수 없다는 뜻으로, 혼자서 큰일을 해내기 어려움을 이르는 속담이다.",
+   "explanationFull": "낫하나로논을다맬수없다는 낫 한 자루로 넓은 논의 풀을 모두 벨 수 없다는 뜻으로, 아무리 능력이 뛰어나도 혼자서 큰일을 다 해내기 어렵다는 것을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 11,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0197"
+  },
+  {
+   "id": "PK-0118",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choseong",
+   "difficulty": 5,
+   "question": "쇠뿔은 단단할 때 빼야 한다는 뜻으로, 일은 기회가 있을 때 해야 함을 이르는 속담은?",
+   "answer": "쇠뿔도단김에빼라",
+   "aliases": [
+    "쇠뿔도단김에빼라"
+   ],
+   "choices": null,
+   "hints": [
+    "기회일 때 해야 해요"
+   ],
+   "explanation": "쇠뿔도단김에빼라는 쇠뿔은 뜨거워 말랑할 때 빼야 하듯 일은 때를 놓치지 말고 해야 함을 이르는 속담이다.",
+   "explanationFull": "쇠뿔도단김에빼라는 쇠뿔을 뽑으려면 쇠를 달군 말랑할 때 뽑아야 한다는 뜻으로, 무슨 일이든 기회가 있을 때 서둘러 해야 함을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": "ㅅㅃㄷㄷㄱㅇㅃㄹ",
+   "answerLength": 8,
+   "chips": [
+    "쇠",
+    "약",
+    "도",
+    "라",
+    "빼",
+    "김",
+    "쓰",
+    "똥",
+    "단",
+    "에",
+    "개",
+    "뿔"
+   ],
+   "hintOrder": [
+    3,
+    6,
+    5,
+    2,
+    1,
+    7,
+    4,
+    0
+   ],
+   "from": "PRV-0198"
+  },
+  {
+   "id": "PK-0119",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "고생을 해 봐야 고생을 아는 사람을 알아본다는 뜻으로, 경험한 사람끼리 통함을 이르는 속담은?",
+   "answer": "고생을해봐야고생을안다",
+   "aliases": [
+    "고생을해봐야고생을안다"
+   ],
+   "choices": [
+    "고생을해봐야고생을안다",
+    "가는정이있어야오는정이있다",
+    "고생끝에낙이온다",
+    "이웃이사촌"
+   ],
+   "hints": [
+    "겪어 본 사람이 알아요"
+   ],
+   "explanation": "고생을해봐야고생을안다는 같은 어려움을 겪어 본 사람끼리 서로의 처지를 이해한다는 뜻의 속담이다.",
+   "explanationFull": "고생을해봐야고생을안다는 어려움을 직접 겪어 본 사람이라야 그 처지를 제대로 이해한다는 뜻으로, 경험한 사람끼리 서로 통한다는 것을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 11,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0199"
+  },
+  {
+   "id": "PK-0120",
+   "category": "속담",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "천 리 길도 첫걸음에서 시작된다는 뜻으로, 큰일도 시작이 중요함을 이르는 속담은?",
+   "answer": "천리길도한걸음부터",
+   "aliases": [
+    "천리길도한걸음부터"
+   ],
+   "choices": [
+    "천리길도한걸음부터",
+    "뜻이있는곳에길이있다",
+    "첫단추를잘꿰어야한다",
+    "우물을파도한우물을파라"
+   ],
+   "hints": [
+    "한 걸음부터 시작해요"
+   ],
+   "explanation": "천리길도한걸음부터는 아무리 먼 길도 첫걸음에서 시작된다는 뜻의 속담이다.",
+   "explanationFull": "천리길도한걸음부터는 천 리나 되는 먼 길도 한 걸음 내딛는 데서 시작된다는 뜻으로, 아무리 큰일도 작은 시작부터 차근차근 해야 이룰 수 있음을 이르는 속담이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 9,
+   "chips": null,
+   "hintOrder": null,
+   "from": "PRV-0200"
+  },
+  {
+   "id": "PK-0121",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "탄소가 완전히 연소하면 생기는 기체로, 온실 효과의 주범으로 꼽히는 것은?",
+   "answer": "이산화탄소",
+   "aliases": [
+    "이산화탄소"
+   ],
+   "choices": [
+    "급속히언다",
+    "히파르코스",
+    "작용반작용",
+    "이산화탄소"
+   ],
+   "hints": [
+    "탄산음료에서 올라오는 기포의 정체예요"
+   ],
+   "explanation": "탄소가 연소할 때 생기며 온실 효과를 일으키는 대표 기체다.",
+   "explanationFull": "화석 연료가 타면 대량으로 배출된다. 대기 중에서 열을 붙잡아 지구 평균 기온을 올리므로, 세계 각국이 배출량을 줄이기로 약속했다. 식물의 광합성에는 반대로 꼭 필요한 기체다.",
+   "tags": [
+    "기후",
+    "기체"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0003"
+  },
+  {
+   "id": "PK-0122",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "세포 안에서 영양소를 태워 에너지를 만들어 내는 소기관은?",
+   "answer": "미토콘드리아",
+   "aliases": [
+    "미토콘드리아"
+   ],
+   "choices": [
+    "자전축기울기",
+    "미토콘드리아",
+    "질량보존법칙",
+    "실제보다크게"
+   ],
+   "hints": [
+    "스스로 DNA를 가지고 있어요"
+   ],
+   "explanation": "세포가 쓰는 에너지를 만드는 소기관이다.",
+   "explanationFull": "포도당과 지방을 산화시켜 ATP라는 에너지 저장 분자를 만든다. 자기 DNA와 이중 막을 가져 오래전 세균이 세포에 들어와 공생한 흔적으로 본다.",
+   "tags": [
+    "세포",
+    "에너지"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 6,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0019"
+  },
+  {
+   "id": "PK-0123",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "사람의 정상 체온은 대략 몇 도일까?",
+   "answer": "36.5℃",
+   "aliases": [
+    "36.5℃"
+   ],
+   "choices": [
+    "36.5℃",
+    "35℃",
+    "38℃",
+    "39.5℃"
+   ],
+   "hints": [
+    "겨드랑이에서 재는 값이에요"
+   ],
+   "explanation": "건강한 성인의 평균 체온은 36.5도 안팎이다.",
+   "explanationFull": "건강한 성인의 겨드랑이 체온은 36.5도 안팎이다. 하루 중에도 오후에 조금 더 높고 새벽에 낮아지며, 38도 이상이면 발열로 본다.",
+   "tags": [
+    "인체",
+    "온도"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0035"
+  },
+  {
+   "id": "PK-0124",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "지구에서 태양까지의 거리는 약 얼마인가?",
+   "answer": "1억 5천만 km",
+   "aliases": [
+    "1억 5천만 km"
+   ],
+   "choices": [
+    "1억 5천만 km",
+    "1천 5백만 km",
+    "15억 km",
+    "3억 8천만 km"
+   ],
+   "hints": [
+    "빛이 도착하는 데 약 8분이 걸려요"
+   ],
+   "explanation": "지구와 태양의 평균 거리는 약 1억 5천만 킬로미터다.",
+   "explanationFull": "평균 약 1억 4,960만 킬로미터다. 이 거리를 천문단위 1AU라고 하며, 빛이 이 거리를 지나는 데 약 8분이 걸린다.",
+   "tags": [
+    "천문",
+    "거리"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 7,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0036"
+  },
+  {
+   "id": "PK-0125",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "빛이 진공에서 나아가는 속도는 초속 약 얼마인가?",
+   "answer": "30만 km",
+   "aliases": [
+    "30만 km"
+   ],
+   "choices": [
+    "30만 km",
+    "3천 km",
+    "3만 km",
+    "300만 km"
+   ],
+   "hints": [
+    "1초에 지구를 일곱 바퀴 반 돕니다"
+   ],
+   "explanation": "빛의 속도는 초속 약 30만 킬로미터다.",
+   "explanationFull": "진공에서 초속 약 29만 9,792킬로미터로, 우주에서 물질이나 정보가 가질 수 있는 최대 속도다. 1초에 지구 둘레를 일곱 바퀴 반 돈다.",
+   "tags": [
+    "물리",
+    "빛"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0038"
+  },
+  {
+   "id": "PK-0126",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "지구가 한 번 자전하는 데 걸리는 시간은?",
+   "answer": "약 24시간",
+   "aliases": [
+    "약 24시간"
+   ],
+   "choices": [
+    "약 24시간",
+    "약 12시간",
+    "약 30일",
+    "약 365일"
+   ],
+   "hints": [
+    "하루의 길이와 같아요"
+   ],
+   "explanation": "지구는 약 24시간에 한 번 자전한다.",
+   "explanationFull": "지구는 약 23시간 56분에 한 번 자전하며 이 때문에 낮과 밖이 바뀐다. 태양을 기준으로 한 하루는 24시간이고, 1년에 한 번은 태양 둘레를 돈다.",
+   "tags": [
+    "지구",
+    "자전"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0039"
+  },
+  {
+   "id": "PK-0127",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "화학 반응 전후에 물질의 총 질량이 변하지 않는다는 법칙은?",
+   "answer": "질량보존법칙",
+   "aliases": [
+    "질량보존법칙"
+   ],
+   "choices": [
+    "실제보다크게",
+    "질량보존법칙",
+    "자전축기울기",
+    "수소이온지수"
+   ],
+   "hints": [
+    "반응 전후 무게가 같아요"
+   ],
+   "explanation": "질량보존법칙은 화학 반응 전후 물질의 총 질량이 같다는 법칙이다.",
+   "explanationFull": "질량보존법칙은 화학 반응이 일어나도 반응물의 총 질량과 생성물의 총 질량이 같다는 법칙이다. 라부아지에가 실험으로 확인했다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 6,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0167"
+  },
+  {
+   "id": "PK-0128",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "에너지는 형태만 바뀔 뿐 없어지거나 새로 생기지 않는다는 법칙은?",
+   "answer": "에너지보존법칙",
+   "aliases": [
+    "에너지보존법칙"
+   ],
+   "choices": [
+    "지층누중의법칙",
+    "미토콘드리아",
+    "투발루 같은 섬 국가",
+    "에너지보존법칙"
+   ],
+   "hints": [
+    "에너지 총량은 일정해요"
+   ],
+   "explanation": "에너지보존법칙은 에너지의 총량이 변하지 않고 형태만 바뀐다는 법칙이다.",
+   "explanationFull": "에너지보존법칙은 고립된 계에서 에너지의 총량은 일정하며 형태만 바뀐다는 법칙이다. 전기 에너지가 빛과 열로 바뀌는 것이 그 예다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 7,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0168"
+  },
+  {
+   "id": "PK-0129",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "전압·전류·저항의 관계를 나타낸 법칙은?",
+   "answer": "옴의법칙",
+   "aliases": [
+    "옴의법칙"
+   ],
+   "choices": [
+    "옴의법칙",
+    "조수간만",
+    "자연선택",
+    "만유인력"
+   ],
+   "hints": [
+    "전압은 전류 곱하기 저항이에요"
+   ],
+   "explanation": "옴의 법칙은 전압이 전류와 저항의 곱과 같다는 법칙이다.",
+   "explanationFull": "옴의 법칙은 전압(V)이 전류(I)와 저항(R)을 곱한 값과 같다는 법칙으로 V=IR로 나타낸다. 전기 회로를 계산하는 기본 원리다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0169"
+  },
+  {
+   "id": "PK-0130",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "물 표면이 장력 때문에 작은 방울이 둥글게 되는 힘은?",
+   "answer": "표면장력",
+   "aliases": [
+    "표면장력"
+   ],
+   "choices": [
+    "서로같다",
+    "표면장력",
+    "신경세포",
+    "중화반응"
+   ],
+   "hints": [
+    "물방울이 동그란 까닭이에요"
+   ],
+   "explanation": "표면장력은 액체 표면이 스스로 줄어들려는 힘이다.",
+   "explanationFull": "표면장력은 액체 표면의 분자들이 서로 끌어당겨 표면적을 줄이려는 힘이다. 물방울이 둥글게 맺히거나 소금쟁이가 물 위에 서는 것도 이 힘 덕분이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0170"
+  },
+  {
+   "id": "PK-0131",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "액체가 지닌 끈적거려 잘 흐르지 않는 성질은?",
+   "answer": "점성",
+   "aliases": [
+    "점성"
+   ],
+   "choices": [
+    "운동",
+    "빙하",
+    "점성",
+    "지진"
+   ],
+   "hints": [
+    "꿀이 물보다 끈적해요"
+   ],
+   "explanation": "점성은 액체가 흐를 때 내부 마찰로 생기는 끈적함이다.",
+   "explanationFull": "점성은 액체나 기체가 흐를 때 내부 마찰 때문에 생기는 저항이다. 꿀과 기름은 점성이 크고 물은 작다. 온도가 높아지면 점성이 낮아진다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0171"
+  },
+  {
+   "id": "PK-0132",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "물 1그램의 온도를 1도 올리는 데 필요한 열량을 이르는 단위는?",
+   "answer": "칼로리",
+   "aliases": [
+    "칼로리"
+   ],
+   "choices": [
+    "천왕성",
+    "칼로리",
+    "오로라",
+    "1억 5천만 km"
+   ],
+   "hints": [
+    "음식 열량에 써요"
+   ],
+   "explanation": "칼로리는 물 1g의 온도를 1도 높이는 열량을 나타내는 단위다.",
+   "explanationFull": "칼로리는 물 1그램의 온도를 1도씨 올리는 데 드는 열량이다. 음식의 에너지를 나타내는 단위로도 쓰이며 1킬로칼로리는 1000칼로리다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0172"
+  },
+  {
+   "id": "PK-0133",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "물질이 스스로 붕괴하며 에너지를 내는 성질을 이르는 말은?",
+   "answer": "방사성",
+   "aliases": [
+    "방사성"
+   ],
+   "choices": [
+    "자기권",
+    "오존층",
+    "38억 년 전",
+    "방사성"
+   ],
+   "hints": [
+    "우라늄이 그래요"
+   ],
+   "explanation": "방사성은 불안정한 원자가 스스로 붕괴하며 방사선을 내는 성질이다.",
+   "explanationFull": "방사성은 불안정한 원자핵이 스스로 붕괴하면서 알파선·베타선·감마선을 내는 성질이다. 우라늄과 라듐이 대표적이며 원자력 발전에 이용된다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0173"
+  },
+  {
+   "id": "PK-0134",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "방사성 물질의 양이 절반으로 줄어드는 데 걸리는 시간은?",
+   "answer": "반감기",
+   "aliases": [
+    "반감기"
+   ],
+   "choices": [
+    "고분자",
+    "생산자",
+    "반감기",
+    "유전자"
+   ],
+   "hints": [
+    "절반이 되는 시간이에요"
+   ],
+   "explanation": "반감기는 방사성 물질의 양이 절반으로 줄어드는 시간이다.",
+   "explanationFull": "반감기는 방사성 동위원소의 원자 수가 절반으로 줄어드는 데 걸리는 시간이다. 물질마다 달라 탄소14는 약 5,730년이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0174"
+  },
+  {
+   "id": "PK-0135",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "전자를 잃거나 얻어 전하를 띤 원자를 이르는 말은?",
+   "answer": "이온",
+   "aliases": [
+    "이온"
+   ],
+   "choices": [
+    "밀도",
+    "개미",
+    "금성",
+    "이온"
+   ],
+   "hints": [
+    "소금물에 있어요"
+   ],
+   "explanation": "이온은 전자를 잃거나 얻어 전하를 띤 원자나 원자단이다.",
+   "explanationFull": "이온은 원자가 전자를 잃거나 얻어 양전하 또는 음전하를 띤 상태다. 소금이 물에 녹아 나트륨 이온과 염화 이온으로 나뉘는 것이 그 예다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0175"
+  },
+  {
+   "id": "PK-0136",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "산과 염기가 만나 서로의 성질을 없애는 반응은?",
+   "answer": "중화반응",
+   "aliases": [
+    "중화반응"
+   ],
+   "choices": [
+    "중화반응",
+    "표면장력",
+    "신경세포",
+    "상대습도"
+   ],
+   "hints": [
+    "물과 소금이 생겨요"
+   ],
+   "explanation": "중화반응은 산과 염기가 만나 물과 염을 만드는 반응이다.",
+   "explanationFull": "중화반응은 산의 수소 이온과 염기의 수산화 이온이 만나 물을 만들고 염이 생기는 반응이다. 위산이 많을 때 제산제를 먹는 것이 그 예이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0176"
+  },
+  {
+   "id": "PK-0137",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "자신은 변하지 않으면서 화학 반응의 속도를 빠르게 하는 물질은?",
+   "answer": "촉매",
+   "aliases": [
+    "촉매"
+   ],
+   "choices": [
+    "촉매",
+    "화성",
+    "금성",
+    "심장"
+   ],
+   "hints": [
+    "반응을 돕기만 해요"
+   ],
+   "explanation": "촉매는 자신은 변하지 않고 다른 물질의 반응 속도를 조절하는 물질이다.",
+   "explanationFull": "촉매는 화학 반응의 활성화 에너지를 낮춰 반응 속도를 빠르게 하면서 자신은 소모되지 않는 물질이다. 자동차 배기가스 정화 장치에도 쓰인다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0177"
+  },
+  {
+   "id": "PK-0138",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "분자가 아주 많이 반복해 이어진 큰 분자를 이르는 말은?",
+   "answer": "고분자",
+   "aliases": [
+    "고분자"
+   ],
+   "choices": [
+    "방사성",
+    "고분자",
+    "진동수",
+    "반감기"
+   ],
+   "hints": [
+    "플라스틱이 그래요"
+   ],
+   "explanation": "고분자는 작은 단위가 반복해 이어진 거대한 분자다.",
+   "explanationFull": "고분자는 같은 단위 분자가 수천 개 이상 결합해 이어진 큰 분자다. 플라스틱과 단백질, 셀룰로오스가 대표적이며 산업과 생물체에 널리 쓰인다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0178"
+  },
+  {
+   "id": "PK-0139",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "다윈이 주장한, 환경에 적합한 개체가 살아남는 진화 원리는?",
+   "answer": "자연선택",
+   "aliases": [
+    "자연선택"
+   ],
+   "choices": [
+    "표면장력",
+    "자연선택",
+    "먹이사슬",
+    "신경세포"
+   ],
+   "hints": [
+    "적자생존이라고도 해요"
+   ],
+   "explanation": "자연선택은 환경에 잘 적응한 개체가 살아남아 후손을 남긴다는 진화 원리다.",
+   "explanationFull": "자연선택은 같은 종 안에서도 형질이 다양한 개체 중 환경에 유리한 개체가 더 많이 살아남아 자손을 남긴다는 이론이다. 다윈이 《종의 기원》에서 제시했다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0179"
+  },
+  {
+   "id": "PK-0140",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "생물과 환경이 서로 영향을 주고받으며 이루는 체계는?",
+   "answer": "생태계",
+   "aliases": [
+    "생태계"
+   ],
+   "choices": [
+    "생태계",
+    "반감기",
+    "연약권",
+    "엽록체"
+   ],
+   "hints": [
+    "숲과 호수가 그래요"
+   ],
+   "explanation": "생태계는 생물과 그를 둘러싼 환경이 상호 작용하는 체계다.",
+   "explanationFull": "생태계는 어떤 지역의 생물 군집과 무생물 환경이 서로 영향을 주고받으며 균형을 이루는 체계다. 숲, 호수, 바다가 모두 생태계다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0180"
+  },
+  {
+   "id": "PK-0141",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "몸속 환경을 일정하게 유지하려는 성질은?",
+   "answer": "항상성",
+   "aliases": [
+    "항상성"
+   ],
+   "choices": [
+    "항상성",
+    "생태계",
+    "블랙홀",
+    "방사성"
+   ],
+   "hints": [
+    "체온이 늘 비슷해요"
+   ],
+   "explanation": "항상성은 몸속 온도와 혈당 등을 일정하게 유지하려는 성질이다.",
+   "explanationFull": "항상성은 외부 환경이 변해도 체온·혈당·수분 농도 같은 내부 조건을 일정하게 유지하려는 성질이다. 땀을 흘리거나 오줌 양을 조절하는 것이 그 예다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0181"
+  },
+  {
+   "id": "PK-0142",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "열이 물체를 거치지 않고 전자기파로 직접 전달되는 방식은?",
+   "answer": "복사",
+   "aliases": [
+    "복사"
+   ],
+   "choices": [
+    "복사",
+    "산란",
+    "관절",
+    "토성"
+   ],
+   "hints": [
+    "태양열이 지구에 와요"
+   ],
+   "explanation": "복사는 열이 전자기파의 형태로 직접 전달되는 방식이다.",
+   "explanationFull": "복사는 물체 사이에 매질이 없어도 열이 전자기파로 전달되는 방식이다. 태양의 열이 우주 공간을 지나 지구에 닿는 것이 복사다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0182"
+  },
+  {
+   "id": "PK-0143",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "화산 폭발로 뿜어져 나온 재와 가스가 대기 중에서 태양빛을 막아 기온을 낮추는 현상은?",
+   "answer": "화산겨울",
+   "aliases": [
+    "화산겨울"
+   ],
+   "choices": [
+    "옴의법칙",
+    "표면장력",
+    "화산겨울",
+    "상대습도"
+   ],
+   "hints": [
+    "여름이 추워져요"
+   ],
+   "explanation": "화산겨울은 화산재가 태양빛을 막아 지구 기온이 일시적으로 낮아지는 현상이다.",
+   "explanationFull": "화산겨울은 대형 화산이 폭발해 내보낸 화산재와 아황산 가스가 성층권에 머물며 태양빛을 반사해 지구 기온을 낮추는 현상이다. 1815년 탐보라 화산 폭발 뒤 여름이 몹시 추웠다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0183"
+  },
+  {
+   "id": "PK-0144",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "지구 자기장이 태양풍을 막아 주는 영역을 이르는 말은?",
+   "answer": "자기권",
+   "aliases": [
+    "자기권"
+   ],
+   "choices": [
+    "분해자",
+    "적외선",
+    "태양풍",
+    "자기권"
+   ],
+   "hints": [
+    "오로라가 생기는 곳이에요"
+   ],
+   "explanation": "자기권은 지구 자기장이 태양풍을 막아 생기는 영역이다.",
+   "explanationFull": "자기권은 지구 자기장이 태양에서 오는 하전 입자를 막아 만드는 영역이다. 자기권이 없으면 대기가 벗겨져 생명이 살기 어렵다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0184"
+  },
+  {
+   "id": "PK-0145",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "지구 내부를 통과하는 지진파의 속도가 달라지는 깊이를 이르는 경계는?",
+   "answer": "불연속면",
+   "aliases": [
+    "불연속면"
+   ],
+   "choices": [
+    "불연속면",
+    "상대습도",
+    "서로같다",
+    "표면장력"
+   ],
+   "hints": [
+    "모호면이 있어요"
+   ],
+   "explanation": "불연속면은 지진파의 속도가 갑자기 달라지는 지구 내부의 경계면이다.",
+   "explanationFull": "불연속면은 지진파가 통과할 때 속도가 갑자기 변하는 깊이로, 지각과 맨틀의 경계인 모호면이 대표적이다. 지구 내부 구조를 알아내는 단서가 된다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0185"
+  },
+  {
+   "id": "PK-0146",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "지각과 맨틀의 경계면을 이르는 말은?",
+   "answer": "모호면",
+   "aliases": [
+    "모호면"
+   ],
+   "choices": [
+    "핵융합",
+    "반감기",
+    "마그마",
+    "모호면"
+   ],
+   "hints": [
+    "남자 이름과 비슷해요"
+   ],
+   "explanation": "모호면은 지각과 맨틀이 나뉘는 경계면이다.",
+   "explanationFull": "모호면은 유고슬라비아의 지진학자 모호로비치치의 이름을 딴 경계면으로, 지진파 속도가 급격히 빨라지는 곳이다. 지각과 맨틀이 여기서 나뉜다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0186"
+  },
+  {
+   "id": "PK-0147",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "물속의 물체가 실제 위치와 다르게 보이는 까닭이 되는 빛의 성질은?",
+   "answer": "굴절",
+   "aliases": [
+    "굴절"
+   ],
+   "choices": [
+    "금성",
+    "전도",
+    "굴절",
+    "성대"
+   ],
+   "hints": [
+    "물속 물체가 다르게 보여요"
+   ],
+   "explanation": "빛이 서로 다른 매질을 지날 때 속도가 달라져 꺾이는 현상을 굴절이라 한다.",
+   "explanationFull": "빛이 공기에서 물로 들어갈 때처럼 매질이 바뀌면 속도가 달라져 진행 방향이 꺾이는데 이를 굴절이라 한다. 물속의 물고기가 실제보다 가까워 보이는 이유다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0187"
+  },
+  {
+   "id": "PK-0148",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "달이 태양과 지구 사이에 들어가 해가 가려지는 현상은?",
+   "answer": "일식",
+   "aliases": [
+    "일식"
+   ],
+   "choices": [
+    "구름",
+    "점성",
+    "일식",
+    "효소"
+   ],
+   "hints": [
+    "낮에 해가 가려져요"
+   ],
+   "explanation": "일식은 달이 태양과 지구 사이에 들어가 해가 가려지는 현상이다.",
+   "explanationFull": "일식은 달이 태양과 지구 사이를 지나면서 태양빛을 막아 해의 일부나 전체가 가려지는 현상이다. 달이 지구 그림자 속에 들어가면 월식이 된다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0188"
+  },
+  {
+   "id": "PK-0149",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "지구가 달의 그림자 속에 들어가 달이 어둡게 보이는 현상은?",
+   "answer": "월식",
+   "aliases": [
+    "월식"
+   ],
+   "choices": [
+    "월식",
+    "회유",
+    "동맥",
+    "간섭"
+   ],
+   "hints": [
+    "밤에 달이 어두워져요"
+   ],
+   "explanation": "월식은 지구가 태양과 달 사이에 들어가 달이 지구 그림자에 가려지는 현상이다.",
+   "explanationFull": "월식은 태양·지구·달이 일직선이 될 때 지구의 그림자가 달을 가려 달이 붉거나 어둡게 보이는 현상이다. 맑은 밤에 맨눈으로 볼 수 있다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0189"
+  },
+  {
+   "id": "PK-0150",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "태양계 행성 가운데 대기가 가장 짙고 표면 온도가 가장 높은 행성은?",
+   "answer": "금성",
+   "aliases": [
+    "금성"
+   ],
+   "choices": [
+    "금성",
+    "화산",
+    "체관",
+    "자전"
+   ],
+   "hints": [
+    "온실 효과가 심해요"
+   ],
+   "explanation": "금성은 짙은 이산화탄소 대기로 온실 효과가 커 표면 온도가 400도를 넘는다.",
+   "explanationFull": "금성은 지구보다 안쪽에 있어 태양빛을 더 많이 받고, 짙은 이산화탄소 대기가 온실 효과를 일으켜 표면 온도가 400도를 넘는다. 태양계에서 가장 뜨거운 행성이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0190"
+  },
+  {
+   "id": "PK-0151",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "혜성의 꼬리가 항상 태양 반대 방향을 향하는 까닭은?",
+   "answer": "태양풍",
+   "aliases": [
+    "태양풍"
+   ],
+   "choices": [
+    "오존층",
+    "아르곤",
+    "마그마",
+    "태양풍"
+   ],
+   "hints": [
+    "태양에서 부는 바람 때문이에요"
+   ],
+   "explanation": "혜성의 꼬리는 태양에서 부는 태양풍과 복사압 때문에 태양 반대쪽으로 뻗는다.",
+   "explanationFull": "혜성이 태양에 가까워지면 얼음이 승화해 가스가 생기고, 태양풍과 태양빛의 압력이 이를 태양 반대 방향으로 밀어 꼬리가 생긴다. 그래서 꼬리는 늘 태양 반대쪽을 향한다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0191"
+  },
+  {
+   "id": "PK-0152",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "우주 팽창을 처음 관측으로 확인한 천문학자는?",
+   "answer": "허블",
+   "aliases": [
+    "허블"
+   ],
+   "choices": [
+    "부력",
+    "허블",
+    "산소",
+    "질소"
+   ],
+   "hints": [
+    "허블 망원경 이름이에요"
+   ],
+   "explanation": "에드윈 허블은 은하가 멀어지는 것을 관측해 우주 팽창을 확인했다.",
+   "explanationFull": "에드윈 허블은 1929년 은하까지의 거리와 후퇴 속도가 비례한다는 사실을 밝혀 우주가 팽창한다는 것을 보여 주었다. 우주 팽창론의 출발점이 되었다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0192"
+  },
+  {
+   "id": "PK-0153",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "별의 밝기를 처음 등급으로 나눈 고대 그리스의 천문학자는?",
+   "answer": "히파르코스",
+   "aliases": [
+    "히파르코스"
+   ],
+   "choices": [
+    "히파르코스",
+    "이산화탄소",
+    "급속히언다",
+    "작용반작용"
+   ],
+   "hints": [
+    "별 등급을 만들었어요"
+   ],
+   "explanation": "히파르코스는 별의 밝기를 여섯 등급으로 나눈 고대 그리스 천문학자다.",
+   "explanationFull": "히파르코스는 기원전 2세기 무렵 별을 밝기에 따라 여섯 등급으로 나누었다. 이 방식이 오늘날 등급 체계의 기원이 되었다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0193"
+  },
+  {
+   "id": "PK-0154",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "별이 수소를 헬륨으로 바꾸며 빛을 내는 과정은?",
+   "answer": "핵융합",
+   "aliases": [
+    "핵융합"
+   ],
+   "choices": [
+    "분해자",
+    "스모그",
+    "핵융합",
+    "절연체"
+   ],
+   "hints": [
+    "원자핵이 합쳐져요"
+   ],
+   "explanation": "핵융합은 가벼운 원자핵이 합쳐져 무거운 원자핵이 되며 에너지를 내는 반응이다.",
+   "explanationFull": "핵융합은 수소 같은 가벼운 원자핵이 높은 온도와 압력에서 합쳐져 헬륨이 되며 큰 에너지를 내는 반응이다. 태양과 별이 빛나는 원리다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0194"
+  },
+  {
+   "id": "PK-0155",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "지구 온난화로 북극의 얼음이 녹아 해수면이 오르는 것을 막기 어려운 까닭은?",
+   "answer": "되먹임",
+   "aliases": [
+    "되먹임"
+   ],
+   "choices": [
+    "북극성",
+    "되먹임",
+    "약 24시간",
+    "1억 5천만 km"
+   ],
+   "hints": [
+    "얼음이 줄면 더 더워져요"
+   ],
+   "explanation": "얼음이 녹으면 반사율이 낮아져 더 많은 열을 흡수하는 되먹임이 일어난다.",
+   "explanationFull": "북극의 얼음이 녹으면 햇빛을 반사하던 흰 면이 줄어 바닷물이 열을 더 흡수하고, 그러면 기온이 더 올라 얼음이 더 빨리 녹는 되먹임이 일어난다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0195"
+  },
+  {
+   "id": "PK-0156",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "지구에서 가장 가까운 별까지의 거리는 약 몇 광년인가?",
+   "answer": "4.2광년",
+   "aliases": [
+    "4.2광년"
+   ],
+   "choices": [
+    "4.2광년",
+    "0.4광년",
+    "40광년",
+    "400광년"
+   ],
+   "hints": [
+    "프록시마 켄타우리예요"
+   ],
+   "explanation": "태양에서 가장 가까운 별은 약 4.2광년 떨어진 프록시마 켄타우리다.",
+   "explanationFull": "태양계에서 가장 가까운 별은 센타우루스자리의 프록시마 켄타우리로 약 4.2광년 떨어져 있다. 빛의 속도로도 4년 넘게 걸리는 거리다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0196"
+  },
+  {
+   "id": "PK-0157",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "태양의 표면 온도는 약 얼마인가?",
+   "answer": "6,000도",
+   "aliases": [
+    "6,000도"
+   ],
+   "choices": [
+    "6,000도",
+    "600도",
+    "60,000도",
+    "60도"
+   ],
+   "hints": [
+    "아주 뜨거워요"
+   ],
+   "explanation": "태양 표면의 온도는 약 6,000도이며 중심부는 훨씬 뜨겁다.",
+   "explanationFull": "태양 표면의 온도는 약 5,500~6,000도이고, 중심부는 약 1,500만 도에 이른다. 중심에서 핵융합이 일어나 빛과 열이 만들어진다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 6,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0197"
+  },
+  {
+   "id": "PK-0158",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "지구의 나이는 약 얼마로 추정되는가?",
+   "answer": "46억 년",
+   "aliases": [
+    "46억 년"
+   ],
+   "choices": [
+    "46억 년",
+    "4억 6천만 년",
+    "460억 년",
+    "46만 년"
+   ],
+   "hints": [
+    "태양계와 비슷해요"
+   ],
+   "explanation": "지구의 나이는 약 46억 년으로 추정되며, 태양계도 비슷한 시기에 만들어졌다.",
+   "explanationFull": "지구는 약 46억 년 전에 태양계가 만들어질 때 함께 생겨났다고 추정된다. 가장 오래된 암석과 운석의 방사성 연대 측정으로 밝혀졌다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0198"
+  },
+  {
+   "id": "PK-0159",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "생물이 나타나기 시작한 시기는 약 얼마 전으로 보는가?",
+   "answer": "38억 년 전",
+   "aliases": [
+    "38억 년 전"
+   ],
+   "choices": [
+    "38억 년 전",
+    "4억 년 전",
+    "5억 년 전",
+    "1억 년 전"
+   ],
+   "hints": [
+    "아주 오래됐어요"
+   ],
+   "explanation": "가장 오래된 생물의 흔적은 약 38억 년 전 암석에서 발견된다.",
+   "explanationFull": "지구에 처음 생명이 나타난 것은 약 38억 년 전으로 추정된다. 그린란드의 오래된 암석에서 미생물의 흔적으로 보이는 탄소가 발견되었다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0199"
+  },
+  {
+   "id": "PK-0160",
+   "category": "과학·자연",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "우주가 약 138억 년 전 한 점에서 시작되었다는 이론은?",
+   "answer": "빅뱅",
+   "aliases": [
+    "빅뱅"
+   ],
+   "choices": [
+    "빅뱅",
+    "목성",
+    "구름",
+    "신장"
+   ],
+   "hints": [
+    "대폭발이에요"
+   ],
+   "explanation": "빅뱅은 우주가 약 138억 년 전 뜨겁고 작은 상태에서 팽창했다는 이론이다.",
+   "explanationFull": "빅뱅 이론은 우주가 약 138억 년 전 아주 뜨겁고 밀도가 높은 한 점에서 시작해 지금까지 팽창하고 있다는 이론이다. 은하가 멀어지는 관측으로 뒷받침된다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SCI-0200"
+  },
+  {
+   "id": "PK-0161",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "전화로 금융기관을 사칭해 돈을 빼내 가는 사기 수법은?",
+   "answer": "보이스피싱",
+   "aliases": [
+    "보이스피싱"
+   ],
+   "choices": [
+    "보이스피싱",
+    "인플레이션",
+    "공동인증서",
+    "국내총생산"
+   ],
+   "hints": [
+    "절대 남에게 알려 달라고 하지 않습니다"
+   ],
+   "explanation": "전화로 기관을 사칭해 송금을 유도하는 사기다.",
+   "explanationFull": "검찰이나 은행을 사칭해 범죄 연루, 대출, 환급을 빙자하고 송금을 요구한다. 어떤 기관도 전화로 계좌 비밀번호나 인증번호를 묻지 않으며, 의심되면 끊고 112에 신고해야 한다.",
+   "tags": [
+    "정보",
+    "범죄"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0030"
+  },
+  {
+   "id": "PK-0162",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "컴퓨터 파일을 암호화해 돈을 내야 풀어 주는 악성 프로그램은?",
+   "answer": "랜섬웨어",
+   "aliases": [
+    "랜섬웨어"
+   ],
+   "choices": [
+    "최저임금",
+    "삼권분립",
+    "건강보험",
+    "랜섬웨어"
+   ],
+   "hints": [
+    "파일을 열면 몸값을 요구해요"
+   ],
+   "explanation": "파일을 잠그고 금전을 요구하는 악성 소프트웨어다.",
+   "explanationFull": "파일을 암호화해 열지 못하게 하고 복구 대가로 돈을 요구한다. 출처가 불분명한 첨부 파일이나 링크로 퍼지며, 평소 백업이 가장 확실한 대비책이다.",
+   "tags": [
+    "보안",
+    "악성코드"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0031"
+  },
+  {
+   "id": "PK-0163",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "국회의원과 대통령을 뽑는 선거에서 투표할 수 있는 최소 나이는?",
+   "answer": "만 18세",
+   "aliases": [
+    "만 18세"
+   ],
+   "choices": [
+    "만 18세",
+    "만 19세",
+    "만 20세",
+    "만 17세"
+   ],
+   "hints": [
+    "2020년에 한 살 내려갔어요"
+   ],
+   "explanation": "선거권은 만 18세부터 주어지며, 2020년에 한 살 내려갔다.",
+   "explanationFull": "2020년 공직선거법 개정으로 선거권 나이가 만 19세에서 만 18세로 낮아졌다. 국회의원과 대통령, 지방 선거에 모두 적용된다.",
+   "tags": [
+    "정치",
+    "선거"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0037"
+  },
+  {
+   "id": "PK-0164",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "우리나라의 인구는 대략 얼마인가?",
+   "answer": "약 5천만 명",
+   "aliases": [
+    "약 5천만 명"
+   ],
+   "choices": [
+    "약 5천만 명",
+    "약 3천만 명",
+    "약 7천만 명",
+    "약 1억 명"
+   ],
+   "hints": [
+    "세계 30위 안팎이에요"
+   ],
+   "explanation": "우리나라 인구는 약 5천만 명이며, 최근 들어 감소하고 있다.",
+   "explanationFull": "2020년 인구 총조사 기준 약 5,180만 명이며, 이후 출생아 수가 줄어 감소세로 돌아섰다. 세계 인구 순위로는 30위 안팎이다.",
+   "tags": [
+    "인구",
+    "통계"
+   ],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0038"
+  },
+  {
+   "id": "PK-0165",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "중앙 정부의 권한을 지방으로 나누어 주는 것을 이르는 말은?",
+   "answer": "지방분권",
+   "aliases": [
+    "지방분권"
+   ],
+   "choices": [
+    "우편번호",
+    "지방분권",
+    "탄소중립",
+    "국가보훈"
+   ],
+   "hints": [
+    "지역이 스스로 결정해요"
+   ],
+   "explanation": "지방분권은 중앙 정부의 권한과 재원을 지방 자치 단체로 나누어 주는 것이다.",
+   "explanationFull": "지방분권은 국가의 권한과 사무를 지방자치단체에 나누어 주어 지역이 스스로 결정하게 하는 것이다. 주민 자치를 강화하고 지역 균형 발전을 돕는다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0165"
+  },
+  {
+   "id": "PK-0166",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "국가를 위해 희생한 사람과 그 가족을 예우하고 지원하는 일은?",
+   "answer": "국가보훈",
+   "aliases": [
+    "국가보훈"
+   ],
+   "choices": [
+    "고용보험",
+    "국가보훈",
+    "유럽연합",
+    "안전벨트"
+   ],
+   "hints": [
+    "보훈처가 맡아요"
+   ],
+   "explanation": "국가보훈은 나라를 위해 희생·공헌한 사람과 유족을 예우하고 지원하는 일이다.",
+   "explanationFull": "국가보훈은 독립유공자와 국가유공자 및 그 유족에게 보상과 예우를 하고, 나라 사랑 정신을 기리는 일이다. 국가보훈부가 맡고 있다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0166"
+  },
+  {
+   "id": "PK-0167",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "사회 문제를 해결하면서 이익을 내는 기업 형태는?",
+   "answer": "사회적기업",
+   "aliases": [
+    "사회적기업"
+   ],
+   "choices": [
+    "재생에너지",
+    "사회적기업",
+    "보이스피싱",
+    "9명 중 6명 이상"
+   ],
+   "hints": [
+    "이익보다 가치를 중시해요"
+   ],
+   "explanation": "사회적기업은 사회적 목적을 우선하면서 영업 활동으로 이익을 내는 기업이다.",
+   "explanationFull": "사회적기업은 취약계층 일자리나 지역사회 문제 해결 같은 사회적 목적을 추구하며 영업으로 수익을 내는 조직이다. 정부의 인증과 지원을 받기도 한다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0167"
+  },
+  {
+   "id": "PK-0168",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "구성원이 함께 소유하고 민주적으로 운영하는 경제 조직은?",
+   "answer": "협동조합",
+   "aliases": [
+    "협동조합"
+   ],
+   "choices": [
+    "재난문자",
+    "협동조합",
+    "국가채무",
+    "고용보험"
+   ],
+   "hints": [
+    "조합원이 주인이에요"
+   ],
+   "explanation": "협동조합은 구성원이 공동으로 소유하고 민주적으로 운영하는 경제 조직이다.",
+   "explanationFull": "협동조합은 조합원이 공동으로 출자해 소유하고 한 사람 한 표의 원칙으로 운영하는 조직이다. 소비자·생산자·신용 협동조합 등이 있다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0168"
+  },
+  {
+   "id": "PK-0169",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "사회 전체의 이익이 되는 공적인 목적을 이르는 말은?",
+   "answer": "공익",
+   "aliases": [
+    "공익"
+   ],
+   "choices": [
+    "만 18세",
+    "헌법",
+    "버스",
+    "공익"
+   ],
+   "hints": [
+    "모두에게 이로워요"
+   ],
+   "explanation": "공익은 사회 구성원 전체에게 이익이 되는 공적인 목적을 이르는 말이다.",
+   "explanationFull": "공익은 특정 개인이 아닌 사회 전체의 이익이 되는 일을 뜻한다. 환경 보호나 공공 안전처럼 여러 사람에게 도움이 되는 목적을 가리킨다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0169"
+  },
+  {
+   "id": "PK-0170",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "공익을 위해 자발적으로 활동하는 시민들의 모임은?",
+   "answer": "시민단체",
+   "aliases": [
+    "시민단체"
+   ],
+   "choices": [
+    "탄소중립",
+    "시민단체",
+    "약 5천만 명",
+    "협동조합"
+   ],
+   "hints": [
+    "환경·인권 단체가 있어요"
+   ],
+   "explanation": "시민단체는 공익을 위해 자발적으로 모여 활동하는 시민 조직이다.",
+   "explanationFull": "시민단체는 환경·인권·소비자 보호 같은 공익을 위해 시민이 자발적으로 모여 활동하는 조직이다. 정책 감시와 캠페인으로 사회 변화를 이끈다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0170"
+  },
+  {
+   "id": "PK-0171",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "정부가 아닌 민간이 국제적으로 활동하는 비영리 기구는?",
+   "answer": "비정부기구",
+   "aliases": [
+    "비정부기구"
+   ],
+   "choices": [
+    "노사협의회",
+    "법정대리인",
+    "국내총생산",
+    "비정부기구"
+   ],
+   "hints": [
+    "NGO라고 해요"
+   ],
+   "explanation": "비정부기구는 정부와 무관하게 공익을 위해 국제적으로 활동하는 조직이다.",
+   "explanationFull": "비정부기구는 정부의 지시 없이 민간이 공익을 위해 활동하는 조직이다. 국제 구호와 인권, 환경 보호 분야에서 활동한다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0171"
+  },
+  {
+   "id": "PK-0172",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "미래 세대의 필요를 해치지 않으며 발전하는 것을 이르는 개념은?",
+   "answer": "지속가능발전",
+   "aliases": [
+    "지속가능발전"
+   ],
+   "choices": [
+    "주민등록등본",
+    "국제통화기금",
+    "이해충돌방지",
+    "지속가능발전"
+   ],
+   "hints": [
+    "다음 세대도 생각해요"
+   ],
+   "explanation": "지속가능발전은 미래 세대의 자원을 해치지 않으면서 현재의 필요를 채우는 발전이다.",
+   "explanationFull": "지속가능발전은 현재 세대의 필요를 충족하면서도 미래 세대가 자기 필요를 채울 능력을 해치지 않는 발전을 뜻한다. 환경·경제·사회의 균형을 강조한다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 6,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0172"
+  },
+  {
+   "id": "PK-0173",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "온실가스를 줄이기 위해 정해진 만큼 배출권을 사고파는 제도는?",
+   "answer": "탄소배출권",
+   "aliases": [
+    "탄소배출권"
+   ],
+   "choices": [
+    "공동인증서",
+    "디플레이션",
+    "생물다양성",
+    "탄소배출권"
+   ],
+   "hints": [
+    "배출량이 거래돼요"
+   ],
+   "explanation": "탄소배출권은 온실가스 배출 권리를 사고파는 제도다.",
+   "explanationFull": "탄소배출권은 정부가 기업에 온실가스 배출 한도를 정해 주고 남거나 모자란 양을 거래하게 하는 제도다. 줄이면 팔 수 있어 감축을 유도한다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0173"
+  },
+  {
+   "id": "PK-0174",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "태양·바람·물처럼 다시 생기는 에너지를 이르는 말은?",
+   "answer": "재생에너지",
+   "aliases": [
+    "재생에너지"
+   ],
+   "choices": [
+    "부가가치세",
+    "재생에너지",
+    "인플레이션",
+    "고령자권리"
+   ],
+   "hints": [
+    "태양광·풍력이에요"
+   ],
+   "explanation": "재생에너지는 자연에서 다시 채워지는 에너지원을 이용한 에너지다.",
+   "explanationFull": "재생에너지는 태양광·풍력·수력·지열처럼 자연에서 반복해 얻을 수 있는 에너지다. 화석 연료와 달리 온실가스를 적게 배출한다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0174"
+  },
+  {
+   "id": "PK-0175",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "기후 변화가 사회에 큰 위험을 주는 상황을 이르는 말은?",
+   "answer": "기후위기",
+   "aliases": [
+    "기후위기"
+   ],
+   "choices": [
+    "기후위기",
+    "고용보험",
+    "소비자원",
+    "산재보험"
+   ],
+   "hints": [
+    "폭염과 홍수가 늘어요"
+   ],
+   "explanation": "기후위기는 기후 변화로 생명과 사회 기반이 위협받는 상황을 이른다.",
+   "explanationFull": "기후위기는 폭염·가뭄·홍수 같은 이상 기후가 잦아져 생명과 재산, 식량 안보가 위협받는 상황을 이르는 말이다. 국제 사회가 함께 대응하고 있다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0175"
+  },
+  {
+   "id": "PK-0176",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "화석 연료 중심에서 재생에너지 중심으로 바꾸는 변화를 이르는 말은?",
+   "answer": "에너지전환",
+   "aliases": [
+    "에너지전환"
+   ],
+   "choices": [
+    "생물다양성",
+    "근로계약서",
+    "에너지전환",
+    "상임위원회"
+   ],
+   "hints": [
+    "연료를 바꿔요"
+   ],
+   "explanation": "에너지전환은 석탄·석유 중심의 에너지 체계를 재생에너지로 바꾸는 것이다.",
+   "explanationFull": "에너지전환은 화석 연료에 의존하던 에너지 체계를 태양광·풍력 등 재생에너지 중심으로 바꾸는 과정이다. 탄소 배출을 줄이는 핵심 과제다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0176"
+  },
+  {
+   "id": "PK-0177",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "자원을 버리지 않고 다시 쓰고 재활용하며 순환시키는 경제는?",
+   "answer": "순환경제",
+   "aliases": [
+    "순환경제"
+   ],
+   "choices": [
+    "사회보험",
+    "헌법소원",
+    "탄소중립",
+    "순환경제"
+   ],
+   "hints": [
+    "다시 쓰고 고쳐 써요"
+   ],
+   "explanation": "순환경제는 자원을 한 번 쓰고 버리지 않고 재사용·재활용하는 경제 체제다.",
+   "explanationFull": "순환경제는 제품을 만들고 쓰고 버리는 일회성 체계에서 벗어나 재사용·수리·재활용으로 자원을 계속 순환시키는 경제 방식이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0177"
+  },
+  {
+   "id": "PK-0178",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "환경을 생각해 필요한 것만 사고 덜 버리는 소비는?",
+   "answer": "녹색소비",
+   "aliases": [
+    "녹색소비"
+   ],
+   "choices": [
+    "노동조합",
+    "안전벨트",
+    "연차휴가",
+    "녹색소비"
+   ],
+   "hints": [
+    "친환경 소비예요"
+   ],
+   "explanation": "녹색소비는 환경에 미치는 영향을 줄이는 방향으로 물건을 사고 쓰는 소비다.",
+   "explanationFull": "녹색소비는 친환경 제품을 고르고 필요한 만큼만 사며 포장과 쓰레기를 줄이는 소비 방식이다. 자원 낭비와 오염을 줄이는 데 기여한다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0178"
+  },
+  {
+   "id": "PK-0179",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "큰 개발 사업을 하기 전에 환경에 미칠 영향을 조사하는 절차는?",
+   "answer": "환경영향평가",
+   "aliases": [
+    "환경영향평가"
+   ],
+   "choices": [
+    "이해충돌방지",
+    "환경영향평가",
+    "화재·구급 신고",
+    "국제통화기금"
+   ],
+   "hints": [
+    "개발 전에 조사해요"
+   ],
+   "explanation": "환경영향평가는 개발 사업이 환경에 미치는 영향을 미리 조사해 대책을 세우는 절차다.",
+   "explanationFull": "환경영향평가는 도로·댐 같은 대규모 사업을 하기 전에 생태계와 주민 생활에 미칠 영향을 조사하고 저감 방안을 마련하는 절차다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 6,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0179"
+  },
+  {
+   "id": "PK-0180",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "기업이 환경에 대한 부담을 줄이도록 제품 전 과정을 관리하는 방식은?",
+   "answer": "전과정평가",
+   "aliases": [
+    "전과정평가"
+   ],
+   "choices": [
+    "전과정평가",
+    "생물다양성",
+    "지구온난화",
+    "근로계약서"
+   ],
+   "hints": [
+    "만들 때부터 버릴 때까지 봐요"
+   ],
+   "explanation": "전과정평가는 제품이 원료 채취부터 폐기까지 환경에 미치는 영향을 평가하는 방식이다.",
+   "explanationFull": "전과정평가는 제품의 원료 채취, 생산, 유통, 사용, 폐기까지 전 과정에서 발생하는 환경 영향을 종합적으로 평가하는 방법이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0180"
+  },
+  {
+   "id": "PK-0181",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "헌법 제1조에 규정된 대한민국의 통치 형태는?",
+   "answer": "민주공화국",
+   "aliases": [
+    "민주공화국"
+   ],
+   "choices": [
+    "자동차보험",
+    "탄소배출권",
+    "생물다양성",
+    "민주공화국"
+   ],
+   "hints": [
+    "주권은 국민에게 있어요"
+   ],
+   "explanation": "대한민국 헌법 제1조는 우리나라가 민주공화국임을 밝히고 있다.",
+   "explanationFull": "대한민국 헌법 제1조는 '대한민국은 민주공화국이다'라고 규정하고, 제2항에서 주권이 국민에게 있음을 밝힌다. 국민이 주인이 되는 나라라는 뜻이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0181"
+  },
+  {
+   "id": "PK-0182",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "헌법에 규정된 국민의 기본권 가운데 국가에 자유를 요구하는 권리를 이르는 말은?",
+   "answer": "자유권",
+   "aliases": [
+    "자유권"
+   ],
+   "choices": [
+    "자유권",
+    "참정권",
+    "대통령",
+    "신호등"
+   ],
+   "hints": [
+    "국가가 간섭하지 않을 권리예요"
+   ],
+   "explanation": "자유권은 국가의 간섭 없이 자유롭게 활동할 수 있는 권리다.",
+   "explanationFull": "자유권은 신체의 자유, 거주이전의 자유, 표현의 자유처럼 국가가 간섭하지 않아야 누릴 수 있는 권리다. 헌법에 기본권으로 규정되어 있다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0182"
+  },
+  {
+   "id": "PK-0183",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "교육·주거·노동처럼 사람다운 생활을 위해 국가에 요구하는 권리는?",
+   "answer": "생존권",
+   "aliases": [
+    "생존권"
+   ],
+   "choices": [
+    "아세안",
+    "응급실",
+    "생존권",
+    "소화기"
+   ],
+   "hints": [
+    "사람답게 살 권리예요"
+   ],
+   "explanation": "생존권은 인간다운 생활을 보장받기 위해 국가에 요구하는 사회적 기본권이다.",
+   "explanationFull": "생존권은 교육·주거·의료·노동 등 사람다운 생활을 위해 국가가 보장해야 하는 사회적 기본권이다. 헌법은 국가가 이를 보장할 의무를 진다고 규정한다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0183"
+  },
+  {
+   "id": "PK-0184",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "국민이 정치에 참여할 수 있는 권리를 이르는 말은?",
+   "answer": "참정권",
+   "aliases": [
+    "참정권"
+   ],
+   "choices": [
+    "다문화",
+    "올림픽",
+    "참정권",
+    "노동청"
+   ],
+   "hints": [
+    "투표할 권리예요"
+   ],
+   "explanation": "참정권은 국민이 선거와 투표로 정치에 참여하는 권리다.",
+   "explanationFull": "참정권은 국민이 선거권과 피선거권, 국민투표권을 통해 정치에 참여할 수 있는 권리다. 민주주의에서 국민 주권을 실현하는 기본 수단이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0184"
+  },
+  {
+   "id": "PK-0185",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "헌법재판소가 탄핵을 심판할 때 필요한 재판관의 수는?",
+   "answer": "9명 중 6명 이상",
+   "aliases": [
+    "9명 중 6명 이상"
+   ],
+   "choices": [
+    "9명 중 6명 이상",
+    "9명 중 5명 이상",
+    "9명 중 9명",
+    "7명 중 4명 이상"
+   ],
+   "hints": [
+    "재판관 과반이 아니라 정족수가 있어요"
+   ],
+   "explanation": "탄핵 심판은 재판관 7명 이상의 출석과 6명 이상의 찬성으로 결정한다.",
+   "explanationFull": "헌법재판소의 탄핵 심판은 재판관 7명 이상이 출석하고 재판관 6명 이상이 찬성해야 인용된다. 위헌 결정도 같은 정족수를 따른다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 7,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0185"
+  },
+  {
+   "id": "PK-0186",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "국회 의원의 임기와 대통령의 임기를 합친 기간은?",
+   "answer": "9년",
+   "aliases": [
+    "9년"
+   ],
+   "choices": [
+    "9년",
+    "5년",
+    "7년",
+    "10년"
+   ],
+   "hints": [
+    "4년과 5년이에요"
+   ],
+   "explanation": "국회의원 임기 4년과 대통령 임기 5년을 합하면 9년이다.",
+   "explanationFull": "국회의원의 임기는 4년이고 대통령의 임기는 5년이다. 둘을 합하면 9년으로, 서로 다른 주기로 선거가 치러지는 구조다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 2,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0186"
+  },
+  {
+   "id": "PK-0187",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "지방 의회가 의결한 조례를 지방 자치 단체장이 거부할 수 있는 권한은?",
+   "answer": "재의요구권",
+   "aliases": [
+    "재의요구권"
+   ],
+   "choices": [
+    "노사협의회",
+    "재의요구권",
+    "디플레이션",
+    "비정부기구"
+   ],
+   "hints": [
+    "다시 의논해 달라고 해요"
+   ],
+   "explanation": "재의요구권은 지방자치단체장이 조례안의 재의를 지방의회에 요구하는 권한이다.",
+   "explanationFull": "재의요구권은 지방자치단체장이 지방의회가 의결한 조례안에 이의가 있을 때 다시 의논해 달라고 요구할 수 있는 권한이다. 지방의회는 재적 의원 과반수로 다시 의결할 수 있다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0187"
+  },
+  {
+   "id": "PK-0188",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "지방 자치 단체의 장이 임기 중 주민 투표로 물러날 수 있는 제도는?",
+   "answer": "주민소환",
+   "aliases": [
+    "주민소환"
+   ],
+   "choices": [
+    "고용보험",
+    "유럽연합",
+    "행정소송",
+    "주민소환"
+   ],
+   "hints": [
+    "주민이 다시 투표해요"
+   ],
+   "explanation": "주민소환은 주민 투표로 지방자치단체장이나 지방의원을 물러나게 하는 제도다.",
+   "explanationFull": "주민소환은 지방자치단체장이나 지방의원이 잘못을 저질렀을 때 일정 수 이상의 주민 서명으로 투표를 열어 해임하는 제도다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0188"
+  },
+  {
+   "id": "PK-0189",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "지방 자치 단체가 주민에게 제공하는 공공 서비스의 예로 알맞은 것은?",
+   "answer": "쓰레기 수거",
+   "aliases": [
+    "쓰레기 수거"
+   ],
+   "choices": [
+    "쓰레기 수거",
+    "국방",
+    "외교",
+    "화폐 발행"
+   ],
+   "hints": [
+    "생활과 가까운 일이에요"
+   ],
+   "explanation": "쓰레기 수거는 지방자치단체가 주민에게 제공하는 대표적인 공공 서비스다.",
+   "explanationFull": "지방자치단체는 쓰레기 수거, 상수도, 도로 관리, 복지 서비스처럼 주민 생활과 가까운 일을 맡는다. 국방과 외교, 화폐 발행은 국가의 사무다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0189"
+  },
+  {
+   "id": "PK-0190",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "국가가 세금으로 운영하며 국민의 생활 안정을 돕는 제도를 통틀어 이르는 말은?",
+   "answer": "사회보장",
+   "aliases": [
+    "사회보장"
+   ],
+   "choices": [
+    "건강보험",
+    "사회보장",
+    "시민단체",
+    "산재보험"
+   ],
+   "hints": [
+    "복지 제도를 아우러요"
+   ],
+   "explanation": "사회보장은 질병·노후·실업 등 위험에서 국민을 보호하는 제도를 통틀어 이른다.",
+   "explanationFull": "사회보장은 질병·장애·노후·실업·빈곤 같은 위험으로부터 국민을 보호하기 위한 사회보험·공공부조·사회복지 서비스를 아우르는 개념이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0190"
+  },
+  {
+   "id": "PK-0191",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "스스로 생활하기 어려운 사람에게 국가가 최저 생계를 지원하는 제도는?",
+   "answer": "국민기초생활보장",
+   "aliases": [
+    "국민기초생활보장"
+   ],
+   "choices": [
+    "기업의사회적책임",
+    "국민기초생활보장",
+    "주택도시보증공사",
+    "상한음식은버리기"
+   ],
+   "hints": [
+    "생계비를 지원해요"
+   ],
+   "explanation": "국민기초생활보장은 생활이 어려운 국민에게 생계·의료·주거를 지원하는 제도다.",
+   "explanationFull": "국민기초생활보장은 스스로 생계를 꾸리기 어려운 사람에게 생계급여와 의료급여, 주거급여를 지원해 최저 생활을 보장하는 제도다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 8,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0191"
+  },
+  {
+   "id": "PK-0192",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "아동이 건강하게 자라도록 국가와 사회가 보호해야 할 원칙은?",
+   "answer": "아동최선의이익",
+   "aliases": [
+    "아동최선의이익"
+   ],
+   "choices": [
+    "아동최선의이익",
+    "주민참여예산제",
+    "정당한편의제공",
+    "범죄피해자보상"
+   ],
+   "hints": [
+    "아이에게 가장 좋은 것을 먼저 봐요"
+   ],
+   "explanation": "아동최선의 이익은 아동에 관한 모든 결정에서 아동에게 가장 좋은 것을 우선하는 원칙이다.",
+   "explanationFull": "아동최선의 이익은 아동과 관련된 모든 판단과 결정에서 그 아동에게 가장 이로운 방향을 먼저 고려해야 한다는 원칙이다. 유엔 아동권리협약의 기본 원리다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 7,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0192"
+  },
+  {
+   "id": "PK-0193",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "장애인이 다른 사람과 같은 조건으로 생활할 수 있도록 편의를 제공하는 것을 이르는 말은?",
+   "answer": "정당한편의제공",
+   "aliases": [
+    "정당한편의제공"
+   ],
+   "choices": [
+    "아동최선의이익",
+    "주민참여예산제",
+    "정당한편의제공",
+    "범죄피해자보상"
+   ],
+   "hints": [
+    "불편을 없애 주는 거예요"
+   ],
+   "explanation": "정당한 편의 제공은 장애인이 불편 없이 생활하도록 필요한 조치를 하는 것이다.",
+   "explanationFull": "정당한 편의 제공은 장애인이 교육·취업·이동에서 다른 사람과 같은 기회를 누릴 수 있도록 경사로나 점자 안내 같은 편의를 제공하는 것이다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 7,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0193"
+  },
+  {
+   "id": "PK-0194",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "노인이 차별받지 않고 사회 활동에 참여할 권리를 강조하는 원칙은?",
+   "answer": "고령자권리",
+   "aliases": [
+    "고령자권리"
+   ],
+   "choices": [
+    "공공서비스",
+    "고령자권리",
+    "재생에너지",
+    "현금영수증"
+   ],
+   "hints": [
+    "나이로 차별받지 않아요"
+   ],
+   "explanation": "고령자 권리는 노인이 나이 때문에 차별받지 않고 사회에 참여할 권리를 이르는 말이다.",
+   "explanationFull": "고령자 권리는 노인이 건강과 생활을 유지하며 사회 활동에 참여하고 차별받지 않을 권리를 뜻한다. 고령화 사회에서 중요한 사회적 과제다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0194"
+  },
+  {
+   "id": "PK-0195",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "외국인 근로자가 한국에서 일할 때 지켜야 하는 절차는?",
+   "answer": "취업비자",
+   "aliases": [
+    "취업비자"
+   ],
+   "choices": [
+    "헌법소원",
+    "직업훈련",
+    "취업비자",
+    "출산휴가"
+   ],
+   "hints": [
+    "체류 자격이 필요해요"
+   ],
+   "explanation": "외국인 근로자는 취업비자와 체류 자격을 갖추어야 한국에서 일할 수 있다.",
+   "explanationFull": "외국인 근로자는 취업비자와 체류 자격을 받아야 한국에서 일할 수 있고, 근로기준법의 보호를 받는다. 사용자는 허가된 범위에서 고용해야 한다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0195"
+  },
+  {
+   "id": "PK-0196",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "국가 간에 물건을 사고팔 때 세금을 매기는 관세를 관리하는 기관은?",
+   "answer": "관세청",
+   "aliases": [
+    "관세청"
+   ],
+   "choices": [
+    "경찰서",
+    "직업병",
+    "과반수",
+    "관세청"
+   ],
+   "hints": [
+    "수출입 통관을 맡아요"
+   ],
+   "explanation": "관세청은 수출입 물품의 통관과 관세 부과를 맡는 기관이다.",
+   "explanationFull": "관세청은 수입과 수출 물품을 검사하고 관세를 부과하며 밀수를 단속하는 기관이다. 여행자가 면세 한도를 넘겨 물건을 가져올 때도 관세가 매겨진다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 3,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0196"
+  },
+  {
+   "id": "PK-0197",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "국민이 낸 세금을 바탕으로 정부가 편성하는 예산 가운데, 빚을 내서 쓰는 돈을 이르는 말은?",
+   "answer": "적자국채",
+   "aliases": [
+    "적자국채"
+   ],
+   "choices": [
+    "유럽연합",
+    "적자국채",
+    "신용카드",
+    "연말정산"
+   ],
+   "hints": [
+    "나라의 빚이에요"
+   ],
+   "explanation": "적자국채는 정부가 세입보다 지출이 많을 때 부족한 돈을 메우려 발행하는国债다.",
+   "explanationFull": "적자국채는 정부의 세입이 세출보다 적을 때 그 차액을 메우기 위해 발행하는国债다. 나라의 빚이 늘어나므로 신중하게 결정해야 한다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0197"
+  },
+  {
+   "id": "PK-0198",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "국가의 재정 지출이 수입보다 많은 상태를 이르는 말은?",
+   "answer": "재정적자",
+   "aliases": [
+    "재정적자"
+   ],
+   "choices": [
+    "근로계약",
+    "적자국채",
+    "임금체불",
+    "재정적자"
+   ],
+   "hints": [
+    "쓰는 돈이 더 많아요"
+   ],
+   "explanation": "재정적자는 국가의 지출이 수입보다 많은 상태를 이른다.",
+   "explanationFull": "재정적자는 정부가 거둬들인 세금보다 지출한 돈이 많아 차액이 생긴 상태다. 이를 메우기 위해 국채를 발행하면 나라의 빚이 늘어난다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0198"
+  },
+  {
+   "id": "PK-0199",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "국가의 빚을 국민에게 알리기 위해 정부가 발표하는 것은?",
+   "answer": "국가채무",
+   "aliases": [
+    "국가채무"
+   ],
+   "choices": [
+    "퇴직연금",
+    "공직윤리",
+    "국가채무",
+    "약 5천만 명"
+   ],
+   "hints": [
+    "나라가 갚아야 할 돈이에요"
+   ],
+   "explanation": "국가채무는 정부가 갚아야 할 빚의 총액으로, 매년 공개된다.",
+   "explanationFull": "국가채무는 정부가 발행한 국채와 차입금 등 갚아야 할 빚을 모두 합한 금액이다. 정부는 이를 국민에게 공개하고 국회의 심사를 받는다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 4,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0199"
+  },
+  {
+   "id": "PK-0200",
+   "category": "사회·상식",
+   "level": 12,
+   "answerMode": "choice",
+   "difficulty": 5,
+   "question": "세금을 걷고 쓰는 일에 대해 국민이 감시하고 의견을 내는 것을 이르는 말은?",
+   "answer": "납세자권리",
+   "aliases": [
+    "납세자권리"
+   ],
+   "choices": [
+    "보이스피싱",
+    "재의요구권",
+    "납세자권리",
+    "9명 중 6명 이상"
+   ],
+   "hints": [
+    "세금 쓰임을 감시해요"
+   ],
+   "explanation": "납세자권리는 세금을 낸 국민이 그 사용을 감시하고 의견을 낼 수 있는 권리다.",
+   "explanationFull": "납세자권리는 국민이 낸 세금이 바르게 쓰이는지 감시하고, 세금 부과에 이의가 있을 때 구제를 요청할 수 있는 권리다. 납세자의 권리 보호를 위한 제도다.",
+   "tags": [],
+   "source": "자동 생성(유형 변형)",
+   "verified": true,
+   "addedAt": "2026-12-15",
+   "prompt": null,
+   "answerLength": 5,
+   "chips": null,
+   "hintOrder": null,
+   "from": "SOC-0200"
+  }
+ ]
+}

@@ -285,6 +285,8 @@ var Session = (function () {
     Store.bumpPlay();
     /* 판을 끝내면 빈 칸이 있을 때 보물상자가 하나 생긴다 */
     var drop = Store.rewardPlay ? Store.rewardPlay(s.kind) : { ok: false };
+    /* v1.5.1 — Lv.10 을 다 풀었거나 Lv.11+ 로 올라가면 다음 200문항을 미리 받아 둔다 */
+    if (window.Prefetch) setTimeout(function () { Prefetch.maybe(function () { App.render(); }); }, 400);
     var summary = {
       kind: s.kind, date: s.date, cat: s.cat, stage: s.stage,
       items: s.items, results: s.results.slice(), correct: correct, score: sc,

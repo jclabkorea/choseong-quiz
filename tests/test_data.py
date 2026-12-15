@@ -8,7 +8,7 @@
   2. 검증기가 실제로 오류를 잡는다 (칩 삭제·초성 변조·정답 노출 — 음성 테스트)
   3. js/questions-data.js 번들이 questions.json 과 완전히 같은 내용이다
   4. 모든 문항이 8칸/12칸 칩 판에서 풀 수 있다 (정답 글자가 판에 존재)
-  5. v1.2.0 무한 변형: 200문항 × 2유형이 모두 규칙을 통과하고 결정적이다
+  5. 무한 변형: 문제은행 전 문항 × 2유형이 모두 규칙을 통과하고 결정적이다
 """
 import json
 import pathlib
@@ -118,7 +118,8 @@ def main():
           return out;
         }""", bank)
         check(variant["made"] >= 150, "반대 유형 변형 생성", variant["made"])
-        check(variant["made"] + variant["skipped"] == 200, "200문항 전부 처리", variant)
+        total = len(json.loads(BANK.read_text(encoding="utf-8"))["items"])
+        check(variant["made"] + variant["skipped"] == total, f"{total}문항 전부 처리", variant)
         check(not variant["errors"], "모든 변형이 규칙 검증 통과", variant["errors"][:3])
         check(not variant["notDeterministic"], "같은 입력 → 같은 변형(결정적)", variant["notDeterministic"][:3])
         check(not variant["wrongMode"], "요청한 유형으로 변형됨(불가능한 정답은 건너뜀)", variant["wrongMode"][:3])

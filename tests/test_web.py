@@ -199,9 +199,18 @@ def main():
             check("Lv.1" in txt, "상단 HUD 레벨", txt[:60])
             check("오늘부터" in txt or "연속" in txt, "연속 출석 칩")
             check("XP" in page.inner_text(".gxpwrap"), "XP 줄")
-            check(page.locator(".gtile").count() == 6, "아이콘 타일 6개", page.locator(".gtile").count())
-            check(page.locator(".gtiles .gtile").count() == 6, "타일 2줄")
-            check("단어 도감" in page.locator(".gtile").first.inner_text(), "단어 도감 버튼")
+            check(page.locator(".gtile").count() == 8, "아이콘 타일 8개", page.locator(".gtile").count())
+            rows = page.evaluate("""() => {
+              const g = document.querySelector('.gtiles');
+              if (!g) return 0;
+              const tops = new Set([].map.call(g.children, (c) => Math.round(c.getBoundingClientRect().top)));
+              return tops.size;
+            }""")
+            check(rows == 2, "타일 2줄", rows)
+            labels = page.evaluate("() => [].map.call(document.querySelectorAll('.gtile'), (b) => b.innerText)")
+            check(any("단어 도감" in t for t in labels), "단어 도감 버튼", labels)
+            check(any("편지함" in t for t in labels), "편지함 타일", labels)
+            check(any("가방" in t for t in labels), "가방 타일", labels)
             check(page.locator(".gnode").count() >= 2, "스테이지 길 노드", page.locator(".gnode").count())
             check(page.is_visible(".ghero .gbubble"), "캐릭터 말풍선")
             check("오늘의 10문제" in txt and "게임 시작" in txt, "오늘의 10문제 · 게임 시작")
@@ -433,17 +442,17 @@ def main():
               Store.state.xp = 2000; Store.save();
               const info = Store.levelInfo();
               const set = Store.pvpSet(10, 'lvcheck');
-              return { level: info.level, band: Store.levelBand(info.level), diffs: set.map(q => q.difficulty) };
+              return { level: info.level, band: Store.levelBand(info.level), diffs: set.map(q => q.level) };
             }""")
             check(lv["level"] >= 7, "XP 2000 → Lv.7 이상", lv)
-            check(lv["band"] == [4, 5], "Lv.7 구간은 난이도 4~5", lv["band"])
-            check(all(4 <= d <= 5 for d in lv["diffs"]), "고레벨은 어려운 문항만 출제", lv["diffs"])
+            check(lv["band"] == [lv["level"] - 1, lv["level"]], "레벨 구간 = [레벨-1, 레벨]", lv["band"])
+            check(all(lv["band"][0] <= d <= lv["band"][1] for d in lv["diffs"]), "고레벨은 그 구간 문항만 출제", lv["diffs"])
             low = page.evaluate("""() => {
               Store.state.xp = 0; Store.save();
               const set = Store.pvpSet(10, 'lvcheck2');
-              return { band: Store.levelBand(1), diffs: set.map(q => q.difficulty) };
+              return { band: Store.levelBand(1), diffs: set.map(q => q.level) };
             }""")
-            check(low["band"] == [1, 2], "Lv.1 구간은 난이도 1~2", low["band"])
+            check(low["band"] == [1, 1], "Lv.1 구간은 1레벨 문항", low["band"])
             check(all(1 <= d <= 2 for d in low["diffs"]), "Lv.1 은 쉬운 문항만", low["diffs"])
             up = page.evaluate("""() => {
               Store.state.xp = 0; Store.save();

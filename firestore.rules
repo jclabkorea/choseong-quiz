@@ -39,6 +39,18 @@ service cloud.firestore {
       allow write: if isEditor();
     }
 
+    /* ---------- 결제 로그: 앱은 생성만, 읽기는 관리자 ---------- */
+    match /purchases/{purchaseId} {
+      allow create: if request.resource.data.keys().hasOnly(['product', 'krw', 'platform', 'at', 'uid'])
+                    && request.resource.data.product is string
+                    && request.resource.data.product.size() <= 32
+                    && request.resource.data.krw is number
+                    && request.resource.data.krw >= 0
+                    && request.resource.data.krw <= 1000000;
+      allow read: if isReader();
+      allow update, delete: if isSuper();
+    }
+
     /* ---------- 오류 제보: 앱은 생성만 ---------- */
     match /reports/{reportId} {
       allow create: if request.resource.data.keys().hasOnly(
@@ -79,7 +91,22 @@ service cloud.firestore {
                     && request.resource.data.keys().hasOnly(
                         ['date', 'app_open', 'home_view', 'quiz_start', 'answer', 'correct',
                          'wrong', 'giveup', 'hint_free', 'hint_ad', 'set_complete',
-                         'q1_done', 'q10_done', 'ad_interstitial', 'ad_rewarded'])
+                         'q1_done', 'q10_done', 'ad_interstitial', 'ad_rewarded',
+                         'ad_banner', 'iap_count', 'iap_krw',
+                         'iap_removeads',
+                         'iap_pass',
+                         'iap_syll1',
+                         'iap_syll5',
+                         'iap_remove5',
+                         'iap_meaning5',
+                         'iap_time5',
+                         'iap_double3',
+                         'iap_shield2',
+                         'iap_theme-paper',
+                         'iap_summon_ticket',
+                         'iap_char_epic',
+                         'iap_char_legend',
+                         'iap_char_myth'])
                     && !badStat(request.resource.data.get('app_open', 0))
                     && !badStat(request.resource.data.get('home_view', 0))
                     && !badStat(request.resource.data.get('quiz_start', 0))
@@ -93,7 +120,11 @@ service cloud.firestore {
                     && !badStat(request.resource.data.get('q1_done', 0))
                     && !badStat(request.resource.data.get('q10_done', 0))
                     && !badStat(request.resource.data.get('ad_interstitial', 0))
-                    && !badStat(request.resource.data.get('ad_rewarded', 0));
+                    && !badStat(request.resource.data.get('ad_rewarded', 0))
+                    && !badStat(request.resource.data.get('ad_banner', 0))
+                    && !badStat(request.resource.data.get('iap_count', 0))
+                    && !badStat(request.resource.data.get('iap_krw', 0))
+                    && !badStat(request.resource.data.get('iap_removeads', 0))\n                    && !badStat(request.resource.data.get('iap_pass', 0))\n                    && !badStat(request.resource.data.get('iap_syll1', 0))\n                    && !badStat(request.resource.data.get('iap_syll5', 0))\n                    && !badStat(request.resource.data.get('iap_remove5', 0))\n                    && !badStat(request.resource.data.get('iap_meaning5', 0))\n                    && !badStat(request.resource.data.get('iap_time5', 0))\n                    && !badStat(request.resource.data.get('iap_double3', 0))\n                    && !badStat(request.resource.data.get('iap_shield2', 0))\n                    && !badStat(request.resource.data.get('iap_theme-paper', 0))\n                    && !badStat(request.resource.data.get('iap_summon_ticket', 0))\n                    && !badStat(request.resource.data.get('iap_char_epic', 0))\n                    && !badStat(request.resource.data.get('iap_char_legend', 0))\n                    && !badStat(request.resource.data.get('iap_char_myth', 0));
       allow delete: if isSuper();
     }
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""tests/test_play.py — 전 구간 플레이 감사 (v1.5.0)
+"""tests/test_play.py — 전 구간 플레이 감사 (v1.5.1)
 
     python3 tests/test_play.py            # 412×915 · 360×780 두 뷰포트
-    python3 tests/test_play.py --shots    # downloads/초성상식-1.5.0-*.png 캡처까지
+    python3 tests/test_play.py --shots    # downloads/초성상식-1.5.1-*.png 캡처까지
 
 모든 화면(44개 이상)에서 네 가지를 본다.
   1. 레이아웃 — 가로 넘침·글자 겹침·글자 잘림·화면 밖 이탈 0
@@ -319,7 +319,70 @@ def shot(page, name, w):
     if not SHOT:
         return
     DOWNLOADS.mkdir(parents=True, exist_ok=True)
-    page.screenshot(path=str(DOWNLOADS / ("초성상식-1.5.0-%s-%d.png" % (name, w))))
+    page.screenshot(path=str(DOWNLOADS / ("초성상식-1.5.1-%s-%d.png" % (name, w))))
+
+
+
+def serve_root():
+    """저장소 루트(반응형 루트 index.html)를 서빙한다 — GitHub Pages와 같은 구조."""
+    handler = lambda *a, **k: Quiet(*a, directory=str(ROOT), **k)
+    httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd, "http://127.0.0.1:%d/index.html" % httpd.server_address[1]
+
+
+def audit_pc():
+    """1280×800 PC — 루트 페이지가 중앙 게임 프레임으로 뜨고 404가 없는지."""
+    httpd, url = serve_root()
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            print("\n=== PC 1280×800 · 루트 index.html ===")
+            ctx = browser.new_context(viewport={"width": 1280, "height": 800}, device_scale_factor=1,
+                                      locale="ko-KR", timezone_id="Asia/Seoul")
+            page = ctx.new_page()
+            console, bad = [], []
+            page.on("console", lambda m: console.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: console.append(str(e)))
+            page.on("response", lambda r: bad.append(r.url) if r.status >= 400 else None)
+            page.goto(url)
+            page.wait_for_selector('[data-act="auth:guest"]', timeout=12000)
+            page.wait_for_timeout(400)
+            check(not bad, "[PC] 404 없음", bad[:3])
+            frame = page.evaluate("""() => {
+              const app = document.getElementById('app') || document.querySelector('.app');
+              if (!app) return null;
+              const r = app.getBoundingClientRect();
+              return { x: Math.round(r.x), w: Math.round(r.width), h: Math.round(r.height), vw: innerWidth };
+            }""")
+            check(bool(frame), "[PC] 게임 프레임 존재", frame)
+            if frame:
+                check(380 <= frame["w"] <= 520, "[PC] 프레임 폭 430~460px", frame["w"])
+                center = frame["x"] + frame["w"] / 2
+                check(abs(center - frame["vw"] / 2) <= 24, "[PC] 프레임 가운데 정렬", frame)
+                check(frame["h"] >= 700, "[PC] 프레임 높이 700px 이상", frame["h"])
+            page.click('[data-act="auth:guest"]')
+            page.wait_for_timeout(500)
+            review(page, "pc-home", "[PC] 홈")
+            shot(page, "웹루트-PC-홈", 1280)
+            page.evaluate("() => App.go('shop')")
+            page.wait_for_timeout(360)
+            review(page, "pc-shop", "[PC] 상점")
+            shot(page, "웹루트-PC-상점", 1280)
+            page.evaluate("() => App.go('mailbox')")
+            page.wait_for_timeout(360)
+            review(page, "pc-mailbox", "[PC] 편지함")
+            page.evaluate("() => App.go('home')")
+            page.wait_for_timeout(260)
+            page.click('[data-act="daily:start"]')
+            page.wait_for_timeout(420)
+            review(page, "pc-quiz", "[PC] 초성 퀴즈")
+            shot(page, "웹루트-PC", 1280)
+            check(not console, "[PC] 콘솔 오류 0건", "; ".join(console[:3]))
+            ctx.close()
+            browser.close()
+    finally:
+        httpd.shutdown()
 
 
 def main():
@@ -434,6 +497,49 @@ def main():
                     review(page, "profile-sheet", "[%d] 캐릭터 장착 시트" % w)
                     page.evaluate("() => UI.closeSheet(true)")
                     page.wait_for_timeout(240)
+
+                # ── v1.5.1: 편지함 · 가방 · 희귀 소환 ──
+                page.evaluate("() => { Store.letterDebugAdd && Store.letterDebugAdd(); App.go('mailbox'); }")
+                page.wait_for_timeout(340)
+                review(page, "mailbox", "[%d] 편지함" % w)
+                shot(page, "편지함", w)
+                if page.is_visible('[data-act="mail:open"]'):
+                    page.click('[data-act="mail:open"]')
+                    page.wait_for_timeout(320)
+                    review(page, "letter-sheet", "[%d] 편지 열기" % w)
+                    shot(page, "편지", w)
+                    if page.is_visible('[data-act="letter:open"]'):
+                        page.click('[data-act="letter:open"]')
+                        page.wait_for_timeout(520)
+                        check(page.is_visible("#chestModal.on"), "[%d] 편지 선물 개봉 모달" % w)
+                        page.evaluate("() => ChestUI.fastForward()")
+                        page.wait_for_timeout(800)
+                        review(page, "letter-chest", "[%d] 편지 선물 상자 개봉" % w)
+                        shot(page, "편지상자", w)
+                        if page.is_visible('[data-act="letter:take"]'):
+                            page.click('[data-act="letter:take"]')
+                            page.wait_for_timeout(420)
+                page.evaluate("() => App.go('bag')")
+                page.wait_for_timeout(340)
+                review(page, "bag", "[%d] 가방" % w)
+                shot(page, "가방", w)
+                page.evaluate("() => { Store.addCoins(3000); App.go('summon'); }")
+                page.wait_for_timeout(340)
+                review(page, "summon", "[%d] 희귀 캐릭터 소환" % w)
+                shot(page, "희귀소환", w)
+                page.evaluate("() => { App.summonResult = Store.summon(1); App.render(); }")
+                page.wait_for_timeout(620)
+                review(page, "summon-result", "[%d] 소환 결과" % w)
+                shot(page, "희귀소환결과", w)
+                page.evaluate("() => { App.summonResult = null; App.go('shop'); }")
+                page.wait_for_timeout(300)
+                review(page, "shop-dual", "[%d] 상점 · 코인/현금" % w)
+                if page.is_visible('[data-act="shop:ad"]'):
+                    page.click('[data-act="shop:ad"]')
+                    page.wait_for_timeout(320)
+                    review(page, "shop-ad", "[%d] 상점 · 보상형 광고" % w)
+                    page.evaluate("() => UI.closeSheet(true)")
+                    page.wait_for_timeout(220)
 
                 # ── 오늘의 10문제: 초성 ──
                 page.evaluate("() => App.go('home', {replace:true})")
@@ -659,6 +765,8 @@ def main():
             browser.close()
     finally:
         httpd.shutdown()
+
+    audit_pc()
 
     print("\n화면 %d종 · 검사 %d개" % (len(screens_seen), len(checks)))
     print("결과: %d/%d 통과" % (len(checks) - len(errors), len(checks)))

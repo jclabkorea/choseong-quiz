@@ -133,6 +133,8 @@ function defaultConfig() {
       waitMs: 5000, aiSpeed: 1, aiAccuracy: 55, levelRange: 2
     },
     shop: [],
+    revenue: { ecpm: { banner: 800, interstitial: 6000, rewarded: 12000 } },
+    letters: [],
     version: { latest: "1.4.2", min: "1.0.0", storeUrl: "" },
     maintenance: { enabled: false, message: "", until: "" },
     flags: {
@@ -374,6 +376,7 @@ const VIEWS = {
   pvp: { title: "PvP 매칭·AI", render: renderPvp },
   users: { title: "유저 CS·지급", render: renderUsers },
   shopcfg: { title: "상점·가격", render: renderShopConfig },
+  letters: { title: "편지·선물", render: renderLetters },
   reports: { title: "오류 제보함", render: renderReports },
   push: { title: "푸시·CRM", render: renderPush },
   system: { title: "보안·권한·백업", render: renderSystem }
@@ -1369,12 +1372,26 @@ function renderOps() {
 
   <div class="card">
     <h2>버전 통제 <span class="chip">config/app.version</span></h2>
-    <div class="desc">앱 버전과 비교해 <b>강제 업데이트</b>(최소 버전 미만) 또는 <b>권장 업데이트</b>(최신 버전 미만) 팝업을 띄웁니다.</div>
+    <div class="desc">앱 버전과 비교해 두 가지 팝업을 띄웁니다. 아래 표처럼 동작해요.</div>
+    <div class="tblwrap" style="margin-top:10px">
+      <table class="tbl">
+        <thead><tr><th>종류</th><th>언제 뜨나</th><th>닫을 수 있나</th><th>앱 동작</th></tr></thead>
+        <tbody>
+          <tr><td><span class="chip red">강제 업데이트</span></td><td>설치된 버전 &lt; <b>최소 지원 버전</b></td><td>닫기 불가</td><td>업데이트 전까지 게임 이용 불가</td></tr>
+          <tr><td><span class="chip amber">선택(권장) 업데이트</span></td><td>최소 버전 이상이지만 &lt; <b>최신 버전</b></td><td><b>나중에</b>로 닫을 수 있음</td><td>닫으면 그대로 플레이</td></tr>
+        </tbody>
+      </table>
+    </div>
     <div class="formrow" style="margin-top:12px">
       <label class="fld"><span>최소 지원 버전 (강제)</span><input type="text" id="verMin" value="${esc(v.min || "")}" placeholder="1.0.0"></label>
-      <label class="fld"><span>최신 버전 (권장)</span><input type="text" id="verLatest" value="${esc(v.latest || "")}" placeholder="1.4.2"></label>
+      <label class="fld"><span>최신 버전 (권장)</span><input type="text" id="verLatest" value="${esc(v.latest || "")}" placeholder="1.0.0"></label>
     </div>
-    <label class="fld"><span>스토어·배포 주소</span><input type="text" id="verStore" value="${esc(v.storeUrl || "")}" placeholder="https://play.google.com/store/apps/details?id=com.jclab.choseongquiz"></label>
+    <div class="formrow">
+      <label class="fld"><span>업데이트 팝업 제목</span><input type="text" id="verTitle" value="${esc(v.title || "")}" placeholder="새 버전이 나왔어요" maxlength="60"></label>
+      <label class="fld"><span>스토어·배포 주소</span><input type="text" id="verStore" value="${esc(v.storeUrl || "")}" placeholder="https://play.google.com/store/apps/details?id=com.jclab.choseongquiz"></label>
+    </div>
+    <label class="fld"><span>업데이트 팝업 내용</span><textarea id="verMessage" rows="3" placeholder="비우면 기본 문구가 나옵니다">${esc(v.message || "")}</textarea></label>
+    <div class="hint">제목·내용을 비워 두면 앱 기본 문구(강제/권장)가 나옵니다. 입력하면 그 문구가 그대로 표시됩니다.</div>
     <div class="btns" style="margin-top:12px"><button class="btn primary" data-act="ops:version">버전 정책 저장</button></div>
   </div>
 
@@ -1440,6 +1457,8 @@ async function saveOps(part) {
       version: {
         min: String(view.querySelector("#verMin").value || "").trim(),
         latest: String(view.querySelector("#verLatest").value || "").trim(),
+        title: String(view.querySelector("#verTitle").value || "").trim().slice(0, 60),
+        message: String(view.querySelector("#verMessage").value || "").trim().slice(0, 300),
         storeUrl: String(view.querySelector("#verStore").value || "").trim()
       }
     };
@@ -1522,6 +1541,28 @@ function rankQuestions() {
     .sort((a, b) => (b.wrongRate - a.wrongRate) || (b.shown - a.shown));
 }
 
+/* ---------- v1.5.1 매출·광고 수익 집계 ---------- */
+const ECPM_DEFAULT = { banner: 800, interstitial: 6000, rewarded: 12000 };
+function ecpm() {
+  const r = (state.config && state.config.revenue && state.config.revenue.ecpm) || {};
+  return {
+    banner: num(r.banner, ECPM_DEFAULT.banner),
+    interstitial: num(r.interstitial, ECPM_DEFAULT.interstitial),
+    rewarded: num(r.rewarded, ECPM_DEFAULT.rewarded)
+  };
+}
+function revenueOf(rows) {
+  const sum = (f) => rows.reduce((n, r) => n + num(r[f]), 0);
+  const iapKrw = sum("iap_krw"), iapCount = sum("iap_count");
+  const byProduct = SHOP_BASE.map((p) => ({ id: p.id, name: p.name, n: sum("iap_" + p.id) })).filter((x) => x.n > 0);
+  const c = ecpm();
+  const ads = {
+    banner: sum("ad_banner"), interstitial: sum("ad_interstitial"), rewarded: sum("ad_rewarded")
+  };
+  const adKrw = Math.round(ads.banner / 1000 * c.banner + ads.interstitial / 1000 * c.interstitial + ads.rewarded / 1000 * c.rewarded);
+  return { iapKrw, iapCount, byProduct, ads, adKrw, ecpm: c, total: iapKrw + adKrw };
+}
+
 function renderAnalytics() {
   const rows = statsRange(14);
   const f = funnelOf(rows);
@@ -1563,7 +1604,35 @@ function renderAnalytics() {
       <td>${num(r.set_complete)}</td><td>${num(r.answer)}</td><td>${num(r.wrong)}</td><td>${num(r.giveup)}</td>
     </tr>`).join("");
 
+  const rev = revenueOf(rows);
+  const prodRows = rev.byProduct.map((x) => `<tr><td>${esc(x.name)}</td><td class="id">${esc(x.id)}</td><td>${x.n}건</td></tr>`).join("");
   return `
+  <div class="grid c3">
+    <div class="stat green"><div class="k">결제 매출</div><div class="v">₩${rev.iapKrw.toLocaleString()}</div><div class="s">최근 ${rows.length}일 · ${rev.iapCount}건</div></div>
+    <div class="stat blue"><div class="k">광고 예상 수익</div><div class="v">₩${rev.adKrw.toLocaleString()}</div><div class="s">배너 ${rev.ads.banner} · 전면 ${rev.ads.interstitial} · 보상형 ${rev.ads.rewarded}</div></div>
+    <div class="stat amber"><div class="k">합계(예상)</div><div class="v">₩${rev.total.toLocaleString()}</div><div class="s">실제 정산은 AdMob·스토어 콘솔 기준</div></div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h2>결제 매출 상세 <span class="chip">stats_daily.iap_*</span></h2>
+    <div class="desc">앱에서 현금 결제가 끝나면 상품별 건수와 금액이 쌓입니다(스토어 등록 전에는 테스트 결제). 상품별 내역은 아래 표를 보세요.</div>
+    <div class="tblwrap" style="margin-top:10px"><table class="tbl">
+      <thead><tr><th>상품</th><th>ID</th><th>건수</th></tr></thead>
+      <tbody>${prodRows || '<tr><td colspan="3" class="muted">아직 결제 기록이 없어요</td></tr>'}</tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2>광고 수익 단가(eCPM) <span class="chip">config/app.revenue.ecpm</span></h2>
+    <div class="desc">광고 종류별로 <b>1,000회 노출당 원화 단가</b>를 정하면 위 예상 수익이 다시 계산됩니다. 실제 정산 금액은 AdMob 콘솔에서 확인하세요.</div>
+    <div class="formrow" style="margin-top:12px">
+      <label class="fld"><span>배너 (₩/1,000회)</span><input type="number" id="ecpmBanner" min="0" value="${rev.ecpm.banner}"></label>
+      <label class="fld"><span>전면 (₩/1,000회)</span><input type="number" id="ecpmInter" min="0" value="${rev.ecpm.interstitial}"></label>
+      <label class="fld"><span>보상형 (₩/1,000회)</span><input type="number" id="ecpmReward" min="0" value="${rev.ecpm.rewarded}"></label>
+    </div>
+    <div class="btns" style="margin-top:10px"><button class="btn primary" data-act="rev:save">단가 저장</button></div>
+  </div>
+
   <div class="card">
     <h2>이탈 퍼널 <span class="chip">최근 ${rows.length}일 · stats_daily</span></h2>
     <div class="desc">앱을 연 사람이 홈 → 1번 → 10번 → 세트 완료까지 어디서 빠지는지 봅니다. 앱이 기록한 일일 카운터를 합산한 값이에요.</div>
@@ -1752,13 +1821,16 @@ async function loadUsers() {
 }
 
 function renderUsers() {
-  const q = String(state.userQuery || "").toLowerCase();
+  const q = String(state.userQuery || "").toLowerCase().trim();
   const list = (state.users || []).filter((u) =>
-    !q || String(u.nick || "").toLowerCase().includes(q) || String(u.uid || "").toLowerCase().includes(q));
+    !q || String(u.nick || "").toLowerCase().includes(q)
+      || String(u.uid || "").toLowerCase().includes(q)
+      || String(u.email || "").toLowerCase().includes(q));
   const rows = list.map((u) => `
     <tr>
       <td class="id">${esc(String(u.uid || "").slice(0, 10))}</td>
       <td>${esc(u.nick || "—")}</td>
+      <td class="muted">${esc(u.email || "—")}</td>
       <td>${esc(num(u.level, 1))}</td>
       <td>${esc(num(u.coins, 0))}</td>
       <td>${esc(num(u.rating, 1000))}</td>
@@ -1769,6 +1841,7 @@ function renderUsers() {
         <button class="btn ghost sm" data-act="users:grant" data-id="${esc(u.uid)}" data-kind="remove">오답+3</button>
         <button class="btn ghost sm" data-act="users:grant" data-id="${esc(u.uid)}" data-kind="pass">프리미엄</button>
         <button class="btn ghost sm" data-act="users:grant" data-id="${esc(u.uid)}" data-kind="ads">광고제거</button>
+        <button class="btn ghost sm" data-act="users:gmail" data-id="${esc(u.uid)}">Gmail</button>
         <button class="btn ghost sm" data-act="users:reset" data-id="${esc(u.uid)}">닉네임 초기화</button>
         <button class="btn ghost sm" data-act="users:block" data-id="${esc(u.uid)}" data-blocked="${u.blocked ? "1" : "0"}">${u.blocked ? "차단 해제" : "이용 차단"}</button>
       </div></td>
@@ -1776,44 +1849,69 @@ function renderUsers() {
   return `
   <div class="card">
     <h2>유저 CS·지급 <span class="chip">users</span></h2>
-    <div class="desc">로그인한 사용자의 코인·힌트·프리미엄 패스·광고 제거를 바로 지급하고, 코인·힌트 지급, 닉네임 초기화, 이용 차단을 바로 할 수 있습니다.</div>
+    <div class="desc">지급 버튼은 계정에 조용히 넣지 않고, <b>그 사용자의 게임 내 편지함으로 운영자 편지 + 선물</b>을 보냅니다. 사용자가 편지함에서 상자를 열어 받습니다.</div>
     <div class="formrow" style="margin-top:12px">
-      <label class="fld"><span>검색</span><input type="text" name="userq" value="${esc(state.userQuery || "")}" placeholder="닉네임 또는 UID"><div class="hint">엔터를 누르면 필터됩니다</div></label>
+      <label class="fld"><span>검색</span><input type="text" name="userq" value="${esc(state.userQuery || "")}" placeholder="닉네임 · UID · 구글 이메일"><div class="hint">엔터를 누르면 필터됩니다</div></label>
     </div>
     <div class="btns" style="margin-top:10px"><button class="btn" data-act="users:reload">목록 새로고침</button>
-      <button class="btn ghost" data-act="users:search">검색</button></div>
-    <table class="table" style="margin-top:14px">
-      <thead><tr><th>UID</th><th>닉네임</th><th>레벨</th><th>코인</th><th>레이팅</th><th>상태</th><th>지급·제재</th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="7" class="muted">유저가 없어요 (로그인한 사용자만 표시됩니다)</td></tr>'}</tbody>
-    </table>
+      <button class="btn ghost" data-act="users:search">검색</button>
+      <button class="btn ghost" data-act="users:letters">편지·선물 보내기</button></div>
+    <div class="tblwrap" style="margin-top:14px"><table class="table">
+      <thead><tr><th>UID</th><th>닉네임</th><th>구글 이메일</th><th>레벨</th><th>코인</th><th>레이팅</th><th>상태</th><th>지급·제재</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="8" class="muted">유저가 없어요 (로그인한 사용자만 표시됩니다)</td></tr>'}</tbody>
+    </table></div>
     <div class="hint" style="margin-top:10px">차단된 사용자는 앱에서 "이용이 제한되었습니다" 화면을 보고 혼자 풀기도 할 수 없습니다. 해제하면 바로 다시 이용할 수 있어요.</div>
   </div>`;
 }
+
+const GRANT_PRESETS = {
+  coins: { title: "운영자 선물이 도착했어요", coins: 100, chest: "rare", body: "그동안 초성상식과 함께해 주셔서 고마워요.\n작은 선물을 보냅니다. 편지함에서 상자를 열어 받아 주세요." },
+  syll: { title: "음절 공개권 선물", items: { syll: 3 }, chest: "normal", body: "막히는 문제가 있을 때 쓸 수 있도록 음절 공개권 3장을 보냈어요." },
+  remove: { title: "오답 제거권 선물", items: { remove: 3 }, chest: "normal", body: "4지선다에서 헷갈릴 때 쓸 수 있도록 오답 절반 제거권 3장을 보냈어요." },
+  pass: { title: "퀴즈 패스 프리미엄 선물", passPremium: true, chest: "legend", body: "퀴즈 패스 프리미엄을 선물로 드려요. 이제 프리미엄 보상도 받을 수 있어요." },
+  ads: { title: "광고 제거 선물", removeAds: true, chest: "epic", body: "광고 없이 더 편하게 플레이하실 수 있도록 광고 제거를 선물로 드려요." }
+};
 
 async function grantUser(uid, kind) {
   if (!guardWrite()) return;
   const u = (state.users || []).find((x) => x.uid === uid);
   if (!u) return;
+  const preset = GRANT_PRESETS[kind] || GRANT_PRESETS.coins;
+  /* 계정 상태(패스·광고 제거)는 문서에도 반영하고, 보상은 편지로 보낸다 */
   const patch = {};
-  if (kind === "coins") patch.coins = num(u.coins, 0) + 100;
-  else if (kind === "syll") patch.items = { ...(u.items || {}), syll: num((u.items || {}).syll, 0) + 3 };
-  else if (kind === "remove") patch.items = { ...(u.items || {}), remove: num((u.items || {}).remove, 0) + 3 };
-  else if (kind === "pass") patch.passPremium = true;
-  else if (kind === "ads") patch.removeAds = true;
+  if (preset.passPremium) patch.passPremium = true;
+  if (preset.removeAds) patch.removeAds = true;
   try {
-    await setDoc(doc(db, "users", uid), { ...patch, updatedAt: serverTimestamp() }, { merge: true });
-    await logAudit({ action: "user.grant", target: "users", docPath: `users/${uid}`, label: `지급 ${kind} → ${u.nick || uid}`, before: { coins: u.coins, items: u.items }, after: patch });
-    toast("지급했어요", "ok");
+    if (Object.keys(patch).length) {
+      await setDoc(doc(db, "users", uid), { ...patch, updatedAt: serverTimestamp() }, { merge: true });
+    }
+    const letter = await addLetter({
+      title: preset.title,
+      body: preset.body + "\n\n— 제이씨랩 운영팀",
+      target: { type: "uid", uid, nick: u.nick || "", email: u.email || "" },
+      reward: { coins: preset.coins || 0, items: preset.items || {}, chest: preset.chest || null },
+      gmailTo: u.email || ""
+    });
+    await logAudit({ action: "user.grant_letter", target: "users", docPath: `users/${uid}`, label: `편지·선물 ${kind} → ${u.nick || uid}`, before: { coins: u.coins, items: u.items }, after: { letter: letter.id } });
+    toast("편지함으로 선물을 보냈어요", "ok");
     await loadUsers();
-  } catch (e) { toast("지급하지 못했어요: " + (e.message || e), "bad"); }
+  } catch (e) { toast("보내지 못했어요: " + (e.message || e), "bad"); }
 }
 
 async function resetUserNick(uid) {
   if (!guardWrite()) return;
+  const u = (state.users || []).find((x) => x.uid === uid);
   try {
     await setDoc(doc(db, "users", uid), { nick: "이용자", updatedAt: serverTimestamp() }, { merge: true });
-    await logAudit({ action: "user.nick_reset", target: "users", docPath: `users/${uid}`, label: "닉네임 초기화", before: {}, after: { nick: "이용자" } });
-    toast("닉네임을 초기화했어요", "ok");
+    await addLetter({
+      title: "닉네임이 초기화되었어요",
+      body: "운영 정책에 따라 닉네임이 '이용자'로 변경되었습니다.\n설정 → 프로필에서 새 닉네임으로 바꿔 주세요.",
+      target: { type: "uid", uid, nick: (u && u.nick) || "", email: (u && u.email) || "" },
+      reward: { coins: 0, items: {}, chest: null },
+      gmailTo: (u && u.email) || ""
+    });
+    await logAudit({ action: "user.nick_reset", target: "users", docPath: `users/${uid}`, label: "닉네임 초기화 + 안내 편지", before: {}, after: { nick: "이용자" } });
+    toast("닉네임을 초기화하고 안내 편지를 보냈어요", "ok");
     await loadUsers();
   } catch (e) { toast("변경하지 못했어요", "bad"); }
 }
@@ -1828,23 +1926,218 @@ async function blockUser(uid, blocked) {
   } catch (e) { toast("변경하지 못했어요", "bad"); }
 }
 
+
+/* ============================================================
+   11-e. 편지·선물 발송 (config/app.letters)
+   ------------------------------------------------------------
+   대상: 전체 · 특정 사용자(닉네임/UID) · 특정 레벨 이상 · 특정 구글 이메일
+   보상: 코인 · 아이템 · 보물상자 등급  → 앱 편지함에서 상자 개봉 연출로 받는다
+   Gmail: 같은 내용을 안내 메일 작성 창으로 바로 열 수 있다
+   ============================================================ */
+const LETTER_ITEMS = [
+  { k: "syll", label: "음절 공개권" },
+  { k: "remove", label: "오답 제거권" },
+  { k: "meaning", label: "뜻 힌트권" },
+  { k: "time", label: "시간 +5초" },
+  { k: "double", label: "점수 2배" },
+  { k: "shield", label: "출석 보호권" },
+  { k: "key", label: "상자 열쇠" },
+  { k: "summon", label: "캐릭터 소환권" },
+  { k: "revive", label: "부활권" }
+];
+const CHEST_KEYS = [
+  { k: "", label: "상자 없음" },
+  { k: "normal", label: "노멀 상자" },
+  { k: "rare", label: "희귀 상자" },
+  { k: "epic", label: "에픽 상자" },
+  { k: "legend", label: "전설 상자" },
+  { k: "myth", label: "초월 상자" }
+];
+
+function letters() {
+  const list = (state.config && Array.isArray(state.config.letters)) ? state.config.letters : [];
+  return list.slice().sort((a, b) => num(b.at, 0) - num(a.at, 0));
+}
+
+function targetLabel(t) {
+  const x = t || { type: "all" };
+  if (!x.type || x.type === "all") return "전체 사용자";
+  if (x.type === "uid") return "UID " + String(x.uid || "").slice(0, 10) + (x.nick ? " (" + x.nick + ")" : "");
+  if (x.type === "nick") return "닉네임 " + (x.nick || "");
+  if (x.type === "level") return "Lv." + num(x.level, 1) + " 이상";
+  if (x.type === "email") return "이메일 " + (x.email || "");
+  return "—";
+}
+function rewardLabelOf(r) {
+  const parts = [];
+  if (num((r || {}).coins)) parts.push("코인 " + num(r.coins));
+  Object.keys((r || {}).items || {}).forEach((k) => {
+    const it = LETTER_ITEMS.find((x) => x.k === k);
+    if (num(r.items[k])) parts.push((it ? it.label : k) + " " + num(r.items[k]));
+  });
+  if ((r || {}).chest) {
+    const c = CHEST_KEYS.find((x) => x.k === r.chest);
+    parts.push(c ? c.label : r.chest);
+  }
+  return parts.join(" · ") || "선물 없음";
+}
+
+function renderLetters() {
+  const list = letters();
+  const rows = list.map((l) => `
+    <tr>
+      <td><div class="q">${esc(l.title || "")}</div><div class="id">${esc(targetLabel(l.target))}</div></td>
+      <td>${esc(rewardLabelOf(l.reward))}</td>
+      <td class="muted">${esc((l.body || "").slice(0, 40))}</td>
+      <td class="muted">${fmtTime(l.at)}</td>
+      <td><div class="btns">
+        <button class="btn ghost sm" data-act="letters:gmail" data-id="${esc(l.id)}">Gmail</button>
+        <button class="btn ghost sm" data-act="letters:del" data-id="${esc(l.id)}">삭제</button>
+      </div></td>
+    </tr>`).join("");
+  const itemChecks = LETTER_ITEMS.map((it) => `
+    <label class="fld" style="min-width:120px"><span>${esc(it.label)}</span>
+      <input type="number" id="ltItem_${it.k}" min="0" max="99" value="0"></label>`).join("");
+  return `
+  <div class="card">
+    <h2>편지·선물 발송 <span class="chip">config/app.letters</span></h2>
+    <div class="desc">게임 편지함으로 운영자 편지를 보내고, 선물 상자를 함께 넣습니다. 사용자가 편지함에서 <b>선물 열기</b>를 누르면 상자 개봉 연출과 함께 보상이 지급됩니다.</div>
+    <div class="formrow" style="margin-top:12px">
+      <label class="fld"><span>받는 대상</span>
+        <select id="ltTarget">
+          <option value="all">전체 사용자</option>
+          <option value="uid">특정 사용자 (UID)</option>
+          <option value="nick">특정 사용자 (닉네임)</option>
+          <option value="level">특정 레벨 이상</option>
+          <option value="email">특정 구글 이메일</option>
+        </select></label>
+      <label class="fld"><span>UID / 닉네임 / 이메일</span><input type="text" id="ltWho" placeholder="대상 값(전체면 비움)"></label>
+      <label class="fld"><span>레벨 기준</span><input type="number" id="ltLevel" min="1" max="99" value="5"></label>
+    </div>
+    <div class="formrow">
+      <label class="fld"><span>제목</span><input type="text" id="ltTitle" placeholder="운영자 선물이 도착했어요" maxlength="60"></label>
+      <label class="fld"><span>보내는 사람</span><input type="text" id="ltFrom" value="제이씨랩" maxlength="20"></label>
+    </div>
+    <label class="fld"><span>본문</span><textarea id="ltBody" rows="4" placeholder="안내 문구를 적어 주세요"></textarea></label>
+    <div class="formrow">
+      <label class="fld"><span>코인</span><input type="number" id="ltCoins" min="0" max="100000" value="100"></label>
+      <label class="fld"><span>선물 상자</span>
+        <select id="ltChest">${CHEST_KEYS.map((c) => `<option value="${c.k}" ${c.k === "rare" ? "selected" : ""}>${c.label}</option>`).join("")}</select></label>
+      <label class="fld"><span>안내 메일 받는 구글 이메일(선택)</span><input type="text" id="ltEmail" placeholder="user@gmail.com"></label>
+    </div>
+    <div class="wrap" style="gap:10px;margin-top:6px">${itemChecks}</div>
+    <div class="btns" style="margin-top:14px">
+      <button class="btn primary" data-act="letters:send">편지함으로 발송</button>
+      <button class="btn" data-act="letters:gmailNew">Gmail 작성 창 열기</button>
+    </div>
+    <div class="hint" style="margin-top:8px">Gmail은 받는 사람·제목·본문을 미리 채운 작성 창을 엽니다. 실제 발송은 작성 창에서 확인 버튼을 눌러 주세요.</div>
+  </div>
+
+  <div class="tblwrap" style="margin-top:12px">
+    <table class="tbl">
+      <thead><tr><th>편지</th><th>선물</th><th>본문</th><th>보낸 때</th><th></th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="5"><div class="emptybox"><div class="t">아직 보낸 편지가 없어요</div><div class="s">위에서 첫 편지를 보내 보세요</div></div></td></tr>'}</tbody>
+    </table>
+  </div>`;
+}
+
+/** 편지 한 통을 config/app.letters 에 추가한다(최근 200통 유지) */
+async function addLetter(data) {
+  const list = letters();
+  const id = "lt_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+  const row = {
+    id,
+    title: String(data.title || "운영자 편지").slice(0, 60),
+    body: String(data.body || "").slice(0, 2000),
+    from: String(data.from || "제이씨랩").slice(0, 20),
+    at: Date.now(),
+    target: data.target || { type: "all" },
+    reward: data.reward || { coins: 0, items: {}, chest: null },
+    active: true
+  };
+  const next = [row].concat(list).slice(0, 200);
+  await setDoc(doc(db, "config", "app"), { letters: next, updatedAt: serverTimestamp(), updatedBy: state.user.email }, { merge: true });
+  state.config.letters = next;
+  return row;
+}
+
+async function sendLetterFromForm() {
+  if (!guardWrite()) return;
+  const view = $("#view");
+  const type = String(view.querySelector("#ltTarget").value || "all");
+  const who = String(view.querySelector("#ltWho").value || "").trim();
+  const title = String(view.querySelector("#ltTitle").value || "").trim();
+  const body = String(view.querySelector("#ltBody").value || "").trim();
+  if (!title) { toast("제목을 입력해 주세요", "bad"); return; }
+  const target = { type };
+  if (type === "uid") target.uid = who;
+  else if (type === "nick") target.nick = who;
+  else if (type === "email") target.email = who;
+  else if (type === "level") target.level = Math.max(1, Number(view.querySelector("#ltLevel").value) || 1);
+  if ((type === "uid" || type === "nick" || type === "email") && !who) { toast("대상 값을 입력해 주세요", "bad"); return; }
+  /* UID 대상이면 이메일·닉네임도 함께 담아 둔다 */
+  if (type === "uid") {
+    const u = (state.users || []).find((x) => x.uid === who);
+    if (u) { target.nick = u.nick || ""; target.email = u.email || ""; }
+  }
+  const items = {};
+  LETTER_ITEMS.forEach((it) => {
+    const el = view.querySelector("#ltItem_" + it.k);
+    const n = Math.max(0, Number(el && el.value) || 0);
+    if (n) items[it.k] = n;
+  });
+  const reward = {
+    coins: Math.max(0, Number(view.querySelector("#ltCoins").value) || 0),
+    items,
+    chest: String(view.querySelector("#ltChest").value || "") || null
+  };
+  try {
+    const row = await addLetter({ title, body, from: String(view.querySelector("#ltFrom").value || "제이씨랩"), target, reward });
+    await logAudit({ action: "letter.send", target: "config/app", docPath: "config/app", label: `편지 발송 → ${targetLabel(target)}`, before: {}, after: { id: row.id, title: row.title } });
+    toast("편지함으로 보냈어요", "ok");
+    render();
+  } catch (e) { toast("보내지 못했어요: " + (e.message || e), "bad"); }
+}
+
+function gmailComposeUrl(to, subject, body) {
+  const q = new URLSearchParams({ view: "cm", fs: "1", to: to || "", su: subject || "", body: body || "" });
+  return "https://mail.google.com/mail/?" + q.toString();
+}
+function openGmail(to, subject, body) {
+  if (!to) { toast("받는 사람 이메일이 없어요", "bad"); return; }
+  window.open(gmailComposeUrl(to, subject, body), "_blank", "noopener");
+}
+
+async function deleteLetter(id) {
+  if (!guardWrite()) return;
+  const list = letters().filter((l) => l.id !== id);
+  try {
+    await setDoc(doc(db, "config", "app"), { letters: list, updatedAt: serverTimestamp(), updatedBy: state.user.email }, { merge: true });
+    state.config.letters = list;
+    await logAudit({ action: "letter.delete", target: "config/app", docPath: "config/app", label: "편지 삭제 " + id, before: {}, after: { id } });
+    toast("편지를 삭제했어요", "ok");
+    render();
+  } catch (e) { toast("삭제하지 못했어요", "bad"); }
+}
+
 /* ============================================================
    11-d. 상점·가격 실시간 제어
    ============================================================ */
 const SHOP_BASE = [
-  { id: "removeads", name: "광고 제거 패스", desc: "모든 배너·전면 광고를 끕니다", price: 3900, coinPrice: 0, currency: "krw" },
-  { id: "pass", name: "퀴즈 패스 프리미엄", desc: "프리미엄 보상 10단계 해금", price: 4900, coinPrice: 0, currency: "krw" },
-  { id: "syll1", name: "음절 공개권 1개", desc: "정답 한 글자를 공개해요", price: 150, coinPrice: 150, currency: "coin" },
-  { id: "syll5", name: "음절 공개권 5개", desc: "정답 한 글자를 공개해요", price: 600, coinPrice: 600, currency: "coin" },
-  { id: "remove5", name: "오답 절반 제거권 5개", desc: "4지선다 오답 2개를 지워요", price: 600, coinPrice: 600, currency: "coin" },
-  { id: "meaning5", name: "뜻 힌트권 5개", desc: "해설을 먼저 볼 수 있어요", price: 500, coinPrice: 500, currency: "coin" },
-  { id: "time5", name: "시간 +5초 연장 5개", desc: "1:1 대결에서 시간을 늘려요", price: 450, coinPrice: 450, currency: "coin" },
-  { id: "double3", name: "점수 2배 3개", desc: "1:1 대결 한 판 점수를 2배로", price: 600, coinPrice: 600, currency: "coin" },
-  { id: "shield2", name: "연속 출석 보호권 2개", desc: "하루 걸러도 출석이 이어져요", price: 400, coinPrice: 400, currency: "coin" },
-  { id: "theme-paper", name: "테마 · 종이와 먹", desc: "담백한 종이 질감 스킨", price: 2500, coinPrice: 0, currency: "krw" },
-  { id: "char_epic", name: "에픽 캐릭터 소환", desc: "에픽 등급 캐릭터 1종 즉시 해금", price: 4900, coinPrice: 0, currency: "krw" },
-  { id: "char_legend", name: "전설 캐릭터 소환", desc: "전설 등급 캐릭터 1종 즉시 해금", price: 9900, coinPrice: 0, currency: "krw" },
-  { id: "char_myth", name: "초월 캐릭터 소환", desc: "초월 등급 캐릭터 1종 즉시 해금", price: 19900, coinPrice: 0, currency: "krw" }
+  { id: "removeads", name: "광고 제거 패스", desc: "모든 배너·전면 광고를 끕니다", coin: 0, krw: 2900, cashOnly: true, badge: "패스" },
+  { id: "pass", name: "퀴즈 패스 프리미엄", desc: "프리미엄 보상 10단계 해금", coin: 0, krw: 3500, cashOnly: true, badge: "패스" },
+  { id: "syll1", name: "음절 공개권 1개", desc: "정답 한 글자를 공개해요", coin: 250, krw: 900, ad: "syll" },
+  { id: "syll5", name: "음절 공개권 5개", desc: "정답 한 글자를 공개해요", coin: 900, krw: 1100, ad: "syll" },
+  { id: "remove5", name: "오답 절반 제거권 5개", desc: "4지선다 오답 2개를 지워요", coin: 900, krw: 1100, ad: "remove" },
+  { id: "meaning5", name: "뜻 힌트권 5개", desc: "해설을 먼저 볼 수 있어요", coin: 800, krw: 1000 },
+  { id: "time5", name: "시간 +5초 연장 5개", desc: "1:1 대결에서 시간을 늘려요", coin: 750, krw: 1000 },
+  { id: "double3", name: "점수 2배 3개", desc: "1:1 대결 한 판 점수를 2배로", coin: 900, krw: 1000 },
+  { id: "shield2", name: "연속 출석 보호권 2개", desc: "하루 걸러도 출석이 이어져요", coin: 650, krw: 900 },
+  { id: "theme-paper", name: "테마 · 종이와 먹", desc: "담백한 종이 질감 스킨", coin: 3000, krw: 1500 },
+  { id: "summon_ticket", name: "희귀 이상 소환권 1개", desc: "희귀·에픽·전설·초월 캐릭터 소환", coin: 300, krw: 1900, badge: "소환" },
+  { id: "char_epic", name: "에픽 캐릭터 소환", desc: "에픽 등급 캐릭터 1종 즉시 해금", coin: 0, krw: 2900, cashOnly: true },
+  { id: "char_legend", name: "전설 캐릭터 소환", desc: "전설 등급 캐릭터 1종 즉시 해금", coin: 0, krw: 5900, cashOnly: true },
+  { id: "char_myth", name: "초월 캐릭터 소환", desc: "초월 등급 캐릭터 1종 즉시 해금", coin: 0, krw: 9900, cashOnly: true }
 ];
 
 function shopRows() {
@@ -1853,15 +2146,18 @@ function shopRows() {
   cfg.forEach((x) => { if (x && x.id) map[x.id] = x; });
   return SHOP_BASE.map((b, i) => {
     const r = map[b.id] || {};
+    const legacyCoin = typeof r.coinPrice === "number" ? r.coinPrice : (typeof r.price === "number" && (r.currency === "coin") ? r.price : null);
+    const legacyKrw = typeof r.price === "number" && (r.currency === "krw" || !r.currency) ? r.price : null;
     return {
       id: b.id, name: r.name || b.name, desc: r.desc || b.desc,
-      price: typeof r.price === "number" ? r.price : b.price,
-      coinPrice: typeof r.coinPrice === "number" ? r.coinPrice : b.coinPrice,
-      currency: r.currency || b.currency,
-      badge: r.badge || "", order: typeof r.order === "number" ? r.order : i + 1,
+      coin: typeof r.coin === "number" ? r.coin : (legacyCoin !== null ? legacyCoin : b.coin),
+      krw: typeof r.krw === "number" ? r.krw : (legacyKrw !== null && legacyKrw > 100 ? legacyKrw : b.krw),
+      cashOnly: r.cashOnly != null ? !!r.cashOnly : !!b.cashOnly,
+      ad: r.ad || b.ad || "",
+      badge: r.badge || b.badge || "", order: typeof r.order === "number" ? r.order : i + 1,
       active: r.active !== false
     };
-  });
+  }).sort((a, b) => a.order - b.order);
 }
 
 function renderShopConfig() {
@@ -1869,8 +2165,9 @@ function renderShopConfig() {
     <tr data-id="${r.id}">
       <td class="id">${esc(r.id)}</td>
       <td><input type="text" class="mini-in" data-f="name" value="${esc(r.name)}"></td>
-      <td><input type="number" class="mini-in" data-f="price" value="${num(r.price, 0)}"></td>
-      <td><input type="number" class="mini-in" data-f="coinPrice" value="${num(r.coinPrice, 0)}"></td>
+      <td><input type="number" class="mini-in" data-f="coin" value="${num(r.coin, 0)}" ${r.cashOnly ? "disabled" : ""}></td>
+      <td><input type="number" class="mini-in" data-f="krw" value="${num(r.krw, 0)}"></td>
+      <td>${r.cashOnly ? '<span class="chip blue">현금 전용</span>' : (r.ad ? '<span class="chip green">광고 가능</span>' : '<span class="chip">코인·현금</span>')}</td>
       <td><input type="text" class="mini-in" data-f="badge" value="${esc(r.badge)}" placeholder="할인"></td>
       <td><input type="number" class="mini-in" data-f="order" value="${num(r.order, i + 1)}"></td>
       <td><input type="checkbox" data-f="active" ${r.active ? "checked" : ""}></td>
@@ -1878,9 +2175,9 @@ function renderShopConfig() {
   return `
   <div class="card">
     <h2>상점·가격 <span class="chip">config/app.shop</span></h2>
-    <div class="desc">원화 가격·코인 가격·할인 배지·노출 순서·판매 여부를 바로 바꿉니다. 앱은 다음 실행 때 이 값을 읽습니다.</div>
+    <div class="desc">코인 가격과 현금(원화) 가격을 <b>함께</b> 조정합니다. 패스와 에픽·전설·초월 캐릭터는 현금 전용(코인 칸 잠김)이고, 나머지 아이템은 코인·현금 둘 다 팔 수 있어요. 음절·오답 아이템은 앱에서 보상형 광고로도 1개씩 받습니다.</div>
     <table class="table" style="margin-top:12px">
-      <thead><tr><th>상품 ID</th><th>이름</th><th>원화(₩)</th><th>코인</th><th>배지</th><th>순서</th><th>판매</th></tr></thead>
+      <thead><tr><th>상품 ID</th><th>이름</th><th>코인</th><th>현금(₩)</th><th>결제 방식</th><th>배지</th><th>순서</th><th>판매</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
     <div class="btns" style="margin-top:14px"><button class="btn primary" data-act="shopcfg:save">상점 설정 저장</button>
@@ -1897,8 +2194,9 @@ async function saveShopConfig() {
     shop.push({
       id: tr.dataset.id,
       name: String(get("name").value || "").trim(),
-      price: Math.max(0, Number(get("price").value) || 0),
-      coinPrice: Math.max(0, Number(get("coinPrice").value) || 0),
+      coin: Math.max(0, Number(get("coin").value) || 0),
+      krw: Math.max(0, Number(get("krw").value) || 0),
+      cashOnly: !!get("coin").disabled,
       badge: String(get("badge").value || "").trim(),
       order: Number(get("order").value) || 99,
       active: !!get("active").checked
@@ -1910,6 +2208,24 @@ async function saveShopConfig() {
     state.config.shop = shop;
     await logAudit({ action: "shop.update", target: "config/app", docPath: "config/app", label: `상점 ${shop.filter(s => s.active).length}종 판매`, before, after: shop });
     toast("상점 설정을 저장했어요", "ok");
+    render();
+  } catch (e) { toast("저장하지 못했어요: " + (e.message || e), "bad"); }
+}
+
+async function saveRevenue() {
+  if (!guardWrite()) return;
+  const view = $("#view");
+  const ecpm = {
+    banner: Math.max(0, Number(view.querySelector("#ecpmBanner").value) || 0),
+    interstitial: Math.max(0, Number(view.querySelector("#ecpmInter").value) || 0),
+    rewarded: Math.max(0, Number(view.querySelector("#ecpmReward").value) || 0)
+  };
+  const before = clone((state.config && state.config.revenue) || {});
+  try {
+    await setDoc(doc(db, "config", "app"), { revenue: { ecpm }, updatedAt: serverTimestamp(), updatedBy: state.user.email }, { merge: true });
+    state.config.revenue = { ecpm };
+    await logAudit({ action: "config.revenue", target: "config/app", docPath: "config/app", label: `광고 단가 배너 ${ecpm.banner} · 전면 ${ecpm.interstitial} · 보상형 ${ecpm.rewarded}`, before, after: { ecpm } });
+    toast("광고 단가를 저장했어요", "ok");
     render();
   } catch (e) { toast("저장하지 못했어요: " + (e.message || e), "bad"); }
 }
@@ -2479,6 +2795,28 @@ document.addEventListener("click", async (e) => {
   if (act === "users:reload") return loadUsers();
   if (act === "users:search") { state.userQuery = String(($('#view [name="userq"]') || {}).value || ""); return render(); }
   if (act === "users:grant") return grantUser(el.dataset.id, el.dataset.kind);
+  if (act === "users:gmail") {
+    const u = (state.users || []).find((x) => x.uid === el.dataset.id);
+    if (!u) return;
+    return openGmail(u.email || "", "[제이씨랩] 초성상식 안내", (u.nick || "이용자") + "님 안녕하세요.\n\n");
+  }
+  if (act === "users:letters") return go("letters");
+  if (act === "letters:send") return sendLetterFromForm();
+  if (act === "rev:save") return saveRevenue();
+  if (act === "letters:del") return deleteLetter(el.dataset.id);
+  if (act === "letters:gmail") {
+    const l = letters().find((x) => x.id === el.dataset.id);
+    if (!l) return;
+    const to = (l.target && l.target.email) || "";
+    return openGmail(to, "[제이씨랩] " + (l.title || ""), String(l.body || "").replace(/<br>/g, "\n"));
+  }
+  if (act === "letters:gmailNew") {
+    const view = $("#view");
+    const to = String(view.querySelector("#ltEmail").value || "").trim();
+    const title = String(view.querySelector("#ltTitle").value || "").trim();
+    const body = String(view.querySelector("#ltBody").value || "").trim();
+    return openGmail(to, "[제이씨랩] " + (title || "초성상식 안내"), body);
+  }
   if (act === "users:reset") return resetUserNick(el.dataset.id);
   if (act === "users:block") return blockUser(el.dataset.id, el.dataset.blocked !== "1");
   if (act === "shopcfg:save") return saveShopConfig();

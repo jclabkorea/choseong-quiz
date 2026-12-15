@@ -81,6 +81,12 @@ class MainActivity : AppCompatActivity() {
         /** 원격 웹 — 앱을 다시 올리지 않고 웹만 고쳐도 다음 실행에 반영된다(GitHub Pages). */
         private const val REMOTE_HOST = "jclabkorea.github.io"
         private const val REMOTE_BASE = "https://jclabkorea.github.io/choseong-quiz/app/src/main/assets/www/"
+        /**
+         * 웹 자원·캐시 쿼리 버전 (v1.5.1).
+         * 앱 versionName 은 박종철 님 지시로 1.0.0 고정이지만, HTML·JS 캐시는 기능 배포 단위로 끊어야
+         * 새 웹을 받는다. 그래서 versionName 대신 이 값을 ?app= / ?v= 에 쓴다.
+         */
+        private const val ASSET_VERSION = "1.5.1"
         private const val PREFS = "choseong_prefs"
         private const val KEY_PERM_GUIDE = "perm_guide_shown"
         private const val TAG = "ChoseongQuiz"
@@ -200,7 +206,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** 원격 주소 + 버전 쿼리(업데이트 때 HTML 캐시를 새로 받게 한다). */
-    private fun remoteUrl(): String = REMOTE_BASE + "index.html?app=" + BuildConfig.VERSION_NAME
+    private fun remoteUrl(): String = REMOTE_BASE + "index.html?app=" + ASSET_VERSION
 
     private var localFallbackUsed = false
 
@@ -762,6 +768,16 @@ class MainActivity : AppCompatActivity() {
         fun logStat(name: String?, json: String?) {
             val data = runCatching { JSONObject(json ?: "{}") }.getOrDefault(JSONObject())
             FirebaseSync.logStat(this@MainActivity, name, data)
+        }
+
+        /** v1.5.1 — 편지함 새로고침. config/app 을 다시 읽어 웹에 적용한다(편지·버전 문구). */
+        @JavascriptInterface
+        fun refreshRemote() {
+            FirebaseSync.load(this@MainActivity, onStatus = { _, _ -> }) { payload ->
+                remotePayload = payload.toString()
+                injectRemote()
+            }
+            runOnUiThread { toast("편지함을 새로 고쳤어요") }
         }
 
         /** 앱이 시작할 때 받아 둔 원격 설정 payload(JSON). 웹이 필요할 때 직접 읽어 갈 수도 있다. */

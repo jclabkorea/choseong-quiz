@@ -1,0 +1,171 @@
+/* ============================================================
+   webauth.js — v1.5.1 웹용 구글 로그인 (Firebase Auth Web)
+   ------------------------------------------------------------
+   안드로이드 앱은 네이티브 GoogleSignIn 을 쓴다(js/auth.js → AndroidBridge).
+   브라우저(https://jclabkorea.github.io/choseong-quiz)에서는 이 파일이
+   Firebase JS SDK 를 그때그때 불러와 signInWithPopup → 실패하면
+   signInWithRedirect 로 폴백한다. 로그인하면 users/{uid} 에 XP·레벨·코인·
+   트로피·가방·편지 수령 상태를 올려 기기를 바꿔도 이어진다.
+
+   · SDK 는 로그인을 누를 때 처음 받는다(첫 화면을 느리게 하지 않는다).
+   · 네트워크·SDK 로드 실패는 조용히 안내만 하고 게임은 그대로 돈다.
+   ============================================================ */
+var WebAuth = (function () {
+  'use strict';
+
+  var SDK = 'https://www.gstatic.com/firebasejs/12.5.0/';
+  var CONFIG = {
+    apiKey: 'AIzaSyAfPpsA-On5gfnmXVNV4korMd9yFhWBKIE',
+    authDomain: 'choseong-quiz.firebaseapp.com',
+    projectId: 'choseong-quiz',
+    storageBucket: 'choseong-quiz.firebasestorage.app',
+    messagingSenderId: '741927787357',
+    appId: '1:741927787357:web:choseongquiz1'
+  };
+
+  var mods = null;
+  var app = null, auth = null, db = null;
+  var loading = null;
+  var user = null;
+  var lastError = '';
+
+  function native() {
+    return !!(window.AndroidBridge && typeof window.AndroidBridge.signInGoogle === 'function');
+  }
+  /** 웹 로그인을 쓸 수 있는 환경인가(http/https 이고 네이티브 브리지가 없음) */
+  function available() {
+    if (native()) return false;
+    return /^https?:/.test(String(location.protocol));
+  }
+
+  function load() {
+    if (mods) return Promise.resolve(mods);
+    if (loading) return loading;
+    loading = Promise.all([
+      import(SDK + 'firebase-app.js'),
+      import(SDK + 'firebase-auth.js'),
+      import(SDK + 'firebase-firestore.js')
+    ]).then(function (list) {
+      var appMod = list[0], authMod = list[1], dbMod = list[2];
+      app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(CONFIG);
+      auth = authMod.getAuth(app);
+      db = dbMod.getFirestore(app);
+      mods = { app: appMod, auth: authMod, db: dbMod };
+      /* 이미 로그인돼 있었으면 조용히 이어 받는다 */
+      authMod.onAuthStateChanged(auth, function (u) {
+        user = u ? { uid: u.uid, email: u.email || '', nick: u.displayName || '', photo: u.photoURL || '' } : null;
+        if (user && window.Auth && Auth.applyUser) Auth.applyUser(user);
+      });
+      return mods;
+    }).catch(function (e) {
+      loading = null;
+      lastError = String((e && e.message) || e || 'sdk');
+      throw e;
+    });
+    return loading;
+  }
+
+  /** 로그인 — 팝업 우선, 막히면 리다이렉트 */
+  function signIn() {
+    if (!available()) {
+      UI.toast('이 환경에서는 구글 로그인을 쓸 수 없어요');
+      return false;
+    }
+    UI.toast('구글 로그인을 여는 중이에요');
+    load().then(function (m) {
+      var provider = new m.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      return m.auth.signInWithPopup(auth, provider);
+    }).then(function (res) {
+      var u = res && res.user;
+      if (!u) throw new Error('no_user');
+      user = { uid: u.uid, email: u.email || '', nick: u.displayName || '', photo: u.photoURL || '' };
+      if (window.Auth && Auth.applyUser) Auth.applyUser(user);
+      UI.toast((user.nick || '이용자') + '님, 환영해요');
+      if (window.App) App.go('home', { replace: true });
+      pushUser(true);
+    }).catch(function (e) {
+      var code = String((e && e.code) || '');
+      lastError = code || String((e && e.message) || e);
+      if (/popup-blocked|popup-closed-by-user|cancelled-popup-request|operation-not-supported/.test(code)) {
+        /* 팝업이 막히면 리다이렉트로 한 번 더 */
+        if (!/closed-by-user|cancelled/.test(code)) {
+          load().then(function (m) {
+            return m.auth.signInWithRedirect(auth, new m.auth.GoogleAuthProvider());
+          }).catch(function (e2) {
+            lastError = String((e2 && e2.code) || (e2 && e2.message) || e2);
+            UI.toast('로그인을 열 수 없어요. 잠시 뒤 다시 시도해 주세요');
+          });
+          return;
+        }
+        UI.toast('로그인을 취소했어요');
+        return;
+      }
+      UI.toast('로그인에 실패했어요. 잠시 뒤 다시 시도해 주세요');
+    });
+    return true;
+  }
+
+  function signOut() {
+    if (!mods) return false;
+    mods.auth.signOut(auth).catch(function () {});
+    user = null;
+    return true;
+  }
+
+  function current() { return user; }
+
+  /** users/{uid} 쓰기 — 이메일을 함께 남긴다(어드민이 이메일로 찾고 보낼 수 있게) */
+  function pushUser(payload) {
+    if (!mods || !user) return Promise.resolve(false);
+    var data = Object.assign({}, payload || {}, { uid: user.uid, email: user.email || '', updatedAt: Date.now() });
+    delete data.uid;
+    return mods.db.setDoc(mods.db.doc(db, 'users', user.uid), data, { merge: true })
+      .then(function () { return true; }).catch(function () { return false; });
+  }
+
+  /** 로그인 사용자의 users/{uid} 를 읽어 앱 상태에 반영 */
+  function pullUser(cb) {
+    if (!mods || !user) { if (cb) cb(null); return; }
+    mods.db.getDoc(mods.db.doc(db, 'users', user.uid)).then(function (snap) {
+      var d = snap.exists() ? snap.data() : null;
+      if (d && window.ChoseongNative && window.ChoseongNative.onUserState) {
+        window.ChoseongNative.onUserState(JSON.stringify(d));
+      }
+      if (cb) cb(d);
+    }).catch(function () { if (cb) cb(null); });
+  }
+
+  /** 편지함 새로 고침 — 공개 설정 문서(config/app)의 letters 를 다시 읽는다 */
+  function refreshLetters(cb) {
+    if (!available()) { if (cb) cb(null); return false; }
+    load().then(function (m) {
+      return m.db.getDoc(m.db.doc(db, 'config', 'app'));
+    }).then(function (snap) {
+      var cfg = snap.exists() ? snap.data() : null;
+      if (cfg && window.Remote && Remote.applyConfig) {
+        Remote.applyConfig(cfg);
+        if (window.App) App.render();
+      }
+      if (cb) cb(cfg);
+    }).catch(function () { if (cb) cb(null); });
+    return true;
+  }
+
+  function status() {
+    return { available: available(), native: native(), signedIn: !!user, uid: user ? user.uid : '', email: user ? user.email : '', error: lastError, loaded: !!mods };
+  }
+
+  return {
+    available: available,
+    signIn: signIn,
+    signOut: signOut,
+    current: current,
+    pushUser: pushUser,
+    pullUser: pullUser,
+    refreshLetters: refreshLetters,
+    status: status,
+    load: load,
+    CONFIG: CONFIG
+  };
+})();

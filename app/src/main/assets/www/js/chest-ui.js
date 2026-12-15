@@ -123,12 +123,13 @@ var ChestUI = (function () {
     return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' +
       '<path d="M12 2.4l2.3 5.4 5.9.6-4.4 3.9 1.3 5.8L12 15.1l-5.1 3 1.3-5.8L3.8 8.4l5.9-.6z" fill="#B7DED2" stroke="#5C9887" stroke-width="1.9" stroke-linejoin="round"/></svg>';
   }
-  var ITEM_NAME = { syll: '음절 공개권', remove: '오답 제거권', meaning: '뜻 힌트권', time: '시간 +5초', double: '점수 2배', shield: '출석 보호권' };
+  var ITEM_NAME = { syll: '음절 공개권', remove: '오답 제거권', meaning: '뜻 힌트권', time: '시간 +5초', double: '점수 2배', shield: '출석 보호권',
+    key: '상자 열쇠', summon: '캐릭터 소환권', revive: '부활권' };
 
   /* ---------- 모달 ---------- */
   var M = null;
   var timers = [];
-  var st = { open: false, i: 0, tier: 'normal', reward: null, bursted: false, closed: false };
+  var st = { open: false, i: 0, tier: 'normal', reward: null, bursted: false, closed: false, kind: 'chest', letterId: null };
   var lastTier = 'normal';
 
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
@@ -271,12 +272,17 @@ var ChestUI = (function () {
     if (amt && isCoin) { amt.textContent = '+0'; countUp(amt, rw.coins); }
 
     r.row.innerHTML = rewardList(rw);
-    var t = Store.chestTier(st.tier);
-    r.ribbon.textContent = t.name + ' 상자 열었어요!';
-    var left = Store.chests().empty;
-    r.hint.textContent = left > 0
-      ? '받기를 누르면 바로 들어와요 · 남은 빈 칸 ' + left + ' / ' + Store.CHEST_SLOTS
-      : '받기를 누르면 바로 들어와요 · 상자 4칸이 가득 찼어요';
+    if (st.kind === 'letter') {
+      r.ribbon.textContent = '운영자 선물이 도착했어요!';
+      r.hint.textContent = '받기를 누르면 가방과 재화에 바로 들어와요';
+    } else {
+      var t = Store.chestTier(st.tier);
+      r.ribbon.textContent = t.name + ' 상자 열었어요!';
+      var left = Store.chests().empty;
+      r.hint.textContent = left > 0
+        ? '받기를 누르면 바로 들어와요 · 남은 빈 칸 ' + left + ' / ' + Store.CHEST_SLOTS
+        : '받기를 누르면 바로 들어와요 · 상자 4칸이 가득 찼어요';
+    }
     r.panel.className = 'cm-panel show';
   }
 
@@ -297,16 +303,21 @@ var ChestUI = (function () {
     later(showReward, 340);
   }
 
-  function open(i) {
-    var res = Store.chestOpen(i);
-    if (!res.ok) return false;
+  function begin(tier, reward, act, kind, letterId) {
     clearTimers();
-    st.open = true; st.i = i; st.tier = res.tier.key; st.reward = res.reward;
+    st.open = true;
+    st.tier = tier || 'normal';
+    st.reward = reward || { coins: 0, items: {} };
     st.bursted = false; st.closed = false;
+    st.kind = kind || 'chest';
+    st.letterId = letterId || null;
     lastTier = st.tier;
     resetDom();
     var r = refs();
-    if (r.ok) r.ok.dataset.i = String(i);
+    if (r.ok) {
+      r.ok.dataset.act = act || 'chest:take';
+      if (kind === 'letter') r.ok.dataset.id = String(letterId || '');
+    }
     r.root.classList.add('on');
     r.root.setAttribute('aria-hidden', 'false');
     r.chest.classList.add('drop');
@@ -317,7 +328,25 @@ var ChestUI = (function () {
       spawnDust(false);
     }, 620);
     later(burst, 1720);
+  }
+
+  function open(i) {
+    var res = Store.chestOpen(i);
+    if (!res.ok) return false;
+    st.i = i;
+    begin(res.tier.key, res.reward, 'chest:take', 'chest');
+    var r = refs();
+    if (r.ok) r.ok.dataset.i = String(i);
     return true;
+  }
+
+  /** v1.5.1 — 편지함의 선물을 같은 개봉 연출로 연다. 받기는 App 이 처리(letter:take). */
+  function openLetter(letter) {
+    if (!letter) return false;
+    var rw = letter.reward || {};
+    var tier = rw.chest || 'epic';
+    return (begin(tier, { coins: rw.coins || 0, items: rw.items || {}, xp: rw.xp || 0 },
+      'letter:take', 'letter', letter.id), true);
   }
 
   function close() {
@@ -386,7 +415,7 @@ var ChestUI = (function () {
   }
 
   return {
-    open: open, close: close, burst: burst, isOpen: isOpen, slotHTML: slotHTML,
+    open: open, openLetter: openLetter, close: close, burst: burst, isOpen: isOpen, slotHTML: slotHTML,
     startTicker: startTicker, stopTicker: stopTicker, fastForward: fastForward,
     svg: chestSVG, coin: coinSVG, item: itemSVG, lastTier: function () { return lastTier; }
   };

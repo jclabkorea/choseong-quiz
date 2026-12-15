@@ -140,15 +140,28 @@
     return seededShuffle(chips, rnd);
   }
 
+  /* ── 3-b. 레벨(1~10)과 난이도 ───────────────────────────────
+     v1.5.1 부터 문항마다 '몇 레벨 문항인지'(level 1~10)를 가진다.
+     · 레벨당 100문항 · 주제 5종 × 20문항씩 고르게.
+     · 11레벨 이상은 원격 확장 팩(data/packs)에서 내려받는다(레벨 11~12).
+     난이도(1~5)는 레벨에서 기계적으로 나온다: Lv.1~2→1, 3~4→2, 5~6→3, 7~8→4, 9+→5 */
+  var LEVELS = 10;
+  function difficultyOfLevel(level) {
+    var lv = Math.max(1, Math.round(Number(level) || 1));
+    return Math.max(1, Math.min(5, Math.ceil(lv / 2)));
+  }
+
   /* ── 4. 파생 필드 ──────────────────────────────────────────── */
   function deriveItem(src, addedAt) {
     var answer = String(src.answer);
     var mode = src.choices ? 'choice' : 'choseong';
+    var lv = (src.level != null) ? Math.max(1, Math.round(Number(src.level) || 1)) : null;
     var item = {
       id: src.id,
       category: src.category,
+      level: lv,
       answerMode: mode,
-      difficulty: src.difficulty,
+      difficulty: lv ? difficultyOfLevel(lv) : src.difficulty,
       question: src.question,
       answer: answer,
       aliases: (src.aliases && src.aliases.length) ? src.aliases.slice() : [answer],
@@ -176,20 +189,54 @@
     return item;
   }
 
+  /**
+   * 레벨이 비어 있는 문항(예전 200문항)에 레벨을 나눠 준다.
+   * 한 주제 안에서 난이도가 낮은 문항부터 Lv.1 → Lv.10 으로 차곡차곡 넣고,
+   * 새로 쓴 문항이 이미 채운 칸(20칸)은 건너뛰다. 그래서 결과는 언제나
+   * "레벨 × 주제 = 20문항"으로 떨어진다(작성자가 한 칸을 빠뜨리면 그 자리는 옛 문항이 메운다).
+   */
+  function assignLevels(items, perCell) {
+    var cap = perCell || 20;
+    var byCat = {};
+    items.forEach(function (q) { (byCat[q.category] = byCat[q.category] || []).push(q); });
+    Object.keys(byCat).forEach(function (cat) {
+      var list = byCat[cat];
+      var used = {};
+      list.forEach(function (q) { if (q.level) used[q.level] = (used[q.level] || 0) + 1; });
+      var rest = list.filter(function (q) { return !q.level; })
+        .sort(function (a, b) {
+          if ((a.difficulty || 0) !== (b.difficulty || 0)) return (a.difficulty || 0) - (b.difficulty || 0);
+          return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+        });
+      var k = 0;
+      for (var lv = 1; lv <= LEVELS && k < rest.length; lv++) {
+        while ((used[lv] || 0) < cap && k < rest.length) {
+          var q = rest[k++];
+          q.level = lv;
+          q.difficulty = q.difficulty || difficultyOfLevel(lv);
+          used[lv] = (used[lv] || 0) + 1;
+        }
+      }
+    });
+    return items;
+  }
+
   function buildBank(sources, meta) {
     var addedAt = (meta && meta.addedAt) || '2026-12-14';
     var items = [];
     sources.forEach(function (part) {
       (part.items || []).forEach(function (src) {
-        var s = Object.assign({}, src, { category: part.category });
+        var s = Object.assign({}, src, { category: src.category || part.category });
         items.push(deriveItem(s, addedAt));
       });
     });
     items.sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+    assignLevels(items, (meta && meta.perCell) || 20);
     return {
-      schemaVersion: 3,
+      schemaVersion: 4,
       updatedAt: addedAt,
       version: (meta && meta.version) || '1.0.0',
+      levels: LEVELS,
       items: items
     };
   }
@@ -230,9 +277,13 @@
     var byMode = {}, byCategory = {}, byDiff = {};
     var items = (bank && bank.items) || [];
 
-    if (!bank || bank.schemaVersion !== 3) errors.push('schemaVersion이 3이 아님: ' + (bank && bank.schemaVersion));
+    if (!bank || (bank.schemaVersion !== 3 && bank.schemaVersion !== 4)) errors.push('schemaVersion이 3/4가 아님: ' + (bank && bank.schemaVersion));
     if (!/^\d{4}-\d{2}-\d{2}$/.test((bank && bank.updatedAt) || '')) errors.push('updatedAt 형식 오류: ' + (bank && bank.updatedAt));
     if (!items.length) errors.push('items 배열이 비어 있음');
+
+    var fullBank = items.length >= 500;          /* 전수 검증 모드(1,000문항 은행) */
+    var byLevel = {}, byLevelCat = {};
+    var maxLevel = Number(bank && bank.levels) || 10;
 
     items.forEach(function (q, i) {
       var at = '#' + i + ' ' + (q.id || '(id 없음)');
@@ -253,6 +304,16 @@
       if (!MODES[q.answerMode]) errors.push(at + ': answerMode 오류 ' + q.answerMode);
       if (!(Number.isInteger(q.difficulty) && q.difficulty >= 1 && q.difficulty <= 5))
         errors.push(at + ': difficulty는 1~5 정수');
+      /* level — v1.5.1 부터 필수(레벨당 100문항 편성의 기준) */
+      if (q.level == null) {
+        if (fullBank) errors.push(at + ': level 누락');
+      } else if (!(Number.isInteger(q.level) && q.level >= 1 && q.level <= maxLevel)) {
+        errors.push(at + ': level은 1~' + maxLevel + ' 정수');
+      } else {
+        byLevel[q.level] = (byLevel[q.level] || 0) + 1;
+        var lc = q.category + '|' + q.level;
+        byLevelCat[lc] = (byLevelCat[lc] || 0) + 1;
+      }
       if (typeof q.question !== 'string' || q.question.length < 8)
         errors.push(at + ': question 길이');
       if (q.question && q.question.indexOf('  ') >= 0) warnings.push(at + ': question에 연속 공백');
@@ -341,6 +402,23 @@
       if (!byCategory[cat]) errors.push('카테고리 누락: ' + cat);
     });
 
+    /* 레벨 편성 검사 — 레벨 × 주제 칸이 모두 같은 수로 채워져야 한다(기본 20). */
+    var perCell = 0;
+    if (fullBank) {
+      var cats = Object.keys(PREFIX_BY_CATEGORY);
+      var cells = maxLevel * cats.length;
+      var expect = Math.round(total / cells);
+      perCell = expect;
+      for (var lv = 1; lv <= maxLevel; lv++) {
+        if ((byLevel[lv] || 0) !== expect * cats.length)
+          errors.push('Lv.' + lv + ' 문항 수 ' + (byLevel[lv] || 0) + ' — 기대 ' + (expect * cats.length));
+        cats.forEach(function (cat) {
+          var n = byLevelCat[cat + '|' + lv] || 0;
+          if (n !== expect) errors.push('Lv.' + lv + ' ' + cat + ' ' + n + '문항 — 기대 ' + expect);
+        });
+      }
+    }
+
     return {
       ok: errors.length === 0,
       errors: errors,
@@ -353,7 +431,9 @@
         choseongChecked: choseongChecked,
         chipsChecked: chipsChecked,
         byCategory: byCategory,
-        byDiff: byDiff
+        byDiff: byDiff,
+        byLevel: byLevel,
+        perCell: perCell
       }
     };
   }
@@ -371,6 +451,9 @@
     makeChips: makeChips,
     deriveItem: deriveItem,
     buildBank: buildBank,
+    assignLevels: assignLevels,
+    difficultyOfLevel: difficultyOfLevel,
+    LEVELS: LEVELS,
     toBundle: toBundle,
     validateBank: validateBank,
     PREFIX_BY_CATEGORY: PREFIX_BY_CATEGORY

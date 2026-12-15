@@ -39,6 +39,7 @@ var UI = (function () {
     cal: '<rect x="3.6" y="5.6" width="16.8" height="14.8" rx="2.4"/><path d="M8 3.6v4M16 3.6v4M3.8 10.4h16.4"/>',
     ticket: '<path d="M4 8.4h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M13.4 9.4v8.2"/>',
     bag: '<path d="M5 8.4h14l-1.2 11.2H6.2z"/><path d="M9 8.4V6.8a3 3 0 0 1 6 0v1.6"/>',
+    key: '<circle cx="7.6" cy="12" r="3.6"/><path d="M11.2 12h9.4M17 12v3.2M19.6 12v2.2"/>',
     copy: '<rect x="8.4" y="8.4" width="11.2" height="11.2" rx="2"/><path d="M15.6 8.2V6.4a2 2 0 0 0-2-2H6.4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 2 2h1.8"/>',
     pencil: '<path d="M4.6 19.4l4.2-1 9.4-9.4-3.2-3.2-9.4 9.4z"/><path d="M13.6 7.2l3.2 3.2"/>',
     user: '<circle cx="12" cy="8.6" r="3.8"/><path d="M4.8 20.4c0-3.6 3.2-5.6 7.2-5.6s7.2 2 7.2 5.6"/>',

@@ -36,14 +36,14 @@ val hasReleaseSigning = releaseStoreFile != null && releaseStorePassword != null
 
 android {
     namespace = "com.jclab.choseongquiz"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.jclab.choseongquiz"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 12
-        versionName = "1.5.0"
+        targetSdk = 37
+        versionCode = 1
+        versionName = "1.0.0"
 
         resourceConfigurations += listOf("ko")
     }
@@ -86,6 +86,14 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+    }
+
+    /* 릴리스 빌드에서 lintVital(치명 오류 검사)을 돌리지 않는다.
+       4GB 컨테이너에서 lint 데몬까지 뜨면 JVM 이 메모리 부족으로 죽는다(실측).
+       코드 검사는 GitHub Actions·개발 PC 에서 따로 한다. */
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 }
 

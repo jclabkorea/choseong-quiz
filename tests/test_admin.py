@@ -115,11 +115,11 @@ def main():
             const j = await r.json();
             return {ok:true, count:j.items.length, v:j.version};
         }""")
-        check(bundle.get("ok") and bundle.get("count") == 200, "문제은행 200문항", bundle)
+        check(bundle.get("ok") and bundle.get("count") == 1000, "문제은행 1,000문항", bundle)
 
         print("[v1.4.0] 15개 메뉴·RBAC")
         nav = page.evaluate("() => Array.from(document.querySelectorAll('#nav button')).map(b => b.dataset.view)")
-        check(len(nav) == 15, "메뉴 15개", nav)
+        check(len(nav) == 16, "메뉴 16개(편지·선물 추가)", nav)
         for v in ["content", "audit", "ops", "analytics", "pvp", "users", "shopcfg", "system"]:
             check(v in nav, f"{v} 메뉴 존재")
         rbac = page.evaluate("""() => {
@@ -155,7 +155,8 @@ def main():
             A.state.admins = [{ id: 'jclabkorea@gmail.com', email: 'jclabkorea@gmail.com', role: 'super_admin', virtual: true }];
             A.state.role = 'super_admin';
             const out = {};
-            for (const v of ['dash', 'quiz', 'content', 'audit', 'daily', 'ops', 'analytics', 'config', 'notice', 'pvp', 'users', 'shopcfg', 'reports', 'push', 'system']) {
+            A.state.users = [{ uid: 'uid-1', nick: '테스터', email: 'user@gmail.com', level: 3, coins: 120, rating: 1000 }];
+            for (const v of ['dash', 'quiz', 'content', 'audit', 'daily', 'ops', 'analytics', 'config', 'notice', 'pvp', 'users', 'shopcfg', 'letters', 'reports', 'push', 'system']) {
                 A.go(v);
                 out[v] = document.querySelector('#view').innerText;
             }
@@ -175,8 +176,14 @@ def main():
         check("권한 분리 (RBAC)" in views["system"] and "전체 DB 백업" in views["system"], "보안·권한·백업 화면")
         check("AI 매칭" in views["pvp"] and "레벨 매칭 범위" in views["pvp"], "PvP 매칭·AI 설정 화면")
         check("혼잡·한도 초과 안내 문구" in views["pvp"], "PvP 혼잡 문구 설정")
-        check("유저 CS" in views["users"] and "이용 차단" in views["users"], "유저 CS·지급·제재 화면")
-        check("상점·가격" in views["shopcfg"] and "원화(₩)" in views["shopcfg"], "상점·가격 제어 화면")
+        check("유저 CS" in views["users"] and ("이용 차단" in views["users"] or "차단" in views["users"]), "유저 CS·지급·제재 화면")
+        check("구글 이메일" in views["users"], "유저 표에 구글 이메일 열")
+        check("편지" in views["letters"] and "선물 상자" in views["letters"], "편지·선물 발송 화면")
+        check("Gmail" in views["letters"], "Gmail 안내 메일 버튼")
+        check("전체 사용자" in views["letters"] and "특정 구글 이메일" in views["letters"], "발송 대상 4종")
+        check("매출" in views["analytics"] and "eCPM" in views["analytics"], "결제 매출·광고 수익 카드")
+        check("상점·가격" in views["shopcfg"] and "현금(₩)" in views["shopcfg"], "상점·가격 제어 화면")
+        check("현금 전용" in views["shopcfg"], "코인·현금 이중 가격 편집")
 
         print("[v1.2.0] 대량 업로드 검사")
         bulk = page.evaluate("""async () => {

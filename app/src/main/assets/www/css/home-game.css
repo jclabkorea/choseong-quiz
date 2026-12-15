@@ -326,7 +326,8 @@
 .gprgo{ flex:0 0 auto; font-size:12.5px; font-weight:900; color:#9A7434; white-space:nowrap }
 
 /* ---------- 아이콘 타일 ---------- */
-.gtiles{ position:relative; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 12px 0; z-index:2 }
+.gtiles{ position:relative; display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin:10px 12px 0; z-index:2 }
+@media (max-width:380px){ .gtiles{ gap:6px } .gtile{ height:74px } .glbl{ font-size:11.5px } }
 .gtile{
   position:relative; height:80px; border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
   background:linear-gradient(#FFFDF8,#FBF2E5); border:2.5px solid #E4D2BC;
@@ -336,10 +337,10 @@
 .gtile.t-mint{ box-shadow:0 5px 0 #A9CBC0, inset 0 3px 0 #fff }
 .gtile.t-peach{ box-shadow:0 5px 0 #E5A98A, inset 0 3px 0 #fff }
 .gtile.t-butter{ box-shadow:0 5px 0 #D7B675, inset 0 3px 0 #fff }
-.gic{ display:grid; place-items:center; width:42px; height:42px; border-radius:13px; background:#FFFDF8; color:var(--ink2);
+.gic{ display:grid; place-items:center; width:38px; height:38px; border-radius:13px; background:#FFFDF8; color:var(--ink2);
   border:2px solid #EFE1CF; box-shadow:inset 0 2px 0 #fff }
 .t-mint .gic{ color:#4E7C6E } .t-peach .gic{ color:#C97A57 } .t-butter .gic{ color:#9A7434 }
-.glbl{ font-size:13px; font-weight:800; color:#4A4038; letter-spacing:-.03em }
+.glbl{ font-size:12px; font-weight:800; color:#4A4038; letter-spacing:-.04em; text-align:center; line-height:1.15 }
 .gbadge{
   position:absolute; top:-8px; right:-1px; min-width:24px; height:22px; padding:0 6px; border-radius:11px;
   display:grid; place-items:center; background:#4A3D33; color:#FFF6E6; font-size:13px; font-weight:900;
@@ -629,3 +630,153 @@
   background:var(--mint-t); border:2px solid var(--mint-b); box-shadow:0 3px 0 #C7DED6 }
 .lb-me .lb-rank{ color:#4E7C6E }
 .lb-me .lb-v{ color:#4E7C6E }
+
+/* ============================================================
+   v1.5.1 — 편지함 · 가방 · 희귀 소환
+   (게임 화면과 같은 카드·파스텔 톤. 터치 높이 44px 이상 유지)
+   ============================================================ */
+
+/* ---------- 편지함 ---------- */
+.mb-refresh{ width:40px; height:40px; border-radius:12px; border:2px solid var(--line2); background:#FFFDF8;
+  color:var(--ink2); display:grid; place-items:center }
+.mb-refresh:active{ transform:translateY(2px) }
+.mb-head{ display:flex; align-items:center; gap:8px; padding:6px 2px 10px; flex-wrap:wrap }
+.mb-num{ font-size:14px; font-weight:700; color:var(--ink2) }
+.mb-num b{ font-size:19px; font-weight:900; color:var(--ink); margin-right:2px }
+.mb-new,.mb-wait{ font-size:12.5px; font-weight:800; padding:5px 10px; border-radius:999px; line-height:1 }
+.mb-new{ background:var(--peach-t); color:var(--peach-d); border:1.5px solid var(--peach-b) }
+.mb-wait{ background:var(--mint-t); color:var(--mint-d); border:1.5px solid var(--mint-b) }
+.mb-list{ display:flex; flex-direction:column; gap:9px }
+.mb-item{ display:flex; align-items:center; gap:11px; width:100%; min-height:72px; padding:12px 13px; text-align:left;
+  background:#FFFDF8; border:2.5px solid var(--line2); border-radius:16px; box-shadow:0 3px 0 #EADBC8 }
+.mb-item:active{ transform:translateY(3px); box-shadow:0 1px 0 #EADBC8 }
+.mb-item.new{ background:linear-gradient(#FFFCF4,#FFF6EC) }
+.mb-item.done{ opacity:.78 }
+.mb-ic{ flex:0 0 auto; width:42px; height:42px; border-radius:13px; display:grid; place-items:center;
+  background:#FBF1E4; color:var(--ink2); border:2px solid #EFE1CF }
+.mb-ic.gift{ background:var(--butter-t); color:var(--butter-d); border-color:#EBD9B4 }
+.mb-tx{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px }
+.mb-tx b{ font-size:15px; font-weight:800; color:var(--ink); letter-spacing:-0.02em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.mb-tx em{ font-size:12.5px; font-weight:600; color:var(--muted); font-style:normal }
+.mb-gift{ font-size:12.5px; font-weight:800; color:var(--peach-d) }
+.mb-tag{ flex:0 0 auto; font-size:12px; font-weight:800; color:var(--mint-d); min-width:38px; text-align:right }
+.mb-item.new .mb-tag{ color:var(--peach-d) }
+.mb-empty{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  padding:44px 16px; background:#FFFDF8; border:2.5px dashed var(--line2); border-radius:18px; text-align:center }
+.mb-eic{ color:var(--ink4) }
+.mb-empty b{ font-size:16px; font-weight:800; color:var(--ink2) }
+.mb-empty em{ font-size:13px; font-weight:600; color:var(--muted); font-style:normal }
+.mb-note{ display:flex; align-items:flex-start; gap:6px; margin:12px 2px 4px; font-size:12.5px; font-weight:600;
+  color:var(--muted); line-height:1.5 }
+.mb-note b{ color:var(--ink2) }
+
+/* 편지 한 통(시트) */
+.lt-head{ display:flex; align-items:center; gap:10px; margin-bottom:10px }
+.lt-ic{ width:40px; height:40px; border-radius:12px; display:grid; place-items:center;
+  background:var(--butter-t); color:var(--butter-d); border:2px solid #EBD9B4 }
+.lt-h{ min-width:0; flex:1 1 auto }
+.lt-body{ font-size:15px; line-height:1.68; color:var(--ink2); white-space:normal; word-break:keep-all;
+  background:#FBF4EA; border-radius:14px; padding:14px; margin-bottom:12px }
+.lt-gift{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 14px;
+  background:var(--mint-t); border:2px solid var(--mint-b); border-radius:14px; margin-bottom:12px }
+.lt-gt{ display:flex; align-items:center; gap:6px; font-size:13px; font-weight:800; color:var(--mint-d) }
+.lt-gift b{ font-size:13.5px; font-weight:800; color:var(--ink2); text-align:right }
+.lt-done{ display:flex; align-items:center; justify-content:center; gap:6px; height:52px; border-radius:14px;
+  background:#F3EADF; color:var(--muted); font-size:14px; font-weight:800 }
+
+/* ---------- 가방 ---------- */
+.bag-sum{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px;
+  background:linear-gradient(#FFFDF8,#FBF2E5); border:2.5px solid var(--line2); border-radius:18px;
+  box-shadow:0 3px 0 #EADBC8; margin:4px 0 12px }
+.bs-l{ display:flex; align-items:center; gap:10px; min-width:0 }
+.bs-ic{ width:42px; height:42px; border-radius:13px; display:grid; place-items:center; background:#FBF1E4;
+  color:var(--ink2); border:2px solid #EFE1CF; flex:0 0 auto }
+.bs-t{ display:flex; flex-direction:column; gap:2px; min-width:0 }
+.bs-t b{ font-size:15px; font-weight:900; color:var(--ink); letter-spacing:-0.02em }
+.bs-t em{ font-size:12.5px; font-weight:600; color:var(--muted); font-style:normal }
+.bs-r{ display:flex; flex-direction:column; gap:2px; font-size:12.5px; font-weight:700; color:var(--muted); text-align:right; flex:0 0 auto }
+.bs-r b{ font-size:14px; color:var(--ink2) }
+.bag-list{ display:flex; flex-direction:column; gap:9px }
+.bag-card{ display:flex; align-items:center; gap:10px; min-height:68px; padding:11px 12px; background:#FFFDF8;
+  border:2.5px solid var(--line2); border-radius:16px; box-shadow:0 3px 0 #EADBC8 }
+.bag-card.off{ opacity:.72 }
+.bag-ic{ width:38px; height:38px; border-radius:12px; display:grid; place-items:center; background:#FBF1E4;
+  color:var(--ink2); border:2px solid #EFE1CF; flex:0 0 auto }
+.bag-tx{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px }
+.bag-tx b{ font-size:14.5px; font-weight:800; color:var(--ink); letter-spacing:-0.02em }
+.bag-tx em{ font-size:12.5px; font-weight:600; color:var(--muted); font-style:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.bag-n{ flex:0 0 auto; min-width:34px; text-align:center; font-size:16px; font-weight:900; color:var(--ink2);
+  background:#F7EDE1; border-radius:10px; padding:5px 7px }
+.bag-go{ flex:0 0 auto; height:44px; padding:0 12px; border-radius:12px; font-size:13px; font-weight:800;
+  background:var(--mint-t); color:var(--mint-d); border:2px solid var(--mint-b) }
+.bag-go.buy{ background:var(--butter-t); color:var(--butter-d); border-color:#EBD9B4 }
+.bag-go:active{ transform:translateY(2px) }
+.bag-note{ display:flex; align-items:flex-start; gap:6px; margin:12px 2px 4px; font-size:12.5px; font-weight:600;
+  color:var(--muted); line-height:1.5 }
+.bag-note b{ color:var(--ink2) }
+/* 좁은 폭(360px) — 카드 안 글자·숫자·버튼이 겹치지 않게 압축 */
+@media (max-width:389px){
+  .bag-card{ gap:8px; padding:10px; min-height:64px }
+  .bag-ic{ width:34px; height:34px; border-radius:10px }
+  .bag-tx b{ font-size:13.5px }
+  .bag-tx em{ font-size:11.5px }
+  .bag-n{ min-width:28px; font-size:15px }
+  .bag-go{ height:44px; padding:0 9px; font-size:12px; letter-spacing:-0.03em }
+}
+
+/* ---------- 희귀 소환 ---------- */
+.sm-hero{ display:flex; align-items:center; gap:12px; padding:14px; border-radius:18px;
+  background:linear-gradient(135deg,#FCE9D2,#FADFE8 55%,#EAE3F7); border:2.5px solid #EFCFA4;
+  box-shadow:0 3px 0 #EBD9B4; margin:4px 0 12px }
+.sm-orbit{ width:56px; height:56px; border-radius:50%; display:grid; place-items:center; background:#FFFDF8;
+  border:2.5px solid #EFCFA4; flex:0 0 auto; animation:smFloat 2.8s ease-in-out infinite }
+.sm-orb{ color:var(--butter-d); display:grid; place-items:center }
+@keyframes smFloat{ 0%,100%{ transform:translateY(0) } 50%{ transform:translateY(-5px) } }
+.sm-ht{ display:flex; flex-direction:column; gap:3px; min-width:0 }
+.sm-ht b{ font-size:15.5px; font-weight:900; color:#5C4326; letter-spacing:-0.02em }
+.sm-ht em{ font-size:12.5px; font-weight:600; color:#7C6446; font-style:normal; line-height:1.45 }
+.sm-rates{ background:#FFFDF8; border:2.5px solid var(--line2); border-radius:16px; padding:13px; box-shadow:0 3px 0 #EADBC8 }
+.sm-rh{ font-size:12.5px; font-weight:800; color:var(--muted); margin-bottom:9px; letter-spacing:-0.01em }
+.sm-rate{ display:flex; align-items:center; gap:9px; min-height:30px }
+.sm-rt{ flex:0 0 auto; width:52px; text-align:center; font-size:12px; font-weight:800; border-radius:8px; padding:4px 0 }
+.sm-bar{ flex:1 1 auto; height:9px; border-radius:9px; background:#F2E8DB; overflow:hidden }
+.sm-bar i{ display:block; height:100%; border-radius:9px }
+.sm-rp{ flex:0 0 auto; width:42px; text-align:right; font-size:12.5px; font-weight:800; color:var(--ink2) }
+.sm-pity{ display:flex; align-items:flex-start; gap:6px; margin-top:9px; font-size:12px; font-weight:600;
+  color:var(--muted); line-height:1.45 }
+.sm-buys{ display:grid; grid-template-columns:1fr 1.25fr; gap:9px; margin:12px 0 8px }
+.sm-buy{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:60px;
+  border-radius:16px; border:2.5px solid; font-weight:900; letter-spacing:-0.02em }
+.sm-buy.one{ background:#FFFDF8; border-color:var(--line2); color:var(--ink2); box-shadow:0 3px 0 #EADBC8 }
+.sm-buy.ten{ background:linear-gradient(#FCE9D2,#F7D8B4); border-color:#EFCFA4; color:#6B4A22; box-shadow:0 3px 0 #E4C79C }
+.sm-buy:active{ transform:translateY(3px); box-shadow:0 1px 0 #E4C79C }
+.sm-bl{ font-size:14.5px }
+.sm-bp{ font-size:12.5px; font-weight:700; opacity:.85 }
+.sm-have{ text-align:center; font-size:12.5px; font-weight:600; color:var(--muted) }
+.sm-have b{ color:var(--mint-d); font-weight:900 }
+.sm-result{ margin-top:14px; padding:13px; background:#FFFDF8; border:2.5px solid var(--line2); border-radius:18px;
+  box-shadow:0 3px 0 #EADBC8 }
+.sm-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; margin-bottom:11px }
+.sm-card{ display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 6px; border-radius:14px;
+  background:var(--smb); border:2px solid var(--sme) }
+.sm-card.pop{ animation:smPop .5s cubic-bezier(.2,1.3,.4,1) both }
+@keyframes smPop{ from{ transform:scale(.62) rotate(-6deg); opacity:0 } to{ transform:scale(1) rotate(0); opacity:1 } }
+.sm-crar{ font-size:11.5px; font-weight:900; color:var(--smk) }
+.sm-cpet{ display:grid; place-items:center }
+.sm-cnm{ font-size:12px; font-weight:800; color:var(--ink2); text-align:center; line-height:1.2 }
+.sm-cdup{ font-size:11px; font-weight:700; color:var(--peach-d) }
+.sm-cnew{ font-size:11px; font-weight:900; color:var(--mint-d) }
+
+/* ---------- v1.5.1 상점 이중 결제(코인·현금) + 보상형 광고 ---------- */
+.shop-card{ align-items:stretch }
+.sc-bs{ flex:0 0 auto; display:flex; flex-direction:column; gap:6px; min-width:92px }
+.sc-bs .sc-b{ width:100%; }
+.sc-b.coin i{ margin-right:4px; display:inline-flex }
+.sc-b:disabled{ opacity:.5 }
+.sc-ad{ margin-top:8px; width:100%; min-height:44px; border-radius:11px; font-size:13px; font-weight:800;
+  background:var(--mint-t); color:var(--mint-d); border:1.5px solid var(--mint-b); box-shadow:0 2px 0 var(--mint-b) }
+.sc-ad:active{ transform:translateY(2px); box-shadow:none }
+@media (max-width:380px){
+  .sc-bs{ min-width:84px }
+  .sc-n{ font-size:14px }
+}

@@ -6,7 +6,8 @@
   "type": "commonjs",
   "scripts": {
     "build:questions": "node tools/build-questions.mjs",
-    "validate": "node tools/validate-questions.mjs"
+    "validate": "node tools/validate-questions.mjs",
+    "build:packs": "node tools/build-packs.mjs"
   },
   "license": "UNLICENSED",
   "author": "박종철 · 제이씨랩(JC Lab)"

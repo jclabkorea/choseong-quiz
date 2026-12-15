@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko" class="web-root">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FDF8F0">
+<meta name="description" content="초성으로 푸는 오늘의 상식 — 매일 10문제, 초성 퀴즈와 4지선다. 웹에서 바로 플레이하고 구글 로그인으로 기기를 이어서.">
+<meta name="format-detection" content="telephone=no">
+<title>초성상식 — 초성으로 푸는 오늘의 상식</title>
+<!-- 저장소 루트에서 열리므로 게임 자원은 실제 위치(app/src/main/assets/www)를 기준으로 잡는다 -->
+<base href="app/src/main/assets/www/">
+<link rel="stylesheet" href="css/app.css?v=1.5.1">
+<link rel="stylesheet" href="css/home-game.css?v=1.5.1">
+<style>
+  /* ── 웹 루트(https://jclabkorea.github.io/choseong-quiz) 전용 프레임 ──
+     · 모바일·태블릿: 화면을 꽉 채운다(앱과 같은 느낌)
+     · PC(820px~): 가운데에 세로로 긴 게임 프레임을 두고 바탕을 살짝 어둡게 깐다 */
+  html.web-root, html.web-root body { background:#EFE4D6; }
+  html.web-root body {
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #FBF2E5 0%, #EFE4D6 60%, #E7DACB 100%);
+    min-height:100dvh;
+  }
+  html.web-root .app { height:100dvh; }
+  @media (min-width:820px) {
+    html.web-root body { display:flex; align-items:center; justify-content:center; padding:24px 0; }
+    html.web-root .app {
+      width:430px; max-width:430px;
+      height:min(880px, calc(100dvh - 48px));
+      border-radius:28px; overflow:hidden;
+      box-shadow:0 24px 60px rgba(74,52,32,.22), 0 4px 14px rgba(74,52,32,.10), 0 0 0 1px #E2D2BE;
+    }
+  }
+  @media (min-width:1280px) {
+    html.web-root .app { width:460px; max-width:460px; height:min(920px, calc(100dvh - 56px)); }
+  }
+  /* 웹에서는 주소창·뒤로가기 안내가 필요 없다 */
+  html.web-root .pl-back { display:none; }
+</style>
+</head>
+<body class="web-root">
+<div class="app" id="app">
+  <div class="screens" id="screens"></div>
+  <div class="layer" id="layer"></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
+
+<script>window.APP_VERSION_TAG = '1.5.1'; window.APP_WEB_ROOT = true;</script>
+<script src="js/questions-data.js?v=1.5.1"></script>
+<script src="js/variants.js?v=1.5.1"></script>
+<script src="js/ui.js?v=1.5.1"></script>
+<script src="js/mascots.js?v=1.5.1"></script>
+<script src="js/store.js?v=1.5.1"></script>
+<script src="js/analytics.js?v=1.5.1"></script>
+<script src="js/leaderboard.js?v=1.5.1"></script>
+<script src="js/remote.js?v=1.5.1"></script>
+<script src="js/sound.js?v=1.5.1"></script>
+<script src="js/auth.js?v=1.5.1"></script>
+<script src="js/webauth.js?v=1.5.1"></script>
+<script src="js/pvp.js?v=1.5.1"></script>
+<script src="js/chest-ui.js?v=1.5.1"></script>
+<script src="js/prefetch.js?v=1.5.1"></script>
+<script src="js/quiz.js?v=1.5.1"></script>
+<script src="js/screens.js?v=1.5.1"></script>
+<script src="js/app.js?v=1.5.1"></script>
+</body>
+</html>

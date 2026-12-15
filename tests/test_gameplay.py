@@ -117,6 +117,21 @@ def play_set(page, correct_fn, limit=40):
     return page.is_visible(".scr.on .rs")
 
 
+def Store_ok(page):
+    """가방 화면 수량이 실제 보유량과 같은지"""
+    return page.evaluate("""() => {
+      const rows = [].map.call(document.querySelectorAll('.bag-card'), (c) => c.innerText);
+      const keys = ['syll', 'remove', 'meaning', 'time', 'double', 'shield', 'key', 'summon'];
+      const names = ['음절 공개권', '오답 절반 제거권', '뜻 힌트권', '시간 +5초', '점수 2배', '출석 보호권', '상자 열쇠', '캐릭터 소환권'];
+      for (let i = 0; i < keys.length; i++) {
+        const r = rows.find((t) => t.indexOf(names[i]) >= 0);
+        if (!r) return false;
+        if (r.indexOf(String(Store.itemCount(keys[i]))) < 0) return false;
+      }
+      return true;
+    }""")
+
+
 def main():
     global PORT
     httpd, url = serve()
@@ -310,6 +325,143 @@ def main():
                 check(page.evaluate("() => Leaderboard.sort()") == "score", "[%d] 상식력 정렬 전환" % w)
                 check(page.evaluate("() => Analytics.count('screen_view')") > 3, "[%d] 화면 이동 screen_view 기록" % w,
                       page.evaluate("() => Analytics.count('screen_view')"))
+
+                # ── 6) v1.5.1 편지함 → 가방 지급 ──
+                page.evaluate("() => { Store.state.letters = []; Store.letterDebugAdd({ coins: 500, items: { syll: 2 }, chest: 'rare' }); App.go('mailbox'); }")
+                page.wait_for_timeout(320)
+                page.evaluate("() => { App.go('mailbox'); }")
+                page.wait_for_timeout(260)
+                check(page.locator(".mb-item").count() >= 1, "[%d] 편지함에 편지 1통" % w, page.locator(".mb-item").count())
+                check(page.locator(".gbadge.wide").count() >= 1 or "선물" in page.inner_text(".scr.on"), "[%d] 편지 선물 표시" % w)
+                info = page.evaluate("""() => {
+                  const l = Store.letters().find((x) => !x.claimed && x.reward) || Store.letters()[0];
+                  return l ? { id: l.id, reward: l.reward, unread: Store.letterCounts().unread,
+                               coins: Store.coins(), syll: Store.itemCount('syll') } : null;
+                }""")
+                check(bool(info), "[%d] 받을 편지 찾음" % w, info)
+                page.click('[data-act="mail:open"][data-id="%s"]' % info["id"])
+                page.wait_for_timeout(300)
+                check(page.is_visible('[data-act="letter:open"]'), "[%d] 편지 열기 버튼" % w)
+                page.click('[data-act="letter:open"]')
+                page.wait_for_timeout(520)
+                check(page.is_visible("#chestModal.on"), "[%d] 선물 상자 개봉 연출" % w)
+                page.evaluate("() => ChestUI.fastForward()")
+                page.wait_for_timeout(800)
+                page.click('[data-act="letter:take"]')
+                page.wait_for_timeout(420)
+                after = page.evaluate("""() => ({
+                  coins: Store.coins(), syll: Store.itemCount('syll'),
+                  unread: Store.letterCounts().unread,
+                  claimed: (Store.letters().find((x) => x.id === arguments[0]) || {}).claimed
+                })""".replace("arguments[0]", "'" + info["id"] + "'"))
+                want_coins = (info["reward"] or {}).get("coins", 0) or 0
+                want_syll = ((info["reward"] or {}).get("items") or {}).get("syll", 0) or 0
+                check(after["coins"] >= info["coins"] + want_coins, "[%d] 편지 받기 → 코인 지급" % w, [info, after, want_coins])
+                check(after["syll"] >= info["syll"] + want_syll, "[%d] 편지 받기 → 아이템 지급(가방)" % w, [info, after, want_syll])
+                check(after["claimed"] is True, "[%d] 받은 편지는 수령 표시" % w, after)
+                check(after["unread"] <= max(0, info["unread"] - 1), "[%d] 읽음 처리" % w, [info["unread"], after["unread"]])
+                page.evaluate("() => App.go('bag')")
+                page.wait_for_timeout(300)
+                check(page.locator(".bag-card").count() >= 6, "[%d] 가방에 아이템 6종 이상" % w, page.locator(".bag-card").count())
+                check(Store_ok(page), "[%d] 가방 수량이 편지 보상과 일치" % w)
+
+                # ── 7) 희귀 이상 캐릭터 소환 ──
+                summ = page.evaluate("""() => {
+                  Store.addCoins(20000);
+                  const rates = Store.summonRates();
+                  const pctSum = rates.reduce((n, r) => n + r.pct, 0);
+                  const before = Store.coins();
+                  const r1 = Store.summon(1);
+                  return { rates: rates.map(r => r.key), pctSum, before, after: Store.coins(), ok: r1.ok, one: r1.results && r1.results[0] };
+                }""")
+                check(sum(pctSum_appx for pctSum_appx in [summ["pctSum"]]) == 100, "[%d] 소환 확률 합 100%%" % w, summ["pctSum"])
+                check("rare" in summ["rates"] and "epic" in summ["rates"] and "legend" in summ["rates"] and "myth" in summ["rates"],
+                      "[%d] 희귀·에픽·전설·초월 등급" % w, summ["rates"])
+                check(summ["ok"] and summ["one"], "[%d] 1회 소환 성공" % w, summ)
+                check(summ["after"] < summ["before"], "[%d] 소환에 코인 사용" % w, [summ["before"], summ["after"]])
+                ten = page.evaluate("""() => {
+                  const r = Store.summon(10);
+                  const dup = (r.results || []).filter(x => x.dup).length;
+                  const refund = (r.results || []).reduce((n, x) => n + (x.dup ? x.refund : 0), 0);
+                  return { ok: r.ok, n: (r.results || []).length, dup, refund };
+                }""")
+                check(ten["ok"] and ten["n"] == 10, "[%d] 10회 소환 10종" % w, ten)
+                check(ten["dup"] == 0 or ten["refund"] > 0, "[%d] 중복이면 코인 환급" % w, ten)
+
+                # ── 8) 11레벨+ 확장 팩 프리페치 ──
+                pack = page.evaluate("""async () => {
+                  Prefetch.reset && Prefetch.reset();
+                  const r0 = await new Promise((res) => Prefetch.loadFile('data/packs/lv11.json', (err, added, n) => res({ err, added, n })));
+                  const st = Prefetch.status();
+                  const items = (window.__packItems || []).slice(0, 3);
+                  return { loaded: r0, count: st.count };
+                }""")
+                check(pack["loaded"] and pack["loaded"]["err"] is None and pack["loaded"]["n"] >= 200, "[%d] 확장 팩 200문항 프리페치" % w, pack)
+                check(pack["count"] >= 200, "[%d] 팩 문항수 집계" % w, pack["count"])
+                band = page.evaluate("() => ({ band: Store.levelBand(11), pool: (window.QUESTIONS_BANK ? Store.poolForLevel(window.QUESTIONS_BANK.items, 11).length : 0) })")
+                check(band["pool"] > 0, "[%d] 11레벨 풀 구성" % w, band)
+
+                # ── 9) 웹 구글 로그인 분기 ──
+                web = page.evaluate("""() => ({
+                  isWeb: Auth.isWeb ? Auth.isWeb() : null,
+                  hasWebAuth: !!window.WebAuth,
+                  available: window.WebAuth ? WebAuth.available() : null,
+                  fallback: window.WebAuth ? typeof WebAuth.signIn === 'function' : false,
+                  native: window.WebAuth ? WebAuth.status().native : null
+                })""")
+                check(web["isWeb"] is True, "[%d] 웹 환경 감지" % w, web)
+                check(web["hasWebAuth"], "[%d] 웹 구글 로그인 모듈" % w, web)
+                check(web["fallback"], "[%d] 팝업·리다이렉트 로그인 경로" % w, web)
+                check(web["native"] is False, "[%d] 웹에서는 네이티브 브리지 미사용" % w, web)
+
+
+                # ── 10) 진행 중 퀴즈 → 상점 → 뒤로가기 → 같은 문제로 복귀 (#5303 · #5311) ──
+                page.evaluate("() => App.go('home', {replace:true})")
+                page.wait_for_timeout(260)
+                page.click('[data-act="daily:start"]')
+                page.wait_for_timeout(380)
+                qid = page.evaluate("() => { const s = Session.get(); return s ? { id: s.q.id, i: s.i, mode: s.q.answerMode } : null }")
+                check(bool(qid), "[%d] 퀴즈 진행 중" % w, qid)
+                page.click('[data-act="q:hint"]')
+                page.wait_for_timeout(320)
+                check(page.is_visible('[data-act="shop:open"]'), "[%d] 힌트 시트에 상점 링크" % w)
+                page.click('[data-act="shop:open"]')
+                page.wait_for_timeout(360)
+                check(page.evaluate("() => App.state.screen") == "shop", "[%d] 상점으로 이동" % w)
+                check(not page.is_visible(".sheet"), "[%d] 상점 진입 시 바텀시트 닫힘" % w)   # #5311
+                shown = page.evaluate("() => document.querySelectorAll('.sc-b').length")
+                check(shown >= 4, "[%d] 상점 구매 버튼 표시" % w, shown)
+                page.evaluate("() => { Store.addCoins(1000); App.render(); }")
+                page.wait_for_timeout(200)
+                page.click('[data-act="shop:buy"][data-id="syll1"][data-method="coin"]')
+                page.wait_for_timeout(300)
+                page.click('[data-act="shop:buyok"]')
+                page.wait_for_timeout(400)
+                check(page.evaluate("() => Store.itemCount('syll')") >= 1, "[%d] 상점에서 구매 완료" % w)
+                page.click('[data-act="back"]')      # 상단 < 뒤로가기
+                page.wait_for_timeout(360)
+                back = page.evaluate("() => { const s = Session.get(); return { screen: App.state.screen, id: s ? s.q.id : null, i: s ? s.i : null, sheet: !!document.querySelector('.sheet') } }")
+                check(back["screen"] == "quiz", "[%d] 상점 뒤로가기 → 퀴즈 복귀" % w, back)      # #5303
+                check(back["id"] == qid["id"], "[%d] 같은 문제 유지" % w, [qid, back])
+                check(back["sheet"] is False, "[%d] 복귀 시 바텀시트 닫힘" % w, back)
+                # 기기 백버튼 경로도 확인: 퀴즈 → 상점 → AndroidBack → 퀴즈
+                page.evaluate("() => App.go('shop')")
+                page.wait_for_timeout(300)
+                page.evaluate("() => window.AndroidBack()")
+                page.wait_for_timeout(320)
+                hw = page.evaluate("() => { const s = Session.get(); return { screen: App.state.screen, id: s ? s.q.id : null } }")
+                check(hw["screen"] == "quiz" and hw["id"] == qid["id"], "[%d] 기기 백버튼도 퀴즈로 복귀" % w, hw)
+                # 시트가 열린 채 다른 화면으로 가면 시트는 닫힌다
+                page.evaluate("() => App.go('home')")
+                page.wait_for_timeout(260)
+                page.click('[data-act="att:open"]')
+                page.wait_for_timeout(320)
+                check(page.is_visible(".sheet"), "[%d] 출석 시트 열림" % w)
+                page.evaluate("() => App.go('mallbox' in window ? 'shop' : 'shop')")
+                page.wait_for_timeout(320)
+                check(not page.is_visible(".sheet"), "[%d] 화면 이동 시 열린 시트 자동 닫힘" % w)
+                page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
+                page.wait_for_timeout(240)
 
                 check(not console, "[%d] 콘솔 오류 0건" % w, "; ".join(console[:3]))
                 ctx.close()

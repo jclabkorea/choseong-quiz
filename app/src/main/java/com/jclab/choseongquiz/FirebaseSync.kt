@@ -310,7 +310,14 @@ object FirebaseSync {
     private val DAILY_FIELDS = setOf(
         "app_open", "home_view", "quiz_start", "answer", "correct", "wrong", "giveup",
         "hint_free", "hint_ad", "set_complete", "q1_done", "q10_done",
-        "ad_interstitial", "ad_rewarded"
+        "ad_banner", "ad_interstitial", "ad_rewarded"
+    )
+
+    /** 상점 상품 ID — stats_daily 에 상품별 결제 건수(iap_<id>)를 남길 때 쓴다(규칙 허용 목록과 같아야 함). */
+    private val IAP_PRODUCTS = setOf(
+        "removeads", "pass", "syll1", "syll5", "remove5", "meaning5",
+        "time5", "double3", "shield2", "theme-paper", "summon_ticket",
+        "char_epic", "char_legend", "char_myth"
     )
 
     private fun dayKey(): String =
@@ -404,7 +411,15 @@ object FirebaseSync {
             "correct" -> daily["correct"] = inc
             "wrong" -> daily["wrong"] = inc
             "hint_free", "hint_ad", "quiz_start", "home_view", "app_open",
-            "set_complete", "q1_done", "q10_done", "ad_interstitial", "ad_rewarded" -> daily[key] = inc
+            "set_complete", "q1_done", "q10_done", "ad_banner", "ad_interstitial", "ad_rewarded" -> daily[key] = inc
+            /* v1.5.1 — 현금 결제(테스트 결제 포함). 건수 + 금액 + 상품별 건수를 한 문서에 남긴다. */
+            "iap" -> {
+                daily["iap_count"] = inc
+                val krw = data.optInt("krw", 0).coerceIn(0, 1_000_000).toLong()
+                if (krw > 0) daily["iap_krw"] = FieldValue.increment(krw)
+                val pid = data.optString("product")
+                if (IAP_PRODUCTS.contains(pid)) daily["iap_" + pid] = inc
+            }
             else -> if (DAILY_FIELDS.contains(key)) daily[key] = inc else return
         }
 
@@ -412,6 +427,20 @@ object FirebaseSync {
             db.collection("stats_daily").document(day)
                 .set(daily, SetOptions.merge())
         }.onFailure { Log.w(TAG, "stats_daily 쓰기 실패: ${it.message}") }
+
+        /* 매출 상세 로그 — purchases(관리자만 읽기). 규칙 게시 전에는 조용히 실패한다. */
+        if (key == "iap") {
+            val row = hashMapOf<String, Any>(
+                "product" to data.optString("product").take(32),
+                "krw" to data.optInt("krw", 0).coerceIn(0, 1_000_000),
+                "platform" to data.optString("platform").take(12),
+                "at" to Timestamp.now()
+            )
+            val uid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
+            if (!uid.isNullOrBlank()) row["uid"] = uid
+            runCatching { db.collection("purchases").add(row) }
+                .onFailure { Log.w(TAG, "purchases 쓰기 실패: ${it.message}") }
+        }
 
         if (key == "answer") {
             val qid = data.optString("qid")
