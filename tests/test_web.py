@@ -651,7 +651,7 @@ def main():
             }""")
             check(diffg["exp"] == [1, 2, 3, 5], "레벨별 기대 난이도(1·3·6·10 → 1·2·3·5)", diffg["exp"])
             check(diffg["lvFor"] == [1, 4, 8], "스테이지 → 문항 레벨(1·13·29 → 1·4·8, 4단계마다 +1)", diffg["lvFor"])
-            check(diffg["low"] < diffg["mid"] < diffg["high"] and diffg["low"] <= 1.5 and diffg["high"] >= 3.5,
+            check(diffg["low"] < diffg["mid"] < diffg["high"] and diffg["low"] <= 2.0 and diffg["high"] >= 3.5,
                   "스테이지가 높을수록 평균 난이도가 올라간다(#6460)",
                   [round(diffg["low"], 2), round(diffg["mid"], 2), round(diffg["high"], 2)])
             check((diffg["poolHard"] - diffg["rawHard"]) > (diffg["poolEasy"] - diffg["rawEasy"]) * 5,

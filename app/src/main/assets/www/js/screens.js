@@ -365,18 +365,19 @@ var Screens = (function () {
 
         /* v1.5.4 #5986 — 세 영역(① 레벨별 · ② 주제별 · ③ 1:1 대결)을 각각 다른 톤의 카드로 뚜렷이 구분 */
         '<button class="modecard mlevel" data-act="daily:start">' +
-          '<span class="ml-ic">' + I('arrow', 22, 2.4) + '</span>' +
           '<span class="ml-tx">' +
             '<b><i class="mno">1</i>레벨별 게임</b>' +
             '<em>Lv.' + lv.level + ' 도전 · 5주제 골고루 10문제' + (solved ? ' · 오늘 ' + solved + '/10' : '') + '</em>' +
           '</span>' +
           '<span class="ml-go">바로 시작<i>›</i></span>' +
         '</button>' +
+        '<span class="mgap" aria-hidden="true"></span>' +
 
         '<section class="modecard mtopic">' +
           '<div class="mt-head"><b><i class="mno">2</i>주제별 게임</b><em>주제를 누르면 바로 시작</em></div>' +
           '<div class="mt-chips">' + chips + '</div>' +
         '</section>' +
+        '<span class="mgap" aria-hidden="true"></span>' +
 
         '<section class="modecard mpvp">' +
           '<div class="mt-head"><b><i class="mno">3</i>1:1 대결</b>' +
