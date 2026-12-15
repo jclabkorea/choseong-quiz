@@ -127,25 +127,28 @@
   clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%) }
 
 /* v1.5.6 #6249 — 스테이지 맵 왼쪽 위 퀵아이콘(편지함·가방·출석·퀴즈패스·상점·캐릭터 도감)
-   · 2열×3줄 → 세로 한 줄(1열×6줄). 아이콘 왼쪽 + 글씨 오른쪽의 가로형 버튼
+   · 2열×3줄 → 세로 한 줄(1열×6줄)
    · v1.5.7 #6472 — 가로만 조금 줄이고(80→74px) 세로는 조금 키운다(30→33px). 글씨는 11.5px 유지
+   · v1.5.8 #6534 — 가로를 더 줄이고(74→58px) 세로를 더 키운다(33→38px). 가로형(아이콘+글씨)으로는
+     58px 안에 '출석보상'(4자)이 들어가지 않아 아이콘 위·글씨 아래의 세로 배치로 바꾼다.
+     시작 위치도 12→18px 로 내려 상단 프로필 Lv 배지와의 간격을 넓힌다
    · 배지(450·D1·Lv.1)는 오른쪽 위 바깥 모서리에 걸쳐 아이콘·글씨를 가리지 않는다
-   · 6줄 전체 높이 204px — 지도 영역(최소 148px·최대 300px) 안에서 Lv 배지·보물상자와 겹치지 않게
-     좁은 화면(max-height:640px)에서는 높이만 줄인다 */
+   · 6줄 전체 높이 248px — 지도 영역(최소 148px·최대 300px) 안에서 Lv 배지·보물상자와 겹치지 않게
+     좁은 화면(700px 이하)에서는 높이를 35px, 640px 이하에서는 33px 로 줄인다 */
 .gquick{
-  position:absolute; left:12px; top:12px; z-index:3;
-  display:flex; flex-direction:column; gap:6px;
+  position:absolute; left:12px; top:18px; z-index:3;
+  display:flex; flex-direction:column; gap:4px;
 }
 .gqbtn{
-  position:relative; width:74px; height:33px; border-radius:10px;
-  display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:4px; padding:0 6px 0 5px;
+  position:relative; width:58px; height:38px; border-radius:10px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:1px 2px;
   background:linear-gradient(#FFFDF8,#FBF1E4); border:2px solid #E0C8A8;
   box-shadow:0 2px 0 #DCC2A0, inset 0 1.5px 0 #fff;
 }
 .gqbtn:active{ transform:translateY(2px); box-shadow:none }
 .gqic{ position:relative; display:flex; flex:0 0 16px; color:var(--ink2); line-height:0 }
 .gqic svg{ width:16px; height:16px }
-.gqlbl{ font-size:11.5px; line-height:1; font-weight:900; color:#7A5A25; letter-spacing:-.04em; white-space:nowrap }
+.gqlbl{ font-size:11px; line-height:1.2; font-weight:900; color:#7A5A25; letter-spacing:-.05em; white-space:nowrap }
 /* 배지(450·Lv.1·D2)는 아이콘이 아니라 버튼 바깥 모서리에 걸치게 — 가방 그림을 가리지 않는다 */
 .gqbadge{
   position:absolute; top:-5px; right:-5px;
@@ -153,7 +156,13 @@
   background:var(--peach); color:#fff; font-size:8.5px; font-weight:900; line-height:12px; text-align:center;
   border:1.5px solid #FFF6E9; box-shadow:0 1px 0 var(--peach-d); white-space:nowrap;
 }
-@media (max-height:640px){ .gquick{ top:8px; gap:4px } .gqbtn{ height:29px } }
+@media (max-height:700px){ .gquick{ top:16px; gap:3px } .gqbtn{ height:35px; gap:0; padding:0 1px } }
+@media (max-height:640px){ .gquick{ top:8px; gap:3px } .gqbtn{ height:33px; gap:0; padding:0 1px }
+  .gqic{ flex:0 0 14px } .gqic svg{ width:14px; height:14px } .gqlbl{ font-size:10.5px } }
+/* v1.5.8 #6534 — 큰 글씨(설정 > 글씨 크게, .app.big = zoom 1.12)는 화면을 1/1.12 로 줄여 쓰므로
+   지도 영역이 그만큼 좁아진다(미디어쿼리는 원래 높이를 보므로 따로 줄인다). 6줄이 보물상자에 닿지 않게 한 단계 작게 */
+.app.big .gquick{ top:14px; gap:3px }
+.app.big .gqbtn{ height:34px; gap:0; padding:0 1px }
 
 /* 캐릭터 탑승 */
 .ghero{
@@ -785,14 +794,16 @@
 .modecard:active{ transform:translateY(3px) }
 
 /* 내용 묶음 — 화면이 길면 가운데로 모아 위아래 빈 공간이 한쪽에 몰리지 않게 */
-/* v1.5.7 #6502 — ①②③ 세 구역을 확실히 떼어 놓는다. 남는 아래 여백을 두 칸(최대 96px)이 나눠 가져
-   간격이 14px → 최대 118px 로 벌어지고, 화면이 짧으면(412×749·360×680) 자동으로 0까지 줄어 스크롤이 생기지 않는다. */
+/* v1.5.7 #6502 — ①②③ 세 구역 사이에 남는 아래 여백을 나눠 갖는 칸(.mgap)을 둔다.
+   v1.5.8 #6534 — 두 칸이 나눠 갖던 여백이 너무 멀어(최대 118px), 칸을 24px 로 줄여 간격을 52px 로 당긴다.
+   화면이 짧으면 자동으로 0까지 줄어 스크롤이 생기지 않는다. */
 .mmain{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-start; gap:14px }
-.mgap{ flex:1 1 auto; min-height:0; max-height:90px }
+.mgap{ flex:1 1 auto; min-height:0; max-height:24px }
 
 /* ① 레벨별 게임 — 가장 큰 살구색 카드 */
+/* v1.5.8 #6534 — 부제목에서 조금 내린다(간격 14 → 32px) */
 .mlevel{
-  position:relative; display:flex; align-items:center; gap:10px; min-height:88px; padding:12px;
+  position:relative; display:flex; align-items:center; gap:10px; min-height:88px; padding:12px; margin-top:18px;
   color:#fff; background:linear-gradient(#F9CDB6 0%,#F0A987 48%,#EA9C77 100%);
   border-color:#E0926E; box-shadow:0 5px 0 #C97A57, 0 12px 18px -10px rgba(201,122,87,.55), inset 0 3px 0 rgba(255,255,255,.7);
 }

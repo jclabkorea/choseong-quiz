@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.5.7';
+  var APP_VERSION = '1.5.8';
 
   /* ---------- v1.5.4 성급 표시 ----------
      채운 별 = 지금 성급, 빈 별 = 이 등급의 최대 성급 */

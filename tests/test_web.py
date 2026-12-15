@@ -238,9 +238,19 @@ def main():
             # v1.5.6 #6249 — 2열×3줄 → 세로 한 줄(1열×6줄), 낮고 넓은 가로형 버튼, 글씨 확대
             check(bool(quick) and len(set(quick["lefts"])) == 1 and len(set(quick["tops"])) == 6 and len(set(quick["hei"])) == 1,
                   "퀵아이콘 세로 한 줄(1열×6줄)(#6249)", quick and (quick["lefts"], quick["tops"]))
-            # v1.5.7 #6472 — 가로만 조금 줄이고(80→74px) 세로는 조금 키운다(30→33px)
-            check(bool(quick) and all(72 <= w <= 78 for w in quick["wid"]) and all(32 <= h <= 35 for h in quick["hei"]),
-                  "퀵아이콘 가로 74·세로 33px(#6472)", quick and (quick["wid"], quick["hei"]))
+            # v1.5.8 #6534 — 가로를 더 줄이고(74→58px) 세로를 더 키운다(33→38px).
+            # 58px 안에 '출석보상'이 가로로 들어가지 않아 아이콘 위·글씨 아래의 세로 배치가 되었다
+            check(bool(quick) and all(56 <= w <= 62 for w in quick["wid"]) and all(36 <= h <= 40 for h in quick["hei"]),
+                  "퀵아이콘 가로 58·세로 38px(#6534)", quick and (quick["wid"], quick["hei"]))
+            qlay = page.evaluate("""() => [].map.call(document.querySelectorAll('.gqbtn'), (e) => {
+              const ic = e.querySelector('.gqic').getBoundingClientRect();
+              const lb = e.querySelector('.gqlbl').getBoundingClientRect();
+              const bb = e.getBoundingClientRect();
+              return { below: Math.round(lb.top - ic.bottom), l: Math.round(lb.left - bb.left),
+                       r: Math.round(bb.right - lb.right), b: Math.round(bb.bottom - lb.bottom) };
+            })""")
+            check(bool(qlay) and all(x["below"] >= 0 for x in qlay) and all(x["l"] >= 1 and x["r"] >= 1 for x in qlay),
+                  "퀵아이콘은 아이콘 위·글씨 아래 세로 배치(#6534)", qlay)
             check(bool(quick) and min(quick["fs"]) >= 11 and all(c <= 0 for c in quick["clip"]),
                   "퀵아이콘 글씨 11px 이상·잘림 없음(#6249)", quick and (quick["fs"], quick["clip"]))
             gapsq = page.evaluate("""() => {
@@ -259,8 +269,9 @@ def main():
               return { lvl: Math.round(q.top - lv.bottom), chest: Math.round(ch.top - q.bottom),
                        node: Math.round(node.left - q.right), h: Math.round(q.height) };
             }""")
-            check(qspace["lvl"] >= 2 and qspace["chest"] >= 4 and qspace["node"] >= 8,
-                  "퀵아이콘 줄이 Lv 배지·보물상자·지도 노드와 겹치지 않음(#6249)", qspace)
+            # v1.5.8 #6534 — 시작 위치를 12→18px 로 내려 프로필 Lv 배지와의 간격을 넓힌다(2px → 12px 이상)
+            check(qspace["lvl"] >= 12 and qspace["chest"] >= 4 and qspace["node"] >= 8,
+                  "퀵아이콘 줄이 Lv 배지·보물상자·지도 노드와 겹치지 않음(#6249·#6534)", qspace)
             budge = page.evaluate("""() => {
               const box = document.querySelector('.gquick');
               return [].map.call(box.querySelectorAll('.gqbadge'), (e) => {

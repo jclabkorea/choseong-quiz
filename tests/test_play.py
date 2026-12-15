@@ -226,7 +226,8 @@ HOME_NOSCROLL = [(412, 800), (412, 915), (360, 780), (360, 680)]
 
 
 def check_home_noscroll(page):
-    """홈은 어느 기기 높이에서도 세로 스크롤이 없어야 한다(v1.5.3 #5456)."""
+    """홈은 어느 기기 높이에서도 세로 스크롤이 없어야 한다(v1.5.3 #5456).
+       v1.5.8 #6534 — 더해: 왼쪽 위 퀵메뉴가 Lv 배지·보물상자·지도 노드와 겹치지 않고 글씨가 잘리지 않는지."""
     vp = page.viewport_size
     for (w, h) in HOME_NOSCROLL:
         page.set_viewport_size({"width": w, "height": h})
@@ -237,6 +238,26 @@ def check_home_noscroll(page):
           return { s: g.scrollHeight, c: g.clientHeight };
         }""")
         check(bool(m) and m["s"] <= m["c"], "홈 무스크롤 %d×%d" % (w, h), m)
+        q = page.evaluate("""() => {
+          const box = document.querySelector('.gquick');
+          if (!box) return null;
+          const r = box.getBoundingClientRect();
+          const btns = [].map.call(box.querySelectorAll('.gqbtn'), (e) => e.getBoundingClientRect());
+          const lv = document.querySelector('.glvl').getBoundingClientRect();
+          const ch = document.querySelector('.gchestzone').getBoundingClientRect();
+          const node = document.querySelector('.gnode.now');
+          return { lvl: Math.round(r.top - lv.bottom), chest: Math.round(ch.top - r.bottom),
+                   node: node ? Math.round(node.getBoundingClientRect().left - r.right) : 99,
+                   w: Math.round(btns[0].width), h: Math.round(btns[0].height),
+                   tall: btns[0].height > btns[0].width,
+                   clip: [].map.call(box.querySelectorAll('.gqlbl'),
+                                     (e) => (e.scrollWidth - e.clientWidth) + (e.scrollHeight - e.clientHeight)) };
+        }""")
+        check(bool(q) and q["lvl"] >= 10 and q["chest"] >= 4 and q["node"] >= 8 and max(q["clip"]) <= 0,
+              "퀵메뉴 %d×%d — Lv 배지 %d·보물상자 %d·노드 %dpx, 글씨 잘림 없음(#6534)"
+              % (w, h, q["lvl"], q["chest"], q["node"]) if q else "퀵메뉴 없음", q)
+        check(bool(q) and q["h"] >= 34 and q["w"] <= 62,
+              "퀵메뉴 %d×%d — 전보다 세로로 큰 버튼(%d×%d)(#6534)" % (w, h, q["w"], q["h"]) if q else "퀵메뉴 없음", q)
     page.set_viewport_size(vp)
     page.wait_for_timeout(240)
 

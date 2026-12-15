@@ -294,17 +294,20 @@ def main():
                 check(page.is_visible('[data-act="pvp:start"][data-v="online"]'), "[%d] ③ 온라인 대결" % w)
                 check(page.is_visible('[data-act="pvp:start"][data-v="ai"]'), "[%d] ④ AI와 1:1" % w)
                 check(page.is_visible('[data-act="pvp:start"][data-v="friend"]'), "[%d] ⑤ 친구와 1:1" % w)
-                # v1.5.7 #6502 — ①②③ 세 구역을 넉넉히 벌리고, 레벨별 카드 왼쪽 화살표 아이콘은 삭제
+                # v1.5.8 #6534 — ①②③ 간격을 절반으로 당기고(52px), ① 레벨별 게임은 부제목에서 32px 아래로 내린다
                 msp = page.evaluate("""() => {
                   const sc = document.querySelector('.mscroll');
                   const secs = [].map.call(document.querySelectorAll('.mscroll .mmain > .modecard'), (e) => e.getBoundingClientRect());
+                  const lead = document.querySelector('.mlead').getBoundingClientRect();
                   const gaps = [];
                   for (let i = 1; i < secs.length; i++) gaps.push(Math.round(secs[i].top - secs[i - 1].bottom));
-                  return { gaps: gaps, arrow: document.querySelectorAll('.ml-ic').length,
+                  return { gaps: gaps, lead: Math.round(secs[0].top - lead.bottom),
+                           arrow: document.querySelectorAll('.ml-ic').length,
                            overflow: sc ? sc.scrollHeight - sc.clientHeight : -1 };
                 }""")
-                check(len(msp["gaps"]) == 2 and all(50 <= g <= 120 for g in msp["gaps"]) and msp["overflow"] == 0,
-                      "[%d] 게임 모드 3구역 간격 넉넉(50~120px)·잘림 없음(#6502)" % w, msp)
+                check(len(msp["gaps"]) == 2 and all(44 <= g <= 56 for g in msp["gaps"]) and msp["overflow"] == 0,
+                      "[%d] 게임 모드 3구역 간격 52px 로 당김(44~56)·잘림 없음(#6534)" % w, msp)
+                check(28 <= msp["lead"] <= 36, "[%d] ① 레벨별 게임 시작 위치를 32px 아래로(#6534)" % w, msp)
                 check(msp["arrow"] == 0, "[%d] 레벨별 게임 카드 화살표 아이콘 삭제(#6502)" % w, msp["arrow"])
                 check(not page.is_visible('[data-act="pass:pvpopen"]') and not page.is_visible('[data-act="nav:leaderboard"]')
                       and not page.is_visible('[data-act="archive:sheet"]'),
