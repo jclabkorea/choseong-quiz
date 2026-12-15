@@ -1422,3 +1422,238 @@ svg{ display:block }
 
 /* 본 게임 정답 순간 — 슬롯 아래에서 터지는 컨페티 */
 .quiz-conf{ top:62%; }
+
+/* ============================================================
+   v1.4.3 · 일반 퀴즈 게임판 — HUD · 진행 칸 · 큰 정답 칸 · 큰 키패드
+   상단 HUD / 진행 칸 / 문제 / 초성·정답 칸 / 안내 줄 / 키패드 / 도구가
+   화면 높이를 나눠 가지므로(space-between) 가운데 한 덩어리 빈 공간이 없다.
+   ============================================================ */
+.qz{
+  padding-top:calc(8px + env(safe-area-inset-top));
+  padding-bottom:calc(10px + env(safe-area-inset-bottom));
+  justify-content:space-between; gap:6px;
+}
+.qz > *{ flex:0 0 auto }
+
+/* ---- 상단 HUD: 나가기 · 캐릭터 카드 · 문제 수/콤보 ---- */
+.qz-head{ display:flex; flex-direction:column; gap:8px }
+.qz-hud{ display:flex; align-items:center; gap:8px }
+.qz .pl-back{ width:44px; height:44px; flex:0 0 44px; border-width:2px; color:var(--ink2) }
+.qz-card{
+  flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:8px; height:44px;
+  padding:0 10px 0 6px; border-radius:14px; background:var(--card);
+  background-image:linear-gradient(180deg,#F2FAF7 0%,#FFFFFF 72%);
+  border:1.5px solid var(--mint-b); box-shadow:0 2px 0 #F0E3D4;
+}
+.qz-pet{
+  flex:0 0 34px; width:34px; height:34px; display:flex; align-items:flex-end; justify-content:center;
+  animation:bob 2.6s ease-in-out infinite;
+}
+.qz-pet .pet{ width:34px; height:34px }
+.qz-me{ min-width:0; display:flex; flex-direction:column; line-height:1.15 }
+.qz-me b{ font-size:11.5px; font-weight:900; color:var(--mint-d); letter-spacing:-.02em }
+.qz-me em{ font-style:normal; font-size:10.5px; font-weight:700; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.qz-side{ flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:2px }
+.qz-count{
+  font-size:10px; font-weight:800; color:var(--ink4); background:var(--card);
+  border:1.5px solid var(--line); border-radius:20px; padding:2px 9px; box-shadow:0 2px 0 #F0E3D4;
+  white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.qz-count b{ font-size:13px; font-weight:900; color:var(--ink) }
+.qz-count em{ font-style:normal; color:var(--ink4); margin-left:1px }
+.qz-combo, .qz-clock{ font-size:9.5px; font-weight:800; color:var(--ink4); white-space:nowrap; padding:1px 2px }
+.qz-combo.on{ color:var(--peach-d) }
+.qz-clock{ color:var(--mint-d); font-size:11px; font-variant-numeric:tabular-nums }
+.qz-clock.warn{ color:var(--peach-d); animation:urg 1s ease-in-out infinite }
+
+/* ---- 진행 칸 ---- */
+.qz-prog{ display:flex; gap:4px; padding:1px 0 0 }
+.qzseg{ flex:1 1 0; height:7px; border-radius:4px; background:#F0E4D5; transition:background .3s }
+.qzseg.now{ background:var(--butter); box-shadow:0 0 0 2px rgba(235,203,134,.28) }
+.qzseg.ok{ background:var(--mint) }
+.qzseg.no{ background:var(--peach) }
+
+/* ---- 문제 말풍선 ---- */
+.qz-bubble{ margin-top:0 }
+.qz-bubble p{ font-size:16px }
+.qz-bubble p.long{ font-size:14.5px }
+
+/* ---- 초성 · 정답 칸 ---- */
+.qz-answer{ position:relative; display:flex; flex-direction:column; align-items:center; gap:12px; padding:2px 0 }
+.qz-answer.choice{ align-items:stretch; gap:9px }
+.qz-cho{ margin-top:0; gap:10px }
+.qz-cho span{ width:52px; height:52px; font-size:23px; border-radius:14px; border-width:2px }
+.qz-slots{ margin-top:0; gap:12px; width:100%; justify-content:center }
+.qz-slots .slot{ flex:0 1 74px; min-width:0; height:84px; border-radius:18px; border-width:2px }
+.qz-slots .slot .fill{ font-size:30px }
+.qz-slots .slot.next{ border-color:var(--mint); box-shadow:0 0 0 3px rgba(143,195,180,.22), 0 2px 0 #EFE0CF }
+.qz-slots .slot.next .fill{ opacity:1; color:var(--mint-d) }
+.qz-slots.n5 .slot{ flex-basis:58px; height:78px }
+.qz-slots.n5 .slot .fill{ font-size:25px }
+.qz-answer.choice .opts{ gap:10px }
+.qz-answer.choice .opt{ min-height:62px; font-size:15.5px }
+.qz-answer.choice .inspo{ display:none }
+
+/* 정답 점수 칩 — 안내 줄 오른쪽에서 톡 튀어나온다 */
+.qz-pts{
+  flex:0 0 auto; font-size:12px; font-weight:900; color:var(--mint-d); background:#fff;
+  border:1.5px solid var(--mint-b); border-radius:20px; padding:3px 11px;
+  box-shadow:0 2px 0 rgba(143,195,180,.25); white-space:nowrap;
+  animation:ptsPop .45s cubic-bezier(.2,.9,.3,1.35) both;
+}
+@keyframes ptsPop{
+  0%{ opacity:0; transform:translateY(6px) scale(.8) }
+  60%{ opacity:1; transform:translateY(0) scale(1.06) }
+  100%{ opacity:1; transform:none }
+}
+
+/* ---- 안내 줄 ---- */
+.qz-line{
+  display:flex; align-items:center; gap:8px; min-height:40px; padding:0 2px;
+  font-size:11px; font-weight:700; color:var(--ink4);
+}
+.qz-line .hb{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.qz-line .mini-pet{ flex:0 0 34px; width:34px; height:34px; align-self:center }
+.qz-line .mini-pet .pet{ width:34px; height:34px }
+.qz-line .miniLink{ min-height:40px; display:inline-flex; align-items:center; font-size:11px }
+
+/* ---- 키패드 · 도구 ---- */
+.qz-pad{ display:flex; flex-direction:column }
+.qz .tray{ margin-top:0; gap:9px }
+.qz .tile{ height:64px; border-radius:16px; font-size:24px; border-width:2px }
+.qz .tray.three .tile{ height:58px; font-size:21px }
+.qz .kbdwrap{ margin-top:0 }
+.qz .pl-tools{ padding-top:0; gap:9px }
+.qz .tool{ height:48px; font-size:12.5px }
+.qz .gradedbar{ margin-top:0 }
+.qz .gradedbar .grow .fbtn, .qz .gradedbar .grow .cta{ height:48px }
+
+/* ---- 정답·오답 연출 ---- */
+.qz.ok .qz-card{ animation:meWin .8s ease-out }
+.qz.ok .qz-pet{ animation:petJump .8s ease-out }
+.qz.no .qz-answer{ animation:shake .34s }
+.qz.no .qz-line{ color:var(--peach-d) }
+.qz.ok .qz-line{ color:var(--mint-d) }
+
+@media (min-height:840px){
+  .qz .tile{ height:72px; font-size:26px }
+  .qz .tray.three .tile{ height:64px; font-size:23px }
+  .qz-slots .slot{ flex-basis:80px; height:92px }
+  .qz-slots .slot .fill{ font-size:34px }
+  .qz-slots.n5 .slot{ flex-basis:64px; height:84px }
+  .qz-cho span{ width:58px; height:58px; font-size:26px }
+  .qz-bubble p{ font-size:17px }
+  .qz-answer.choice .opt{ min-height:68px; font-size:16px }
+}
+
+/* ============================================================
+   v1.4.3 · 일반 퀴즈 결과 — 캐릭터 표정 · 별점 연출 · 레벨/XP · 큰 버튼 2개
+   ============================================================ */
+.rsz{
+  justify-content:space-between; gap:5px; overflow:hidden;
+  padding:calc(10px + env(safe-area-inset-top)) var(--pad) calc(12px + env(safe-area-inset-bottom));
+}
+.rsz > *{ flex:0 0 auto }
+.rsz-top{ display:flex; align-items:center; gap:8px }
+.rsz-top .rs-kicker{ flex:1 1 auto; min-width:0; margin:0 }
+.rsz-hero{ display:flex; align-items:center; gap:10px; padding:2px 0 }
+.rsz-pet{
+  position:relative; flex:0 0 100px; width:100px; height:100px;
+  display:flex; align-items:flex-end; justify-content:center;
+}
+.rsz-pet .pet{ width:96px; height:96px }
+.rsz-hero.good .rsz-pet{ animation:resJump 1.8s ease-in-out infinite }
+.rsz-hero.mid .rsz-pet{ animation:bob 3.2s ease-in-out infinite }
+.rsz-hero.low .rsz-pet{ animation:resDroop 2.6s ease-in-out infinite; opacity:.9 }
+.rsz-crown{
+  position:absolute; top:-2px; left:50%; transform:translateX(-50%); color:var(--butter-d);
+  z-index:2; display:flex; animation:crownBob 1.6s ease-in-out infinite;
+}
+.rsz-mid{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px }
+.rsz .rs-stars{ margin-top:0; gap:6px }
+.rsz .rs-stars b{ width:26px; height:26px }
+.rsz .rs-stars b.off{ background:#EFE2D2; animation:none }
+.rsz .rs-stars b.on{ animation:starPop .55s cubic-bezier(.2,.9,.3,1.4) both; animation-delay:calc(var(--i) * 130ms + 100ms) }
+@keyframes starPop{
+  0%{ opacity:0; transform:scale(.35) rotate(-28deg) }
+  62%{ opacity:1; transform:scale(1.2) rotate(6deg) }
+  100%{ opacity:1; transform:none }
+}
+.rsz .rs-score{ margin-top:2px }
+.rsz .rs-score b{ font-size:56px }
+.rsz .rs-score em{ font-size:20px }
+.rsz .rs-grade{ margin-top:0; font-size:15px }
+.rsz-hero.low .rs-grade{ color:var(--ink3) }
+.rsz .rs-stats{ margin-top:0 }
+.rsz .rs-stats b{ font-size:16px }
+.rsz-lv{ margin-top:0 }
+.rsz-up{ display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:800; color:var(--mint-d) }
+.rsz-up span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.rsz-words .rs-h, .rsz-wrong .rs-h{ font-size:10.5px }
+.rsz-words .chips{ margin-top:5px }
+.rsz .rs-row{ padding:5px 0 }
+.rsz .rs-ok{ margin-top:2px; font-size:11.5px }
+.rsz .rs-cap{ margin-top:0; font-size:10.5px; line-height:1.45 }
+.rsz-actions{ display:flex; gap:9px }
+.rsz-actions .btn.flat{ flex:1 1 0; height:54px; border-radius:16px; font-size:15px }
+.rsz-actions .cta{ flex:1.3 1 0; height:54px; margin:0; font-size:15.5px }
+.rsz-links{ display:flex; gap:8px }
+.rsz-links .sbtn{ flex:1 1 0 }
+
+/* 보조 버튼 — 44px 이상, 글씨 링크가 아니라 버튼 모양 */
+.sbtn{
+  height:46px; border-radius:14px; display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  font-size:13px; font-weight:800; color:var(--ink2); background:var(--card);
+  border:1.5px solid var(--line2); box-shadow:0 2px 0 #F0E3D4; padding:0 14px; white-space:nowrap;
+}
+.sbtn:active{ transform:translateY(2px); box-shadow:none }
+.sbtn.wide{ width:100%; height:48px; font-size:13.5px }
+
+@media (max-height:820px){
+  .rsz-pet{ flex-basis:86px; width:86px; height:86px }
+  .rsz-pet .pet{ width:82px; height:82px }
+  .rsz .rs-score b{ font-size:46px }
+  .rsz .rs-stars b{ width:22px; height:22px }
+  .rsz .rs-row{ padding:3px 0 }
+  .rsz .rs-w{ font-size:12px }
+  .rsz-actions .btn.flat, .rsz-actions .cta{ height:52px }
+}
+
+/* ============================================================
+   v1.4.3 · 터치 영역 — 손가락으로 누를 수 있는 최소 높이
+   일반 버튼·링크 40px 이상, 주요 버튼(.cta·.btn·.sbtn·.tool·.fbtn·.sh-next) 48px 이상.
+   작은 글씨 링크(홈으로·공유하기 등)를 없애고 모든 누를 것을 버튼 크기로 맞춘다.
+   ============================================================ */
+.pl-back{ width:44px; height:44px; flex:0 0 44px }
+.iconbtn{ width:44px; height:44px; flex:0 0 44px }
+.gear{ width:44px; height:44px; flex:0 0 44px }
+.avatar{ width:44px; height:44px; flex:0 0 44px }
+.btn, .cta{ min-height:48px }
+.cta.small, .fbtn, .sbtn, .sh-next, .tool, .rw, .sc-b{ height:48px }
+button.chip, .catchip, .missline{ height:40px }
+.catchip{ padding:0 11px }
+button.chip{ padding:0 12px }
+.mapall{ min-height:40px; display:inline-flex; align-items:center }
+.linkbtn{
+  min-height:40px; display:inline-flex; align-items:center; justify-content:center;
+  padding:0 6px;
+}
+.morebtn{ min-height:40px; padding:0 2px }
+.tab{ height:40px }
+.segmented{ padding:3px }
+.segmented button{ height:40px }
+.pf-nick{ min-height:40px }
+.pf-id{ min-height:40px; padding:0 10px }
+.pf-hero .ph-btn{ height:40px }
+.pvp-pl .tool{ height:48px }
+.pvpflash .linkbtn{ min-height:40px }
+.chest{ height:48px }
+/* 결과 — 점수 숫자와 등급 글이 겹치지 않게 줄 높이를 확보 */
+.rsz .rs-score b{ line-height:1.12 }
+.rsz .rs-grade{ margin-top:4px }
+/* 결과 — 레벨 카드의 이번 판 XP */
+.rsz-xp{
+  font-style:normal; margin-left:8px; margin-right:auto; font-size:10.5px; font-weight:900;
+  color:var(--mint-d); background:var(--mint-t); border-radius:8px; padding:2px 8px;
+}
+.rsz-lv .pvlv-top{ align-items:center }

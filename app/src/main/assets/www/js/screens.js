@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.4.2';
+  var APP_VERSION = '1.4.3';
 
   var STAGE_NAMES = {
     '역사': ['선사와 고대', '삼국과 남북국', '고려와 조선', '조선 후기와 개항'],
@@ -259,47 +259,78 @@ var Screens = (function () {
       '<span>지난 문제 다시 풀기</span><span class="go">최근 7일 중 ' + done7 + '일 완료</span></button>';
   }
 
-  /* ---------- Q03·Q04 풀이 ---------- */
+  /* ---------- Q03·Q04 풀이 (v1.4.3 게임판) ---------- */
+  /* 상단 HUD(나가기·캐릭터·진행도·콤보) → 진행 칸 → 문제 → 초성·정답 칸 → 안내 줄 → 키패드 → 도구.
+     여백은 이 구간들이 화면 높이를 나눠 가지므로(space-between) 가운데 한 덩어리 빈 공간이 생기지 않는다. */
   function quiz() {
     var s = Session.get();
     if (!s) return '<section class="scr on"></section>';
     var q = s.q;
     var total = s.items.length;
+    var lv = Store.levelInfo();
+    var combo = Session.combo();
+    var g = s.lastGrade;
+    var mods = s.graded ? (g && g.ok ? ' ok' : ' no') : '';
+    var title = (s.kind === 'daily' && s.date === UI.date.today()) ? '오늘의 10문제'
+      : (s.title || (s.kind === 'stage' ? stageName(s.cat, s.stage) + ' ' + s.stage + '단계'
+        : (s.kind === 'wrong' ? '오답 다시 풀기' : '지난 문제')));
 
     var right = s.timerTotal
-      ? '<span class="combo' + (s.timerLeft <= 5 ? ' warn' : '') + '" id="timer">' + s.timerLeft + '초</span>'
-      : '<span class="combo' + (Session.combo() > 1 ? ' on' : '') + '">콤보 ' + Session.combo() + '</span>';
+      ? '<span class="qz-clock' + (s.timerLeft <= 5 ? ' warn' : '') + '" id="timer">' + s.timerLeft + '초</span>'
+      : '<span class="qz-combo' + (combo > 1 ? ' on' : '') + '">콤보 ' + combo + '</span>';
 
-    var tag = q.category + (q.variant ? ' · ' + (q.variantMode === 'choice' ? '4지선다' : '초성') + ' 변형' : '');
-
-    var head = '<div class="pl-top">' +
-      '<button class="pl-back" data-act="q:exit" aria-label="나가기">' + I('close', 15, 2.4) + '</button>' +
-      '<div class="pl-pill"><b>' + (s.i + 1) + '</b> <em>/ ' + total + '</em></div>' +
-      right +
+    var head = '<div class="qz-hud">' +
+      '<button class="pl-back" data-act="q:exit" aria-label="나가기">' + I('close', 16, 2.4) + '</button>' +
+      '<div class="qz-card">' +
+        '<span class="qz-pet">' + pet(Store.mascotId(), 44, 'pet') + '</span>' +
+        '<span class="qz-me"><b>Lv.' + lv.level + '</b><em>' + E(title) + '</em></span>' +
+      '</div>' +
+      '<div class="qz-side">' +
+        '<span class="qz-count"><b>' + (s.i + 1) + '</b><em>/' + total + '</em></span>' +
+        right +
+      '</div>' +
       '</div>';
 
-    var qbubble = '<div class="qbubble">' +
-      '<span class="qtag">' + E(tag) + '</span>' +
+    /* 진행도 — 지난 문제의 정오를 칸으로 보여 준다(빈 공간 대신 정보) */
+    var segs = '';
+    for (var k = 0; k < total && k < 12; k++) {
+      var cls = 'qzseg';
+      if (s.results[k]) cls += s.results[k].ok ? ' ok' : ' no';
+      else if (k === s.i) cls += ' now';
+      segs += '<i class="' + cls + '"></i>';
+    }
+    var prog = '<div class="qz-prog" aria-hidden="true">' + segs + '</div>';
+
+    var qbubble = '<div class="qbubble qz-bubble">' +
+      '<span class="qtag">' + E(q.category + (q.variant ? ' · ' + (q.variantMode === 'choice' ? '4지선다' : '초성') + ' 변형' : '')) + '</span>' +
       '<p' + (q.question.length > 40 ? ' class="long"' : '') + '>' + E(q.question) + '</p>' +
       '</div>';
 
-    var board;
+    var answer;
     if (q.answerMode === 'choseong') {
       var cho = '';
       for (var i = 0; i < q.answerLength; i++) cho += '<span>' + E(choseongAt(q.answer, i)) + '</span>';
-      board = '<div class="cho">' + cho + '</div>' + answerBoard(s, q);
+      answer = '<div class="qz-answer">' +
+        (s.meaningHint ? meaningLine(q) : '') +
+        '<div class="cho qz-cho">' + cho + '</div>' +
+        '<div class="slots qz-slots' + (q.answerLength >= 5 ? ' n5' : '') + '">' + slotRow(s, q) + '</div>' +
+        '</div>';
     } else {
-      board = (s.meaningHint ? meaningLine(q) : '') + choicesArea(s, q);
+      answer = '<div class="qz-answer choice">' +
+        (s.meaningHint ? meaningLine(q) : '') + choicesArea(s, q) +
+        '</div>';
     }
 
-    return '<section class="scr on">' +
-      '<div class="pl">' + head + qbubble + board +
+    return '<section class="scr on qz-scr">' +
+      '<div class="pl qz' + mods + '">' +
+        '<div class="qz-head">' + head + prog + '</div>' + qbubble + answer + hintLine(s, q) + padArea(s, q) +
         (s.graded ? gradedBar(s, q) : tools(s, q)) +
       '</div>' +
       '</section>';
   }
 
-  function answerBoard(s, q) {
+  /* 정답 칸 — 채운 칸·다음 칸·잠긴 칸·채점 결과를 한 줄로 */
+  function slotRow(s, q) {
     var ansArr = q.answer ? Array.from(q.answer) : [];
     var firstEmpty = -1;
     for (var e0 = 0; e0 < s.tiles.length; e0++) { if (!s.tiles[e0] && firstEmpty < 0) firstEmpty = e0; }
@@ -308,7 +339,6 @@ var Screens = (function () {
     for (var t = 0; t < s.tiles.length; t++) {
       var val = s.tiles[t] || '';
       var cls = 'slot';
-      var mark = '';
       if (s.graded) {
         cls += ' done';
         if (s.lastGrade && s.lastGrade.ok) { /* 전부 민트 */ }
@@ -322,49 +352,55 @@ var Screens = (function () {
         (s.graded ? ' disabled aria-disabled="true"' : '') +
         ' aria-label="' + (t + 1) + '번째 칸"><span class="fill">' + E(val) + '</span></button>';
     }
+    return slots;
+  }
 
+  /* 안내 줄 — 캐릭터가 지금 상태를 말해 준다 */
+  function hintLine(s, q) {
     var empty = 0, used = 0;
     for (var e = 0; e < s.tiles.length; e++) if (!s.tiles[e]) empty++;
     for (var k = 0; k < s.chipUsed.length; k++) if (s.chipUsed[k]) used++;
 
-    var hint;
+    var hint, pts = '';
     if (s.graded) {
-      hint = (s.lastGrade && s.lastGrade.ok) ? '정답입니다 · 다음 문제로'
-        : '아쉬워요 · 정답은 ' + q.answer;
+      hint = (s.lastGrade && s.lastGrade.ok) ? '정답입니다' : '아쉬워요 · 정답은 ' + q.answer;
+      if (s.lastGrade && s.lastGrade.ok) {
+        pts = '<span class="qz-pts">+' + (Store.SCORE_PER + (s.lastGrade.bonus || 0)) + '점</span>';
+      }
+    } else if (q.answerMode === 'choice') {
+      hint = '정답이라고 생각하는 보기를 골라 보세요';
     } else if (used > 0 && empty > 0) {
       hint = empty + '칸 남았어요 · 음절 타일을 순서대로';
     } else {
       hint = '음절 타일을 순서대로 눌러 보세요';
     }
+
     var links = '';
-    if (!s.graded) {
+    if (!s.graded && q.answerMode === 'choseong') {
       links = '<button class="miniLink" data-act="q:mode">' + (s.mode === 'chips' ? '직접 입력' : '음절 칩') + '</button>' +
         (used ? '<button class="miniLink" data-act="q:erase">지우기</button>' : '');
     }
 
-    var tray;
+    return '<div class="qz-line">' + pet(Store.mascotId(), 34, 'mini-pet') +
+      '<span class="hb">' + E(hint) + '</span>' + pts + links + '</div>';
+  }
+
+  /* 음절 키패드 / 직접 입력 */
+  function padArea(s, q) {
+    if (q.answerMode !== 'choseong') return '';
     if (s.mode === 'keyboard' && !s.graded) {
-      tray = '<div class="kbdwrap">' +
+      return '<div class="qz-pad">' +
+        '<div class="kbdwrap">' +
         '<input class="kbdinput" id="kbd" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="정답을 입력하고 Enter" aria-label="정답 입력">' +
         '<button class="linkbtn" data-act="q:submit">채점</button></div>' +
-        '<div class="kbdhelp">한글 자판으로 입력 · 지우기는 백스페이스</div>';
-    } else {
-      var tiles = '';
-      for (var c = 0; c < q.chips.length; c++) {
-        tiles += '<button class="tile' + (s.chipUsed[c] ? ' used' : '') + '" data-act="q:chip" data-i="' + c + '">' + E(q.chips[c]) + '</button>';
-      }
-      tray = '<div class="tray' + (q.chips.length > 8 ? ' three' : '') + '">' + tiles + '</div>';
+        '<div class="kbdhelp">한글 자판으로 입력 · 지우기는 백스페이스</div>' +
+        '</div>';
     }
-
-    var meaning = s.meaningHint ? meaningLine(q) : '';
-
-    return '<div class="board">' +
-      meaning +
-      '<div class="slots">' + slots + '</div>' +
-      '<div class="hintline">' + pet(Store.mascotId(), 30, 'mini-pet') +
-        '<span class="hb">' + E(hint) + '</span>' + links + '</div>' +
-      tray +
-      '</div>';
+    var tiles = '';
+    for (var c = 0; c < q.chips.length; c++) {
+      tiles += '<button class="tile' + (s.chipUsed[c] ? ' used' : '') + '" data-act="q:chip" data-i="' + c + '">' + E(q.chips[c]) + '</button>';
+    }
+    return '<div class="qz-pad"><div class="tray' + (q.chips.length > 8 ? ' three' : '') + '">' + tiles + '</div></div>';
   }
 
   function pet(id, size, cls) {
@@ -399,9 +435,9 @@ var Screens = (function () {
     var g = s.lastGrade || {};
     if (g.ok) {
       var conf = '';
-      for (var i = 0; i < 12; i++) {
-        var ang = (i / 12) * Math.PI * 2;
-        var dist = 60 + (i % 3) * 24;
+      for (var i = 0; i < 18; i++) {
+        var ang = (i / 18) * Math.PI * 2;
+        var dist = 70 + (i % 3) * 28;
         conf += '<i style="--x:' + Math.round(Math.cos(ang) * dist) + 'px;--y:' + Math.round(Math.sin(ang) * dist + 30) +
           'px;--r:' + (90 + i * 41) + 'deg;--d:' + (i % 3) * 40 + 'ms"></i>';
       }
@@ -418,7 +454,7 @@ var Screens = (function () {
 
   function choicesArea(s, q) {
     var marks = ['A', 'B', 'C', 'D'];
-    var out = '<div class="board"><div class="opts">';
+    var out = '<div class="opts">';
     for (var i = 0; i < q.choices.length; i++) {
       var c = q.choices[i];
       var cls = 'opt';
@@ -437,7 +473,6 @@ var Screens = (function () {
     }
     out += '</div>';
     if (!s.graded) out += '<div class="inspo"><div class="bubble notail">정답이라고 생각하는 보기를 골라 보세요</div></div>';
-    out += '</div>';
     return out;
   }
 
@@ -491,7 +526,8 @@ var Screens = (function () {
       '</div>';
   }
 
-  /* ---------- Q05 결과 ---------- */
+  /* ---------- Q05 결과 (v1.4.3 게임 결과판) ---------- */
+  /* 캐릭터 표정·별점 연출·레벨/XP 진행을 넣고, 홈으로·한판 더를 52px 큰 버튼 두 개로 나란히 둔다. */
   function result() {
     var r = App.summary;
     if (!r) return '<section class="scr on"><div class="body"><div class="empty"><div class="t">결과가 없어요</div></div></div></section>';
@@ -499,8 +535,11 @@ var Screens = (function () {
     var correct = r.correct || 0;
     var ratio = total ? correct / total : 0;
     var stars = ratio >= 0.95 ? 3 : (ratio >= 0.7 ? 2 : (ratio >= 0.4 ? 1 : 0));
+    var mood = stars >= 2 ? 'good' : (stars === 1 ? 'mid' : 'low');
     var starHtml = '';
-    for (var i = 0; i < 3; i++) starHtml += '<b class="' + (i < stars ? '' : 'off') + '"></b>';
+    for (var i = 0; i < 3; i++) {
+      starHtml += '<b class="' + (i < stars ? 'on' : 'off') + '" style="--i:' + i + '"></b>';
+    }
 
     var bestCombo = 0, run = 0;
     (r.results || []).forEach(function (x) {
@@ -530,7 +569,7 @@ var Screens = (function () {
     wrongs.slice(0, 3).forEach(function (x) {
       var q = Store.q(x.id);
       if (!q) return;
-      rows += '<div class="rs-row"><span class="rs-c">' + E(choseongOf(q.answer)) + '</span><span class="rs-w">' + E(q.answer) + '</span></div>';
+      rows += '<div class="rs-row"><span class="rs-c">' + E(choseongOf(q.answer) || '·') + '</span><span class="rs-w">' + E(q.answer) + '</span></div>';
     });
     if (wrongs.length > 3) rows += '<div class="rs-row more">외 ' + (wrongs.length - 3) + '문제는 오답노트에</div>';
 
@@ -539,39 +578,62 @@ var Screens = (function () {
     if (learned.length > 4) chipsHtml += '<span class="more">+' + (learned.length - 4) + '</span>';
     if (!learned.length) chipsHtml = '<span class="more">새로 배운 단어가 없어요</span>';
 
+    var lv = Store.levelInfo();
+    var xp = r.xp || 0;
+    var lvUp = r.levelUp ? '<div class="rsz-up">' + I('xp', 14, 1.9) + '<span>Lv.' + r.levelUp.to + ' 달성 · 새 캐릭터가 열렸어요</span></div>' : '';
+
     var prog = progressLine();
     var nextStage = '';
     if (r.kind === 'stage' && correct >= Store.STAGE_PASS) {
-      nextStage = '<button class="linkbtn" data-act="result:nextstage">' + E(stageName(r.cat, r.stage + 1)) + ' ' + (r.stage + 1) + '단계 도전 →</button>';
+      nextStage = '<button class="sbtn wide" data-act="result:nextstage">' + E(stageName(r.cat, r.stage + 1)) + ' ' + (r.stage + 1) + '단계 도전 ' + I('arrow', 14, 2.2) + '</button>';
     }
 
-    return '<section class="scr on">' +
-      '<div class="rs">' +
-        '<div class="rs-head">' +
+    return '<section class="scr on rsz-scr">' +
+      '<div class="rs rsz">' +
+        '<div class="rsz-top">' +
           '<div class="rs-kicker">' + label + ' · 완료</div>' +
           '<button class="iconbtn plain" data-act="result:home" aria-label="닫기">' + I('close', 16, 2.2) + '</button>' +
         '</div>' +
-        '<div class="rs-stars">' + starHtml + '</div>' +
-        '<div class="rs-score"><b>' + correct + '</b><em>/' + total + '</em></div>' +
-        '<div class="rs-grade">' + E(grade) + '</div>' +
+        '<div class="rsz-hero ' + mood + '">' +
+          '<div class="rsz-pet">' +
+            (stars === 3 ? '<span class="rsz-crown">' + I('crown', 20, 2) + '</span>' : '') +
+            pet(Store.mascotId(), 92, 'pet') +
+          '</div>' +
+          '<div class="rsz-mid">' +
+            '<div class="rs-stars rsz-stars">' + starHtml + '</div>' +
+            '<div class="rs-score"><b>' + correct + '</b><em>/' + total + '</em></div>' +
+            '<div class="rs-grade">' + E(grade) + '</div>' +
+          '</div>' +
+        '</div>' +
         '<div class="rs-stats">' +
           '<div><b>' + Math.round(ratio * 100) + '%</b><span>정답률</span></div>' +
           '<div><b>' + bestCombo + '</b><span>최장 콤보</span></div>' +
           '<div><b>' + learned.length + '</b><span>새 단어</span></div>' +
         '</div>' +
-        '<div class="rs-block"><div class="rs-h">새로 배운 단어 ' + learned.length + '</div>' +
-          '<div class="chips">' + chipsHtml + '</div></div>' +
-        (rows ? '<div class="rs-block"><div class="rs-h">틀린 문제 ' + wrongs.length + '</div>' + rows + '</div>'
-              : '<div class="rs-block"><div class="rs-h">틀린 문제 없음</div><div class="rs-ok">오늘은 모두 맞혔어요</div></div>') +
-        '<div class="rs-cap">' + E(prog.text) + ' · 무한 출제 가동 중</div>' +
-        '<div class="rs-btn">' +
-          '<button class="cta" data-act="result:again">한판 더</button>' +
-          '<button class="linkbtn" data-act="result:home">홈으로</button>' +
+        '<div class="pvlv-card rsz-lv">' +
+          '<div class="pvlv-top">' +
+            '<b>Lv.' + lv.level + '</b>' +
+            '<em class="rsz-xp">' + (xp > 0 ? '+' + xp + ' XP' : 'XP 0') + '</em>' +
+            '<span>다음 레벨까지 ' + lv.left + ' XP</span>' +
+          '</div>' +
+          '<div class="pvlv-bar"><i style="width:' + lv.pct + '%"></i></div>' +
         '</div>' +
-        '<div class="rs-links">' +
-          (wrongs.length ? '<button class="linkbtn" data-act="result:retry">오답 다시 풀기</button>' : '') +
-          nextStage +
-          '<button class="linkbtn" data-act="result:share">공유하기</button>' +
+        lvUp +
+        '<div class="rsz-words"><div class="rs-h">새로 배운 단어 ' + learned.length + '</div>' +
+          '<div class="chips">' + chipsHtml + '</div></div>' +
+        '<div class="rsz-wrong">' +
+          (rows ? '<div class="rs-h">틀린 문제 ' + wrongs.length + '</div>' + rows
+            : '<div class="rs-h">틀린 문제 없음</div><div class="rs-ok">모두 맞혔어요</div>') +
+        '</div>' +
+        '<div class="rs-cap">' + E(prog.text) + ' · 무한 출제 가동 중</div>' +
+        nextStage +
+        '<div class="rsz-actions">' +
+          '<button class="btn flat" data-act="result:home">홈으로</button>' +
+          '<button class="cta" data-act="result:again">한판 더</button>' +
+        '</div>' +
+        '<div class="rsz-links">' +
+          (wrongs.length ? '<button class="sbtn" data-act="result:retry">오답 다시 풀기</button>' : '') +
+          '<button class="sbtn" data-act="result:share">공유하기</button>' +
         '</div>' +
       '</div>' +
       '</section>';

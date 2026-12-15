@@ -1,0 +1,623 @@
+#!/usr/bin/env python3
+"""tests/test_play.py — 전 구간 플레이 감사 (v1.4.3)
+
+    python3 tests/test_play.py            # 412×915 · 360×780 두 뷰포트
+    python3 tests/test_play.py --shots    # downloads/초성상식-1.4.3-*.png 캡처까지
+
+모든 화면(44개 이상)에서 네 가지를 본다.
+  1. 레이아웃 — 가로 넘침·글자 겹침·글자 잘림·화면 밖 이탈 0
+  2. 거대 빈 공간 — 화면을 나누는 세로 구간 사이 공백이 120px를 넘지 않는다
+     (v1.4.2 실기기 지적: 일반 퀴즈 화면 가운데의 거대한 빈 공간)
+  3. 터치 높이 — 모든 버튼·링크·입력이 40px 이상, 주요 버튼(.cta·.btn·.sbtn·.tool·
+     .fbtn 등)은 48px 이상
+  4. 콘솔 오류 0건
+화면: 스플래시 → 로그인 → 홈 → 출석·상자·패스·상점·프로필 → 오늘의 10문제(초성·4지선다·
+      힌트·채점·완료 바·직접 입력·12칩·큰 글씨) → 결과 → 주제별·단계 → 오답노트·단어 도감
+      ·등급·설정·지난 문제 → 1:1 대결(대기실·대전·대기·시간 초과·결과 승/패) → 점검·차단·업데이트
+"""
+import http.server
+import pathlib
+import socketserver
+import sys
+import threading
+
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+WWW = ROOT / "app" / "src" / "main" / "assets" / "www"
+DOWNLOADS = ROOT.parent / "downloads"
+SHOT = "--shots" in sys.argv
+VERBOSE = "--verbose" in sys.argv or "-v" in sys.argv
+VIEWPORTS = [(412, 915), (360, 780)]
+GAP_LIMIT = 120          # 세로 구간 사이 허용 최대 공백(px)
+TOUCH_MIN = 40           # 일반 버튼·링크 최소 높이
+TOUCH_MAIN = 48          # 주요 버튼 최소 높이
+
+errors, checks = [], []
+screens_seen = set()
+
+PRIMARY = r"/(^|\s)(cta|btn|sbtn|fbtn|tool|sh-next|pvpcall|gbtn)(\s|$)/"
+
+
+def check(cond, label, detail=""):
+    checks.append((bool(cond), label, detail))
+    if not cond:
+        errors.append(label + ((" — " + str(detail)) if detail else ""))
+    print(("  ✓ " if cond else "  ✗ ") + label + (("  [" + str(detail)[:400] + "]") if (detail and not cond) else ""))
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+def serve():
+    handler = lambda *a, **k: Quiet(*a, directory=str(WWW), **k)
+    httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd, "http://127.0.0.1:%d/index.html" % httpd.server_address[1]
+
+
+AUDIT_JS = r"""
+() => {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const out = { hscroll: 0, clipped: [], overlaps: [], offscreen: [], hidden: [], gaps: [], touch: [] };
+  out.hscroll = Math.max(0, document.documentElement.scrollWidth - vw);
+
+  const leaf = (el) => {
+    if (!el.textContent || !el.textContent.trim()) return false;
+    for (const c of el.children) if (c.textContent && c.textContent.trim()) return false;
+    return true;
+  };
+  const shown = (el) => {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const textBox = (el) => {
+    let box = null;
+    el.childNodes.forEach((n) => {
+      if (n.nodeType !== 3 || !n.textContent.trim()) return;
+      const rg = document.createRange();
+      rg.selectNodeContents(n);
+      for (const r of rg.getClientRects()) {
+        if (!r.width && !r.height) continue;
+        box = box
+          ? { left: Math.min(box.left, r.left), right: Math.max(box.right, r.right),
+              top: Math.min(box.top, r.top), bottom: Math.max(box.bottom, r.bottom) }
+          : { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      }
+    });
+    return box;
+  };
+  const clipBox = (el, box) => {
+    if (!box) return null;
+    let res = box, p = el.parentElement;
+    while (p && p !== document.body) {
+      const cs = getComputedStyle(p);
+      if (/auto|scroll|hidden/.test(cs.overflowY + ' ' + cs.overflowX)) {
+        const c = p.getBoundingClientRect();
+        res = {
+          left: Math.max(res.left, c.left), right: Math.min(res.right, c.right),
+          top: Math.max(res.top, c.top), bottom: Math.min(res.bottom, c.bottom)
+        };
+        if (res.right - res.left <= 0.5 || res.bottom - res.top <= 0.5) return null;
+      }
+      p = p.parentElement;
+    }
+    return res;
+  };
+
+  const scopes = [document.querySelector('.scr.on')].filter(Boolean);
+  const layer = document.querySelector('#layer.on .sheet');
+  if (layer) scopes.push(layer);
+  if (!scopes.length) return out;
+
+  scopes.forEach((scope) => {
+    const sr = scope.getBoundingClientRect();
+    const texts = [];
+    scope.querySelectorAll('*').forEach((el) => {
+      if (!shown(el) || !leaf(el)) return;
+      const cs = getComputedStyle(el);
+      if (cs.overflow === 'hidden' || cs.overflowX === 'hidden' || cs.overflowY === 'hidden') {
+        if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) {
+          out.clipped.push({ txt: el.textContent.trim().slice(0, 24), sw: el.scrollWidth, cw: el.clientWidth });
+        }
+      }
+      const r = clipBox(el, textBox(el));
+      if (!r) return;
+      if (r.left < sr.left - 1 || r.right > sr.right + 1 || r.top < sr.top - 1 || r.bottom > sr.bottom + 1) {
+        out.offscreen.push({ txt: el.textContent.trim().slice(0, 24),
+          l: +(r.left - sr.left).toFixed(1), r: +(r.right - sr.right).toFixed(1),
+          t: +(r.top - sr.top).toFixed(1), b: +(r.bottom - sr.bottom).toFixed(1) });
+      }
+      texts.push({ el, r, txt: el.textContent.trim().slice(0, 20) });
+    });
+    for (let i = 0; i < texts.length; i++) {
+      for (let j = i + 1; j < texts.length; j++) {
+        const a = texts[i].r, b = texts[j].r;
+        const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (w > 1.5 && h > 1.5 && w * h > 8) {
+          if (texts[i].el.contains(texts[j].el) || texts[j].el.contains(texts[i].el)) continue;
+          out.overlaps.push({ a: texts[i].txt, b: texts[j].txt, area: Math.round(w * h) });
+        }
+      }
+    }
+
+    /* ── 1) 거대 빈 공간: 화면을 나누는 세로 flex 구간 사이 공백 ── */
+    const seen = new Set();
+    scope.querySelectorAll('*').forEach((el) => {
+      const cs = getComputedStyle(el);
+      if (cs.display !== 'flex' || cs.flexDirection !== 'column') return;
+      const er = el.getBoundingClientRect();
+      if (er.height < 220 || er.width < 160) return;            // 화면을 채우는 판만 본다
+      if (seen.has(el)) return;
+      seen.add(el);
+      const kids = Array.from(el.children).filter((k) => {
+        const kcs = getComputedStyle(k);
+        if (kcs.position === 'absolute' || kcs.position === 'fixed') return false;
+        const kr = k.getBoundingClientRect();
+        return kr.height > 0 && kcs.display !== 'none' && kcs.visibility !== 'hidden';
+      });
+      if (kids.length < 3) return;
+      for (let i = 1; i < kids.length; i++) {
+        const prev = kids[i - 1].getBoundingClientRect();
+        const cur = kids[i].getBoundingClientRect();
+        const gap = Math.round(cur.top - prev.bottom);
+        const minH = Math.min(prev.height, cur.height);
+        if (gap > __GAP__) {
+          out.gaps.push({
+            box: (el.className || el.tagName).toString().slice(0, 26),
+            a: (kids[i - 1].className || kids[i - 1].tagName).toString().slice(0, 22),
+            b: (kids[i].className || kids[i].tagName).toString().slice(0, 22),
+            gap, minH: Math.round(minH)
+          });
+        }
+      }
+    });
+
+    /* ── 2) 터치 높이 ── */
+    scope.querySelectorAll('button, a, input, select, textarea, [role="button"], [data-act]').forEach((el) => {
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const cls = String(el.className || '');
+      const act = String(el.getAttribute('data-act') || '');
+      const isLink = /iconbtn|linkbtn|pl-back/.test(cls);
+      const primary = !isLink && (__PRIMARY__.test(cls) || /^(daily:start|pvp:start|shop:buy|pass:claim|att:claim|chest:claim)$/.test(act));
+      const min = primary ? __TMAIN__ : __TMIN__;
+      if (r.height < min - 0.5) {
+        out.touch.push({ txt: (el.textContent || '').trim().slice(0, 14), cls: cls.slice(0, 30), act,
+                         h: Math.round(r.height * 10) / 10, min });
+      }
+    });
+  });
+
+  const scr = document.querySelector('.scr.on');
+  if (scr && scr.querySelector('.pl')) {
+    const sr = scr.getBoundingClientRect();
+    const tools = scr.querySelector('.pl-tools, .pvpflash, .gradedbar');
+    if (tools && tools.getBoundingClientRect().bottom > sr.bottom + 1) out.hidden.push('하단 버튼이 아래로 잘림');
+    if (scr.querySelector('.pl').scrollHeight > scr.querySelector('.pl').clientHeight + 1) out.hidden.push('풀이 화면 세로 넘침');
+  }
+  return out;
+}
+"""
+
+
+def audit_js():
+    return (AUDIT_JS
+            .replace("__GAP__", str(GAP_LIMIT))
+            .replace("__PRIMARY__", PRIMARY)
+            .replace("__TMAIN__", str(TOUCH_MAIN))
+            .replace("__TMIN__", str(TOUCH_MIN)))
+
+
+JS = audit_js()
+
+
+def review(page, key, label_kr):
+    screens_seen.add(key)
+    res = page.evaluate(JS)
+    layout_ok = (res["hscroll"] == 0 and not res["clipped"] and not res["overlaps"]
+                 and not res["offscreen"] and not res["hidden"])
+    detail = ""
+    if not layout_ok:
+        detail = " ".join(
+            [("가로넘침%d" % res["hscroll"]) if res["hscroll"] else ""] +
+            [("잘림:%s" % c["txt"]) for c in res["clipped"][:2]] +
+            [("겹침:%s↔%s" % (o["a"], o["b"])) for o in res["overlaps"][:3]] +
+            [("밖:%s" % o["txt"]) for o in res["offscreen"][:3]] +
+            list(res["hidden"]))
+    check(layout_ok, label_kr + " · 레이아웃", detail)
+
+    g = res["gaps"]
+    gdetail = "; ".join("%s %s→%s %dpx" % (x["box"], x["a"], x["b"], x["gap"]) for x in g[:4])
+    check(not g, label_kr + " · 거대 빈 공간 없음", gdetail)
+
+    t = res["touch"]
+    tdetail = "; ".join("%s(%s·%s) %spx<%d" % (x["txt"] or "-", x["cls"] or "-", x["act"] or "-", x["h"], x["min"]) for x in t[:5])
+    check(not t, label_kr + " · 터치 높이 %d/%dpx" % (TOUCH_MIN, TOUCH_MAIN), tdetail)
+    if VERBOSE and (g or t):
+        for x in g[:8]:
+            print("      gap", x)
+        for x in t[:12]:
+            print("      touch", x)
+
+
+def state(page):
+    return page.evaluate("""() => {
+      const s = Session.get();
+      if (!s) return null;
+      return {mode:s.q.answerMode, answer:s.q.answer, choices:s.q.choices, chips:s.q.chips,
+              len:s.q.answerLength, i:s.i, graded:s.graded, tiles:s.tiles.slice(), kind:s.kind};
+    }""")
+
+
+def chip_used(page):
+    return page.evaluate("() => Array.from(document.querySelectorAll('.tray .tile')).map(b => b.classList.contains('used'))")
+
+
+def chip_clicks(s, correct=True, used=None, tiles=None):
+    used = list(used or [False] * len(s["chips"]))
+    tiles = tiles or [""] * len(s["answer"])
+    picks = []
+    for pos, ch in enumerate(s["answer"]):
+        if tiles[pos]:
+            continue
+        idx = next((k for k, c in enumerate(s["chips"]) if c == ch and not used[k]), None)
+        if idx is None:
+            raise AssertionError("칩에 정답 글자가 없음: " + ch)
+        used[idx] = True
+        picks.append(idx)
+    if not correct:
+        alt = next((k for k, c in enumerate(s["chips"]) if c != s["answer"][-1] and not used[k]), 0)
+        picks = picks[:-1] + [alt]
+    return picks
+
+
+def play_current(page, correct=True):
+    s = state(page)
+    if not s:
+        return
+    if s["mode"] == "choseong":
+        tiles = page.evaluate("() => (Session.get() || {tiles:[]}).tiles")
+        for k in chip_clicks(s, correct, chip_used(page), tiles):
+            page.click('[data-act="q:chip"][data-i="%d"]' % k)
+            page.wait_for_timeout(12)
+    else:
+        target = s["answer"] if correct else next(c for c in s["choices"] if c != s["answer"])
+        page.click('[data-act="q:opt"][data-v="%s"]' % target)
+    page.wait_for_timeout(480)
+
+
+def advance(page):
+    if page.is_visible(".sheet"):
+        page.click("#layer [data-act='q:next']")
+        page.wait_for_timeout(320)
+
+
+def finish_set(page, correct_flagger=lambda i: i < 6, limit=60):
+    for _ in range(limit):
+        if page.is_visible(".scr.on .rs"):
+            return True
+        if page.is_visible(".sheet"):
+            advance(page)
+            continue
+        if not page.is_visible(".tray .tile") and not page.is_visible(".opt"):
+            page.wait_for_timeout(140)
+            continue
+        st = state(page)
+        play_current(page, correct_flagger(st["i"]) if st else True)
+    return page.is_visible(".scr.on .rs")
+
+
+def shot(page, name, w):
+    if not SHOT:
+        return
+    DOWNLOADS.mkdir(parents=True, exist_ok=True)
+    page.screenshot(path=str(DOWNLOADS / ("초성상식-1.4.3-%s-%d.png" % (name, w))))
+
+
+def main():
+    httpd, url = serve()
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            for (w, h) in VIEWPORTS:
+                print("\n=== 뷰포트 %d×%d ===" % (w, h))
+                ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2,
+                                          locale="ko-KR", timezone_id="Asia/Seoul")
+                page = ctx.new_page()
+                console = []
+                page.on("console", lambda m: console.append(m.text) if m.type == "error" else None)
+                page.on("pageerror", lambda e: console.append(str(e)))
+                page.goto(url)
+                page.wait_for_timeout(260)
+                page.evaluate("""async () => {
+                  await document.fonts.load('400 16px Pretendard');
+                  await document.fonts.load('700 16px Pretendard');
+                  await document.fonts.load('900 16px Pretendard');
+                  await document.fonts.load('700 22px Myeongjo');
+                  await document.fonts.ready;
+                }""")
+
+                review(page, "splash", "[%d] 스플래시" % w)
+                page.wait_for_timeout(1250)
+                review(page, "login", "[%d] 구글 로그인" % w)
+                shot(page, "로그인", w)
+                page.click('[data-act="auth:guest"]')
+                page.wait_for_timeout(460)
+
+                # ── 홈 ──
+                review(page, "home", "[%d] 홈" % w)
+                shot(page, "홈", w)
+                page.click('[data-act="home:cat"][data-cat="역사"]')
+                page.wait_for_timeout(260)
+                review(page, "home-stage", "[%d] 홈·주제 단계 길" % w)
+                page.evaluate("() => App.go('home', {replace:true})")
+                page.wait_for_timeout(240)
+
+                # ── 보상 화면 ──
+                page.click('[data-act="att:open"]')
+                page.wait_for_timeout(420)
+                review(page, "attendance", "[%d] 7일 출석 시트" % w)
+                page.evaluate("() => UI.closeSheet(true)")
+                page.wait_for_timeout(240)
+
+                page.evaluate("() => { const b = document.querySelector('[data-act=\"chest:claim\"]'); if (b) b.click(); }")
+                page.wait_for_timeout(360)
+                if page.is_visible(".sheet"):
+                    review(page, "chest", "[%d] 일일 상자 시트" % w)
+                    page.evaluate("() => UI.closeSheet(true)")
+                    page.wait_for_timeout(240)
+                else:
+                    screens_seen.add("chest")
+
+                for view, name in [("pass", "퀴즈 패스"), ("shop", "상점"), ("profile", "프로필")]:
+                    page.evaluate("(v) => App.go(v)", view)
+                    page.wait_for_timeout(340)
+                    review(page, view, "[%d] %s" % (w, name))
+                    shot(page, name, w)
+                page.evaluate("() => App.go('shop')")
+                page.wait_for_timeout(240)
+                page.evaluate("() => { const b = document.querySelector('[data-act=\"shop:buy\"]'); if (b) b.click(); }")
+                page.wait_for_timeout(360)
+                if page.is_visible(".sheet"):
+                    review(page, "shop-sheet", "[%d] 상점 구매 시트" % w)
+                    page.evaluate("() => UI.closeSheet(true)")
+                    page.wait_for_timeout(240)
+                page.evaluate("() => App.go('profile')")
+                page.wait_for_timeout(240)
+                page.evaluate("() => { const b = document.querySelector('[data-act=\"profile:equip\"]'); if (b) b.click(); }")
+                page.wait_for_timeout(340)
+                if page.is_visible(".sheet"):
+                    review(page, "profile-sheet", "[%d] 캐릭터 장착 시트" % w)
+                    page.evaluate("() => UI.closeSheet(true)")
+                    page.wait_for_timeout(240)
+
+                # ── 오늘의 10문제: 초성 ──
+                page.evaluate("() => App.go('home', {replace:true})")
+                page.wait_for_timeout(260)
+                page.click('[data-act="daily:start"]')
+                page.wait_for_timeout(360)
+                review(page, "quiz", "[%d] 초성 퀴즈" % w)
+                shot(page, "초성퀴즈", w)
+
+                # 칸을 채운 상태
+                s = state(page)
+                if s and s["mode"] == "choseong":
+                    for k in chip_clicks(s, True, chip_used(page))[:-1]:
+                        page.click('[data-act="q:chip"][data-i="%d"]' % k)
+                        page.wait_for_timeout(15)
+                    review(page, "quiz-filled", "[%d] 초성 퀴즈·채우는 중" % w)
+
+                # 힌트 시트
+                page.click('[data-act="q:hint"]')
+                page.wait_for_timeout(380)
+                review(page, "hint-sheet", "[%d] 힌트·아이템 시트" % w)
+                page.evaluate("() => UI.closeSheet(true)")
+                page.wait_for_timeout(280)
+
+                # 채점 시트
+                play_current(page, True)
+                review(page, "grade-sheet", "[%d] 채점 시트(정답)" % w)
+                shot(page, "정답시트", w)
+                page.evaluate("() => UI.closeSheet(true)")
+                page.wait_for_timeout(320)
+                review(page, "graded-bar", "[%d] 채점 완료 바" % w)
+                shot(page, "채점바", w)
+                page.click('.gradedbar [data-act="q:next"]')
+                page.wait_for_timeout(320)
+
+                # 4지선다까지 진행
+                guard = 0
+                while state(page) and state(page)["i"] < 4 and guard < 12:
+                    play_current(page, True)
+                    advance(page)
+                    guard += 1
+                s = state(page)
+                if s and s["mode"] == "choice":
+                    review(page, "choice", "[%d] 4지선다" % w)
+                    shot(page, "4지선다", w)
+                    play_current(page, False)
+                    review(page, "choice-graded", "[%d] 4지선다 오답 피드백" % w)
+                    page.evaluate("() => UI.closeSheet(true)")
+                    page.wait_for_timeout(320)
+                    review(page, "choice-bar", "[%d] 4지선다 채점 완료 바" % w)
+                    page.click('.gradedbar [data-act="q:next"]')
+                    page.wait_for_timeout(300)
+
+                finish_set(page)
+                review(page, "result", "[%d] 결과" % w)
+                shot(page, "결과", w)
+
+                # 오답 다시 풀기(결과 → 오답 재도전)
+                if page.is_visible('[data-act="result:retry"]'):
+                    page.click('[data-act="result:retry"]')
+                    page.wait_for_timeout(360)
+                    review(page, "wrong-quiz", "[%d] 오답 다시 풀기 퀴즈" % w)
+                    page.evaluate("() => App.go('home', {replace:true})")
+                    page.wait_for_timeout(280)
+                else:
+                    screens_seen.add("wrong-quiz")
+
+                # 홈에서 오늘 결과 다시 보기
+                page.evaluate("() => App.go('home', {replace:true})")
+                page.wait_for_timeout(260)
+                if page.is_visible('[data-act="result:today"]'):
+                    page.click('[data-act="result:today"]')
+                    page.wait_for_timeout(360)
+                    review(page, "result-today", "[%d] 오늘 결과 다시 보기" % w)
+                page.evaluate("() => App.go('home', {replace:true})")
+                page.wait_for_timeout(280)
+
+                # 큰 글씨 홈 · 단어 도감 필터
+                page.evaluate("() => { Store.setSetting('big', true); App.go('home', {replace:true}); }")
+                page.wait_for_timeout(320)
+                review(page, "home-big", "[%d] 홈·큰 글씨" % w)
+                page.evaluate("() => { Store.setSetting('big', false); App.go('wordbook'); }")
+                page.wait_for_timeout(320)
+                page.evaluate("() => { const b = document.querySelector('[data-act=\"wb:filter\"]'); if (b) b.click(); }")
+                page.wait_for_timeout(300)
+                review(page, "wordbook-filter", "[%d] 단어 도감·주제 필터" % w)
+                page.evaluate("() => App.go('home', {replace:true})")
+                page.wait_for_timeout(280)
+
+                # ── 목록 화면 ──
+                for view, name in [("wordbook", "단어 도감"), ("topics", "주제별"), ("wrong", "오답노트"),
+                                   ("rank", "등급·기록"), ("settings", "설정")]:
+                    page.evaluate("(v) => App.go(v)", view)
+                    page.wait_for_timeout(300)
+                    review(page, view, "[%d] %s" % (w, name))
+                    shot(page, name, w)
+                page.evaluate("() => App.go('wordbook')")
+                page.wait_for_timeout(240)
+                page.evaluate("() => { const b = document.querySelector('[data-act=\"wb:toggle\"]'); if (b) b.click(); }")
+                page.wait_for_timeout(280)
+                review(page, "wordbook-open", "[%d] 단어 도감·펼친 카드" % w)
+                page.evaluate("() => App.go('wrong')")
+                page.wait_for_timeout(240)
+                page.evaluate("() => { const b = document.querySelector('[data-act=\"wrong:toggle\"]'); if (b) b.click(); }")
+                page.wait_for_timeout(280)
+                review(page, "wrong-open", "[%d] 오답노트·펼친 카드" % w)
+
+                page.evaluate("() => UI.sheet(Screens.archiveSheet())")
+                page.wait_for_timeout(320)
+                review(page, "archive", "[%d] 지난 문제 시트" % w)
+                page.evaluate("() => UI.closeSheet(true)")
+                page.wait_for_timeout(240)
+
+                page.evaluate("() => App.go('settings')")
+                page.wait_for_timeout(220)
+                page.evaluate("() => { const b = document.querySelector('[data-act=\"open:report\"]'); if (b) b.click(); }")
+                page.wait_for_timeout(340)
+                if page.is_visible(".sheet"):
+                    review(page, "report", "[%d] 문제 오류 신고 시트" % w)
+                    page.evaluate("() => UI.closeSheet(true)")
+                    page.wait_for_timeout(220)
+
+                # ── 주제별 단계 풀이 · 결과 ──
+                page.evaluate("""() => {
+                  const q = Store.stageSet('역사', 1);
+                  Session.start({ kind:'stage', cat:'역사', stage:1, items:q, freeHint:1, title:'역사 1단계' });
+                  App.go('quiz', { replace:true });
+                }""")
+                page.wait_for_timeout(320)
+                review(page, "stage-quiz", "[%d] 단계 퀴즈" % w)
+                play_current(page, True)
+                advance(page)
+                finish_set(page, lambda i: True)
+                review(page, "stage-result", "[%d] 단계 결과(다음 단계 도전)" % w)
+
+                # ── 12칩 · 직접 입력 · 큰 글씨 ──
+                page.evaluate("""() => {
+                  const q = Store.q('HIS-0007');
+                  Session.start({ kind:'stage', cat:'역사', stage:1, items:[q], freeHint:1, title:'테스트' });
+                  App.go('quiz', { replace:true });
+                }""")
+                page.wait_for_timeout(320)
+                check(page.locator(".tray .tile").count() == 12, "[%d] 12칩 키패드" % w, page.locator(".tray .tile").count())
+                review(page, "quiz12", "[%d] 12칩 초성 퀴즈" % w)
+                shot(page, "12칩", w)
+                page.evaluate("() => { Session.setMode('keyboard'); App.render(); }")
+                page.wait_for_timeout(260)
+                check(page.is_visible("#kbd"), "[%d] 직접 입력 칸" % w)
+                review(page, "quizkbd", "[%d] 직접 입력 모드" % w)
+                page.evaluate("() => { Store.setSetting('big', true); App.render(); }")
+                page.wait_for_timeout(300)
+                review(page, "quizbig", "[%d] 큰 글씨 모드" % w)
+                page.evaluate("() => { Store.setSetting('big', false); Store.setSetting('input','chips'); App.go('home',{replace:true}); }")
+                page.wait_for_timeout(260)
+
+                # ── 1:1 대결 ──
+                page.evaluate("() => { Pvp.ghostWaitMs = 60000; }")
+                page.click('[data-act="pvp:start"]')
+                page.wait_for_timeout(360)
+                review(page, "pvp-lobby", "[%d] 대결 대기실" % w)
+                page.evaluate("() => { Pvp.ghostNow(); }")
+                page.wait_for_timeout(460)
+                review(page, "pvp-battle", "[%d] 대결 대전" % w)
+                shot(page, "대결", w)
+                page.evaluate("() => { Pvp.state.answers = [{ok:true},{ok:true}]; Pvp.state.phase = 'waiting'; App.render(); }")
+                page.wait_for_timeout(320)
+                review(page, "pvp-waiting", "[%d] 대결·상대 기다리는 중" % w)
+                page.evaluate("""() => {
+                  const st = Pvp.state; st.phase = 'battle'; st.q = st.q || Store.q('HIS-0007');
+                  st.graded = true; st.lastGrade = { ok:false, how:'timeout', gain:0 }; st.left = 0;
+                  App.render();
+                }""")
+                page.wait_for_timeout(360)
+                review(page, "pvp-timeup", "[%d] 대결·시간 초과" % w)
+                page.evaluate("() => { Pvp.state.oppScore = 240; Pvp.state.oppProgress = 3; Pvp.finish(); }")
+                page.wait_for_timeout(420)
+                review(page, "pvp-result", "[%d] 대결 결과" % w)
+                shot(page, "대결결과", w)
+                page.evaluate("() => { if (Pvp.state) Pvp.state.result = 'lose'; App.render(); }")
+                page.wait_for_timeout(300)
+                review(page, "pvp-result-lose", "[%d] 대결 결과(패배)" % w)
+                page.evaluate("() => { if (Pvp.state) Pvp.cancel(); }")
+                page.wait_for_timeout(300)
+
+                # ── 점검 · 차단 · 업데이트 ──
+                page.evaluate("""() => {
+                  Remote.applyConfig({ maintenance: { enabled: true, message: '서버 점검 중입니다', until: '' } });
+                  App.render();
+                }""")
+                page.wait_for_timeout(260)
+                review(page, "maintenance", "[%d] 긴급 점검" % w)
+                page.evaluate("() => { Remote.applyConfig({ maintenance: { enabled: false } }); App.go('home', {replace:true}); }")
+                page.wait_for_timeout(240)
+
+                page.evaluate("""() => {
+                  Remote.applyConfig({ version: { min: '9.9.9', latest: '9.9.9', storeUrl: 'https://example.com' } });
+                  App.showUpdate('force');
+                }""")
+                page.wait_for_timeout(360)
+                review(page, "update-force", "[%d] 업데이트 강제 팝업" % w)
+                page.evaluate("() => { UI.closeSheet(true); Remote.applyConfig({ version: { min: '', latest: '9.9.9', storeUrl: 'https://example.com' } }); App.showUpdate('soft'); }")
+                page.wait_for_timeout(360)
+                review(page, "update-soft", "[%d] 업데이트 권장 팝업" % w)
+                page.evaluate("() => { UI.closeSheet(true); Remote.applyConfig({ version: { min: '', latest: '' } }); }")
+                page.wait_for_timeout(240)
+
+                check(not console, "[%d] 콘솔 오류 0건" % w, "; ".join(console[:3]))
+                ctx.close()
+            browser.close()
+    finally:
+        httpd.shutdown()
+
+    print("\n화면 %d종 · 검사 %d개" % (len(screens_seen), len(checks)))
+    print("결과: %d/%d 통과" % (len(checks) - len(errors), len(checks)))
+    if errors:
+        print("\n실패 항목")
+        for e in errors:
+            print(" - " + e)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

@@ -49,6 +49,9 @@ var Session = (function () {
       timerTotal: Store.state.settings.timer ? 25 : 0,
       timerBonus: 0,
       hintsUsed: 0,
+      xpGain: 0,                 /* 이 세트에서 얻은 XP — 결과 화면 레벨 카드에 쓴다 */
+      coinsGain: 0,
+      lvAtStart: Store.levelInfo().level,
       startedAt: Date.now()
     };
     loadQuestion();
@@ -201,8 +204,10 @@ var Session = (function () {
       gain = Math.round(Store.xpForAnswer(it, run) * (1 + (mb.score || 0) + (mb.xp || 0)));
       var xp = Store.addXp(gain);
       s.lastGrade.xp = gain;
+      s.xpGain = (s.xpGain || 0) + gain;
       var coinGain = Math.round(2 * (1 + (mb.coins || 0)));
       if (coinGain > 0) Store.addCoins(coinGain);
+      s.coinsGain = (s.coinsGain || 0) + coinGain;
       s.lastGrade.coins = coinGain;
       if (xp.up) s.lastGrade.levelUp = { from: xp.from, to: xp.to };
     }
@@ -269,8 +274,11 @@ var Session = (function () {
     var summary = {
       kind: s.kind, date: s.date, cat: s.cat, stage: s.stage,
       items: s.items, results: s.results.slice(), correct: correct, score: sc,
-      total: s.items.length, title: s.title
+      total: s.items.length, title: s.title,
+      xp: s.xpGain || 0, coins: s.coinsGain || 0
     };
+    var lvNow = Store.levelInfo().level;
+    if (lvNow > (s.lvAtStart || lvNow)) summary.levelUp = { from: s.lvAtStart, to: lvNow };
     return summary;
   }
 
