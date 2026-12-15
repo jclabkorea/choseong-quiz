@@ -109,8 +109,8 @@ var Store = (function () {
     if (typeof S.nick !== 'string') S.nick = '';
     if (typeof S.guest !== 'boolean') S.guest = false;
     if (typeof S.coins !== 'number') S.coins = 0;
-    if (!S.items || typeof S.items !== 'object') S.items = { syll: 0, remove: 0, meaning: 0, time: 0, double: 0, shield: 0 };
-    ['syll', 'remove', 'meaning', 'time', 'double', 'shield'].forEach(function (k) { if (typeof S.items[k] !== 'number') S.items[k] = 0; });
+    if (!S.items || typeof S.items !== 'object' || Array.isArray(S.items)) S.items = {};
+    ['syll', 'remove', 'meaning', 'time', 'double', 'shield', 'key', 'summon', 'revive'].forEach(function (k) { if (typeof S.items[k] !== 'number') S.items[k] = 0; });
     if (typeof S.theme !== 'string') S.theme = 'pastel';
     if (typeof S.removeAds !== 'boolean') S.removeAds = false;
     if (typeof S.passPremium !== 'boolean') S.passPremium = false;
@@ -742,8 +742,10 @@ var Store = (function () {
   function addCoins(n) { S.coins = Math.max(0, (S.coins || 0) + Math.round(n || 0)); save(); return S.coins; }
   function coins() { return S.coins || 0; }
   function addItem(kind, n) {
-    if (!S.items[kind] && S.items[kind] !== 0) return itemCount(kind);
-    S.items[kind] = Math.max(0, (S.items[kind] || 0) + (n || 0));
+    /* 아이템 종류가 처음 생기는 경우(열쇠·소환권 등)에도 0에서 더해 준다 */
+    if (!kind) return 0;
+    if (!S.items || typeof S.items !== 'object') S.items = {};
+    S.items[kind] = Math.max(0, (Number(S.items[kind]) || 0) + (n || 0));
     save();
     return S.items[kind];
   }
@@ -1151,13 +1153,20 @@ var Store = (function () {
     if (t.type === 'uid') return !!t.uid && t.uid === id.uid;
     if (t.type === 'nick') return !!t.nick && t.nick === (id.nick || S.nick);
     if (t.type === 'level') return lv >= (Number(t.level) || 1);
-    if (t.type === 'email') return !!t.email && String(t.email).toLowerCase() === String(identityEmail()).toLowerCase();
+    if (t.type === 'email') {
+      /* #5483 — 어드민이 구글 이메일로 보낸 편지. 양쪽 모두 trim·소문자로 맞춰 비교한다 */
+      var want = String(t.email || '').trim().toLowerCase();
+      var mine = identityEmail().toLowerCase();
+      return !!want && want === mine;
+    }
     return false;
   }
+  /* 내 구글 이메일 — 저장값 → (앱) Auth → (웹) WebAuth 순서로 모두 확인한다(#5483) */
   function identityEmail() {
-    if (S.email) return S.email;
-    if (window.Auth && Auth.current && Auth.current()) return (Auth.current() || {}).email || '';
-    return '';
+    var e = S.email;
+    if (!e && window.Auth && Auth.current) e = (Auth.current() || {}).email || '';
+    if (!e && window.WebAuth && WebAuth.status) e = (WebAuth.status() || {}).email || '';
+    return String(e || '').trim();
   }
   function setEmail(e) { S.email = String(e || ''); save(); }
 
@@ -1501,7 +1510,7 @@ var Store = (function () {
     /* v1.5.1 — 레벨·편지함·가방·소환 */
     levelBand: levelBand, levelProgress: levelProgress, needsPack: needsPack, localLevels: localLevels,
     letters: letters, letter: letter, letterCounts: letterCounts, letterRead: letterRead,
-    letterClaim: letterClaim, letterDebugAdd: letterDebugAdd, setEmail: setEmail,
+    letterClaim: letterClaim, letterDebugAdd: letterDebugAdd, setEmail: setEmail, myEmail: identityEmail,
     bagItems: bagItems, bagCount: bagCount,
     summonRates: summonRates, summonPrice: summonPrice, summon: summon, summonOne: summonOne
   };

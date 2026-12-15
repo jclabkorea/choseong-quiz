@@ -219,3 +219,23 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#9
 
 /* v1.5.0 — 문항 레벨 칩 */
 .chip.lvl{background:#FBF0DA;color:#9A7434;border-color:#EBD9A9}
+
+/* v1.5.3 — 편지 발송 영역 분리(#5571): 앱 편지함 / 구글 이메일 안내 메일 */
+.sendzone{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:14px }
+@media (max-width:760px){ .sendzone{ grid-template-columns:1fr } }
+.sendbox{
+  display:flex; flex-direction:column; gap:8px; padding:14px; border-radius:14px;
+  background:#FFFDF8; border:1.5px solid var(--line2); box-shadow:0 2px 0 #EFE2D2;
+}
+.sendbox.app{ background:linear-gradient(#FFFCF4,#FFF6EC); border-color:#F3DDCB; box-shadow:0 2px 0 #F0DCCB }
+.sendbox.mail{ background:#FBF7F1; border-style:dashed }
+.sb-h{ display:flex; align-items:center; gap:7px }
+.sb-h b{ font-size:14px; font-weight:800; color:var(--ink) }
+.sb-badge{ font-size:11px; font-weight:800; border-radius:7px; padding:2px 7px; line-height:1.4 }
+.sb-badge.app{ background:var(--peach-t, #FFF1E7); color:#B4613F; border:1px solid #F3DDCB }
+.sb-badge.mail{ background:#EEF1F5; color:#55637A; border:1px solid #DCE3EC }
+.sb-d{ font-size:12px; color:var(--ink3); line-height:1.55 }
+.sb-d b{ color:var(--ink2) }
+.sendbox .btns{ margin-top:auto }
+.sendbox .btn{ width:100% }
+.fldnote{ display:block; margin-top:4px; font-size:11px; font-style:normal; color:var(--ink4) }

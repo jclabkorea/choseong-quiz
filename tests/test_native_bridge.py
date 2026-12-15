@@ -111,7 +111,14 @@ def main():
             page.on("pageerror", lambda e: console.append(str(e)))
             page.add_init_script(FAKE_BRIDGE)
             page.goto(url)
-            page.wait_for_timeout(1800)
+            page.wait_for_timeout(600)
+            page.evaluate("""() => {
+              /* 앱 WebView 에서도 편지 읽기는 웹 Firebase SDK 로 — 테스트에서는 네트워크 대신 스텁 */
+              if (window.WebAuth && WebAuth.refreshLetters) {
+                WebAuth.refreshLetters = function (cb) { if (cb) cb(null); return true; };
+              }
+            }""")
+            page.wait_for_timeout(1200)
 
             print("\n[앱 모드] 로그인된 사용자")
             check(page.is_visible(".gscr"), "로그인된 상태면 홈으로 바로")
@@ -119,7 +126,28 @@ def main():
             check(any(c[0] == "banner" and c[1] is True for c in calls), "홈에서 네이티브 배너 표시 요청", calls[:3])
             check(not page.is_visible(".adslot"), "웹 광고 자리(placeholder)는 숨는다")
 
+            print("\n[앱 모드] 편지 동기화 — WebView 에서도 웹 Firebase 로 읽는다 (#5535)")
+            page.evaluate("""() => {
+              window.__mailWeb = 0;
+              window.__mailBridge = 0;
+              AndroidBridge.refreshRemote = function () { window.__mailBridge += 1; };
+              WebAuth.refreshLetters = function (cb) { window.__mailWeb += 1; if (cb) cb(null); return true; };
+              App.go('home', {replace: true});
+            }""")
+            page.wait_for_timeout(260)
+            page.evaluate("() => App.go('mailbox')")
+            page.wait_for_timeout(420)
+            check(page.evaluate("() => window.__mailWeb") >= 1, "편지함 진입 → 웹 SDK로 config/app 읽기",
+                  page.evaluate("() => window.__mailWeb"))
+            check(page.evaluate("() => window.__mailBridge") == 0, "웹 SDK가 읽으면 브리지 중복 호출 없음",
+                  page.evaluate("() => window.__mailBridge"))
+            check(page.evaluate("() => WebAuth.canRead()") is True, "WebView(https)에서도 공개 읽기 허용")
+            page.evaluate("() => { App.state.stack = []; App.go('home', {replace: true}); }")
+            page.wait_for_timeout(240)
+
             print("\n[앱 모드] 풀이")
+            page.evaluate("() => App.go('modes')")
+            page.wait_for_timeout(280)
             page.click('[data-act="daily:start"]')
             page.wait_for_timeout(320)
             calls = page.evaluate("() => window.__calls")
@@ -166,12 +194,10 @@ def main():
             check(page.evaluate("() => Session.get().kind") == "archive", "kind=archive 세션")
 
             print("\n[앱 모드] 1:1 대결 브리지")
-            page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); Pvp.ghostWaitMs = 30000; }")
-            page.wait_for_timeout(300)
-            page.click('[data-act="pvp:start"]')
+            page.evaluate("() => { Session.clear(); App.go('modes', {replace:true}); Pvp.ghostWaitMs = 30000; }")
             page.wait_for_timeout(320)
-            check(page.locator(".pmode").count() == 3, "1:1 대결 모드 3종", page.locator(".pmode").count())
-            page.click('[data-act="pvp:mode"][data-v="online"]')
+            check(page.locator(".modecard").count() == 5, "게임 모드 5가지", page.locator(".modecard").count())
+            page.click('[data-act="pvp:start"][data-v="online"]')
             page.wait_for_timeout(400)
             calls = page.evaluate("() => window.__calls")
             joined = [c for c in calls if c[0] == "pvpjoin"]

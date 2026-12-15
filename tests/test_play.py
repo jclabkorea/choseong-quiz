@@ -219,6 +219,25 @@ def audit_js():
 JS = audit_js()
 
 
+HOME_NOSCROLL = [(412, 800), (412, 915), (360, 780), (360, 680)]
+
+
+def check_home_noscroll(page):
+    """홈은 어느 기기 높이에서도 세로 스크롤이 없어야 한다(v1.5.3 #5456)."""
+    vp = page.viewport_size
+    for (w, h) in HOME_NOSCROLL:
+        page.set_viewport_size({"width": w, "height": h})
+        page.wait_for_timeout(240)
+        m = page.evaluate("""() => {
+          const g = document.querySelector('.gscroll');
+          if (!g) return null;
+          return { s: g.scrollHeight, c: g.clientHeight };
+        }""")
+        check(bool(m) and m["s"] <= m["c"], "홈 무스크롤 %d×%d" % (w, h), m)
+    page.set_viewport_size(vp)
+    page.wait_for_timeout(240)
+
+
 def review(page, key, label_kr):
     screens_seen.add(key)
     res = page.evaluate(JS)
@@ -347,6 +366,11 @@ def audit_pc():
             page.on("response", lambda r: bad.append(r.url) if r.status >= 400 else None)
             page.goto(url)
             page.wait_for_selector('[data-act="auth:guest"]', timeout=12000)
+            page.evaluate("""() => {
+              if (window.WebAuth && WebAuth.refreshLetters) {
+                WebAuth.refreshLetters = function (cb) { if (cb) cb(null); return true; };
+              }
+            }""")
             page.wait_for_timeout(400)
             check(not bad, "[PC] 404 없음", bad[:3])
             frame = page.evaluate("""() => {
@@ -374,6 +398,9 @@ def audit_pc():
             review(page, "pc-mailbox", "[PC] 편지함")
             page.evaluate("() => App.go('home')")
             page.wait_for_timeout(260)
+            page.evaluate("() => App.go('modes')")
+            page.wait_for_timeout(300)
+            review(page, "pc-modes", "[PC] 게임 모드 선택")
             page.click('[data-act="daily:start"]')
             page.wait_for_timeout(420)
             review(page, "pc-quiz", "[PC] 초성 퀴즈")
@@ -400,6 +427,12 @@ def main():
                 page.on("pageerror", lambda e: console.append(str(e)))
                 page.goto(url)
                 page.wait_for_timeout(260)
+                page.evaluate("""() => {
+                  /* 테스트 격리 — 실제 Firebase(config/app)의 편지·상점 설정이 화면 검사에 섞이지 않게 */
+                  if (window.WebAuth && WebAuth.refreshLetters) {
+                    WebAuth.refreshLetters = function (cb) { if (cb) cb(null); return true; };
+                  }
+                }""")
                 page.evaluate("""async () => {
                   await document.fonts.load('400 16px Pretendard');
                   await document.fonts.load('700 16px Pretendard');
@@ -415,12 +448,19 @@ def main():
                 page.click('[data-act="auth:guest"]')
                 page.wait_for_timeout(460)
 
-                # ── 홈 ──
+                # ── 홈 (v1.5.3 무스크롤) ──
                 review(page, "home", "[%d] 홈" % w)
                 shot(page, "홈", w)
-                page.click('[data-act="home:cat"][data-cat="역사"]')
-                page.wait_for_timeout(260)
-                review(page, "home-stage", "[%d] 홈·주제 단계 길" % w)
+                check_home_noscroll(page)
+
+                # ── 게임 모드 선택 (v1.5.3) ──
+                page.click('[data-act="nav:modes"]')
+                page.wait_for_timeout(300)
+                review(page, "modes", "[%d] 게임 모드 선택" % w)
+                shot(page, "모드선택", w)
+                page.click('[data-act="mode:cat"][data-cat="역사"]')
+                page.wait_for_timeout(240)
+                review(page, "modes-topic", "[%d] 게임 모드·주제 선택" % w)
                 page.evaluate("() => App.go('home', {replace:true})")
                 page.wait_for_timeout(240)
 
@@ -523,6 +563,24 @@ def main():
                 page.wait_for_timeout(340)
                 review(page, "bag", "[%d] 가방" % w)
                 shot(page, "가방", w)
+                # #5525 — 가방에는 보유 아이템만 (0개는 목록에 없다)
+                bagm = page.evaluate("""() => {
+                  const keys = ['syll', 'remove', 'meaning', 'time', 'double', 'shield', 'key', 'summon'];
+                  return { rows: document.querySelectorAll('.bag-card').length,
+                           owned: keys.filter((k) => Store.itemCount(k) > 0).length };
+                }""")
+                check(bagm["rows"] == bagm["owned"], "[%d] 가방에는 보유 아이템만" % w, bagm)
+                page.evaluate("() => { Store.state.items = {}; Store.save(); App.go('bag'); }")
+                page.wait_for_timeout(340)
+                check(page.is_visible(".bag-empty"), "[%d] 빈 가방 안내" % w)
+                check("가방이 비어 있어요" in page.inner_text(".scr.on"), "[%d] 빈 가방 문구" % w)
+                review(page, "bag-empty", "[%d] 가방·비어 있음" % w)
+                shot(page, "가방-비어있음", w)
+                page.click('[data-act="shop:open"].btn')
+                page.wait_for_timeout(340)
+                check(page.evaluate("() => App.state.screen") == "shop", "[%d] 빈 가방 → 상점 가기" % w)
+                page.evaluate("() => App.go('home', {replace:true})")
+                page.wait_for_timeout(240)
                 page.evaluate("() => { Store.addCoins(3000); App.go('summon'); }")
                 page.wait_for_timeout(340)
                 review(page, "summon", "[%d] 희귀 캐릭터 소환" % w)
@@ -541,9 +599,11 @@ def main():
                     page.evaluate("() => UI.closeSheet(true)")
                     page.wait_for_timeout(220)
 
-                # ── 오늘의 10문제: 초성 ──
+                # ── 오늘의 10문제: 초성 (홈 → 게임 모드 → ① 레벨별 게임) ──
                 page.evaluate("() => App.go('home', {replace:true})")
                 page.wait_for_timeout(260)
+                page.evaluate("() => App.go('modes')")
+                page.wait_for_timeout(280)
                 page.click('[data-act="daily:start"]')
                 page.wait_for_timeout(360)
                 review(page, "quiz", "[%d] 초성 퀴즈" % w)
@@ -696,12 +756,9 @@ def main():
                 page.wait_for_timeout(260)
 
                 # ── 1:1 대결 ──
-                page.evaluate("() => { Pvp.ghostWaitMs = 60000; }")
-                page.click('[data-act="pvp:start"]')
-                page.wait_for_timeout(360)
-                review(page, "pvp-modes", "[%d] 대결 모드 선택" % w)
-                shot(page, "대결모드", w)
-                page.click('[data-act="pvp:mode"][data-v="friend"]')
+                page.evaluate("() => { Pvp.ghostWaitMs = 60000; App.go('modes'); }")
+                page.wait_for_timeout(300)
+                page.click('[data-act="pvp:start"][data-v="friend"]')
                 page.wait_for_timeout(300)
                 review(page, "pvp-friend", "[%d] 친구와 1:1" % w)
                 shot(page, "친구대결", w)

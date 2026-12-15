@@ -52,6 +52,14 @@ def serve():
 def boot(page, url):
     page.goto(url)
     page.wait_for_timeout(280)
+    page.evaluate("""() => {
+      /* 테스트 격리 — 실제 Firebase(config/app)의 편지·상점 설정이 섞이지 않게.
+         편지 즉시 동기화는 아래 #5483 구간에서 스텁으로 직접 검사한다. */
+      if (window.WebAuth && WebAuth.refreshLetters) {
+        window.__realRefreshLetters = WebAuth.refreshLetters;
+        WebAuth.refreshLetters = function (cb) { if (cb) cb(null); return true; };
+      }
+    }""")
     page.evaluate("""async () => {
       await document.fonts.load('900 16px Pretendard');
       await document.fonts.ready;
@@ -117,19 +125,38 @@ def play_set(page, correct_fn, limit=40):
     return page.is_visible(".scr.on .rs")
 
 
-def Store_ok(page):
-    """가방 화면 수량이 실제 보유량과 같은지"""
+def open_level_game(page):
+    """홈 '게임 시작' → 게임 모드 선택 → ① 레벨별 게임 (v1.5.3)"""
+    page.evaluate("() => App.go('modes')")
+    page.wait_for_timeout(260)
+    page.click('[data-act="daily:start"]')
+    page.wait_for_timeout(340)
+
+
+BAG_KEYS = ['syll', 'remove', 'meaning', 'time', 'double', 'shield', 'key', 'summon']
+BAG_NAMES = ['음절 공개권', '오답 절반 제거권', '뜻 힌트권', '시간 +5초', '점수 2배', '출석 보호권', '상자 열쇠', '캐릭터 소환권']
+
+
+def bag_owned(page):
+    """가방 화면에 보이는 카드 = 보유 수량 1개 이상인 아이템만 (#5525)"""
     return page.evaluate("""() => {
+      const keys = %s;
+      const names = %s;
       const rows = [].map.call(document.querySelectorAll('.bag-card'), (c) => c.innerText);
-      const keys = ['syll', 'remove', 'meaning', 'time', 'double', 'shield', 'key', 'summon'];
-      const names = ['음절 공개권', '오답 절반 제거권', '뜻 힌트권', '시간 +5초', '점수 2배', '출석 보호권', '상자 열쇠', '캐릭터 소환권'];
+      const owned = keys.filter((k) => Store.itemCount(k) > 0);
+      if (rows.length !== owned.length) return { ok: false, rows: rows.length, owned: owned.length };
       for (let i = 0; i < keys.length; i++) {
         const r = rows.find((t) => t.indexOf(names[i]) >= 0);
-        if (!r) return false;
-        if (r.indexOf(String(Store.itemCount(keys[i]))) < 0) return false;
+        const n = Store.itemCount(keys[i]);
+        if (n > 0) {
+          if (!r) return { ok: false, missing: names[i] };
+          if (r.indexOf(String(n)) < 0) return { ok: false, name: names[i], n: n, row: r };
+        } else if (r) {
+          return { ok: false, leaked: names[i], row: r };
+        }
       }
-      return true;
-    }""")
+      return { ok: true, rows: rows.length, owned: owned.length };
+    }""" % (repr(BAG_KEYS).replace("'", '"'), repr(BAG_NAMES).replace("'", '"')))
 
 
 def main():
@@ -161,8 +188,7 @@ def main():
                 check(page.locator(".g-slot.empty").count() == 4, "[%d] 홈에 빈 상자 4칸 표시" % w,
                       page.locator(".g-slot.empty").count())
 
-                page.click('[data-act="daily:start"]')
-                page.wait_for_timeout(340)
+                open_level_game(page)
                 play_set(page, lambda i: True)
                 page.wait_for_timeout(300)
                 cs = page.evaluate("() => Store.chests()")
@@ -207,8 +233,7 @@ def main():
                 # ── 2) 6/10 → 한판 더 → 10/10 ──
                 page.evaluate("""() => { Store.state.days = {}; Store.save(); App.go('home', {replace:true}); }""")
                 page.wait_for_timeout(260)
-                page.click('[data-act="daily:start"]')
-                page.wait_for_timeout(320)
+                open_level_game(page)
                 play_set(page, lambda i: i < 6)
                 page.wait_for_timeout(300)
                 first = page.evaluate("() => ({ c: Store.day(UI.date.today()).correct, done: Store.day(UI.date.today()).done })")
@@ -260,12 +285,73 @@ def main():
                 # ── 3) 1:1 대결 3모드 + 패스 ──
                 page.evaluate("() => App.go('home', {replace:true})")
                 page.wait_for_timeout(240)
-                page.click('[data-act="pvp:start"]')
-                page.wait_for_timeout(340)
-                check(page.locator(".pmode").count() == 3, "[%d] 1:1 대결 모드 3종" % w, page.locator(".pmode").count())
-                check(page.is_visible('[data-act="pvp:mode"][data-v="friend"]'), "[%d] 친구와 1:1 진입" % w)
-                check(page.is_visible('[data-act="pvp:mode"][data-v="ai"]'), "[%d] AI 1:1 진입" % w)
 
+                # ── 3-a) 게임 모드 선택 — 5가지 모드 (v1.5.3) ──
+                page.click('[data-act="nav:modes"]')
+                page.wait_for_timeout(320)
+                check(page.evaluate("() => App.state.screen") == "modes", "[%d] 홈 '게임 시작' → 모드 선택 화면" % w)
+                check(page.locator(".modecard").count() == 5, "[%d] 게임 모드 5가지" % w, page.locator(".modecard").count())
+                check(page.is_visible('[data-act="daily:start"]'), "[%d] ① 레벨별 게임" % w)
+                check(page.locator(".mt-chips .mchip").count() == 5, "[%d] ② 주제별 게임 주제 5개" % w, page.locator(".mt-chips .mchip").count())
+                check(page.is_visible('[data-act="pvp:start"][data-v="online"]'), "[%d] ③ 온라인 대결" % w)
+                check(page.is_visible('[data-act="pvp:start"][data-v="ai"]'), "[%d] ④ AI와 1:1" % w)
+                check(page.is_visible('[data-act="pvp:start"][data-v="friend"]'), "[%d] ⑤ 친구와 1:1" % w)
+                check(page.is_visible('[data-act="pass:pvpopen"]'), "[%d] 보조 · 1:1 대결 패스" % w)
+                check(page.is_visible('[data-act="nav:leaderboard"]'), "[%d] 보조 · 전체 랭킹" % w)
+                check(page.is_visible('[data-act="archive:sheet"]'), "[%d] 보조 · 지난 문제" % w)
+
+                # ① 레벨별 게임 — 누르면 바로 5주제 10문제
+                page.click('[data-act="daily:start"]')
+                page.wait_for_timeout(380)
+                LVL_JS = """() => {
+                  const s = Session.get(); if (!s) return null;
+                  const c = {}; s.items.forEach(q => c[q.category] = (c[q.category] || 0) + 1);
+                  return { kind: s.kind, n: s.items.length, cats: Object.keys(c).length };
+                }"""
+                lvl = page.evaluate(LVL_JS)
+                check(bool(lvl) and lvl["kind"] == "daily" and lvl["n"] == 10 and lvl["cats"] == 5,
+                      "[%d] ① 레벨별 게임 → 5주제 10문제 바로 시작" % w, lvl)
+
+                # ② 주제별 게임 — 주제를 고르면 그 주제 단계가 바로 시작
+                page.evaluate("() => { Session.clear(); App.go('modes', {replace:true}); }")
+                page.wait_for_timeout(300)
+                page.click('[data-act="mode:cat"][data-cat="과학·자연"]')
+                page.wait_for_timeout(260)
+                check("과학·자연" in page.inner_text(".mt-start"), "[%d] 주제 선택 → 시작 버튼 문구" % w, page.inner_text(".mt-start"))
+                page.click('[data-act="mode:catstart"]')
+                page.wait_for_timeout(380)
+                tp = page.evaluate("() => { const s = Session.get(); return s ? { kind: s.kind, cat: s.cat, n: s.items.length } : null; }")
+                check(bool(tp) and tp["kind"] == "stage" and tp["cat"] == "과학·자연",
+                      "[%d] ② 주제별 게임 → 그 주제 단계 시작" % w, tp)
+
+                # ③ 온라인 대기실 · ④ AI 바로 시작 · ⑤ 친구 초대 코드
+                page.evaluate("() => { Session.clear(); App.go('modes', {replace:true}); Pvp.ghostWaitMs = 60000; }")
+                page.wait_for_timeout(300)
+                page.click('[data-act="pvp:start"][data-v="online"]')
+                page.wait_for_timeout(340)
+                check(page.evaluate("() => !!Pvp.state && Pvp.state.phase === 'lobby'"), "[%d] ③ 온라인 대결 → 매칭 대기실" % w)
+                check(page.is_visible(".lobby"), "[%d] 온라인 대기실 화면" % w)
+                page.evaluate("() => Pvp.cancel()")
+                page.wait_for_timeout(280)
+                page.evaluate("() => App.go('modes')")
+                page.wait_for_timeout(260)
+                page.click('[data-act="pvp:start"][data-v="ai"]')
+                page.wait_for_timeout(420)
+                check(page.evaluate("() => !!Pvp.state && Pvp.state.phase === 'battle'"), "[%d] ④ AI와 1:1 → 기다림 없이 대전" % w)
+                page.evaluate("() => Pvp.cancel()")
+                page.wait_for_timeout(260)
+                page.evaluate("() => App.go('modes')")
+                page.wait_for_timeout(260)
+                page.click('[data-act="pvp:start"][data-v="friend"]')
+                page.wait_for_timeout(340)
+                check(page.is_visible('[data-act="pvp:roomcreate"]') and page.is_visible('[data-act="pvp:roomjoin"]'),
+                      "[%d] ⑤ 친구와 1:1 → 초대 코드 만들기/입력" % w)
+
+                # 이어서 친구 대결 흐름(방 만들기 → 코드 입력)은 PvP 화면에서 그대로 확인한다
+                page.evaluate("() => Pvp.cancel()")
+                page.wait_for_timeout(280)
+                page.evaluate("() => { Pvp.begin('select'); App.go('pvp', {replace:true}); }")
+                page.wait_for_timeout(280)
                 page.click('[data-act="pvp:mode"][data-v="friend"]')
                 page.wait_for_timeout(300)
                 page.click('[data-act="pvp:roomcreate"]')
@@ -362,8 +448,66 @@ def main():
                 check(after["unread"] <= max(0, info["unread"] - 1), "[%d] 읽음 처리" % w, [info["unread"], after["unread"]])
                 page.evaluate("() => App.go('bag')")
                 page.wait_for_timeout(300)
-                check(page.locator(".bag-card").count() >= 6, "[%d] 가방에 아이템 6종 이상" % w, page.locator(".bag-card").count())
-                check(Store_ok(page), "[%d] 가방 수량이 편지 보상과 일치" % w)
+                okbag = bag_owned(page)
+                check(okbag["ok"], "[%d] 가방에는 보유 아이템만 보인다" % w, okbag)
+                check(page.locator(".bag-card").count() >= 1, "[%d] 받은 아이템이 가방에 보인다" % w,
+                      page.locator(".bag-card").count())
+
+                # 빈 가방 — 0개 아이템은 목록에 두지 않고 안내 + 상점 가기
+                page.evaluate("() => { Store.state.items = {}; Store.save(); App.go('bag'); }")
+                page.wait_for_timeout(320)
+                check(page.locator(".bag-card").count() == 0, "[%d] 아이템 0개면 목록 없음" % w,
+                      page.locator(".bag-card").count())
+                check(page.is_visible(".bag-empty"), "[%d] 빈 가방 안내" % w)
+                check("가방이 비어 있어요" in page.inner_text(".scr.on"), "[%d] 빈 가방 문구" % w,
+                      page.inner_text(".scr.on")[:80])
+                check(page.is_visible('[data-act="shop:open"].btn'), "[%d] 빈 가방 → 상점 가기 버튼" % w)
+                page.click('[data-act="shop:open"].btn')
+                page.wait_for_timeout(340)
+                check(page.evaluate("() => App.state.screen") == "shop", "[%d] 상점 가기로 이동" % w)
+                page.evaluate("() => App.go('home', {replace:true})")
+                page.wait_for_timeout(240)
+
+                # ── 6-b) #5483 편지 즉시 동기화 · 프로필 이메일 / #5509 제목 중앙 정렬 ──
+                page.evaluate("""() => {
+                  window.__refreshed = 0;
+                  window.__origRefresh = WebAuth.refreshLetters;
+                  WebAuth.refreshLetters = function (cb) {
+                    window.__refreshed += 1;
+                    Remote.applyConfig({ letters: [{
+                      id: 'live-1', title: '방금 온 편지', body: '어드민이 방금 보냈어요', from: '운영자',
+                      target: { type: 'email', email: ' Test.User@GMAIL.com ' }, at: Date.now(),
+                      reward: { coins: 10 }
+                    }] });
+                    if (cb) cb({ letters: Remote.letters() });
+                    if (window.App) App.render();
+                    return true;
+                  };
+                }""")
+                page.evaluate("() => { Store.setEmail('test.user@gmail.com'); App.go('home', {replace:true}); }")
+                page.wait_for_timeout(260)
+                page.evaluate("() => App.go('mailbox')")
+                page.wait_for_timeout(460)
+                check(page.evaluate("() => window.__refreshed") >= 1, "[%d] 편지함 진입 시 강제 새로고침" % w,
+                      page.evaluate("() => window.__refreshed"))
+                check("방금 온 편지" in page.inner_text(".scr.on"),
+                      "[%d] 이메일로 보낸 편지가 즉시 보인다(대소문자·공백 무시)" % w, page.inner_text(".scr.on")[:120])
+                page.evaluate("""() => {
+                  if (window.__origRefresh) WebAuth.refreshLetters = window.__origRefresh;
+                  App.go('profile');
+                }""")
+                page.wait_for_timeout(380)
+                check("test.user@gmail.com" in page.inner_text(".scr.on"), "[%d] 프로필에 로그인 구글 이메일 표시" % w,
+                      page.inner_text(".scr.on")[:160])
+                centered = page.evaluate("""() => {
+                  const nav = document.querySelector('.scr.on .nav');
+                  const mid = nav.querySelector('.cnt, .ttl');
+                  const r = mid.getBoundingClientRect();
+                  return Math.round((r.left + r.right) / 2 - innerWidth / 2);
+                }""")
+                check(abs(centered) <= 2, "[%d] 프로필 제목이 화면 정중앙(#5509)" % w, centered)
+                page.evaluate("() => { Store.setEmail(''); App.go('home', {replace:true}); }")
+                page.wait_for_timeout(240)
 
                 # ── 7) 희귀 이상 캐릭터 소환 ──
                 summ = page.evaluate("""() => {
@@ -418,8 +562,8 @@ def main():
                 # ── 10) 진행 중 퀴즈 → 상점 → 뒤로가기 → 같은 문제로 복귀 (#5303 · #5311) ──
                 page.evaluate("() => App.go('home', {replace:true})")
                 page.wait_for_timeout(260)
-                page.click('[data-act="daily:start"]')
-                page.wait_for_timeout(380)
+                open_level_game(page)
+                page.wait_for_timeout(60)
                 qid = page.evaluate("() => { const s = Session.get(); return s ? { id: s.q.id, i: s.i, mode: s.q.answerMode } : null }")
                 check(bool(qid), "[%d] 퀴즈 진행 중" % w, qid)
                 page.click('[data-act="q:hint"]')

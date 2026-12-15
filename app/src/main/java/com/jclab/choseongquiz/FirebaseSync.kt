@@ -219,12 +219,28 @@ object FirebaseSync {
         source.forEach { (key, value) ->
             if (value is Map<*, *>) {
                 val child = target.optJSONObject(key) ?: JSONObject()
+                @Suppress("UNCHECKED_CAST")
                 mergeInto(child, value as Map<String, Any?>)
                 target.put(key, child)
             } else if (value != null) {
-                target.put(key, value)
+                /* #5535 — Firestore 배열(config/app.letters 등)은 JSONArray 로 바꿔 넣어야
+                   웹의 Remote.applyConfig 가 Array.isArray(cfg.letters) 로 읽는다. */
+                target.put(key, toJsonValue(value))
             }
         }
+    }
+
+    /** Firestore 값(List·Map·Timestamp 등)을 org.json 이 그대로 직렬화할 수 있는 값으로 재귀 변환 */
+    private fun toJsonValue(value: Any?): Any? = when (value) {
+        null -> JSONObject.NULL
+        is Map<*, *> -> JSONObject().also { obj ->
+            value.forEach { (k, v) -> if (k != null) obj.put(k.toString(), toJsonValue(v)) }
+        }
+        is List<*> -> JSONArray().also { arr -> value.forEach { arr.put(toJsonValue(it)) } }
+        is Array<*> -> JSONArray().also { arr -> value.forEach { arr.put(toJsonValue(it)) } }
+        is com.google.firebase.Timestamp -> value.toDate().time
+        is java.util.Date -> value.time
+        else -> value
     }
 
     /* ── users/{uid} 동기화 (로그인 사용자) ────────────────────── */

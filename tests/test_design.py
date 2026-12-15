@@ -290,6 +290,9 @@ def main():
 
                 page.evaluate("() => App.go('home', {replace:true})")
                 page.wait_for_timeout(300)
+                page.evaluate("() => App.go('modes')")
+                page.wait_for_timeout(300)
+                review(page, "modes", "[%d] 게임 모드 선택" % w)
                 page.click('[data-act="daily:start"]')
                 page.wait_for_timeout(350)
                 review(page, "quiz", "[%d] 초성 퀴즈" % w)
@@ -344,9 +347,9 @@ def main():
                 page.wait_for_timeout(240)
 
                 # PvP 대기실 · 대전
-                page.evaluate("() => { App.go('home', {replace:true}); Pvp.ghostWaitMs = 60000; }")
-                page.wait_for_timeout(260)
-                page.click('[data-act="pvp:start"]')
+                page.evaluate("() => { App.go('modes', {replace:true}); Pvp.ghostWaitMs = 60000; }")
+                page.wait_for_timeout(300)
+                page.click('[data-act="pvp:start"][data-v="online"]')
                 page.wait_for_timeout(320)
                 review(page, "pvp-lobby", "[%d] PvP 대기실" % w)
                 page.evaluate("() => { Pvp.ghostNow(); }")

@@ -2012,25 +2012,36 @@ function renderLetters() {
           <option value="email">특정 구글 이메일</option>
         </select></label>
       <label class="fld"><span>UID / 닉네임 / 이메일</span><input type="text" id="ltWho" placeholder="대상 값(전체면 비움)"></label>
-      <label class="fld"><span>레벨 기준</span><input type="number" id="ltLevel" min="1" max="99" value="5"></label>
+      <label class="fld"><span>레벨 기준</span>
+        <input type="number" id="ltLevel" min="1" max="99" value="" placeholder="예: 5">
+        <i class="fldnote">비워 두면 모든 레벨에 발송</i></label>
     </div>
     <div class="formrow">
       <label class="fld"><span>제목</span><input type="text" id="ltTitle" placeholder="운영자 선물이 도착했어요" maxlength="60"></label>
-      <label class="fld"><span>보내는 사람</span><input type="text" id="ltFrom" value="제이씨랩" maxlength="20"></label>
+      <label class="fld"><span>보내는 사람</span><input type="text" id="ltFrom" value="운영자" maxlength="20"></label>
     </div>
     <label class="fld"><span>본문</span><textarea id="ltBody" rows="4" placeholder="안내 문구를 적어 주세요"></textarea></label>
     <div class="formrow">
-      <label class="fld"><span>코인</span><input type="number" id="ltCoins" min="0" max="100000" value="100"></label>
+      <label class="fld"><span>코인</span><input type="number" id="ltCoins" min="0" max="100000" value="" placeholder="0"></label>
       <label class="fld"><span>선물 상자</span>
-        <select id="ltChest">${CHEST_KEYS.map((c) => `<option value="${c.k}" ${c.k === "rare" ? "selected" : ""}>${c.label}</option>`).join("")}</select></label>
-      <label class="fld"><span>안내 메일 받는 구글 이메일(선택)</span><input type="text" id="ltEmail" placeholder="user@gmail.com"></label>
+        <select id="ltChest">${CHEST_KEYS.map((c) => `<option value="${c.k}">${c.label}</option>`).join("")}</select></label>
     </div>
     <div class="wrap" style="gap:10px;margin-top:6px">${itemChecks}</div>
-    <div class="btns" style="margin-top:14px">
-      <button class="btn primary" data-act="letters:send">편지함으로 발송</button>
-      <button class="btn" data-act="letters:gmailNew">Gmail 작성 창 열기</button>
+
+    <div class="sendzone">
+      <div class="sendbox app">
+        <div class="sb-h"><span class="sb-badge app">앱</span><b>게임 편지함으로 보내기</b></div>
+        <div class="sb-d">앱을 여는 사용자의 <b>편지함</b>에 바로 도착합니다. 아래 선물(코인·아이템·상자)은 편지에서 <b>선물 열기</b>를 눌러 받아요.</div>
+        <div class="btns"><button class="btn primary" data-act="letters:send">편지함으로 발송</button></div>
+      </div>
+      <div class="sendbox mail">
+        <div class="sb-h"><span class="sb-badge mail">메일</span><b>구글 이메일로 안내 메일</b></div>
+        <div class="sb-d">Gmail <b>작성 창</b>을 열어 운영자가 직접 보냅니다. 앱 편지함과는 별개라 위 선물은 함께 가지 않아요.</div>
+        <label class="fld"><span>안내 메일 받는 구글 이메일(선택)</span><input type="text" id="ltEmail" placeholder="user@gmail.com"></label>
+        <div class="btns"><button class="btn" data-act="letters:gmailNew">Gmail 작성 창 열기</button></div>
+      </div>
     </div>
-    <div class="hint" style="margin-top:8px">Gmail은 받는 사람·제목·본문을 미리 채운 작성 창을 엽니다. 실제 발송은 작성 창에서 확인 버튼을 눌러 주세요.</div>
+    <div class="hint" style="margin-top:8px">편지함 발송은 저장되는 즉시 앱에 반영되고, Gmail은 작성 창에서 확인을 눌러야 실제로 발송됩니다.</div>
   </div>
 
   <div class="tblwrap" style="margin-top:12px">
@@ -2049,7 +2060,7 @@ async function addLetter(data) {
     id,
     title: String(data.title || "운영자 편지").slice(0, 60),
     body: String(data.body || "").slice(0, 2000),
-    from: String(data.from || "제이씨랩").slice(0, 20),
+    from: String(data.from || "운영자").slice(0, 20),
     at: Date.now(),
     target: data.target || { type: "all" },
     reward: data.reward || { coins: 0, items: {}, chest: null },
@@ -2061,6 +2072,19 @@ async function addLetter(data) {
   return row;
 }
 
+/** 폼 값 → 발송 대상. #5579 — 레벨 기준이 비어 있으면 막지 않고 모든 레벨(Lv.1 이상)에게 보낸다. */
+function letterTarget(type, who, levelRaw) {
+  const t = { type: type || "all" };
+  if (t.type === "uid") t.uid = who;
+  else if (t.type === "nick") t.nick = who;
+  else if (t.type === "email") t.email = who;
+  else if (t.type === "level") {
+    const raw = String(levelRaw == null ? "" : levelRaw).trim();
+    t.level = raw === "" ? 1 : Math.max(1, Number(raw) || 1);
+  }
+  return t;
+}
+
 async function sendLetterFromForm() {
   if (!guardWrite()) return;
   const view = $("#view");
@@ -2069,11 +2093,7 @@ async function sendLetterFromForm() {
   const title = String(view.querySelector("#ltTitle").value || "").trim();
   const body = String(view.querySelector("#ltBody").value || "").trim();
   if (!title) { toast("제목을 입력해 주세요", "bad"); return; }
-  const target = { type };
-  if (type === "uid") target.uid = who;
-  else if (type === "nick") target.nick = who;
-  else if (type === "email") target.email = who;
-  else if (type === "level") target.level = Math.max(1, Number(view.querySelector("#ltLevel").value) || 1);
+  const target = letterTarget(type, who, view.querySelector("#ltLevel").value);
   if ((type === "uid" || type === "nick" || type === "email") && !who) { toast("대상 값을 입력해 주세요", "bad"); return; }
   /* UID 대상이면 이메일·닉네임도 함께 담아 둔다 */
   if (type === "uid") {
@@ -2092,7 +2112,7 @@ async function sendLetterFromForm() {
     chest: String(view.querySelector("#ltChest").value || "") || null
   };
   try {
-    const row = await addLetter({ title, body, from: String(view.querySelector("#ltFrom").value || "제이씨랩"), target, reward });
+    const row = await addLetter({ title, body, from: String(view.querySelector("#ltFrom").value || "운영자"), target, reward });
     await logAudit({ action: "letter.send", target: "config/app", docPath: "config/app", label: `편지 발송 → ${targetLabel(target)}`, before: {}, after: { id: row.id, title: row.title } });
     toast("편지함으로 보냈어요", "ok");
     render();
@@ -2949,6 +2969,6 @@ window.__choseongAdmin = {
   state, go, bootData, can,
   test: {
     parseBulk, analyzeBulk, funnelOf, rankQuestions, buildBackupSync, packValue, unpackValue,
-    statusOf, similarity, normText, deepMerge, defaultConfig, statsRange
+    statusOf, similarity, normText, deepMerge, defaultConfig, statsRange, letterTarget
   }
 };

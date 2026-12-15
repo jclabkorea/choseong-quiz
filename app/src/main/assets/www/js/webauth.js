@@ -32,10 +32,14 @@ var WebAuth = (function () {
   function native() {
     return !!(window.AndroidBridge && typeof window.AndroidBridge.signInGoogle === 'function');
   }
+  /** config/app 공개 읽기(Firestore)를 할 수 있는 환경인가 — 앱 WebView(https://appassets… 또는 원격 URL)도 포함 */
+  function canRead() {
+    return /^https?:/.test(String(location.protocol));
+  }
   /** 웹 로그인을 쓸 수 있는 환경인가(http/https 이고 네이티브 브리지가 없음) */
   function available() {
     if (native()) return false;
-    return /^https?:/.test(String(location.protocol));
+    return canRead();
   }
 
   function load() {
@@ -137,8 +141,10 @@ var WebAuth = (function () {
   }
 
   /** 편지함 새로 고침 — 공개 설정 문서(config/app)의 letters 를 다시 읽는다 */
+  /* #5535 — 편지(config/app.letters) 읽기는 로그인 여부·네이티브 브리지와 무관하게 항상 동작해야 한다.
+     안드로이드 WebView 도 https 출처라 여기서 바로 Firestore 공개 문서를 읽는다. */
   function refreshLetters(cb) {
-    if (!available()) { if (cb) cb(null); return false; }
+    if (!canRead()) { if (cb) cb(null); return false; }
     load().then(function (m) {
       return m.db.getDoc(m.db.doc(db, 'config', 'app'));
     }).then(function (snap) {
@@ -164,6 +170,7 @@ var WebAuth = (function () {
     pushUser: pushUser,
     pullUser: pullUser,
     refreshLetters: refreshLetters,
+    canRead: canRead,
     status: status,
     load: load,
     CONFIG: CONFIG

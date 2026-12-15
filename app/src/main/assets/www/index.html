@@ -8,7 +8,7 @@
 <meta name="format-detection" content="telephone=no">
 <title>초성상식</title>
 <link rel="stylesheet" href="css/app.css?v=1.5.1">
-<link rel="stylesheet" href="css/home-game.css?v=1.5.2">
+<link rel="stylesheet" href="css/home-game.css?v=1.5.3">
 </head>
 <body>
 <div class="app" id="app">
@@ -18,8 +18,9 @@
 </div>
 
 <!-- 버전 태그 — 자원 쿼리(?v)와 같은 값. 프리페치 팩 캐시 무효화에도 쓴다.
-     단, v1.5.2는 웹 자산 핫픽스(홈 '주제별 게임시작' 라벨)라 바뀐 파일만 쿼리를 올렸고,
-     문제 팩은 다시 받을 필요가 없어 이 태그는 1.5.1 그대로 둔다. -->
+     단, v1.5.3은 웹 자산 개편(홈 무스크롤 · 게임 모드 선택 화면)이라 바뀐 파일
+     (home-game.css · screens.js · app.js)만 쿼리를 올렸고, 문제 팩은 다시 받을 필요가 없어
+     이 태그는 1.5.1 그대로 둔다. -->
 <script>window.APP_VERSION_TAG = '1.5.1';</script>
 <!-- 문제은행 (자동 생성: tools/build-questions.mjs) -->
 <script src="js/questions-data.js?v=1.5.1"></script>
@@ -46,7 +47,7 @@
 <!-- v1.5.1 레벨 확장 팩(11레벨+) 백그라운드 프리페치 -->
 <script src="js/prefetch.js?v=1.5.1"></script>
 <script src="js/quiz.js?v=1.5.1"></script>
-<script src="js/screens.js?v=1.5.2"></script>
-<script src="js/app.js?v=1.5.1"></script>
+<script src="js/screens.js?v=1.5.3"></script>
+<script src="js/app.js?v=1.5.3"></script>
 </body>
 </html>

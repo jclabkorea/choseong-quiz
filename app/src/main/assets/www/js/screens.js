@@ -78,42 +78,37 @@ var Screens = (function () {
       '</section>';
   }
 
-  /* ---------- Q02 홈 (v1.5.0 게임형 로비) ---------- */
+  /* ---------- Q02 홈 (v1.5.3 무스크롤 로비) ---------- */
   /* 위에서부터: 상단 HUD(캐릭터 액자·Lv·XP·연속 불꽃·코인 주머니·설정) →
-     주제 탭 → 일러스트 스테이지 맵 + 캐릭터 탑승 → 보물상자 4칸 →
-     게임 시작 PLAY · 1:1 대결 VS · 대결 패스 → 아이콘 타일 6개 → 지난 문제. */
+     일러스트 스테이지 맵 + 캐릭터 탑승 → 보물상자 4칸 → 게임 시작 PLAY(→ 게임 모드 선택)
+     → 1:1 대결 패스 · 전체 랭킹 두 칸 → 아이콘 타일 8개(4열 × 2줄).
+     v1.5.3(박종철 님 #5456) — 주제 칩 줄 · 1:1 VS 배너 · 지난 문제 줄을 걷어내고,
+     어떤 기기 높이(412×800 · 360×680)에서도 홈에 세로 스크롤이 생기지 않게 압축했다.
+     주제별·온라인·AI·친구는 '게임 시작'을 누르면 열리는 게임 모드 선택 화면으로 옮겼다. */
   function home() {
     var t = UI.date.today();
     var day = Store.day(t);
-    var set = Store.dailySet(t);
     var answered = day ? Math.min(day.results.length, 10) : 0;
     var done = !!(day && day.done);
     var streak = Store.streak();
-    var topics = Store.topicsOfSet(set);
     var lv = Store.levelInfo();
-    var rec = Store.pvpRecord();
     var att = Store.attendanceState();
     var cs = Store.chests();
     var pp = Store.pvpPassState();
     var lc = Store.letterCounts();
     var cat = Store.CATS.indexOf(App.homeCat) >= 0 ? App.homeCat : Store.CATS[0];
-    var battles = rec.wins + rec.losses + rec.draws;
-
-    var catChips = Store.CATS.map(function (c) {
-      return '<button class="gttab' + (c === cat ? ' on' : '') + '" data-act="home:cat" data-cat="' + E(c) + '">' + E(c) + '</button>';
-    }).join('');
 
     var chests = cs.slots.map(function (c) { return ChestUI.slotHTML(c); }).join('');
 
     var tiles = [
-      { act: 'nav:mailbox', cls: 't-peach', badge: lc.unread ? ('새 ' + lc.unread) : '편지', lbl: '편지함', ic: I('mail', 24, 1.9) },
-      { act: 'nav:bag', cls: 't-mint', badge: Store.bagCount(), lbl: '가방', ic: I('bag', 24, 1.9) },
-      { act: 'nav:wordbook', cls: 't-mint', badge: Store.learnedCount(), lbl: '단어 도감', ic: I('note', 24, 1.9) },
-      { act: 'nav:wrong', cls: 't-peach', badge: Store.wrongList().length, lbl: '오답노트', ic: I('pencil', 24, 1.9) },
-      { act: 'nav:rank', cls: 't-butter', badge: Store.rankOf(Store.state.stats.c).name, lbl: '내 등급', ic: I('medal', 24, 1.9), wide: true },
-      { act: 'att:open', cls: 't-peach', badge: 'Day ' + (att.claimed ? att.current : att.nextDay), lbl: '출석 보상', ic: I('cal', 24, 1.9), wide: true },
-      { act: 'pass:open', cls: 't-mint', badge: 'Lv.' + lv.level, lbl: '퀴즈 패스', ic: I('ticket', 24, 1.9), wide: true },
-      { act: 'shop:open', cls: 't-butter', badge: Store.coins().toLocaleString('ko-KR'), lbl: '상점', ic: I('bag', 24, 1.9), wide: true }
+      { act: 'nav:mailbox', cls: 't-peach', badge: lc.unread ? ('새 ' + lc.unread) : '편지', lbl: '편지함', ic: I('mail', 22, 1.9) },
+      { act: 'nav:bag', cls: 't-mint', badge: Store.bagCount(), lbl: '가방', ic: I('bag', 22, 1.9) },
+      { act: 'nav:wordbook', cls: 't-mint', badge: Store.learnedCount(), lbl: '단어 도감', ic: I('note', 22, 1.9) },
+      { act: 'nav:wrong', cls: 't-peach', badge: Store.wrongList().length, lbl: '오답노트', ic: I('pencil', 22, 1.9) },
+      { act: 'nav:rank', cls: 't-butter', badge: Store.rankOf(Store.state.stats.c).name, lbl: '내 등급', ic: I('medal', 22, 1.9), wide: true },
+      { act: 'att:open', cls: 't-peach', badge: 'Day ' + (att.claimed ? att.current : att.nextDay), lbl: '출석 보상', ic: I('cal', 22, 1.9), wide: true },
+      { act: 'pass:open', cls: 't-mint', badge: 'Lv.' + lv.level, lbl: '퀴즈 패스', ic: I('ticket', 22, 1.9), wide: true },
+      { act: 'shop:open', cls: 't-butter', badge: Store.coins().toLocaleString('ko-KR'), lbl: '상점', ic: I('bag', 22, 1.9), wide: true }
     ].map(function (x) {
       return '<button class="gtile ' + x.cls + '" data-act="' + x.act + '">' +
         '<span class="gbadge' + (x.wide ? ' wide' : '') + '">' + E(String(x.badge)) + '</span>' +
@@ -126,7 +121,7 @@ var Screens = (function () {
 
         '<header class="ghud">' +
           '<button class="gportrait" data-act="nav:profile" aria-label="프로필">' +
-            '<span class="gframe">' + pet(Store.mascotId(), 48, 'pet g-hudpet') + '</span>' +
+            '<span class="gframe">' + pet(Store.mascotId(), 44, 'pet g-hudpet') + '</span>' +
             '<span class="glvl">Lv.<b>' + lv.level + '</b></span>' +
           '</button>' +
           '<div class="gxpwrap">' +
@@ -134,26 +129,13 @@ var Screens = (function () {
             '<span class="gxptxt">' + lv.cur + ' / ' + lv.need + ' XP</span>' +
           '</div>' +
           '<button class="gstreak" data-act="att:open">' +
-            '<span class="gflame">' + I('flame', 19, 1.7) + '</span>' +
+            '<span class="gflame">' + I('flame', 18, 1.7) + '</span>' +
             '<b>' + (streak > 0 ? streak + '일' : '오늘부터') + '</b></button>' +
           '<button class="gpurse" data-act="shop:open" aria-label="코인 상점">' +
             '<span class="gbag">' + coinBag() + '</span>' +
             '<b>' + Store.coins().toLocaleString('ko-KR') + '</b></button>' +
-          '<button class="ggear" data-act="nav:settings" aria-label="설정">' + I('sliders', 18, 1.9) + '</button>' +
+          '<button class="ggear" data-act="nav:settings" aria-label="설정">' + I('sliders', 17, 1.9) + '</button>' +
         '</header>' +
-
-        /* v1.5.2 — 이 줄이 '주제 하나를 골라 그 주제 게임을 시작하는 곳'임을
-           메인 '게임 시작'(5개 주제 골고루)과 헷갈리지 않게 이름표를 붙인다. */
-        '<nav class="gtopics" aria-label="주제별 게임시작">' +
-          '<div class="gtophead">' +
-            '<span class="gtlbl">' + I('grid', 12, 2.4) + '주제별 게임시작</span>' +
-            '<span class="gtsub">한 주제만 골라 시작</span>' +
-          '</div>' +
-          '<div class="gtrow">' +
-            '<div class="gcatrow">' + catChips + '</div>' +
-            '<button class="gtall" data-act="nav:topics"><span>전체</span><i>›</i></button>' +
-          '</div>' +
-        '</nav>' +
 
         homeMap(cat, done) +
 
@@ -166,33 +148,23 @@ var Screens = (function () {
             '<span class="gchestcount' + (cs.ready ? ' hot' : '') + '">' + cs.filled + ' / ' + cs.total + '</span>' +
           '</div>' +
           '<div class="gchestrow">' + chests + '</div>' +
-          '<div class="gchestnote">' + (cs.filled === 0 ? '판을 끝내면 상자가 생겨요 · 노멀·희귀·에픽·전설·초월'
+          '<div class="gchestnote">' + (cs.filled === 0 ? '판을 끝내면 상자가 생겨요'
             : (cs.ready ? '열 준비가 된 상자가 있어요! 상자를 눌러 주세요'
               : '상자를 누르면 열리는 타이머가 시작돼요')) + '</div>' +
         '</section>' +
 
         '<section class="gplayzone">' +
           '<div class="gdailybar">' +
-            '<span class="gdbsub">' + E(topics.join(' · ')) + ' · 약 3분</span>' +
+            '<span class="gdbsub">오늘의 10문제 · 약 3분</span>' +
             '<span class="gdbprog"><i style="width:' + Math.round(answered / 10 * 100) + '%"></i><b>' + answered + '<span> / 10</span></b></span>' +
           '</div>' +
-          '<button class="gplay" data-act="daily:start">' +
+          '<button class="gplay" data-act="nav:modes">' +
             '<span class="gpico">' + I('arrow', 17, 2.6) + '</span>' +
             '<span class="gptxt">게임 시작</span>' +
-            '<span class="gpplay">오늘의 10문제</span>' +
+            '<span class="gpplay">5가지 모드</span>' +
             '<span class="gparrow">' + I('chev', 18, 2.8) + '</span>' +
           '</button>' +
           (done ? '<button class="gtodayres" data-act="result:today">오늘 결과 보기 · ' + (day ? day.correct : 0) + '문제 정답</button>' : '') +
-
-          '<button class="gvs" data-act="pvp:start">' +
-            '<span class="gvsfaces">' +
-              '<span class="gvsside me"><span class="gvspet">' + pet(Store.mascotId(), 36, 'pet') + '</span><i class="gvsname">나</i></span>' +
-              '<span class="gvsbadge">VS</span>' +
-              '<span class="gvsside you"><span class="gvspet q">?</span><i class="gvsname">상대</i></span>' +
-            '</span>' +
-            '<span class="gvstxt"><b>1:1 대결</b><em>' + (battles > 0 ? (rec.wins + '승 ' + rec.losses + '패 · ' + rec.rating) : '비슷한 상대와 5문제') + '</em></span>' +
-            '<span class="gvsgo">대결<i>›</i></span>' +
-          '</button>' +
 
           '<div class="gduo">' +
             '<button class="gpassrow" data-act="pass:pvpopen">' +
@@ -207,8 +179,6 @@ var Screens = (function () {
         '</section>' +
 
         '<section class="gtiles" aria-label="메뉴">' + tiles + '</section>' +
-
-        '<footer class="gfoot">' + missedLine() + '</footer>' +
       '</div>' +
       '</section>';
   }
@@ -286,13 +256,11 @@ var Screens = (function () {
         '<g fill="#DCC7A6" opacity=".85"><ellipse cx="112" cy="178" rx="4.6" ry="2.6"/><ellipse cx="150" cy="163" rx="4" ry="2.4"/><ellipse cx="240" cy="133" rx="4.6" ry="2.6"/><ellipse cx="276" cy="112" rx="4" ry="2.4"/></g>' +
         '<g fill="#FBF3E4" opacity=".9"><ellipse cx="132" cy="174" rx="3.4" ry="2"/><ellipse cx="256" cy="122" rx="3.4" ry="2"/></g>' +
       '</svg>' +
-      '<div class="gsign"><span class="gst">CHAPTER ' + Math.max(1, Math.ceil(frontier / 4)) + '</span>' +
+      '<div class="gsign"><span class="gst">' + E(cat) + ' · CHAPTER ' + Math.max(1, Math.ceil(frontier / 4)) + '</span>' +
         '<b>' + E(stageName(cat, frontier)) + '</b><i class="gpost"></i></div>' +
-      '<div class="ggoal"><span class="gflag">' + I('crown', 15, 1.9) + '</span>' +
-        '<span class="ggtxt">다음 목표<b>' + (frontier + 1) + '단계</b></span></div>' +
       nodes +
       '<div class="ghero" style="left:' + heroPos.l + '%;top:' + heroPos.t + '%">' +
-        '<span class="gbubble">' + (dayDone ? '오늘 완료!' : '오늘 10문제!') + '</span>' +
+        (dayDone ? '<span class="gdone">오늘 완료!</span>' : '') +
         pet(Store.mascotId(), 66, 'pet gheropet') +
         '<span class="gride">' + rideBoard() + '</span>' +
       '</div>' +
@@ -313,36 +281,96 @@ var Screens = (function () {
       '<circle cx="56" cy="21" r="4" fill="#F0A987" stroke="#53463D" stroke-width="2"/></svg>';
   }
 
-  /* 홈 아래 한 줄 — 놓친 문제·지난 문제 */
-  function missedLine() {
-    var t = UI.date.today();
-    var first = Store.firstDay();
-    var free = null, older = null;
-    var d = UI.date.parseKey(t);
-    for (var i = 1; i <= 14; i++) {
-      var k = UI.date.keyOf(UI.date.addDays(d, -i));
-      if (k < first) break;
-      var day = Store.day(k);
-      if (day && day.done) continue;
-      if (i <= 3) { if (!free) free = { k: k, i: i }; }
-      else if (!older) older = { k: k, i: i };
-    }
-    if (free) {
-      return '<button class="missline" data-act="archive:open" data-date="' + free.k + '">' +
-        '<span>' + (free.i === 1 ? '어제 문제를 놓쳤어요' : free.i + '일 전 문제를 놓쳤어요') + '</span>' +
-        '<span class="go">무료로 열기</span></button>';
-    }
-    if (older) {
-      return '<button class="missline" data-act="archive:sheet">' +
-        '<span>지난 문제</span><span class="go">4~14일 전 열기</span></button>';
-    }
-    var done7 = 0;
-    for (var n = 1; n <= 7; n++) {
-      var kN = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(t), -n));
-      if (Store.day(kN) && Store.day(kN).done) done7++;
-    }
-    return '<button class="missline" data-act="archive:sheet">' +
-      '<span>지난 문제 다시 풀기</span><span class="go">최근 7일 중 ' + done7 + '일 완료</span></button>';
+  /* ---------- Q02-b 게임 모드 선택 (v1.5.3 · 홈 '게임 시작'을 누르면 열린다) ---------- */
+  /* 5가지 모드: ①레벨별 게임(5주제 골고루 10문제, 바로 시작) ②주제별 게임(주제 칩 → 그 주제 단계 시작)
+     ③온라인 대결 ④AI와 1:1 ⑤친구와 1:1. 아래 줄에 1:1 대결 패스 · 전체 랭킹 · 지난 문제. */
+  function modes() {
+    var lv = Store.levelInfo();
+    var rec = Store.pvpRecord();
+    var battles = rec.wins + rec.losses + rec.draws;
+    var pp = Store.pvpPassState();
+    var sel = Store.CATS.indexOf(App.modeCat) >= 0 ? App.modeCat : null;
+    var frontier = sel ? Store.frontier(sel) : 1;
+    var today = Store.day(UI.date.today());
+    var done = !!(today && today.done);
+    var solved = done ? Math.min(today.results.length, 10) : (today ? Math.min(today.results.length, 10) : 0);
+
+    var chips = Store.CATS.map(function (c) {
+      var on = c === sel;
+      return '<button class="mchip' + (on ? ' on' : '') + '" data-act="mode:cat" data-cat="' + E(c) + '"' +
+        ' aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<span>' + E(c) + '</span><em>' + (on ? Store.frontier(c) + '단계 도전' : (Store.topicDone(c) ? Store.topicDone(c) + '단계 완료' : '새 주제')) + '</em></button>';
+    }).join('');
+
+    var vss = [
+      { v: 'online', cls: 'online', t: '온라인 대결', d: '실시간 1:1 매칭', ic: I('swords', 22, 1.9), badge: 'Lv.' + lv.level + ' 근처' },
+      { v: 'ai', cls: 'ai', t: 'AI와 1:1', d: '기다림 없이 바로', ic: I('sparkle', 22, 1.9), badge: '바로 시작' },
+      { v: 'friend', cls: 'friend', t: '친구와 1:1', d: '초대 코드 같은 방', ic: I('user', 22, 1.9), badge: '초대 코드' }
+    ].map(function (c) {
+      return '<button class="modecard mvs ' + c.cls + '" data-act="pvp:start" data-v="' + c.v + '">' +
+        '<span class="mv-ic">' + c.ic + '</span>' +
+        '<b>' + c.t + '</b><em>' + c.d + '</em>' +
+        '<span class="mv-badge">' + c.badge + '</span></button>';
+    }).join('');
+
+    return '<section class="scr on mscr">' +
+      '<div class="mscroll">' +
+        '<header class="mhead">' +
+          '<button class="mback" data-act="back" aria-label="홈으로">' + I('back', 20, 2.2) + '</button>' +
+          '<div class="mtitle">게임 모드</div>' +
+          '<span class="mlv">Lv.<b>' + lv.level + '</b></span>' +
+        '</header>' +
+        '<div class="mmain">' +
+        '<div class="mlead">어떤 게임으로 시작할까요?</div>' +
+
+        '<button class="modecard mlevel" data-act="daily:start">' +
+          '<span class="ml-ic">' + I('arrow', 22, 2.4) + '</span>' +
+          '<span class="ml-tx">' +
+            '<b>레벨별 게임</b>' +
+            '<em>Lv.' + lv.level + ' 도전 · 5주제 골고루 10문제' + (solved ? ' · 오늘 ' + solved + '/10' : '') + '</em>' +
+          '</span>' +
+          '<span class="ml-go">바로 시작<i>›</i></span>' +
+        '</button>' +
+
+        '<section class="modecard mtopic">' +
+          '<div class="mt-head"><b>주제별 게임</b><em>한 주제만 골라 10문제</em></div>' +
+          '<div class="mt-chips">' + chips + '</div>' +
+          '<div class="mt-foot">' +
+            '<button class="mt-start' + (sel ? '' : ' off') + '" data-act="mode:catstart">' +
+              (sel ? E(sel) + ' ' + frontier + '단계 시작' : '주제를 골라 주세요') + '</button>' +
+            '<button class="mt-all" data-act="nav:topics">전체 단계<i>›</i></button>' +
+          '</div>' +
+        '</section>' +
+
+        '<div class="mvshead">' +
+          '<b>1:1 대결</b>' +
+          '<em>' + (battles ? rec.wins + '승 ' + rec.losses + '패 · 레이팅 ' + rec.rating : '5문제 · 문제당 ' + (window.Pvp ? Pvp.QTIME : 15) + '초') + '</em>' +
+        '</div>' +
+        '<div class="mvsrow">' + vss + '</div>' +
+
+        '<div class="maux">' +
+          '<button class="mauxb" data-act="pass:pvpopen">' +
+            '<span class="ma-ic">' + I('ticket', 17, 2) + '</span>' +
+            '<span class="ma-tx"><b>1:1 대결 패스</b><em>' + pp.tier + '단계 · ' + (pp.maxed ? '완주' : '다음 ' + pp.nextLeft + 'P') + '</em></span>' +
+          '</button>' +
+          '<button class="mauxb" data-act="nav:leaderboard">' +
+            '<span class="ma-ic">' + I('medal', 17, 2) + '</span>' +
+            '<span class="ma-tx"><b>전체 랭킹</b><em>' + Leaderboard.myRankText() + '</em></span>' +
+          '</button>' +
+          '<button class="mauxb" data-act="archive:sheet">' +
+            '<span class="ma-ic">' + I('cal', 17, 2) + '</span>' +
+            '<span class="ma-tx"><b>지난 문제</b><em>최근 14일</em></span>' +
+          '</button>' +
+        '</div>' +
+
+        '<div class="mfoot" aria-label="오늘의 기록">' +
+          '<span class="mf"><b>' + solved + '</b>/10 오늘</span>' +
+          '<span class="mf">연속 <b>' + (Store.streak() || 0) + '일</b></span>' +
+          '<span class="mf">코인 <b>' + Store.coins().toLocaleString('ko-KR') + '</b></span>' +
+        '</div>' +
+        '</div>' +
+      '</div>' +
+      '</section>';
   }
 
   /* ---------- Q03·Q04 풀이 (v1.4.3 게임판) ---------- */
@@ -1341,7 +1369,8 @@ var Screens = (function () {
 
   /** 가방 — 보유 아이템을 한눈에, 바로 쓰거나 사러 간다 */
   function bag() {
-    var items = Store.bagItems();
+    /* #5525 — 가방에는 '가지고 있는 것'만 보여 준다(수량 1개 이상). 없으면 빈 가방 안내. */
+    var items = Store.bagItems().filter(function (it) { return it.n > 0; });
     var total = Store.bagCount();
     var cards = items.map(function (it) {
       var usable = it.use && it.n > 0;
@@ -1356,17 +1385,28 @@ var Screens = (function () {
         '<span class="bag-n">' + it.n + '</span>' + extra + '</div>';
     }).join('');
 
+    var empty = items.length === 0;
+    var sum = empty ? '' :
+      '<div class="bag-sum">' +
+        '<div class="bs-l"><span class="bs-ic">' + I('bag', 22, 1.9) + '</span>' +
+          '<span class="bs-t"><b>보유 아이템 ' + total + '개</b><em>퀴즈·대결에서 바로 써요</em></span></div>' +
+        '<div class="bs-r"><span>소환권 <b>' + Store.itemCount('summon') + '</b></span>' +
+          '<span>열쇠 <b>' + Store.itemCount('key') + '</b></span></div>' +
+      '</div>';
+
     return '<section class="scr on">' +
       nav({ center: '<span class="ttl">가방</span>', right: '코인 ' + Store.coins().toLocaleString('ko-KR') }) +
       '<div class="body">' +
-        '<div class="bag-sum">' +
-          '<div class="bs-l"><span class="bs-ic">' + I('bag', 22, 1.9) + '</span>' +
-            '<span class="bs-t"><b>보유 아이템 ' + total + '개</b><em>퀴즈·대결에서 바로 써요</em></span></div>' +
-          '<div class="bs-r"><span>소환권 <b>' + Store.itemCount('summon') + '</b></span>' +
-            '<span>열쇠 <b>' + Store.itemCount('key') + '</b></span></div>' +
-        '</div>' +
-        '<div class="bag-list">' + cards + '</div>' +
-        '<div class="bag-note">' + I('info', 14, 2) + ' 아이템은 문제 화면의 <b>힌트</b> 버튼이나 1:1 대결에서 써요</div>' +
+        sum +
+        (empty
+          ? '<div class="bag-empty">' +
+              '<span class="be-ic">' + I('bag', 30, 1.8) + '</span>' +
+              '<b>가방이 비어 있어요</b>' +
+              '<em>상점에서 힌트·열쇠·소환권을 사서 채워 보세요</em>' +
+              '<button class="btn" data-act="shop:open">상점 가기</button>' +
+            '</div>'
+          : '<div class="bag-list">' + cards + '</div>' +
+            '<div class="bag-note">' + I('info', 14, 2) + ' 아이템은 문제 화면의 <b>힌트</b> 버튼이나 1:1 대결에서 써요</div>') +
       '</div>' +
       '</section>';
   }
@@ -1564,6 +1604,8 @@ var Screens = (function () {
   /* ---------- 프로필 ---------- */
   function profile() {
     var p = Store.profileStats();
+    /* #5483 — 로그인한 구글 이메일(어드민이 이메일로 편지를 보낼 때 쓰는 값)을 보여 준다 */
+    var myEmail = (Store.myEmail ? Store.myEmail() : '') || '';
     var rows = [
       ['레벨', 'Lv.' + p.level, 'xp'],
       ['총 상식력', p.score.toLocaleString('ko-KR'), 'sparkle'],
@@ -1610,6 +1652,7 @@ var Screens = (function () {
             '<span class="pf-bonus">' + E(bonTxt.join(' · ') || '능력치 없음') + '</span></div>' +
           '<button class="pf-nick" data-act="profile:nick">' + E(p.nick) + I('pencil', 13, 1.9) + '</button>' +
           '<button class="pf-id" data-act="profile:copy" title="ID 복사">ID ' + E(String(p.uid).slice(0, 18)) + I('copy', 13, 1.9) + '</button>' +
+          '<div class="pf-mail' + (myEmail ? '' : ' guest') + '">' + I('mail', 13, 1.9) + '<span>' + E(myEmail || '게스트(미로그인)') + '</span></div>' +
           '<div class="pf-xp"><div class="bar"><i style="width:' + Math.round(p.xpCur / p.xpNeed * 100) + '%"></i></div>' +
             '<span>' + p.xpCur + ' / ' + p.xpNeed + ' XP</span></div>' +
         '</div>' +
@@ -2080,7 +2123,7 @@ var Screens = (function () {
     splash: splash, login: login, home: home, quiz: quiz, result: result, topics: topics,
     wrong: wrong, rank: rank, settings: settings, wordbook: wordbook,
     pvpLobby: pvpLobby, pvpBattle: pvpBattle, pvpResult: pvpResult, leaderboard: leaderboard,
-    pvpModes: pvpModes, pvpFriend: pvpFriend,
+    pvpModes: pvpModes, pvpFriend: pvpFriend, modes: modes,
     attendanceSheet: attendanceSheet, pass: pass, shop: shop, profile: profile, itemSheet: itemSheet,
     mailbox: mailbox, letterSheet: letterSheet, bag: bag, summon: summon,
     maintenance: maintenance, updateSheet: updateSheet, blocked: blocked,

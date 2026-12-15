@@ -177,6 +177,12 @@ def main():
             page.on("pageerror", lambda e: console.append(str(e)))
             page.goto(url)
             page.wait_for_timeout(300)
+            page.evaluate("""() => {
+              /* 테스트 격리 — 실제 Firebase(config/app)의 편지·상점 설정이 검사에 섞이지 않게 */
+              if (window.WebAuth && WebAuth.refreshLetters) {
+                WebAuth.refreshLetters = function (cb) { if (cb) cb(null); return true; };
+              }
+            }""")
 
             print("\n[Q01] 스플래시 → 구글 로그인")
             check(page.is_visible(".splash"), "스플래시가 보인다")
@@ -212,22 +218,35 @@ def main():
             check(any("편지함" in t for t in labels), "편지함 타일", labels)
             check(any("가방" in t for t in labels), "가방 타일", labels)
             check(page.locator(".gnode").count() >= 2, "스테이지 길 노드", page.locator(".gnode").count())
-            check(page.is_visible(".ghero .gbubble"), "캐릭터 말풍선")
+            check(page.is_visible(".ghero .gheropet"), "캐릭터가 발판 위에 타고 있다")
             check("오늘의 10문제" in txt and "게임 시작" in txt, "오늘의 10문제 · 게임 시작")
-            check(page.is_visible('[data-act="daily:start"]'), "게임 시작 CTA")
-            check(page.is_visible('[data-act="pvp:start"]'), "1:1 대결 버튼")
+            check(page.is_visible('[data-act="nav:modes"]'), "게임 시작 → 모드 선택 버튼")
+            check(page.locator(".gtopics").count() == 0, "홈에 주제 칩 줄 없음(v1.5.3)")
+            check(page.locator(".gvs").count() == 0, "홈에 1:1 VS 배너 없음(v1.5.3)")
+            check(page.locator(".gfoot").count() == 0, "홈에 지난 문제 줄 없음(v1.5.3)")
             check(page.locator(".gchestrow .g-slot").count() == 4, "보물상자 4칸", page.locator(".gchestrow .g-slot").count())
-            check("주제별 게임시작" in page.inner_text(".gtopics"), "주제 줄 라벨 '주제별 게임시작'")
-            check(page.locator(".gtopics .gttab").count() == 5, "주제 칩 5개", page.locator(".gtopics .gttab").count())
-            above = page.evaluate("""() => {
-              const l = document.querySelector('.gtlbl'), c = document.querySelector('.gttab');
-              if (!l || !c) return false;
-              return l.getBoundingClientRect().bottom <= c.getBoundingClientRect().top + 1;
-            }""")
-            check(above, "라벨이 주제 칩 줄 위에 있다")
             check(page.locator(".tabbar").count() == 0, "하단 탭바 없음")
+            sc = page.evaluate("""() => { const g = document.querySelector('.gscroll'); return g ? [g.scrollHeight, g.clientHeight] : [0, 0]; }""")
+            check(sc[0] <= sc[1], "홈 세로 스크롤 없음", sc)
             if SHOT:
                 page.screenshot(path=str(SHOTS / "v14-03-home.png"))
+
+            print("\n[Q02-b] 게임 모드 선택 (v1.5.3)")
+            page.click('[data-act="nav:modes"]')
+            page.wait_for_timeout(320)
+            check(page.is_visible(".mscr"), "게임 모드 화면")
+            check(page.locator(".modecard").count() == 5, "모드 5가지", page.locator(".modecard").count())
+            check(page.is_visible('[data-act="daily:start"]'), "① 레벨별 게임")
+            check(page.locator(".mt-chips .mchip").count() == 5, "② 주제별 게임 주제 5개", page.locator(".mt-chips .mchip").count())
+            for v in ("online", "ai", "friend"):
+                check(page.is_visible('[data-act="pvp:start"][data-v="%s"]' % v), "1:1 %s 진입" % v)
+            check(page.is_visible('[data-act="pass:pvpopen"]') and page.is_visible('[data-act="archive:sheet"]'),
+                  "보조 진입(대결 패스·랭킹·지난 문제)")
+            if SHOT:
+                page.screenshot(path=str(SHOTS / "v153-03b-modes.png"))
+            page.click('[data-act="mode:cat"][data-cat="역사"]')
+            page.wait_for_timeout(260)
+            check(page.inner_text(".mt-start").startswith("역사"), "주제를 고르면 시작 버튼이 바뀐다")
 
             print("\n[Q03] 초성 풀이")
             page.click('[data-act="daily:start"]')
@@ -341,11 +360,9 @@ def main():
             page.wait_for_timeout(250)
 
             print("\n[Q07] 1:1 대결 (고스트 매칭)")
-            page.evaluate("() => { Pvp.ghostWaitMs = 80; Pvp.ghostSpeed = 0.2; }")
-            page.click('[data-act="pvp:start"]')
-            page.wait_for_timeout(240)
-            check(page.locator(".pmode").count() == 3, "1:1 대결 모드 3종 선택", page.locator(".pmode").count())
-            page.click('[data-act="pvp:mode"][data-v="online"]')
+            page.evaluate("() => { Pvp.ghostWaitMs = 80; Pvp.ghostSpeed = 0.2; App.go('modes'); }")
+            page.wait_for_timeout(280)
+            page.click('[data-act="pvp:start"][data-v="online"]')
             page.wait_for_timeout(60)
             check(page.is_visible(".lobby"), "대기실이 뜬다")
             if SHOT:
@@ -384,6 +401,8 @@ def main():
             page.wait_for_timeout(350)
 
             print("\n[Q08] 주제별·오답노트·등급·설정")
+            page.evaluate("() => App.go('modes')")
+            page.wait_for_timeout(260)
             page.click('[data-act="nav:topics"]')
             page.wait_for_timeout(300)
             check(page.locator(".tabs .tab").count() == 6, "탭 6개(전체+5주제)")
@@ -615,9 +634,9 @@ def main():
               return true;
             }""")
             page.wait_for_timeout(200)
-            page.click('[data-act="pvp:start"]')
-            page.wait_for_timeout(200)
-            page.click('[data-act="pvp:mode"][data-v="online"]')
+            page.evaluate("() => App.go('modes')")
+            page.wait_for_timeout(220)
+            page.click('[data-act="pvp:start"][data-v="online"]')
             page.wait_for_timeout(250)
             page.evaluate("() => Pvp.fail('resource-exhausted')")
             page.wait_for_timeout(300)
@@ -629,8 +648,7 @@ def main():
             page.click('[data-act="pvp:home"]')
             page.wait_for_timeout(350)
             check(page.is_visible(".gscr"), "혼자 풀기로 홈 복귀")
-            check(page.is_visible('[data-act="daily:start"]') or page.is_visible('[data-act="result:today"]'),
-                  "오늘의 10문제는 그대로 동작")
+            check(page.is_visible('[data-act="nav:modes"]'), "게임 시작(모드 선택)은 그대로 동작")
 
             print("\n[Q11] 인트로: 강제 업데이트 → 선택 업데이트 → 공지")
             page.evaluate("""() => {

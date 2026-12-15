@@ -58,9 +58,15 @@ svg{ display:block }
 
 /* ---------- 상단 내비(2차 화면) ---------- */
 .nav{
-  flex:0 0 auto; display:flex; align-items:center; gap:8px;
-  padding:calc(8px + env(safe-area-inset-top)) var(--pad) 6px; min-height:48px;
+  /* #5509 — 좌우 요소 너비와 무관하게 가운데 제목이 항상 화면 정중앙에 오도록 3열 그리드 */
+  flex:0 0 auto; display:grid; grid-template-columns:minmax(34px,1fr) auto minmax(34px,1fr);
+  align-items:center; column-gap:8px;
+  padding:calc(4px + env(safe-area-inset-top)) var(--pad) 4px; min-height:46px;
 }
+.nav > *{ min-width:0 }
+.nav > .ttl, .nav > .cnt{ text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.nav > .rt{ justify-self:end; margin-left:0; text-align:right; white-space:nowrap }
+.nav > .iconbtn, .nav > .navsp{ justify-self:start }
 .nav .ttl{ font-size:20px; font-weight:800; letter-spacing:-0.03em; color:var(--ink) }
 .nav .rt{ margin-left:auto; font-size:13.5px; font-weight:600; color:var(--muted) }
 .nav .rt.act{ color:var(--peach-d) }
@@ -520,7 +526,8 @@ svg{ display:block }
 .prog-card{ margin-top:2px; background:var(--card); border:1.5px solid var(--line); border-radius:16px; padding:12px 14px; box-shadow:0 2px 0 #F0E3D4 }
 .prog-line{ display:flex; align-items:center; gap:7px; margin-bottom:9px }
 .prog-line .t{ flex:1; min-width:0; font-size:14px; font-weight:700; color:var(--ink) }
-.grp{ font-size:13px; font-weight:800; color:var(--ink4); padding:16px 4px 7px; letter-spacing:.02em }
+.grp{ font-size:13px; font-weight:800; color:var(--ink4); padding:14px 4px 7px; letter-spacing:.02em }
+.body > .grp:first-child{ padding-top:4px }
 .list{ background:var(--card); border:1.5px solid var(--line); border-radius:16px; box-shadow:0 2px 0 #F0E3D4; overflow:hidden }
 .srow{ display:flex; align-items:center; gap:11px; min-height:54px; padding:8px 14px; width:100%; text-align:left; background:transparent }
 .srow + .srow{ border-top:1px solid #F4EADD }
@@ -1013,6 +1020,13 @@ svg{ display:block }
   display:inline-flex; align-items:center; gap:4px; margin-top:6px; font-size:12.5px; font-weight:800;
   color:var(--ink4); background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:3px 8px;
 }
+.pf-mail{
+  display:flex; width:fit-content; align-items:center; gap:5px; max-width:100%; margin:6px auto 0;
+  font-size:12.5px; font-weight:800; color:var(--mint-d); background:var(--mint-t);
+  border:1.5px solid var(--mint-b); border-radius:9px; padding:4px 9px;
+}
+.pf-mail span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.pf-mail.guest{ color:var(--ink3); background:var(--soft); border-color:var(--line) }
 .pf-xp{ margin-top:12px; display:flex; align-items:center; gap:8px }
 .pf-xp .bar{ flex:1 }
 .pf-xp span{ font-size:12.5px; font-weight:800; color:var(--ink4); font-variant-numeric:tabular-nums }

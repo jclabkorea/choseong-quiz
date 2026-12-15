@@ -8,6 +8,7 @@ var App = (function () {
     screen: 'splash',
     stack: [],
     homeCat: null,          /* 홈 스테이지 길에서 보고 있는 주제 */
+    modeCat: null,          /* 게임 모드 선택 화면에서 고른 주제(주제별 게임) */
     passTab: 'normal',      /* 퀴즈 패스 · 1:1 대결 패스 */
     topic: '전체',
     wrongFilter: '전체',
@@ -50,6 +51,7 @@ var App = (function () {
     else if (state.screen === 'leaderboard') html = Screens.leaderboard();
     else if (state.screen === 'maintenance') html = Screens.maintenance();
     else if (state.screen === 'home') html = Screens.home();
+    else if (state.screen === 'modes') html = Screens.modes();
     else if (state.screen === 'quiz') html = Screens.quiz();
     else if (state.screen === 'result') html = Screens.result();
     else if (state.screen === 'topics') html = Screens.topics();
@@ -82,7 +84,7 @@ var App = (function () {
     app.classList.toggle('nativebanner', UI.bridge.native);
     app.classList.toggle('theme-paper', Store.state.theme === 'paper');
     var adsBanner = !Store.state.removeAds && !(window.Remote && Remote.adsOn && !Remote.adsOn('banner'));
-    var withAds = ['home', 'topics', 'wrong', 'rank', 'wordbook'].indexOf(state.screen) >= 0 && adsBanner;
+    var withAds = ['home', 'modes', 'topics', 'wrong', 'rank', 'wordbook'].indexOf(state.screen) >= 0 && adsBanner;
     UI.bridge.showBanner(withAds);
   }
 
@@ -194,6 +196,9 @@ var App = (function () {
     var from = state.screen;
     state.screen = name;
     if (name !== 'quiz') { clearTimeout(autoTimer); }
+    /* #5483 — 편지함에 들어올 때마다 config/app 을 강제로 다시 읽어
+       방금 어드민이 보낸 편지(구글 이메일 지정 포함)가 바로 뜨게 한다. */
+    if (name === 'mailbox') refreshLetters(false, function () { if (state.screen === 'mailbox') render(); });
     if (window.Analytics) Analytics.screen(name, { from: from });
     if (name === 'leaderboard') Leaderboard.fetch(Leaderboard.sort(), function () { if (state.screen === 'leaderboard') render(); });
     render();
@@ -636,6 +641,19 @@ var App = (function () {
         render();
         break;
       case 'nav:home': state.stack = []; go('home'); break;
+      case 'nav:modes': go('modes'); break;
+      case 'mode:cat':
+        state.modeCat = Store.CATS.indexOf(d.cat) >= 0 ? d.cat : null;
+        if (state.modeCat) state.homeCat = state.modeCat;
+        render();
+        break;
+      case 'mode:catstart': {
+        var mcat = Store.CATS.indexOf(state.modeCat) >= 0 ? state.modeCat : null;
+        if (!mcat) { UI.toast('주제를 먼저 골라 주세요'); break; }
+        if (window.Analytics) Analytics.event('mode_pick', { mode: 'topic', category: mcat });
+        startStage(mcat, Store.frontier(mcat));
+        break;
+      }
       case 'nav:topics': go('topics'); break;
       case 'nav:wrong': go('wrong'); break;
       case 'nav:rank': go('rank'); break;
@@ -886,6 +904,8 @@ var App = (function () {
 
       /* 1:1 대결 */
       case 'pvp:start':
+        if (d.v) state.pvpMode = d.v;
+        if (window.Analytics) Analytics.event('mode_pick', { mode: state.pvpMode || 'select' });
         Pvp.begin(state.pvpMode || 'select');
         state.stack = [];
         go('pvp', { replace: true });
@@ -1128,18 +1148,38 @@ var App = (function () {
   }
 
   /* ---------- 원격 설정 반영: 점검·업데이트·공지(인트로 순서) ---------- */
-  /* 원격 설정(편지함·버전 문구 등) 새로 고침 — 네이티브는 다시 읽고, 웹은 Firebase 를 다시 본다 */
-  function refreshRemote() {
+  /* #5483 — 편지함 편지 즉시 동기화.
+     스로틀·캐시 없이 config/app 을 그때마다 새로 읽는다.
+     네이티브는 브리지(refreshRemote → Firestore 재조회 → 웹에 주입),
+     웹은 Firebase JS SDK 로 config/app 문서를 직접 읽는다. 실패하면 조용히 지나간다. */
+  function refreshLetters(announce, cb) {
+    /* #5535 — 앱(WebView)에서도 웹 Firebase SDK 로 config/app.letters 배열을 직접 읽는다.
+       네이티브 브리지(refreshRemote)만 믿으면 payload 의 letters 가 배열이 아닐 때 편지가 통째로 사라진다.
+       그래서 ①웹 SDK 읽기를 먼저(그리고 항상) 시도하고, 그게 안 되는 환경에서만 ②브리지로 넘어간다. */
+    var canRead = !window.WebAuth || !WebAuth.canRead || WebAuth.canRead();
+    if (window.WebAuth && WebAuth.refreshLetters && canRead) {
+      var started = WebAuth.refreshLetters(function (cfg) {
+        if (announce) UI.toast(cfg ? '편지함을 새로 고쳤어요' : '지금은 새 편지를 확인할 수 없어요');
+        if (cb) cb(cfg || null);
+      });
+      if (started) return true;
+    }
     var b = window.AndroidBridge;
     if (b && typeof b.refreshRemote === 'function') {
-      try { b.refreshRemote(); UI.toast('편지함을 새로 고쳤어요'); return; } catch (e) {}
+      try {
+        b.refreshRemote();
+        if (announce) UI.toast('편지함을 새로 고쳤어요');
+        if (cb) cb(null);
+        return true;
+      } catch (e) {}
     }
-    if (window.WebAuth && WebAuth.refreshLetters) {
-      WebAuth.refreshLetters(function () { UI.toast('편지함을 새로 고쳤어요'); render(); });
-      return;
-    }
-    UI.toast('새로 고쳤어요');
+    if (announce) UI.toast('새로 고쳤어요');
+    if (cb) cb(null);
+    return false;
   }
+
+  /* 사용자가 '새로고침'을 누른 경우 — 안내까지 함께 */
+  function refreshRemote() { refreshLetters(true, function () { render(); }); }
 
   function onRemote() {
     if (maintenance()) { state.stack = []; render(); return; }
@@ -1281,6 +1321,12 @@ var App = (function () {
       var u = window.Auth ? Auth.restore() : null;
       if (u || Store.state.guest) go('home', { replace: true });
       else go('login', { replace: true });
+      /* #5535 — 앱을 열 때도 config/app 을 한 번 당겨 편지함 배지를 최신으로 */
+      setTimeout(function () {
+        refreshLetters(false, function () {
+          if (state.screen === 'home' || state.screen === 'mailbox') render();
+        });
+      }, 900);
     }, 1200);
   }
 
@@ -1291,6 +1337,8 @@ var App = (function () {
     set summary(v) { state.summary = v; },
     get topic() { return state.topic; },
     get homeCat() { return state.homeCat; },
+    get modeCat() { return state.modeCat; },
+    set modeCat(v) { state.modeCat = v; },
     get wrongFilter() { return state.wrongFilter; },
     get openWrong() { return state.openWrong; },
     get wordFilter() { return state.wordFilter; },
@@ -1305,7 +1353,7 @@ var App = (function () {
     get pendingBuy() { return state.pendingBuy; },
     get remoteDown() { return remoteDown; },
     go: go, back: back, boot: boot, render: render, onRemote: onRemote, showUpdate: showUpdate,
-    refreshRemote: refreshRemote
+    refreshRemote: refreshRemote, refreshLetters: refreshLetters
   };
 })();
 

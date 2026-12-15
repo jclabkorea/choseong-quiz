@@ -179,6 +179,43 @@ def main():
         check("유저 CS" in views["users"] and ("이용 차단" in views["users"] or "차단" in views["users"]), "유저 CS·지급·제재 화면")
         check("구글 이메일" in views["users"], "유저 표에 구글 이메일 열")
         check("편지" in views["letters"] and "선물 상자" in views["letters"], "편지·선물 발송 화면")
+        print("[v1.5.3] 편지·선물 발송 폼 (#5571 · #5579)")
+        form = page.evaluate("""() => {
+            const A = window.__choseongAdmin;
+            A.go('letters');
+            const v = document.querySelector('#view');
+            const q = (sel) => v.querySelector(sel);
+            const chestSel = q('#ltChest');
+            return {
+              from: q('#ltFrom').value,
+              level: q('#ltLevel').value,
+              levelPh: q('#ltLevel').placeholder,
+              coins: q('#ltCoins').value,
+              coinsPh: q('#ltCoins').placeholder,
+              chest: chestSel.value,
+              chestLabel: chestSel.options[chestSel.selectedIndex].textContent,
+              appSend: !!v.querySelector('.sendbox.app [data-act="letters:send"]'),
+              mailSend: !!v.querySelector('.sendbox.mail [data-act="letters:gmailNew"]'),
+              mailEmail: !!v.querySelector('.sendbox.mail #ltEmail'),
+              hint: v.innerText.indexOf('비워 두면 모든 레벨에 발송') >= 0,
+              note: v.innerText.indexOf('게임 편지함으로 보내기') >= 0 && v.innerText.indexOf('구글 이메일로 안내 메일') >= 0,
+              lvEmpty: A.test.letterTarget('level', '', ''),
+              lvFive: A.test.letterTarget('level', '', '5'),
+              all: A.test.letterTarget('all', '', '')
+            };
+        }""")
+        check(form["from"] == "운영자", "보내는 사람 기본값 '운영자'", form["from"])
+        check(form["level"] == "" and form["levelPh"], "레벨 기준 기본값 비움 + 예시 안내", [form["level"], form["levelPh"]])
+        check(form["hint"], "레벨 기준 힌트 '비워 두면 모든 레벨에 발송'")
+        check(form["coins"] == "" and form["coinsPh"] == "0", "코인 기본값 비움", [form["coins"], form["coinsPh"]])
+        check(form["chest"] == "" and "상자 없음" in form["chestLabel"], "선물 상자 기본 '상자 없음'", form["chestLabel"])
+        check(form["appSend"] and form["mailSend"], "발송 버튼 2종이 서로 다른 영역에 분리", form)
+        check(form["mailEmail"], "Gmail 영역에 받는 이메일 입력")
+        check(form["note"], "두 영역 설명 문구 구분")
+        check(form["lvEmpty"] == {"type": "level", "level": 1}, "레벨 기준 비면 모든 레벨(Lv.1 이상)", form["lvEmpty"])
+        check(form["lvFive"] == {"type": "level", "level": 5}, "레벨 기준 5 → Lv.5 이상", form["lvFive"])
+        check(form["all"] == {"type": "all"}, "전체 사용자 대상", form["all"])
+
         check("Gmail" in views["letters"], "Gmail 안내 메일 버튼")
         check("전체 사용자" in views["letters"] and "특정 구글 이메일" in views["letters"], "발송 대상 4종")
         check("매출" in views["analytics"] and "eCPM" in views["analytics"], "결제 매출·광고 수익 카드")
