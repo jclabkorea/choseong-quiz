@@ -223,11 +223,16 @@ JS = audit_js()
 
 
 HOME_NOSCROLL = [(412, 800), (412, 915), (360, 780), (360, 680)]
+# v1.5.9 #6616·#6627 — 왼쪽 1열 6줄 컬러 게임 버튼. 화면 높이에 따라 버튼 세로와 top 을 줄여
+# 6줄이 보물상자에 닿지 않게 한다(412×915 46px·Lv 배지와 73px, 360×680 34px·19px).
+HOME_QUICK = {(412, 915): {"lvl": 60, "hmin": 44}, (412, 800): {"lvl": 35, "hmin": 39},
+              (360, 780): {"lvl": 30, "hmin": 39}, (360, 680): {"lvl": 15, "hmin": 32}}
 
 
 def check_home_noscroll(page):
     """홈은 어느 기기 높이에서도 세로 스크롤이 없어야 한다(v1.5.3 #5456).
-       v1.5.8 #6534 — 더해: 왼쪽 위 퀵메뉴가 Lv 배지·보물상자·지도 노드와 겹치지 않고 글씨가 잘리지 않는지."""
+       v1.5.8 #6534 — 더해: 왼쪽 위 퀵메뉴가 Lv 배지·보물상자·지도 노드와 겹치지 않고 글씨가 잘리지 않는지.
+       v1.5.9 #6627 — 컬러 아이콘 + 진한 라벨 바 게임 버튼(46×46 정사각)으로 바뀐 크기·이격을 본다."""
     vp = page.viewport_size
     for (w, h) in HOME_NOSCROLL:
         page.set_viewport_size({"width": w, "height": h})
@@ -246,18 +251,27 @@ def check_home_noscroll(page):
           const lv = document.querySelector('.glvl').getBoundingClientRect();
           const ch = document.querySelector('.gchestzone').getBoundingClientRect();
           const node = document.querySelector('.gnode.now');
+          const hit = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+          const others = [].concat(
+            [].map.call(document.querySelectorAll('.gnode'), (e) => ['노드', e.getBoundingClientRect()]),
+            [['보물상자', ch], ['깃대', document.querySelector('.gflagpole').getBoundingClientRect()],
+             ['캐릭터', document.querySelector('.ghero').getBoundingClientRect()]]);
           return { lvl: Math.round(r.top - lv.bottom), chest: Math.round(ch.top - r.bottom),
                    node: node ? Math.round(node.getBoundingClientRect().left - r.right) : 99,
                    w: Math.round(btns[0].width), h: Math.round(btns[0].height),
-                   tall: btns[0].height > btns[0].width,
+                   overlap: others.filter((o) => hit(o[1], r)).map((o) => o[0]),
                    clip: [].map.call(box.querySelectorAll('.gqlbl'),
                                      (e) => (e.scrollWidth - e.clientWidth) + (e.scrollHeight - e.clientHeight)) };
         }""")
-        check(bool(q) and q["lvl"] >= 10 and q["chest"] >= 4 and q["node"] >= 8 and max(q["clip"]) <= 0,
-              "퀵메뉴 %d×%d — Lv 배지 %d·보물상자 %d·노드 %dpx, 글씨 잘림 없음(#6534)"
+        qe = HOME_QUICK[(w, h)]
+        check(bool(q) and q["lvl"] >= qe["lvl"] and q["chest"] >= 4 and q["node"] >= 8 and max(q["clip"]) <= 0,
+              "퀵메뉴 %d×%d — Lv 배지 %d·보물상자 %d·노드 %dpx, 글씨 잘림 없음(#6627)"
               % (w, h, q["lvl"], q["chest"], q["node"]) if q else "퀵메뉴 없음", q)
-        check(bool(q) and q["h"] >= 34 and q["w"] <= 62,
-              "퀵메뉴 %d×%d — 전보다 세로로 큰 버튼(%d×%d)(#6534)" % (w, h, q["w"], q["h"]) if q else "퀵메뉴 없음", q)
+        check(bool(q) and not q["overlap"], "퀵메뉴 %d×%d — 지도 노드·보물상자·깃대·캐릭터와 겹침 없음(#6627)"
+              % (w, h), q and q["overlap"])
+        square = (q["h"] + 2 >= q["w"]) if (w, h) == (412, 915) else (q["h"] >= 30)
+        check(bool(q) and q["h"] >= qe["hmin"] and 42 <= q["w"] <= 50 and square,
+              "퀵메뉴 %d×%d — %d×%d 게임 버튼(높은 화면은 정사각)(#6627)" % (w, h, q["w"], q["h"]) if q else "퀵메뉴 없음", q)
     page.set_viewport_size(vp)
     page.wait_for_timeout(240)
 

@@ -294,20 +294,24 @@ def main():
                 check(page.is_visible('[data-act="pvp:start"][data-v="online"]'), "[%d] ③ 온라인 대결" % w)
                 check(page.is_visible('[data-act="pvp:start"][data-v="ai"]'), "[%d] ④ AI와 1:1" % w)
                 check(page.is_visible('[data-act="pvp:start"][data-v="friend"]'), "[%d] ⑤ 친구와 1:1" % w)
-                # v1.5.8 #6534 — ①②③ 간격을 절반으로 당기고(52px), ① 레벨별 게임은 부제목에서 32px 아래로 내린다
+                # v1.5.9 #6581 — 여백칸(.mgap)을 없애 ①②③ 간격을 22px 로 붙이고, 부제목·3개 카드를 한 묶음으로
+                # 세로 가운데에 놓아 ① 레벨별 게임이 화면 위에 붙지 않게 내린다(412×915 ① top 100 → 267px).
                 msp = page.evaluate("""() => {
                   const sc = document.querySelector('.mscroll');
+                  const head = document.querySelector('.mhead').getBoundingClientRect();
                   const secs = [].map.call(document.querySelectorAll('.mscroll .mmain > .modecard'), (e) => e.getBoundingClientRect());
                   const lead = document.querySelector('.mlead').getBoundingClientRect();
                   const gaps = [];
                   for (let i = 1; i < secs.length; i++) gaps.push(Math.round(secs[i].top - secs[i - 1].bottom));
-                  return { gaps: gaps, lead: Math.round(secs[0].top - lead.bottom),
+                  return { gaps: gaps, top: Math.round(secs[0].top - head.bottom),
+                           lead: Math.round(secs[0].top - lead.bottom),
                            arrow: document.querySelectorAll('.ml-ic').length,
                            overflow: sc ? sc.scrollHeight - sc.clientHeight : -1 };
                 }""")
-                check(len(msp["gaps"]) == 2 and all(44 <= g <= 56 for g in msp["gaps"]) and msp["overflow"] == 0,
-                      "[%d] 게임 모드 3구역 간격 52px 로 당김(44~56)·잘림 없음(#6534)" % w, msp)
-                check(28 <= msp["lead"] <= 36, "[%d] ① 레벨별 게임 시작 위치를 32px 아래로(#6534)" % w, msp)
+                check(len(msp["gaps"]) == 2 and all(20 <= g <= 28 for g in msp["gaps"]) and msp["overflow"] == 0,
+                      "[%d] 게임 모드 3구역 간격 22px 로 모음(20~28)·잘림 없음(#6581)" % w, msp)
+                check(msp["top"] >= 60 and 20 <= msp["lead"] <= 28,
+                      "[%d] ① 레벨별 게임을 부제목 아래·화면 가운데로 내림(#6581)" % w, msp)
                 check(msp["arrow"] == 0, "[%d] 레벨별 게임 카드 화살표 아이콘 삭제(#6502)" % w, msp["arrow"])
                 check(not page.is_visible('[data-act="pass:pvpopen"]') and not page.is_visible('[data-act="nav:leaderboard"]')
                       and not page.is_visible('[data-act="archive:sheet"]'),

@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.5.8';
+  var APP_VERSION = '1.5.9';
 
   /* ---------- v1.5.4 성급 표시 ----------
      채운 별 = 지금 성급, 빈 별 = 이 등급의 최대 성급 */
@@ -130,16 +130,18 @@ var Screens = (function () {
     }).join('');
 
     /* v1.5.6 #6249 — 왼쪽 위 퀵메뉴 6개를 세로 한 줄(1열×6줄)로 편다.
-       아이콘은 왼쪽·글씨는 오른쪽(가로형), 버튼은 낮고 넓게. 배지는 오른쪽 위 바깥 모서리에 붙인다. */
+       v1.5.9 #6616·#6627 — 레퍼런스(게임 로비) 사진에 맞춰 흰 카드 대신 '컬러 아이콘 영역 + 진한 라벨 바'
+       세로형 게임 버튼으로 바꾼다. 좌우로 나누지 않고 왼쪽 1열 6줄 그대로(박종철 님 #6627 "왼쪽에만 해").
+       항목마다 포인트 컬러를 달리해 한눈에 구분되게 한다. */
     var quick = [
-      { act: 'nav:mailbox', lbl: '편지함', ic: I('mail', 16, 2), badge: lc.unread ? String(lc.unread) : '' },
-      { act: 'nav:bag', lbl: '가방', ic: I('bag', 16, 2), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
-      { act: 'att:open', lbl: '출석보상', ic: I('cal', 16, 2), badge: att.claimed ? '' : ('D' + att.nextDay) },
-      { act: 'pass:open', lbl: '퀴즈패스', ic: I('ticket', 16, 2), badge: 'Lv.' + lv.level },
-      { act: 'shop:open', lbl: '상점', ic: I('coin', 16, 2), badge: '' },
-      { act: 'nav:dex', lbl: '캐릭터', ic: I('grid', 16, 2), badge: '' }
+      { act: 'nav:mailbox', lbl: '편지함', cls: 'q-mint', ic: I('mail', 22, 2.1), badge: lc.unread ? String(lc.unread) : '' },
+      { act: 'nav:bag', lbl: '가방', cls: 'q-amber', ic: I('bag', 22, 2.1), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
+      { act: 'att:open', lbl: '출석보상', cls: 'q-coral', ic: I('cal', 22, 2.1), badge: att.claimed ? '' : ('D' + att.nextDay) },
+      { act: 'pass:open', lbl: '퀴즈패스', cls: 'q-lav', ic: I('ticket', 22, 2.1), badge: 'Lv.' + lv.level },
+      { act: 'shop:open', lbl: '상점', cls: 'q-sky', ic: I('coin', 22, 2.1), badge: '' },
+      { act: 'nav:dex', lbl: '캐릭터', cls: 'q-rose', ic: I('grid', 22, 2.1), badge: '' }
     ].map(function (q) {
-      return '<button class="gqbtn" data-act="' + q.act + '" aria-label="' + q.lbl + '">' +
+      return '<button class="gqbtn ' + q.cls + '" data-act="' + q.act + '" aria-label="' + q.lbl + '">' +
         '<span class="gqic">' + q.ic + '</span>' +
         '<span class="gqlbl">' + q.lbl + '</span>' +
         (q.badge ? '<b class="gqbadge">' + E(q.badge) + '</b>' : '') +
@@ -260,7 +262,9 @@ var Screens = (function () {
   /* 스테이지 맵 — 길 위의 단계 노드 + 그 위에 탑승한 캐릭터 */
   function homeMap(cat, dayDone, quick) {
     var frontier = Store.frontier(cat);
-    var POS = [{ l: 20, t: 86 }, { l: 47, t: 66 }, { l: 74, t: 44 }];
+    /* v1.5.9 #6627 — 왼쪽 1열 퀵메뉴(오른쪽 끝 58px)가 지나간 단계 노드(POS[0])와 겹치지 않게
+       그 노드를 20% → 27% 로 살짝 안쪽으로 옮긴다(360px 폭에서도 13px 이격). */
+    var POS = [{ l: 27, t: 86 }, { l: 47, t: 66 }, { l: 74, t: 44 }];
     var plan = [{ n: frontier - 1, p: POS[0] }, { n: frontier, p: POS[1] }, { n: frontier + 1, p: POS[2] }];
     var nodes = '';
     var heroPos = POS[1];
@@ -288,9 +292,9 @@ var Screens = (function () {
 
     return '<section class="gmapwrap" aria-label="스테이지 맵">' +
       '<svg class="gtrail" viewBox="0 0 412 220" preserveAspectRatio="none" aria-hidden="true">' +
-        '<path d="M82 189 C 122 168 152 150 194 145 C 236 140 270 112 305 96" fill="none" stroke="#D8C09E" stroke-width="24" stroke-linecap="round" opacity=".45"/>' +
-        '<path d="M82 189 C 122 168 152 150 194 145 C 236 140 270 112 305 96" fill="none" stroke="#F9EEDC" stroke-width="17" stroke-linecap="round"/>' +
-        '<path d="M82 189 C 122 168 152 150 194 145 C 236 140 270 112 305 96" fill="none" stroke="#EFE0C6" stroke-width="6" stroke-linecap="round" opacity=".55"/>' +
+        '<path d="M111 189 C 140 172 166 152 194 145 C 236 140 270 112 305 96" fill="none" stroke="#D8C09E" stroke-width="24" stroke-linecap="round" opacity=".45"/>' +
+        '<path d="M111 189 C 140 172 166 152 194 145 C 236 140 270 112 305 96" fill="none" stroke="#F9EEDC" stroke-width="17" stroke-linecap="round"/>' +
+        '<path d="M111 189 C 140 172 166 152 194 145 C 236 140 270 112 305 96" fill="none" stroke="#EFE0C6" stroke-width="6" stroke-linecap="round" opacity=".55"/>' +
         '<g fill="#DCC7A6" opacity=".85"><ellipse cx="112" cy="178" rx="4.6" ry="2.6"/><ellipse cx="150" cy="163" rx="4" ry="2.4"/><ellipse cx="240" cy="133" rx="4.6" ry="2.6"/><ellipse cx="276" cy="112" rx="4" ry="2.4"/></g>' +
         '<g fill="#FBF3E4" opacity=".9"><ellipse cx="132" cy="174" rx="3.4" ry="2"/><ellipse cx="256" cy="122" rx="3.4" ry="2"/></g>' +
       '</svg>' +
@@ -361,6 +365,8 @@ var Screens = (function () {
           '<span class="mlv">Lv.<b>' + lv.level + '</b></span>' +
         '</header>' +
         '<div class="mmain">' +
+        /* v1.5.9 #6581 — ①·②·③ 사이를 나눠 갖던 여백칸(.mgap)을 없앴다. 남는 위아래 여백은 .mmain 의
+           justify-content:center 가 나눠 갖고, 카드는 22px 간격으로 한 묶음이 된다. */
         '<div class="mlead">어떤 게임으로 시작할까요?</div>' +
 
         /* v1.5.4 #5986 — 세 영역(① 레벨별 · ② 주제별 · ③ 1:1 대결)을 각각 다른 톤의 카드로 뚜렷이 구분 */
@@ -371,13 +377,11 @@ var Screens = (function () {
           '</span>' +
           '<span class="ml-go">바로 시작<i>›</i></span>' +
         '</button>' +
-        '<span class="mgap" aria-hidden="true"></span>' +
 
         '<section class="modecard mtopic">' +
           '<div class="mt-head"><b><i class="mno">2</i>주제별 게임</b><em>주제를 누르면 바로 시작</em></div>' +
           '<div class="mt-chips">' + chips + '</div>' +
         '</section>' +
-        '<span class="mgap" aria-hidden="true"></span>' +
 
         '<section class="modecard mpvp">' +
           '<div class="mt-head"><b><i class="mno">3</i>1:1 대결</b>' +
