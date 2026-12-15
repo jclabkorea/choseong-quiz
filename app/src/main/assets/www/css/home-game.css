@@ -11,9 +11,13 @@
 .gscroll{
   position:relative; flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden;
   display:flex; flex-direction:column; justify-content:space-between;
-  padding:2px 0 calc(2px + env(safe-area-inset-bottom));
+  /* v1.6.4 #7086 — 홈 맨 아래에 '오늘 결과 보기' 줄이 있던 만큼(높이 40 + 위 간격 12 = 52px)을
+     빈 여백으로 남긴다. 실기기 하단 AdMob 배너(60px) 바로 위에서 마지막 타일이 답답하게 붙지 않는다. */
+  padding:2px 0 calc(52px + env(safe-area-inset-bottom));
   scrollbar-width:none;
 }
+/* 짧은 화면(배너까지 포함해 700px 이하)은 여백을 8px 줄여 스크롤이 생기지 않게 한다 */
+@media (max-height:700px){ .gscroll{ padding-bottom:calc(46px + env(safe-area-inset-bottom)) } }
 .gscroll::-webkit-scrollbar{ width:0 }
 .gstagebg{ position:absolute; left:0; top:0; width:100%; height:620px; pointer-events:none; opacity:.95 }
 .gstagebg svg{ width:100%; height:620px; display:block }
@@ -356,12 +360,8 @@
 }
 .gparrow{ margin-left:auto; display:flex; align-items:center; color:#FFF8F0; animation:garrow 1.5s ease-in-out infinite }
 @keyframes garrow{ 0%,100%{ transform:translateX(0) } 50%{ transform:translateX(3px) } }
-/* v1.6.2 #6886 — '게임 시작' 과 '오늘 결과 보기' 가 붙어 보이던 것: 3D 립(5px) 아래로 7px 띄운다 */
-.gtodayres{
-  display:flex; align-items:center; justify-content:center; width:100%; height:40px; margin-top:12px;
-  font-size:12.5px; font-weight:800; color:var(--mint-d); background:#F1F8F5; border:1.5px solid #C7DED6; border-radius:12px;
-}
-.gtodayres:active{ background:#E4F1EC }
+/* v1.6.4 #7086 — '오늘 결과 보기'는 따로 긴 줄로 두지 않고 3칸 줄 첫 칸(.gresrow)으로 옮겼다.
+   (1:1 대결 패스 칸은 없어짐 — 대결 패스는 퀴즈패스 화면에서 연다) */
 
 .gpassrow{
   display:flex; align-items:center; gap:8px; width:100%; height:48px; margin-top:8px; padding:0 12px;
@@ -582,7 +582,7 @@
    v1.5.6 #6249 — 정렬·패딩·글씨·막대 자리를 세 칸 모두 같게 맞춘 미니 카드
    ============================================================ */
 .gduo{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:12px; align-items:stretch }
-.gpassrow,.grankrow,.gpastrow{
+.gpassrow,.gresrow,.grankrow,.gpastrow{
   min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
   height:50px; min-height:50px; margin:0; padding:4px 7px 6px; border-radius:12px; text-align:center;
   background:linear-gradient(#FFFDF8,#FBF0DA); border:2px solid var(--butter);
@@ -590,13 +590,15 @@
 }
 .gpastrow{ background:linear-gradient(#FFFDF9,#FBF3F0); border-color:#EBD3C6; box-shadow:0 3px 0 #DCC0B2, inset 0 2px 0 #fff }
 .grankrow{ background:linear-gradient(#FFFDF9,#F1F8F5); border-color:#C7DED6; box-shadow:0 3px 0 #A9CBC0, inset 0 2px 0 #fff }
-.gpassrow:active,.grankrow:active,.gpastrow:active{ transform:translateY(3px); box-shadow:0 0 0 #D7B675 }
+.gpassrow:active,.gresrow:active,.grankrow:active,.gpastrow:active{ transform:translateY(3px); box-shadow:0 0 0 #D7B675 }
 .gdual{ display:flex; flex-direction:column; align-items:center; gap:1px; min-width:0; width:100% }
 .gdual b{ font-size:12px; font-weight:900; color:#7A4F17; letter-spacing:-.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; max-width:100% }
+.gpassrow .gdual b{ color:#7A4F17 }
+.gresrow .gdual b{ color:#7A4F17 }
 .grankrow .gdual b{ color:#4E7C6E }
 .gpastrow .gdual b{ color:#9A5A40 }
 .gdual em{ font-style:normal; font-size:10px; font-weight:800; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; max-width:100% }
-.gpassrow .gprbar,.grankrow .gprbar,.gpastrow .gprbar{ flex:0 0 5px; width:100%; height:5px; min-width:0; border-radius:4px; background:#F1E4CC; border:1.5px solid #E4D2BC; overflow:hidden }
+.gpassrow .gprbar,.gresrow .gprbar,.grankrow .gprbar,.gpastrow .gprbar{ flex:0 0 5px; width:100%; height:5px; min-width:0; border-radius:4px; background:#F1E4CC; border:1.5px solid #E4D2BC; overflow:hidden }
 .gprbar.mint i{ background:linear-gradient(#B7DCCF,#8FC3B4) }
 .gprbar.butter i{ background:linear-gradient(#F8DFA6,#EBCB86) }
 /* 채울 진행도가 없는 칸은 막대를 칠하지 않고 빈 트랙만 — 세 칸 높이·글씨 자리가 같아진다 */

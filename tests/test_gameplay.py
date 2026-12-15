@@ -801,7 +801,7 @@ def main():
                       "[%d] 레벨이 오를수록 제한시간 단축(25→6초)" % w, [tl["lv2"], tl["lv30"]])
                 check(tl["boosted"]["char"] > 0 and tl["boosted"]["total"] == tl["boosted"]["base"] + tl["boosted"]["char"],
                       "[%d] 장착 캐릭터 +시간이 제한시간에 더해짐" % w, tl["boosted"])
-                page.evaluate("""() => { Session.clear(); Store.state.xp = 4000; Store.save(); App.go('home', {replace:true}); }""")
+                page.evaluate("""() => { Session.clear(); Store.state.xp = 4000; Store.state.dailyStage = 2; Store.save(); App.go('home', {replace:true}); }""")
                 page.wait_for_timeout(280)
                 open_level_game(page)
                 page.wait_for_timeout(300)
@@ -828,6 +828,37 @@ def main():
                       "[%d] 시간 초과 → 자동 오답 처리" % w, to)
                 page.evaluate("() => UI.closeSheet(true)")
                 page.wait_for_timeout(200)
+
+                # ── 12-b) v1.6.4 — 레벨별 게임 제한시간은 ' 도전 중인 그 단계' 기준 ──
+                # 프로필 XP 레벨이 높아도 1단계를 다시 풀면 1단계(무제한), 2단계는 2단계 시간
+                page.evaluate("""() => {
+                  Session.clear(); UI.closeSheet(true);
+                  Store.state.xp = 6000;                       /* 프로필 레벨 높음 */
+                  Store.state.dailyStage = 1; Store.state.dailyStageBest = { '1': 9 };
+                  Store.save();
+                  App.go('home', {replace:true});
+                }""")
+                page.wait_for_timeout(320)
+                page.evaluate("""() => { document.querySelector('.gnode[data-n="1"]').click(); }""")
+                page.wait_for_timeout(360)
+                lv1 = page.evaluate("""() => { const s = Session.get();
+                  return s ? { lv: s.playLevel, stage: s.stage, base: s.timerBase, total: s.timerTotal,
+                               prof: Store.levelInfo().level } : null; }""")
+                check(lv1 and lv1["prof"] >= 5 and lv1["stage"] == 1 and lv1["lv"] == 1
+                      and lv1["base"] == 0 and lv1["total"] == 0,
+                      "[%d] 프로필 레벨이 높아도 1단계 재도전은 1단계 제한시간(무제한)" % w, lv1)
+                page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
+                page.wait_for_timeout(300)
+                page.evaluate("""() => { document.querySelector('.gnode[data-n="2"]').click(); }""")
+                page.wait_for_timeout(360)
+                lv2 = page.evaluate("""() => { const s = Session.get();
+                  return s ? { lv: s.playLevel, stage: s.stage, base: s.timerBase,
+                               want: Store.stageTimeFor(2) } : null; }""")
+                check(lv2 and lv2["stage"] == 2 and lv2["lv"] == 2 and lv2["base"] == lv2["want"] == 25,
+                      "[%d] 2단계는 2단계 고유 제한시간(25초) 적용" % w, lv2)
+                page.evaluate("""() => { Session.clear(); Store.state.xp = 500; Store.state.dailyStage = 0;
+                  Store.state.dailyStageBest = {}; Store.save(); App.go('home', {replace:true}); }""")
+                page.wait_for_timeout(260)
 
                 # ── 13) 캐릭터 드랍률 ──
                 drops = page.evaluate("""() => {

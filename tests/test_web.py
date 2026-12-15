@@ -303,8 +303,10 @@ def main():
                        mapTop: Math.round(document.querySelector('.gmapwrap').getBoundingClientRect().top) };
             }""")
             # v1.5.9 #6627 · v1.6.0 #6667 · v1.6.1 #6706 — .gquick top 24px 로 프로필 Lv 배지와의 간격 67px 유지
-            check(qspace["lvl"] >= 60 and qspace["chest"] >= 4 and qspace["node"] >= 8,
-                  "퀵메뉴 줄이 Lv 배지·보물상자·지도 노드와 겹치지 않음(#6706)", qspace)
+            # v1.6.4 #7086 — 맨 아래에 '오늘 결과 보기' 자리(52px)를 여백으로 남기면서 남은 공간이
+            #   구역 사이로 나뉘어, 높은 화면(915)의 Lv 배지–퀵메뉴 간격은 52px(겹침 없음)
+            check(qspace["lvl"] >= 45 and qspace["chest"] >= 4 and qspace["node"] >= 8,
+                  "퀵메뉴 줄이 Lv 배지·보물상자·지도 노드와 겹치지 않음(#6706·#7086)", qspace)
             budge = page.evaluate("""() => {
               return [].map.call(document.querySelectorAll('.gqbadge'), (e) => {
                 const bb = e.getBoundingClientRect(), btn = e.closest('.gqbtn').getBoundingClientRect();
@@ -342,21 +344,42 @@ def main():
             check(page.locator(".gtopics").count() == 0, "홈에 주제 칩 줄 없음(v1.5.3)")
             check(page.locator(".gvs").count() == 0, "홈에 1:1 VS 배너 없음(v1.5.3)")
             check(page.locator(".gfoot").count() == 0, "홈에 지난 문제 줄 없음(v1.5.3)")
-            # v1.5.4 #5896 — 홈 3칸(대결 패스·전체 랭킹·지난 문제)이 같은 높이로 나란히
+            # v1.5.4 #5896 — 홈 3칸(오늘 결과·전체 랭킹·지난 문제)이 같은 높이로 나란히
             trio = page.evaluate("""() => {
-              const els = ['.gpassrow', '.grankrow', '.gpastrow'].map((s) => document.querySelector(s));
+              const els = ['.gresrow', '.grankrow', '.gpastrow'].map((s) => document.querySelector(s));
               if (els.some((e) => !e)) return null;
               const r = els.map((e) => e.getBoundingClientRect());
               return { tops: r.map((x) => Math.round(x.top)), heights: r.map((x) => Math.round(x.height)),
                        archive: !!document.querySelector('.gpastrow[data-act="archive:sheet"]'),
-                       label: els[2].innerText };
+                       today: !!document.querySelector('.gresrow[data-act="result:today"]'),
+                       label: els[2].innerText, first: els[0].innerText };
             }""")
             check(bool(trio) and len(set(trio["tops"])) == 1 and len(set(trio["heights"])) == 1,
                   "홈 3칸 같은 높이·같은 줄(#5896)", trio)
             check(bool(trio) and trio["archive"] and "지난 문제" in trio["label"],
                   "홈에 지난 문제 버튼(#5887)", trio and trio["label"])
+            # v1.6.4 #7086 — 긴 '오늘 결과 보기' 줄과 '1:1 대결 패스' 칸을 없애고 첫 칸이 '오늘 결과'
+            home7086 = page.evaluate("""() => {
+              const g = document.querySelector('.gscroll');
+              const tiles = document.querySelector('.gtiles').getBoundingClientRect();
+              const res = document.querySelector('.gresrow');
+              return { wide: document.querySelectorAll('.gtodayres').length,
+                       passTile: document.querySelectorAll('.gduo [data-act="pass:pvpopen"]').length,
+                       label: res ? res.innerText.replace(/\\s+/g, ' ').trim() : '',
+                       bottomPad: Math.round(g.getBoundingClientRect().bottom - tiles.bottom) };
+            }""")
+            check(home7086["wide"] == 0 and home7086["passTile"] == 0 and "오늘 결과" in home7086["label"],
+                  "긴 '오늘 결과 보기' 줄·1:1 대결 패스 칸 삭제, 첫 칸이 '오늘 결과'(#7086)", home7086)
+            check(home7086["bottomPad"] >= 45,
+                  "오늘 결과 줄이 있던 만큼 맨 아래 여백 %spx(#7086)" % home7086["bottomPad"], home7086)
+            page.click('[data-act="pass:open"]')
+            page.wait_for_timeout(360)
+            check(page.is_visible('[data-act="pass:tab"][data-v="pvp"]'),
+                  "1:1 대결 패스는 퀴즈패스 화면에서 그대로 열린다(#7086)")
+            page.evaluate("() => App.go('home', {replace:true})")
+            page.wait_for_timeout(280)
             # v1.5.6 #6249 — 3칸의 정렬·패딩·글씨를 같게, 진행 막대도 같은 자리(지난 문제는 빈 트랙)
-            trio2 = page.evaluate("""() => ['.gpassrow', '.grankrow', '.gpastrow'].map((s) => {
+            trio2 = page.evaluate("""() => ['.gresrow', '.grankrow', '.gpastrow'].map((s) => {
               const e = document.querySelector(s);
               const b = e.querySelector('.gdual b'), m = e.querySelector('.gdual em'), bar = e.querySelector('.gprbar');
               const i = bar.querySelector('i');
@@ -648,7 +671,7 @@ def main():
 
             print("\n[Q02'] 완료 후 홈")
             home = page.inner_text(".scr.on")
-            check("결과 보기" in home, "홈 버튼이 '결과 보기'")
+            check("오늘 결과" in home, "홈 버튼이 '오늘 결과'(#7086)")
             check(re.search(r"Lv\.\d", home) is not None, "레벨 표시")
             page.click('[data-act="result:today"]')
             page.wait_for_timeout(300)
@@ -1248,6 +1271,88 @@ def main():
             check(page.evaluate("() => App.screen") == "shop", "광고 제거 누르면 상점으로")
             page.evaluate("() => { App.go('home', {replace:true}); }")
             page.wait_for_timeout(240)
+
+            print("\n[Q15] v1.6.4 편지 수령·삭제 계정 동기화(#7040-1)")
+            rules_txt = (ROOT / "firestore.rules").read_text(encoding="utf-8")
+            um = re.search(r"match /users/\{uid\}.*?allow delete", rules_txt, re.S)
+            um_txt = um.group(0) if um else ""
+            check("letters" in re.findall(r"'([A-Za-z_]+)'", um_txt), "규칙 users 허용 목록에 letters")
+            check("request.resource.data.letters is map" in um_txt
+                  and "request.resource.data.letters.size() <= 200" in um_txt,
+                  "규칙이 letters 를 map·200개 이하로 검증", um_txt[-200:])
+
+            pre = page.evaluate("""() => {
+              Store.state.letters = { 'welcome-1': { read: true, at: 1700000000000 } };
+              Store.save();
+              const p = Sync.payload();
+              return { ready: Sync.lettersReady(), has: 'letters' in p, keys: Object.keys(p) };
+            }""")
+            check(pre["ready"] is False and pre["has"] is False,
+                  "클라우드 값을 받기 전에는 letters 를 올리지 않음(빈 기기가 기록을 덮어쓰지 않게)", pre)
+
+            synced = page.evaluate("""() => {
+              Remote.applyConfig({ letters: [
+                { id: 'welcome-1', title: '환영', body: '본문', target: { type: 'all' },
+                  reward: { chest: 'rare', coins: 100 }, at: 1700000000000 },
+                { id: 'gift-2', title: '선물', body: '본문', target: { type: 'all' },
+                  reward: { coins: 500 }, at: 1700000100000 },
+                { id: 'note-3', title: '안내', body: '본문', target: { type: 'all' }, at: 1700000300000 }
+              ] });
+              /* 다른 기기에서 이미 받은 선물(gift-2)과 지운 편지(welcome-1) */
+              window.ChoseongNative.onUserState(JSON.stringify({ letters: {
+                'gift-2': { read: true, claimed: true, claimedAt: 1700000200000 },
+                'welcome-1': { read: true, claimed: true, deleted: true }
+              } }));
+              const g2 = Store.letter('gift-2') || {};
+              return {
+                ready: Sync.lettersReady(),
+                claim2: { read: g2.read, claimed: g2.claimed },
+                visible: Store.lettersVisible().map((l) => l.id),
+                counts: Store.letterCounts(),
+                again: Store.letterClaim('gift-2'),
+                payload: Sync.payload().letters || {}
+              };
+            }""")
+            check(synced["ready"] is True, "클라우드 값을 받으면 letters 동기화 시작")
+            check(synced["claim2"]["claimed"] is True and synced["claim2"]["read"] is True,
+                  "다른 기기에서 받은 선물이 이 기기에서도 '받음'·'읽음'", synced["claim2"])
+            check(synced["counts"]["claimable"] == 0, "다른 기기에서 받은 선물은 다시 받을 수 없음", synced["counts"])
+            check(synced["again"]["ok"] is False and synced["again"]["reason"] == "done",
+                  "같은 편지 다시 받기 거부(reason=done)", synced["again"])
+            check("welcome-1" not in synced["visible"], "다른 기기에서 지운 편지는 이 기기에서도 숨김", synced["visible"])
+            check(synced["payload"].get("gift-2", {}).get("claimed") is True
+                  and synced["payload"].get("welcome-1", {}).get("deleted") is True,
+                  "합친 상태가 payload 로 다시 올라감(기기 → 계정)", synced["payload"])
+
+            local_only = page.evaluate("""() => {
+              Store.letterRead('note-3');
+              Sync.pushUser(true);
+              return Sync.payload().letters || {};
+            }""")
+            check(local_only.get("note-3", {}).get("read") is True,
+                  "이 기기에서 읽은 편지도 계정으로 올라감(다른 기기가 이어받음)", local_only)
+
+            tidy = page.evaluate("""() => {
+              Store.state.letters['__extra'] = {};
+              Store.state.letters['bad.id'] = { read: true };
+              Store.state.letters['deep-4'] = { read: true, junk: { a: 1 }, at: 1700000400000 };
+              const s = Store.lettersState();
+              return { extra: '__extra' in s, dot: 'bad.id' in s, deep: s['deep-4'] || null };
+            }""")
+            check(not tidy["extra"] and not tidy["dot"],
+                  "Firestore 필드 이름에 못 쓰는 id 는 올리지 않음(쓰기 전체 거부 방지)", tidy)
+            check(tidy["deep"] == {"read": True, "at": 1700000400000},
+                  "편지 상태는 read·claimed·deleted·시각만 전송", tidy["deep"])
+
+            kt = (ROOT / "app/src/main/java/com/jclab/choseongquiz/FirebaseSync.kt").read_text(encoding="utf-8")
+            check('doc["letters"] = letterMap(it)' in kt and 'private fun letterMap(' in kt,
+                  "네이티브(앱) users 쓰기에도 편지 상태 포함(다음 APK 빌드 반영)")
+            page.evaluate("""() => {
+              Store.state.letters = {};
+              Store.save();
+              App.go('home', {replace:true});
+            }""")
+            page.wait_for_timeout(220)
 
             print("\n[레이아웃·오류]")
             page.wait_for_timeout(200)

@@ -1427,6 +1427,67 @@ var Store = (function () {
     save();
     return { ok: true, letter: l, reward: got };
   }
+  /* ---------- 편지 상태(읽음·수령·삭제) 계정 동기화 (v1.6.4) ----------
+     예전에는 편지 상태가 기기 안(localStorage)에만 있어, 폰을 바꾸거나 웹에서 열면
+     이미 받은 선물을 또 받을 수 있었다(박종철 님 #7040-1 "편지 수령은 기기별 저장하면
+     다른 기기에서 또 받을수 있어서 버그야"). 이제 users/{uid}.letters 가 원본이다.
+     · lettersState(): 클라우드에 올릴 값만 골라 낸다(Firestore 필드 이름 규칙에 맞는 id,
+       값은 read·claimed·deleted·at·claimedAt·deletedAt 뿐).
+     · letterMerge(): 클라우드 값을 로컬과 '합집합'으로 합친다 — 한 번 읽거나 받거나 지운
+       편지는 어느 기기에서도 되돌아오지 않는다(코인·XP 처럼 "이미 있는 쪽이 이긴다"). */
+  var LETTER_MAX = 200;
+  var LETTER_TS = ['at', 'claimedAt', 'deletedAt'];
+  /** Firestore 필드 이름으로 쓸 수 있는 편지 id 인가 — '.' '~' '/' '[' ']' '*' '`' 금지, '__' 시작 금지 */
+  function letterIdOk(id) {
+    if (typeof id !== 'string' || !id || id.length > 60) return false;
+    if (/[.~\/\[\]*`]/.test(id)) return false;
+    return id.slice(0, 2) !== '__';
+  }
+  /** 편지 한 통의 상태를 전송 가능한 값만 남긴다(불리언 3개 + 시각 3개) */
+  function letterStateClean(st) {
+    var out = {};
+    if (!st || typeof st !== 'object') return out;
+    ['read', 'claimed', 'deleted'].forEach(function (k) { if (st[k] === true) out[k] = true; });
+    LETTER_TS.forEach(function (k) {
+      var v = Math.floor(Number(st[k]) || 0);
+      if (v > 0) out[k] = v;
+    });
+    return out;
+  }
+  function lettersState() {
+    var out = {}, n = 0;
+    Object.keys(S.letters || {}).forEach(function (id) {
+      if (n >= LETTER_MAX || !letterIdOk(id)) return;
+      var clean = letterStateClean(S.letters[id]);
+      if (!Object.keys(clean).length) return;
+      out[id] = clean;
+      n += 1;
+    });
+    return out;
+  }
+  /** 클라우드 값과 합집합 병합 — 읽음·수령·삭제는 true 가 이기고, 시각은 이른 쪽을 남긴다 */
+  function letterMerge(remote) {
+    if (!remote || typeof remote !== 'object' || Array.isArray(remote)) return { ok: false, changed: 0 };
+    S.letters = S.letters || {};
+    var changed = 0;
+    Object.keys(remote).slice(0, LETTER_MAX).forEach(function (id) {
+      if (!letterIdOk(id)) return;
+      var r = letterStateClean(remote[id]);
+      if (!Object.keys(r).length) return;
+      var next = letterStateClean(S.letters[id]);
+      var before = JSON.stringify(next);
+      ['read', 'claimed', 'deleted'].forEach(function (k) { if (r[k] === true) next[k] = true; });
+      LETTER_TS.forEach(function (k) {
+        if (r[k] === undefined) return;
+        if (next[k] === undefined || r[k] < next[k]) next[k] = r[k];
+      });
+      if (JSON.stringify(next) !== before) changed += 1;
+      S.letters[id] = next;
+    });
+    if (changed) save();
+    return { ok: true, changed: changed };
+  }
+
   /* 테스트·개발용 — 편지 하나를 강제로 넣는다 */
   function letterDebugAdd(l) {
     S.letters = S.letters || {};
@@ -2178,6 +2239,7 @@ var Store = (function () {
     levelBand: levelBand, levelProgress: levelProgress, needsPack: needsPack, localLevels: localLevels,
     letters: letters, letter: letter, letterCounts: letterCounts, letterRead: letterRead,
     lettersVisible: lettersVisible, letterHasGift: letterHasGift, letterDeletable: letterDeletable,
+    lettersState: lettersState, letterMerge: letterMerge,
     letterDelete: letterDelete, lettersClearRead: lettersClearRead,
     letterClaim: letterClaim, letterDebugAdd: letterDebugAdd, setEmail: setEmail, myEmail: identityEmail,
     bagItems: bagItems, bagCount: bagCount,

@@ -14,6 +14,10 @@ rules_version = '2';
      · stats_daily : stage_* · char_* · chest_* · app_remove · iap_ticket1~5 · iap_char_levelup
      · stats_stages/{level} : 레벨별 도전·클리어·시간 초과 (어드민 클리어율 표)
      · users : email · letters · chars · shards · firstSeen · lastSeen · activeDays (리텐션 계산)
+
+   v1.6.4 — users.letters (편지 읽음·수령·삭제 상태)를 계정 값으로 쓴다(#7040-1)
+     · map 이고 항목 200개 이하일 때만 허용(필드가 없으면 통과 — 구버전 앱 호환)
+     · 편지 id 하나가 {read, claimed, deleted, at, claimedAt, deletedAt} 만 담는다.
    ============================================================ */
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -172,7 +176,9 @@ service cloud.firestore {
     /* ---------- 로그인 사용자 프로필 (본인 + 관리자) ---------- */
     /* v1.6.3 — 앱 Sync.payload() 가 보내는 키와 이 목록은 **완전히 같아야** 한다.
        목록에 없는 키가 하나라도 있으면 hasOnly 조건 때문에 문서 쓰기 전체가 거부된다.
-       (total · dailyStage · dailyStageBest 누락 → 웹 로그인 동기화가 전부 실패하고 있었다) */
+       (total · dailyStage · dailyStageBest 누락 → 웹 로그인 동기화가 전부 실패하고 있었다)
+       v1.6.4 — letters(편지 읽음·수령·삭제)를 계정 값으로 쓴다. 필드가 없으면(구버전 앱) 통과하고,
+       있을 때만 map · 항목 200개 이하를 확인한다. */
     match /users/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isEditor();
       allow create, update: if ((signedIn() && request.auth.uid == uid) || isEditor())
@@ -184,7 +190,10 @@ service cloud.firestore {
                          'draws', 'solved', 'answered', 'total', 'score', 'coins', 'items', 'letters',
                          'chars', 'shards', 'charNames', 'charStats', 'dailyStage', 'dailyStageBest',
                          'removeAds', 'passPremium', 'trophies', 'blocked', 'updatedAt',
-                         'firstSeen', 'lastSeen', 'activeDays']);
+                         'firstSeen', 'lastSeen', 'activeDays'])
+                    && (!request.resource.data.keys().hasAny(['letters'])
+                        || (request.resource.data.letters is map
+                            && request.resource.data.letters.size() <= 200));
       allow delete: if isSuper();
     }
 

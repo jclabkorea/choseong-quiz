@@ -237,7 +237,11 @@ var App = (function () {
   function startDaily(dateKey, level) {
     if (maintenance()) { go('maintenance', { replace: true }); return; }
     var day = Store.day(dateKey);
-    var wantLv = Math.max(1, Math.floor(Number(level) || 0)) || Store.dailyStageLevel();
+    /* v1.6.4 — level 이 없으면(모드 선택의 '레벨별 게임') 지금 도전할 단계(dailyStageLevel)로 간다.
+       전에는 Math.max(1, …) 때문에 항상 1단계가 열려, 진행도와 무관하게 1단계만 반복됐다. */
+    var wantLv = Math.floor(Number(level) || 0);
+    if (!(wantLv > 0)) wantLv = Store.dailyStageLevel();
+    wantLv = Math.max(1, wantLv);
     /* 다른 레벨을 골랐으면(지도에서 지난 레벨 다시 풀기) 그날 판을 새로 연다 —
        같은 레벨이면 예전처럼 '중간에 멈춘 판은 이어서' 규칙을 그대로 쓴다. */
     var levelChanged = !!(day && day.stage && day.stage !== wantLv);
@@ -404,7 +408,7 @@ var App = (function () {
 
   function openResultFor(dateKey) {
     var d = Store.day(dateKey);
-    if (!d) return;
+    if (!d || !d.results || !d.results.length) { UI.toast('오늘의 10문제를 먼저 풀어 주세요'); return; }
     state.summary = {
       kind: 'daily', date: dateKey, items: Store.dailySet(dateKey),
       results: d.results.slice(), correct: d.correct, score: d.score, total: 10
@@ -1593,7 +1597,12 @@ var App = (function () {
             if (!Store.state.charNames[id] && o.charNames[id]) Store.state.charNames[id] = String(o.charNames[id]).slice(0, 8);
           });
         }
+        /* v1.6.4 — 편지 읽음·수령·삭제를 계정 값과 합친다(#7040-1).
+           한 기기에서 받은 선물은 다른 기기에서도 '받음'으로 남고, 이 기기에서만 읽거나 받은
+           편지는 아래에서 클라우드로 올려 다른 기기와 맞춘다. */
+        var letterSync = (window.Sync && Sync.mergeCloudLetters) ? Sync.mergeCloudLetters(o) : null;
         Store.save();
+        if (letterSync && letterSync.changed && window.Sync && Sync.pushUser) Sync.pushUser(true);
         if (state.screen === 'home' || state.screen === 'settings') render();
       },
       onRemoteStatus: function (json) {

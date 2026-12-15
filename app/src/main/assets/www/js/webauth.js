@@ -5,7 +5,8 @@
    브라우저(https://jclabkorea.github.io/choseong-quiz)에서는 이 파일이
    Firebase JS SDK 를 그때그때 불러와 signInWithPopup → 실패하면
    signInWithRedirect 로 폴백한다. 로그인하면 users/{uid} 에 XP·레벨·코인·
-   트로피·가방·편지 수령 상태를 올려 기기를 바꿔도 이어진다.
+   트로피·가방·편지 상태를 올리고, 반대로 계정에 남은 값(편지 읽음·수령·삭제 등)을
+   pullUser() 로 받아와 기기를 바꿔도 이어지게 한다(v1.6.4).
 
    · SDK 는 로그인을 누를 때 처음 받는다(첫 화면을 느리게 하지 않는다).
    · 네트워크·SDK 로드 실패는 조용히 안내만 하고 게임은 그대로 돈다.
@@ -59,6 +60,8 @@ var WebAuth = (function () {
       authMod.onAuthStateChanged(auth, function (u) {
         user = u ? { uid: u.uid, email: u.email || '', nick: u.displayName || '', photo: u.photoURL || '' } : null;
         if (user && window.Auth && Auth.applyUser) Auth.applyUser(user);
+        /* v1.6.4 — 웹에서도 계정에 남은 편지 수령·삭제 상태를 받아 온다(전에는 올리기만 했다) */
+        if (user) pullUser();
       });
       return mods;
     }).catch(function (e) {
@@ -88,6 +91,7 @@ var WebAuth = (function () {
       UI.toast((user.nick || '이용자') + '님, 환영해요');
       if (window.App) App.go('home', { replace: true });
       pushUser(true);
+      pullUser();
     }).catch(function (e) {
       var code = String((e && e.code) || '');
       lastError = code || String((e && e.message) || e);
@@ -134,8 +138,10 @@ var WebAuth = (function () {
     if (!mods || !user) { if (cb) cb(null); return; }
     mods.db.getDoc(mods.db.doc(db, 'users', user.uid)).then(function (snap) {
       var d = snap.exists() ? snap.data() : null;
-      if (d && window.ChoseongNative && window.ChoseongNative.onUserState) {
-        window.ChoseongNative.onUserState(JSON.stringify(d));
+      /* v1.6.4 — 문서가 아직 없어도 빈 상태로 한 번 알린다. 그래야 이 기기의 편지 수령 기록을
+         올릴 준비(Sync 가 클라우드 값을 받은 상태)가 되고, 다음 동기화부터 계정에 남는다. */
+      if (window.ChoseongNative && window.ChoseongNative.onUserState) {
+        window.ChoseongNative.onUserState(JSON.stringify(d || {}));
       }
       if (cb) cb(d);
     }).catch(function () { if (cb) cb(null); });

@@ -34,16 +34,22 @@ var Session = (function () {
     stopTimer();
   }
 
-  /** 이 판의 스테이지 레벨 — 1:1·오답·지난 문제는 0(시간제한 없음) */
+  /** 이 판의 스테이지 레벨 — 1:1·오답·지난 문제는 0(시간제한 없음)
+      v1.6.4 — 레벨별 게임은 '프로필 XP 레벨'이 아니라 이번에 도전하는 그 단계(stage)가 기준이다.
+      (프로필이 Lv.5여도 1단계를 다시 풀면 1단계 시간제한, 2단계는 2단계 시간제한) */
   function playLevelOf(opts) {
     if (!opts) return 0;
+    function stageLv(v, fallback) {
+      var n = Math.floor(Number(v) || 0);
+      return n > 0 ? n : Math.max(1, Math.floor(fallback || 1));
+    }
     if (opts.kind === 'stage') return Math.max(1, Math.floor(opts.stage || 1));
     if (opts.kind === 'again' && opts.src) {
       if (opts.src.kind === 'stage') return Math.max(1, Math.floor(opts.src.stage || 1));
-      if (opts.src.kind === 'daily') return Store.levelInfo().level;
+      if (opts.src.kind === 'daily') return stageLv(opts.src.stage, Store.dailyStageLevel ? Store.dailyStageLevel() : Store.levelInfo().level);
       return 0;
     }
-    if (opts.kind === 'daily') return Store.levelInfo().level;
+    if (opts.kind === 'daily') return stageLv(opts.stage, Store.dailyStageLevel ? Store.dailyStageLevel() : Store.levelInfo().level);
     return 0;
   }
 

@@ -226,8 +226,10 @@ HOME_NOSCROLL = [(412, 800), (412, 915), (360, 780), (360, 680)]
 # v1.6.1 #6706 — 왼쪽 1열 6줄 파스텔 크림 카드 48×45(가로 -10·세로 +5), 버튼 사이 세로 간격 8px.
 # 화면 높이에 따라 높이·top 을 함께 줄여 6줄이 보물상자·Lv 배지에 닿지 않게 한다
 # (412×915 45px·Lv 배지와 67px · 412×800 41 · 360×780 39 · 360×680 28).
-HOME_QUICK = {(412, 915): {"lvl": 60, "hmin": 45, "gmin": 8}, (412, 800): {"lvl": 30, "hmin": 41, "gmin": 8},
-              (360, 780): {"lvl": 25, "hmin": 39, "gmin": 8}, (360, 680): {"lvl": 8, "hmin": 28, "gmin": 8}}
+# v1.6.4 #7086 — 맨 아래 '오늘 결과 보기' 자리(52px)를 여백으로 남기면서 남는 공간을 구역 사이가
+# 나눠 쓰므로 Lv 배지 간격 허용값을 그만큼 낮춘다(실측 412×915 53 · 412×800 27 · 360×780 24 — 겹침 0).
+HOME_QUICK = {(412, 915): {"lvl": 50, "hmin": 45, "gmin": 8}, (412, 800): {"lvl": 24, "hmin": 41, "gmin": 8},
+              (360, 780): {"lvl": 20, "hmin": 39, "gmin": 8}, (360, 680): {"lvl": 8, "hmin": 28, "gmin": 8}}
 
 
 def check_home_noscroll(page):
@@ -304,12 +306,17 @@ def check_home_chest_state(page):
           const q = rr('.gquick'), chest = rr('.gchestzone'), row = rr('.gchestrow'), head = rr('.gchesthead');
           const tname = rr('.gchestrow .g-tname'), chip = rr('.gchestrow .g-chip');
           const g = document.querySelector('.gscroll');
-          const play = rr('.gplay'), res = rr('.gtodayres');
+          const play = rr('.gplay'), res = rr('.gresrow'), duo = rr('.gduo'), tiles = rr('.gtiles');
           const prog = rr('.gdbprog b'), sub = rr('.gdbsub');
           const targets = [['상자줄', row], ['상자머리', head], ['노멀배지', tname], ['상자라벨', chip]];
+          const resEl = document.querySelector('.gresrow');
           return { gap: (q && chest) ? Math.round(chest.top - q.bottom) : null,
                    overlaps: q ? targets.filter((x) => x[1] && hit(x[1], q)).map((x) => x[0]) : ['?'],
-                   res: !!res, resGap: (play && res) ? Math.round(res.top - play.bottom) : null,
+                   res: !!res, resGap: (play && duo) ? Math.round(duo.top - play.bottom) : null,
+                   wideBar: document.querySelectorAll('.gtodayres').length,
+                   passTile: !!document.querySelector('.gduo [data-act="pass:pvpopen"]'),
+                   resLbl: resEl ? (resEl.innerText || '').replace(/\s+/g, ' ').trim() : '',
+                   bottomPad: (g && tiles) ? Math.round(g.getBoundingClientRect().bottom - tiles.bottom) : null,
                    counterH: prog ? Math.round(prog.height) : null,
                    counterW: (prog && sub) ? [Math.round(prog.left - sub.right)] : null,
                    scroll: g ? g.scrollHeight - g.clientHeight : null };
@@ -318,7 +325,11 @@ def check_home_chest_state(page):
               "[%d] 퀵메뉴–상자 줄 이격 %spx(실기기 조건)(#6858)" % (w, m and m["gap"]), m)
         check(bool(m) and not m["overlaps"], "[%d] 퀵메뉴–상자·노멀 배지 겹침 0(#6858)" % w, m and m["overlaps"])
         check(bool(m) and m["resGap"] is not None and m["resGap"] >= 6,
-              "[%d] 게임 시작–오늘 결과 보기 간격 %spx(#6886)" % (w, m and m["resGap"]), m)
+              "[%d] 게임 시작–3칸 줄 간격 %spx(#6886)" % (w, m and m["resGap"]), m)
+        check(bool(m) and m["wideBar"] == 0 and not m["passTile"] and "오늘 결과" in m["resLbl"],
+              "[%d] 긴 '오늘 결과 보기' 줄·1:1 대결 패스 칸 삭제, 3칸 첫 칸이 '오늘 결과'(#7086)" % w, m)
+        check(bool(m) and m["bottomPad"] is not None and m["bottomPad"] >= 45,
+              "[%d] 맨 아래 여백 %spx — 하단 배너와 붙지 않음(#7086)" % (w, m and m["bottomPad"]), m)
         check(bool(m) and m["counterH"] is not None and m["counterH"] <= 20,
               "[%d] '10 / 10' 카운터 한 줄(높이 %spx)(#6858)" % (w, m and m["counterH"]), m)
         check(bool(m) and m["scroll"] == 0, "[%d] 상자·결과 버튼이 있어도 홈 무스크롤(#6858)" % w, m)

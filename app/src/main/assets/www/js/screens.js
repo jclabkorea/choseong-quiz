@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.6.3';
+  var APP_VERSION = '1.6.4';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -106,10 +106,13 @@ var Screens = (function () {
   /* ---------- Q02 홈 (v1.5.3 무스크롤 로비) ---------- */
   /* 위에서부터: 상단 HUD(캐릭터 액자·Lv·XP·연속 불꽃·코인 주머니·설정) →
      일러스트 스테이지 맵 + 캐릭터 탑승 → 보물상자 4칸 → 게임 시작 PLAY(→ 게임 모드 선택)
-     → 1:1 대결 패스 · 전체 랭킹 두 칸 → 아이콘 타일 8개(4열 × 2줄).
+     → 3칸 줄(오늘 결과 · 전체 랭킹 · 지난 문제) → 아이콘 타일 3개(단어 도감·오답노트·내 등급).
      v1.5.3(박종철 님 #5456) — 주제 칩 줄 · 1:1 VS 배너 · 지난 문제 줄을 걷어내고,
      어떤 기기 높이(412×800 · 360×680)에서도 홈에 세로 스크롤이 생기지 않게 압축했다.
-     주제별·온라인·AI·친구는 '게임 시작'을 누르면 열리는 게임 모드 선택 화면으로 옮겼다. */
+     주제별·온라인·AI·친구는 '게임 시작'을 누르면 열리는 게임 모드 선택 화면으로 옮겼다.
+     v1.6.4 #7086 — '오늘 결과 보기'는 따로 긴 줄로 두지 않고 3칸 줄 첫 칸으로 옮겼고
+     (1:1 대결 패스 칸은 없앤다 — 대결 패스는 퀴즈패스 화면에서 연다),
+     그만큼을 제일 아래 여백으로 두어 하단 배너에 버튼이 붙지 않게 했다(CSS .gscroll padding). */
   function home() {
     var t = UI.date.today();
     var day = Store.day(t);
@@ -119,7 +122,6 @@ var Screens = (function () {
     var lv = Store.levelInfo();
     var att = Store.attendanceState();
     var cs = Store.chests();
-    var pp = Store.pvpPassState();
     var lc = Store.letterCounts();
     var cat = Store.CATS.indexOf(App.homeCat) >= 0 ? App.homeCat : Store.CATS[0];
 
@@ -202,14 +204,16 @@ var Screens = (function () {
             '<span class="gpplay">5가지 모드</span>' +
             '<span class="gparrow">' + I('chev', 18, 2.8) + '</span>' +
           '</button>' +
-          (done ? '<button class="gtodayres" data-act="result:today">오늘 결과 보기 · ' + (day ? day.correct : 0) + '문제 정답</button>' : '') +
 
-          /* v1.5.6 #6249 — 3칸을 같은 미니 카드로 통일: 제목·설명은 가운데 정렬, 아래 진행 막대도 같은 자리.
-             지난 문제는 채울 진행도가 없으므로 막대를 채우지 않고 빈 트랙(점선)만 둔다. */
+          /* v1.6.4 #7086 — 따로 있던 가로 긴 '오늘 결과 보기' 줄을 없애고, 그 자리는 제일 아래 여백으로 돌린다.
+             3칸 줄의 첫 칸은 1:1 대결 패스 대신 '오늘 결과'가 들어간다(박종철 님 요청). */
           '<div class="gduo">' +
-            '<button class="gpassrow" data-act="pass:pvpopen">' +
-              '<span class="gdual"><b>1:1 대결 패스</b><em>' + pp.tier + '단계 · ' + (pp.maxed ? '완주' : '다음 ' + pp.nextLeft + 'P') + '</em></span>' +
-              '<span class="gprbar"><i style="width:' + Math.round((pp.into / pp.step) * 100) + '%"></i></span>' +
+            '<button class="gresrow" data-act="result:today">' +
+              '<span class="gdual"><b>오늘 결과</b><em>' +
+                (done ? ((day ? day.correct : 0) + '문제 정답') : (answered + ' / 10 문제')) +
+              '</em></span>' +
+              '<span class="gprbar' + (done ? ' mint' : '') + '"><i style="width:' +
+                Math.round((done ? ((day ? day.correct : 0) / 10) : (answered / 10)) * 100) + '%"></i></span>' +
             '</button>' +
             '<button class="grankrow" data-act="nav:leaderboard">' +
               '<span class="gdual"><b>전체 랭킹</b><em>' + (Leaderboard.myRankText()) + '</em></span>' +

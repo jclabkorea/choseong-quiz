@@ -283,6 +283,9 @@ object FirebaseSync {
         data.optJSONObject("charNames")?.let { if (it.length() > 0) doc["charNames"] = it }
         data.optJSONObject("charStats")?.let { if (it.length() > 0) doc["charStats"] = it }
         data.optJSONObject("dailyStageBest")?.let { if (it.length() > 0) doc["dailyStageBest"] = it }
+        /* v1.6.4 #7040-1 — 편지 읽음·수령·삭제를 계정(users/{uid}.letters)에 남긴다.
+           전에는 이 값을 아예 보내지 않아 기기마다 선물을 다시 받을 수 있었다. */
+        data.optJSONObject("letters")?.let { if (it.length() > 0) doc["letters"] = letterMap(it) }
         upsertLeaderboard(uid, data)
         val items = data.optJSONObject("items")
         if (items != null) {
@@ -310,8 +313,34 @@ object FirebaseSync {
             .addOnFailureListener { onResult(null) }
     }
 
-    /** 문제 오류 제보 → reports (앱 클라이언트는 '생성'만 가능). */
-    fun submitReport(context: Context, data: JSONObject, onResult: (Boolean, String?) -> Unit) {
+    /**
+     * 편지 상태 맵 정리 — firestore.rules `users.letters` 와 같은 모양만 남긴다.
+     *   letters[편지id] = { read, claimed, deleted, at, claimedAt, deletedAt }
+     * Firestore 필드 이름에 쓸 수 없는 id('.' '~' '/' '[' ']' '*' '`', '__' 시작)는 버리고,
+     * 항목은 200개까지만 보낸다(웹 Store.lettersState() 와 같은 규칙).
+     */
+    private fun letterMap(src: JSONObject): HashMap<String, Any> {
+        val out = HashMap<String, Any>()
+        val ids = src.keys()
+        while (ids.hasNext() && out.size < 200) {
+            val id = ids.next()
+            if (id.isEmpty() || id.length > 60) continue
+            if (id.startsWith("__") || id.any { it in ".~/[]*`" }) continue
+            val st = src.optJSONObject(id) ?: continue
+            val one = HashMap<String, Any>()
+            if (st.optBoolean("read", false)) one["read"] = true
+            if (st.optBoolean("claimed", false)) one["claimed"] = true
+            if (st.optBoolean("deleted", false)) one["deleted"] = true
+            listOf("at", "claimedAt", "deletedAt").forEach { k ->
+                val v = st.optLong(k, 0L)
+                if (v > 0L) one[k] = v
+            }
+            if (one.isNotEmpty()) out[id] = one
+        }
+        return out
+    }
+
+    /** 문제 오류 제보 → reports (앱 클라이언트는 '생성'만 가능). */    fun submitReport(context: Context, data: JSONObject, onResult: (Boolean, String?) -> Unit) {
         val db = runCatching { FirebaseFirestore.getInstance() }.getOrNull()
         if (db == null) {
             onResult(false, "Firebase를 사용할 수 없습니다")

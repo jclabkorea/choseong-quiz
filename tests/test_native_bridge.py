@@ -260,6 +260,8 @@ def main():
                 np_ = {}
             check(np_.get("charNames", {}).get("char_03") == "곰돌이" and "charStats" in np_,
                   "캐릭터 이름·전적이 native syncUser payload 로 나간다(#6128·#6139)", sorted(np_.keys())[-4:])
+            # v1.6.4 — 새 기기의 빈 편지함이 계정 기록을 지우지 않게, 클라우드 값을 받기 전에는 letters 를 올리지 않는다
+            check("letters" not in np_, "클라우드 값을 받기 전에는 letters 를 올리지 않음", sorted(np_.keys()))
 
             # v1.6.3 — 새 기기에서 클라우드 값(레벨별 진행도·캐릭터 성장·조각)을 이어받는다
             page.evaluate("""() => {
@@ -282,6 +284,40 @@ def main():
                   "onUserState → 레벨별 게임 진행도·기록 복원", restored)
             check(restored["lv"] == 9 and restored["star"] == 2 and restored["shard"] == 12 and restored["name"] == "곰돌이",
                   "onUserState → 캐릭터 성장·조각·이름 복원", restored)
+
+            # v1.6.4 #7040-1 — 편지 읽음·수령·삭제도 계정 값으로 이어진다
+            print("\n[앱 모드] 편지 수령·삭제 계정 동기화")
+            page.evaluate("""() => {
+              Remote.applyConfig({ letters: [
+                { id: 'welcome-1', title: '환영', body: '본문', target: { type: 'all' },
+                  reward: { chest: 'rare', coins: 100 }, at: 1700000000000 },
+                { id: 'gift-2', title: '선물', body: '본문', target: { type: 'all' },
+                  reward: { coins: 500 }, at: 1700000100000 }
+              ] });
+              Store.state.letters = {};
+              Store.save();
+              window.__calls.length = 0;
+              /* 다른 기기에서 이미 받은 선물 */
+              window.ChoseongNative.onUserState(JSON.stringify({ letters: {
+                'gift-2': { read: true, claimed: true, claimedAt: 1700000200000 } } }));
+            }""")
+            page.wait_for_timeout(320)
+            ml = page.evaluate("""() => {
+              const g = Store.letter('gift-2') || {};
+              const calls = window.__calls.filter((c) => c[0] === 'sync');
+              let p = {};
+              try { p = JSON.parse((calls.slice(-1)[0] || [])[1] || '{}'); } catch (e) {}
+              return { claimed: g.claimed, claimable: Store.letterCounts().claimable,
+                       again: Store.letterClaim('gift-2'), letters: p.letters || null };
+            }""")
+            check(ml["claimed"] is True and ml["claimable"] == 1,
+                  "onUserState → 다른 기기에서 받은 선물은 이 기기에서도 '받음'(남은 선물은 환영 편지 1개)", ml)
+            check(ml["again"]["ok"] is False and ml["again"]["reason"] == "done",
+                  "이 기기에서 같은 선물을 다시 받을 수 없음", ml["again"])
+            check(bool(ml["letters"]) and ml["letters"].get("gift-2", {}).get("claimed") is True,
+                  "합친 뒤 syncUser payload 에 letters 포함(계정에 남김)", ml["letters"])
+            page.evaluate("() => { Store.state.letters = {}; Store.save(); App.go('home', {replace:true}); }")
+            page.wait_for_timeout(200)
 
             print("\n[앱 모드] 이용 제한")
             page.evaluate("() => window.ChoseongNative.onUserState(JSON.stringify({ blocked: true }))")

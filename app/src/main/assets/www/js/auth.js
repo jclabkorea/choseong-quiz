@@ -102,6 +102,9 @@ var Auth = (function () {
 var Sync = (function () {
   'use strict';
   var last = 0;
+  /* v1.6.4 — 편지 상태(letters)는 클라우드 값을 한 번 받아 합치기 전에는 올리지 않는다.
+     새 기기의 빈 편지함({})을 그대로 쓰면 다른 기기에서 받은 선물 기록이 지워진다. */
+  var lettersSynced = false;
 
   /* v1.6.3 — payload 는 firestore.rules users 의 hasOnly 목록과 **정확히** 맞춰야 한다.
      (목록에 없는 키가 하나라도 있으면 문서 쓰기 전체가 거부된다 — 웹 로그인 동기화가
@@ -117,7 +120,6 @@ var Sync = (function () {
       solved: Store.state.stats.c, total: Store.state.stats.a,
       coins: Store.coins(),
       items: Store.state.items || {},
-      letters: Store.state.letters || {},
       /* v1.5.4 #6017 — 캐릭터 조각 진행률도 기기를 이어서 유지한다 */
       chars: Store.state.chars || {},
       shards: Store.state.shards || {},
@@ -138,8 +140,18 @@ var Sync = (function () {
        값이 있을 때만 실어 보낸다(비어 있으면 예전 문서를 덮어쓰지 않게). */
     if (Store.state.charNames && Object.keys(Store.state.charNames).length) p.charNames = Store.state.charNames;
     if (Store.state.charStats && Object.keys(Store.state.charStats).length) p.charStats = Store.state.charStats;
+    /* v1.6.4 — 편지 읽음·수령·삭제는 계정 값이 원본. 클라우드 값을 받아 합친 뒤에만 싣는다 */
+    if (lettersSynced && Store.lettersState) p.letters = Store.lettersState();
     return p;
   }
+
+  /** 클라우드 users/{uid} 를 받았을 때 — 편지 상태를 합집합으로 합치고 이제부터 letters 를 올린다 */
+  function mergeCloudLetters(o) {
+    var res = (o && Store.letterMerge) ? Store.letterMerge(o.letters) : { ok: false, changed: 0 };
+    lettersSynced = true;
+    return res;
+  }
+  function lettersReady() { return lettersSynced; }
   function pushUser(force) {
     var t = Date.now();
     if (!force && t - last < 1500) return false;      /* 과도한 쓰기 방지 */
@@ -155,5 +167,5 @@ var Sync = (function () {
     if (!b || typeof b.syncUser !== 'function') return false;
     try { b.syncUser(JSON.stringify(p)); return true; } catch (e) { return false; }
   }
-  return { pushUser: pushUser, payload: payload };
+  return { pushUser: pushUser, payload: payload, mergeCloudLetters: mergeCloudLetters, lettersReady: lettersReady };
 })();
