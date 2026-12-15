@@ -458,10 +458,11 @@ def main():
                 page.wait_for_timeout(300)
                 review(page, "modes", "[%d] 게임 모드 선택" % w)
                 shot(page, "모드선택", w)
-                page.click('[data-act="mode:cat"][data-cat="역사"]')
-                page.wait_for_timeout(240)
-                review(page, "modes-topic", "[%d] 게임 모드·주제 선택" % w)
-                page.evaluate("() => App.go('home', {replace:true})")
+                page.click('[data-act="mode:catstart"][data-cat="역사"]')
+                page.wait_for_timeout(360)
+                check(page.evaluate("() => App.state.screen") == "quiz",
+                      "[%d] 주제를 누르면 바로 그 주제 게임이 시작" % w)
+                page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
                 page.wait_for_timeout(240)
 
                 # ── 보상 화면 ──

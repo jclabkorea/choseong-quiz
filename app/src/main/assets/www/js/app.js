@@ -661,8 +661,10 @@ var App = (function () {
         render();
         break;
       case 'mode:catstart': {
-        var mcat = Store.CATS.indexOf(state.modeCat) >= 0 ? state.modeCat : null;
-        if (!mcat) { UI.toast('주제를 먼저 골라 주세요'); break; }
+        var mcat = Store.CATS.indexOf(d.cat) >= 0 ? d.cat : (Store.CATS.indexOf(state.modeCat) >= 0 ? state.modeCat : null);
+        if (!mcat) { UI.toast('주제를 골라 주세요'); break; }
+        state.modeCat = mcat;
+        state.homeCat = mcat;
         if (window.Analytics) Analytics.event('mode_pick', { mode: 'topic', category: mcat });
         startStage(mcat, Store.frontier(mcat));
         break;

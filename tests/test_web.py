@@ -205,18 +205,30 @@ def main():
             check("Lv.1" in txt, "상단 HUD 레벨", txt[:60])
             check("오늘부터" in txt or "연속" in txt, "연속 출석 칩")
             check("XP" in page.inner_text(".gxpwrap"), "XP 줄")
-            check(page.locator(".gtile").count() == 8, "아이콘 타일 8개", page.locator(".gtile").count())
+            # v1.5.4 #5914 — 아래 타일은 4칸 한 줄, 편지함·가방·출석·상점은 맵 왼쪽 세로 퀵아이콘
+            check(page.locator(".gtile").count() == 4, "아이콘 타일 4개", page.locator(".gtile").count())
             rows = page.evaluate("""() => {
               const g = document.querySelector('.gtiles');
               if (!g) return 0;
               const tops = new Set([].map.call(g.children, (c) => Math.round(c.getBoundingClientRect().top)));
               return tops.size;
             }""")
-            check(rows == 2, "타일 2줄", rows)
+            check(rows == 1, "타일 1줄", rows)
             labels = page.evaluate("() => [].map.call(document.querySelectorAll('.gtile'), (b) => b.innerText)")
-            check(any("단어 도감" in t for t in labels), "단어 도감 버튼", labels)
-            check(any("편지함" in t for t in labels), "편지함 타일", labels)
-            check(any("가방" in t for t in labels), "가방 타일", labels)
+            for lbl in ["단어 도감", "오답노트", "내 등급", "퀴즈 패스"]:
+                check(any(lbl in t for t in labels), "%s 타일" % lbl, labels)
+            quick = page.evaluate("""() => {
+              const box = document.querySelector('.gquick');
+              if (!box) return null;
+              const b = box.getBoundingClientRect();
+              return { acts: [].map.call(box.querySelectorAll('.gqbtn'), (e) => e.dataset.act),
+                       labels: [].map.call(box.querySelectorAll('.gqbtn'), (e) => e.innerText.replace(/\s+/g, '')),
+                       left: Math.round(b.left), width: Math.round(b.width) };
+            }""")
+            check(bool(quick) and quick["acts"] == ["nav:mailbox", "nav:bag", "att:open", "shop:open"],
+                  "맵 왼쪽 세로 퀵아이콘 4종", quick)
+            check(bool(quick) and quick["left"] <= 8, "퀵아이콘은 왼쪽 끝", quick and quick["left"])
+            check(page.locator(".gsign").count() == 0, "상단 CHAPTER 팻말 삭제(#5914)")
             check(page.locator(".gnode").count() >= 2, "스테이지 길 노드", page.locator(".gnode").count())
             check(page.is_visible(".ghero .gheropet"), "캐릭터가 발판 위에 타고 있다")
             check("오늘의 10문제" in txt and "게임 시작" in txt, "오늘의 10문제 · 게임 시작")
@@ -224,6 +236,19 @@ def main():
             check(page.locator(".gtopics").count() == 0, "홈에 주제 칩 줄 없음(v1.5.3)")
             check(page.locator(".gvs").count() == 0, "홈에 1:1 VS 배너 없음(v1.5.3)")
             check(page.locator(".gfoot").count() == 0, "홈에 지난 문제 줄 없음(v1.5.3)")
+            # v1.5.4 #5896 — 홈 3칸(대결 패스·전체 랭킹·지난 문제)이 같은 높이로 나란히
+            trio = page.evaluate("""() => {
+              const els = ['.gpassrow', '.grankrow', '.gpastrow'].map((s) => document.querySelector(s));
+              if (els.some((e) => !e)) return null;
+              const r = els.map((e) => e.getBoundingClientRect());
+              return { tops: r.map((x) => Math.round(x.top)), heights: r.map((x) => Math.round(x.height)),
+                       archive: !!document.querySelector('.gpastrow[data-act="archive:sheet"]'),
+                       label: els[2].innerText };
+            }""")
+            check(bool(trio) and len(set(trio["tops"])) == 1 and len(set(trio["heights"])) == 1,
+                  "홈 3칸 같은 높이·같은 줄(#5896)", trio)
+            check(bool(trio) and trio["archive"] and "지난 문제" in trio["label"],
+                  "홈에 지난 문제 버튼(#5887)", trio and trio["label"])
             check(page.locator(".gchestrow .g-slot").count() == 4, "보물상자 4칸", page.locator(".gchestrow .g-slot").count())
             check(page.locator(".tabbar").count() == 0, "하단 탭바 없음")
             sc = page.evaluate("""() => { const g = document.querySelector('.gscroll'); return g ? [g.scrollHeight, g.clientHeight] : [0, 0]; }""")
@@ -240,13 +265,24 @@ def main():
             check(page.locator(".mt-chips .mchip").count() == 5, "② 주제별 게임 주제 5개", page.locator(".mt-chips .mchip").count())
             for v in ("online", "ai", "friend"):
                 check(page.is_visible('[data-act="pvp:start"][data-v="%s"]' % v), "1:1 %s 진입" % v)
-            check(page.is_visible('[data-act="pass:pvpopen"]') and page.is_visible('[data-act="archive:sheet"]'),
-                  "보조 진입(대결 패스·랭킹·지난 문제)")
+            # #5887 — 게임 모드는 5가지 시작 전용: 보조 3버튼은 홈으로 이동
+            check(not page.is_visible('[data-act="pass:pvpopen"]') and not page.is_visible('[data-act="archive:sheet"]'),
+                  "게임 모드에 보조 진입 버튼 없음(#5887)")
+            check(not page.is_visible(".mt-start") and not page.is_visible('[data-act="nav:topics"]'),
+                  "주제 고르기·전체 단계 버튼 없음(#5877)")
             if SHOT:
                 page.screenshot(path=str(SHOTS / "v153-03b-modes.png"))
-            page.click('[data-act="mode:cat"][data-cat="역사"]')
-            page.wait_for_timeout(260)
-            check(page.inner_text(".mt-start").startswith("역사"), "주제를 고르면 시작 버튼이 바뀐다")
+            # #5877 — 주제를 누르면 바로 그 주제 단계 게임이 시작된다
+            page.click('[data-act="mode:catstart"][data-cat="역사"]')
+            page.wait_for_timeout(420)
+            started = page.evaluate("""() => { const s = Session.get();
+              return s ? { kind: s.kind, cat: s.cat, n: s.items.length } : null; }""")
+            check(bool(started) and started["kind"] == "stage" and started["cat"] == "역사" and started["n"] == 10,
+                  "주제를 누르면 그 주제 단계 게임이 바로 시작", started)
+            page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
+            page.wait_for_timeout(300)
+            page.click('[data-act="nav:modes"]')
+            page.wait_for_timeout(300)
 
             print("\n[Q03] 초성 풀이")
             page.click('[data-act="daily:start"]')
@@ -401,9 +437,7 @@ def main():
             page.wait_for_timeout(350)
 
             print("\n[Q08] 주제별·오답노트·등급·설정")
-            page.evaluate("() => App.go('modes')")
-            page.wait_for_timeout(260)
-            page.click('[data-act="nav:topics"]')
+            page.evaluate("() => App.go('topics')")
             page.wait_for_timeout(300)
             check(page.locator(".tabs .tab").count() == 6, "탭 6개(전체+5주제)")
             check(page.locator(".stage.locked").count() == 15, "1단계 외 잠김", page.locator(".stage.locked").count())

@@ -118,19 +118,28 @@ var Screens = (function () {
 
     var chests = cs.slots.map(function (c) { return ChestUI.slotHTML(c); }).join('');
 
+    /* v1.5.4 #5914 — 편지함·가방·출석·상점은 스테이지 맵 왼쪽 세로 퀵아이콘으로,
+       아래 타일 줄에는 나머지 4칸만 한 줄로 남긴다. */
     var tiles = [
-      { act: 'nav:mailbox', cls: 't-peach', badge: lc.unread ? ('새 ' + lc.unread) : '편지', lbl: '편지함', ic: I('mail', 22, 1.9) },
-      { act: 'nav:bag', cls: 't-mint', badge: Store.bagCount(), lbl: '가방', ic: I('bag', 22, 1.9) },
       { act: 'nav:wordbook', cls: 't-mint', badge: Store.learnedCount(), lbl: '단어 도감', ic: I('note', 22, 1.9) },
       { act: 'nav:wrong', cls: 't-peach', badge: Store.wrongList().length, lbl: '오답노트', ic: I('pencil', 22, 1.9) },
-      { act: 'nav:rank', cls: 't-butter', badge: Store.rankOf(Store.state.stats.c).name, lbl: '내 등급', ic: I('medal', 22, 1.9), wide: true },
-      { act: 'att:open', cls: 't-peach', badge: 'Day ' + (att.claimed ? att.current : att.nextDay), lbl: '출석 보상', ic: I('cal', 22, 1.9), wide: true },
-      { act: 'pass:open', cls: 't-mint', badge: 'Lv.' + lv.level, lbl: '퀴즈 패스', ic: I('ticket', 22, 1.9), wide: true },
-      { act: 'shop:open', cls: 't-butter', badge: Store.coins().toLocaleString('ko-KR'), lbl: '상점', ic: I('bag', 22, 1.9), wide: true }
+      { act: 'nav:rank', cls: 't-butter', badge: Store.rankOf(Store.state.stats.c).name, lbl: '내 등급', ic: I('medal', 22, 1.9) },
+      { act: 'pass:open', cls: 't-mint', badge: 'Lv.' + lv.level, lbl: '퀴즈 패스', ic: I('ticket', 22, 1.9) }
     ].map(function (x) {
       return '<button class="gtile ' + x.cls + '" data-act="' + x.act + '">' +
         '<span class="gbadge' + (x.wide ? ' wide' : '') + '">' + E(String(x.badge)) + '</span>' +
         '<span class="gic">' + x.ic + '</span><span class="glbl">' + x.lbl + '</span></button>';
+    }).join('');
+
+    var quick = [
+      { act: 'nav:mailbox', lbl: '편지함', ic: I('mail', 19, 2), badge: lc.unread ? String(lc.unread) : '' },
+      { act: 'nav:bag', lbl: '가방', ic: I('bag', 19, 2), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
+      { act: 'att:open', lbl: '출석보상', ic: I('cal', 19, 2), badge: att.claimed ? '' : ('D' + att.nextDay) },
+      { act: 'shop:open', lbl: '상점', ic: I('coin', 19, 2), badge: '' }
+    ].map(function (q) {
+      return '<button class="gqbtn" data-act="' + q.act + '" aria-label="' + q.lbl + '">' +
+        '<span class="gqic">' + q.ic + (q.badge ? '<b class="gqbadge">' + E(q.badge) + '</b>' : '') + '</span>' +
+        '<span class="gqlbl">' + q.lbl + '</span></button>';
     }).join('');
 
     return '<section class="scr on gscr">' +
@@ -155,11 +164,10 @@ var Screens = (function () {
           '<button class="ggear" data-act="nav:settings" aria-label="설정">' + I('sliders', 17, 1.9) + '</button>' +
         '</header>' +
 
-        homeMap(cat, done) +
+        homeMap(cat, done, quick) +
 
         '<section class="gchestzone">' +
           '<div class="gchesthead">' +
-            '<span class="gropesign"><i></i><b>보물상자</b></span>' +
             '<span class="gpips">' + cs.slots.map(function (c) {
               return '<i class="' + (c.status === 'empty' ? '' : (c.status === 'ready' || c.status === 'opened' ? 'on hot' : 'on')) + '"></i>';
             }).join('') + '</span>' +
@@ -192,6 +200,10 @@ var Screens = (function () {
             '<button class="grankrow" data-act="nav:leaderboard">' +
               '<span class="gdual"><b>전체 랭킹</b><em>' + (Leaderboard.myRankText()) + '</em></span>' +
               '<span class="gprbar mint"><i style="width:' + Leaderboard.myRankPct() + '%"></i></span>' +
+            '</button>' +
+            '<button class="gpastrow" data-act="archive:sheet">' +
+              '<span class="gdual"><b>지난 문제</b><em>최근 14일 다시 풀기</em></span>' +
+              '<span class="gprbar butter"><i style="width:100%"></i></span>' +
             '</button>' +
           '</div>' +
         '</section>' +
@@ -240,7 +252,7 @@ var Screens = (function () {
   }
 
   /* 스테이지 맵 — 길 위의 단계 노드 + 그 위에 탑승한 캐릭터 */
-  function homeMap(cat, dayDone) {
+  function homeMap(cat, dayDone, quick) {
     var frontier = Store.frontier(cat);
     var POS = [{ l: 20, t: 86 }, { l: 47, t: 66 }, { l: 74, t: 44 }];
     var plan = [{ n: frontier - 1, p: POS[0] }, { n: frontier, p: POS[1] }, { n: frontier + 1, p: POS[2] }];
@@ -274,8 +286,7 @@ var Screens = (function () {
         '<g fill="#DCC7A6" opacity=".85"><ellipse cx="112" cy="178" rx="4.6" ry="2.6"/><ellipse cx="150" cy="163" rx="4" ry="2.4"/><ellipse cx="240" cy="133" rx="4.6" ry="2.6"/><ellipse cx="276" cy="112" rx="4" ry="2.4"/></g>' +
         '<g fill="#FBF3E4" opacity=".9"><ellipse cx="132" cy="174" rx="3.4" ry="2"/><ellipse cx="256" cy="122" rx="3.4" ry="2"/></g>' +
       '</svg>' +
-      '<div class="gsign"><span class="gst">' + E(cat) + ' · CHAPTER ' + Math.max(1, Math.ceil(frontier / 4)) + '</span>' +
-        '<b>' + E(stageName(cat, frontier)) + '</b><i class="gpost"></i></div>' +
+      '<div class="gquick" aria-label="빠른 메뉴">' + quick + '</div>' +
       nodes +
       '<div class="ghero" style="left:' + heroPos.l + '%;top:' + heroPos.t + '%">' +
         (dayDone ? '<span class="gdone">오늘 완료!</span>' : '') +
@@ -316,11 +327,11 @@ var Screens = (function () {
     var done = !!(today && today.done);
     var solved = done ? Math.min(today.results.length, 10) : (today ? Math.min(today.results.length, 10) : 0);
 
+    /* v1.5.4 #5877 — 주제를 누르면 그 주제 단계 게임이 바로 시작된다(고르기 버튼 없음) */
     var chips = Store.CATS.map(function (c) {
-      var on = c === sel;
-      return '<button class="mchip' + (on ? ' on' : '') + '" data-act="mode:cat" data-cat="' + E(c) + '"' +
-        ' aria-pressed="' + (on ? 'true' : 'false') + '">' +
-        '<span>' + E(c) + '</span><em>' + (on ? Store.frontier(c) + '단계 도전' : (Store.topicDone(c) ? Store.topicDone(c) + '단계 완료' : '새 주제')) + '</em></button>';
+      return '<button class="mchip" data-act="mode:catstart" data-cat="' + E(c) + '"' +
+        ' aria-label="' + E(c) + ' 단계 시작">' +
+        '<span>' + E(c) + '</span><em>' + Store.frontier(c) + '단계 도전</em></button>';
     }).join('');
 
     var vss = [
@@ -354,13 +365,8 @@ var Screens = (function () {
         '</button>' +
 
         '<section class="modecard mtopic">' +
-          '<div class="mt-head"><b>주제별 게임</b><em>한 주제만 골라 10문제</em></div>' +
+          '<div class="mt-head"><b>주제별 게임</b><em>주제를 누르면 바로 시작</em></div>' +
           '<div class="mt-chips">' + chips + '</div>' +
-          '<div class="mt-foot">' +
-            '<button class="mt-start' + (sel ? '' : ' off') + '" data-act="mode:catstart">' +
-              (sel ? E(sel) + ' ' + frontier + '단계 시작' : '주제를 골라 주세요') + '</button>' +
-            '<button class="mt-all" data-act="nav:topics">전체 단계<i>›</i></button>' +
-          '</div>' +
         '</section>' +
 
         '<div class="mvshead">' +
@@ -369,26 +375,8 @@ var Screens = (function () {
         '</div>' +
         '<div class="mvsrow">' + vss + '</div>' +
 
-        '<div class="maux">' +
-          '<button class="mauxb" data-act="pass:pvpopen">' +
-            '<span class="ma-ic">' + I('ticket', 17, 2) + '</span>' +
-            '<span class="ma-tx"><b>1:1 대결 패스</b><em>' + pp.tier + '단계 · ' + (pp.maxed ? '완주' : '다음 ' + pp.nextLeft + 'P') + '</em></span>' +
-          '</button>' +
-          '<button class="mauxb" data-act="nav:leaderboard">' +
-            '<span class="ma-ic">' + I('medal', 17, 2) + '</span>' +
-            '<span class="ma-tx"><b>전체 랭킹</b><em>' + Leaderboard.myRankText() + '</em></span>' +
-          '</button>' +
-          '<button class="mauxb" data-act="archive:sheet">' +
-            '<span class="ma-ic">' + I('cal', 17, 2) + '</span>' +
-            '<span class="ma-tx"><b>지난 문제</b><em>최근 14일</em></span>' +
-          '</button>' +
-        '</div>' +
-
-        '<div class="mfoot" aria-label="오늘의 기록">' +
-          '<span class="mf"><b>' + solved + '</b>/10 오늘</span>' +
-          '<span class="mf">연속 <b>' + (Store.streak() || 0) + '일</b></span>' +
-          '<span class="mf">코인 <b>' + Store.coins().toLocaleString('ko-KR') + '</b></span>' +
-        '</div>' +
+        /* v1.5.4 #5887 — 보조 진입(대결 패스·전체 랭킹·지난 문제)은 홈으로 옮겼다.
+           게임 모드는 레벨별·주제별·온라인·AI·친구 5가지 시작 전용. */
         '</div>' +
       '</div>' +
       '</section>';

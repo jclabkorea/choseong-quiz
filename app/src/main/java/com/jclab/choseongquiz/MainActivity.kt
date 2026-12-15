@@ -230,8 +230,11 @@ class MainActivity : AppCompatActivity() {
         // Android 15+(targetSdk 35)는 엣지-투-엣지가 강제된다.
         // 직접 인셋을 다루기 위해 decorFitsSystemWindows를 끄고, 아래 setupInsets()에서 패딩을 준다.
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = Color.WHITE
-        window.navigationBarColor = Color.WHITE
+        /* v1.5.4 — 상태표시줄·내비게이션 바를 게임 배경(warm cream #FDF8F0)과 같은 색으로.
+           흰색으로 두면 상태표시줄 아래에 흰 띠가 생겨 게임 화면과 끊긴다. */
+        val cream = Color.parseColor("#FDF8F0")
+        window.statusBarColor = cream
+        window.navigationBarColor = cream
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = true
             isAppearanceLightNavigationBars = true
@@ -262,7 +265,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupWebView() {
         val web = binding.webview
-        web.setBackgroundColor(Color.WHITE)
+        web.setBackgroundColor(Color.parseColor("#FDF8F0"))
         web.isVerticalScrollBarEnabled = false
         web.overScrollMode = View.OVER_SCROLL_NEVER
 

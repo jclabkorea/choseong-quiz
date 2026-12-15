@@ -3,7 +3,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="@color/cream"
     android:orientation="vertical">
 
     <WebView
@@ -11,13 +11,13 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@color/white" />
+        android:background="@color/cream" />
 
     <!-- AdMob 적응형 배너. 웹 화면의 광고 자리(placeholder)는 앱에서 숨기고 이 뷰가 그 역할을 한다. -->
     <FrameLayout
         android:id="@+id/banner_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:background="@color/cream"
         android:visibility="gone" />
 </LinearLayout>

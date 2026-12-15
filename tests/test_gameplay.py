@@ -294,9 +294,9 @@ def main():
                 check(page.is_visible('[data-act="pvp:start"][data-v="online"]'), "[%d] ③ 온라인 대결" % w)
                 check(page.is_visible('[data-act="pvp:start"][data-v="ai"]'), "[%d] ④ AI와 1:1" % w)
                 check(page.is_visible('[data-act="pvp:start"][data-v="friend"]'), "[%d] ⑤ 친구와 1:1" % w)
-                check(page.is_visible('[data-act="pass:pvpopen"]'), "[%d] 보조 · 1:1 대결 패스" % w)
-                check(page.is_visible('[data-act="nav:leaderboard"]'), "[%d] 보조 · 전체 랭킹" % w)
-                check(page.is_visible('[data-act="archive:sheet"]'), "[%d] 보조 · 지난 문제" % w)
+                check(not page.is_visible('[data-act="pass:pvpopen"]') and not page.is_visible('[data-act="nav:leaderboard"]')
+                      and not page.is_visible('[data-act="archive:sheet"]'),
+                      "[%d] 게임 모드에 보조 3버튼 없음(#5887)" % w)
 
                 # ① 레벨별 게임 — 누르면 바로 5주제 10문제
                 page.click('[data-act="daily:start"]')
@@ -313,11 +313,8 @@ def main():
                 # ② 주제별 게임 — 주제를 고르면 그 주제 단계가 바로 시작
                 page.evaluate("() => { Session.clear(); App.go('modes', {replace:true}); }")
                 page.wait_for_timeout(300)
-                page.click('[data-act="mode:cat"][data-cat="과학·자연"]')
-                page.wait_for_timeout(260)
-                check("과학·자연" in page.inner_text(".mt-start"), "[%d] 주제 선택 → 시작 버튼 문구" % w, page.inner_text(".mt-start"))
-                page.click('[data-act="mode:catstart"]')
-                page.wait_for_timeout(380)
+                page.click('[data-act="mode:catstart"][data-cat="과학·자연"]')
+                page.wait_for_timeout(420)
                 tp = page.evaluate("() => { const s = Session.get(); return s ? { kind: s.kind, cat: s.cat, n: s.items.length } : null; }")
                 check(bool(tp) and tp["kind"] == "stage" and tp["cat"] == "과학·자연",
                       "[%d] ② 주제별 게임 → 그 주제 단계 시작" % w, tp)

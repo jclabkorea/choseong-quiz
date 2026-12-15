@@ -61,7 +61,8 @@ svg{ display:block }
   /* #5509 — 좌우 요소 너비와 무관하게 가운데 제목이 항상 화면 정중앙에 오도록 3열 그리드 */
   flex:0 0 auto; display:grid; grid-template-columns:minmax(34px,1fr) auto minmax(34px,1fr);
   align-items:center; column-gap:8px;
-  padding:calc(4px + env(safe-area-inset-top)) var(--pad) 4px; min-height:46px;
+  /* v1.5.4 #5914 — 타이틀 위 빈 공백 제거: 상태바 여백은 네이티브가 이미 잡아 준다 */
+  padding:2px var(--pad) 4px; min-height:44px;
 }
 .nav > *{ min-width:0 }
 .nav > .ttl, .nav > .cnt{ text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
@@ -236,7 +237,7 @@ svg{ display:block }
 /* ---------- 풀이 ---------- */
 .pl{
   flex:1 1 auto; min-height:0; display:flex; flex-direction:column;
-  padding:calc(8px + env(safe-area-inset-top)) var(--pad) calc(10px + env(safe-area-inset-bottom));
+  padding:6px var(--pad) calc(10px + env(safe-area-inset-bottom));
 }
 .pl-top{ flex:0 0 auto; display:flex; align-items:center; gap:8px }
 .pl-back{
@@ -1443,7 +1444,7 @@ svg{ display:block }
    화면 높이를 나눠 가지므로(space-between) 가운데 한 덩어리 빈 공간이 없다.
    ============================================================ */
 .qz{
-  padding-top:calc(8px + env(safe-area-inset-top));
+  padding-top:6px;
   padding-bottom:calc(10px + env(safe-area-inset-bottom));
   justify-content:space-between; gap:6px;
 }

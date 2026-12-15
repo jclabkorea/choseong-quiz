@@ -12,4 +12,6 @@
     <color name="cobalt">#FF3182F6</color>
     <color name="cobalt_dark">#FF1B64DA</color>
     <color name="ic_launcher_background">#FFFDF8F0</color>
+    <!-- v1.5.4 — 게임 배경과 같은 warm cream (상태표시줄·웹뷰 바탕) -->
+    <color name="cream">#FFFDF8F0</color>
 </resources>
