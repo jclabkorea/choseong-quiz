@@ -181,7 +181,7 @@ var Remote = (function () {
     try {
       if (window.AndroidBridge && window.AndroidBridge.appVersion) return String(window.AndroidBridge.appVersion());
     } catch (e) {}
-    return (window.APP_VERSION || '1.4.1');
+    return (window.APP_VERSION || '1.4.2');
   }
   /** 'force' | 'soft' | 'none' */
   function updateStatus(ver) {

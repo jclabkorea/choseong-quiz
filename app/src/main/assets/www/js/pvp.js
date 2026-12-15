@@ -90,6 +90,9 @@ var Pvp = (function () {
       var elapsed = now() - s.battleAt;
       while (step < plan.length && elapsed >= plan[step].after) {
         if (plan[step].ok) s.oppScore += 100 + plan[step].bonus;
+        /* 이 문제를 상대가 나보다 먼저 끝냈다 */
+        if (!s.first[step]) s.first[step] = 'opp';
+        s.oppRounds[step] = { ok: !!plan[step].ok, at: now() };
         s.oppProgress = step + 1;
         s.oppDone = s.oppProgress >= QCOUNT;
         step += 1;
@@ -113,7 +116,9 @@ var Pvp = (function () {
       q: null, tiles: [], chipUsed: [], locked: {}, graded: false, chosen: null, lastGrade: null,
       mode: Store.state.settings.input === 'keyboard' ? 'keyboard' : 'chips',
       qAt: 0, left: QTIME, qTime: QTIME, battleAt: 0, started: now(), answers: [],
-      meaningHint: false, scoreMul: 1, outOptions: []
+      meaningHint: false, scoreMul: 1, outOptions: [],
+      /* 라운드별 선착순·상대 결과 — 대결 HUD 스트립과 결과 화면 비교에 쓴다 */
+      first: [], oppRounds: [], flashAt: 0, lastGain: 0, seenOpp: -1
     };
     ghoster = null;
 
@@ -190,7 +195,16 @@ var Pvp = (function () {
   function onOpponent(o) {
     if (!s) return;
     if (typeof o.score === 'number') s.oppScore = o.score;
-    if (typeof o.progress === 'number') s.oppProgress = clamp(o.progress, 0, QCOUNT);
+    if (typeof o.progress === 'number') {
+      var before = s.oppProgress;
+      var p = clamp(o.progress, 0, QCOUNT);
+      /* 실제 상대는 점수·진행만 알려 준다 — 몇 문제를 끝냈는지만 기록하고 정오는 모른다 */
+      for (var i = before; i < p; i++) {
+        if (!s.first[i]) s.first[i] = 'opp';
+        if (!s.oppRounds[i]) s.oppRounds[i] = { ok: null, at: now() };
+      }
+      s.oppProgress = p;
+    }
     s.oppDone = !!o.done || s.oppProgress >= QCOUNT;
     paintLive();
     if (s.done && s.oppDone && s.phase === 'battle') finish();
@@ -218,6 +232,7 @@ var Pvp = (function () {
   function loadQuestion() {
     s.q = s.items[s.i];
     s.tiles = []; s.chipUsed = []; s.locked = {}; s.graded = false; s.chosen = null; s.lastGrade = null;
+    s.flashAt = 0;
     var mb = Store.mascotBonus ? Store.mascotBonus() : { pvpTime: 0 };
     s.qTime = QTIME + (mb.pvpTime || 0);
     s.left = s.qTime; s.qAt = now(); s.meaningHint = false; s.outOptions = [];
@@ -339,9 +354,13 @@ var Pvp = (function () {
     var speed = Math.max(0, Math.round((s.qTime * 1000 - (now() - s.qAt)) / (s.qTime * 1000) * 50));
     var mul = s.scoreMul || 1;
     var gain = ok ? (100 + speed) * mul : 0;
+    /* 이 라운드를 누가 먼저 끝냈는지 — 내가 아직 안 끝낸 라운드면 내가 선착순이다 */
+    var round = s.answers.length;
+    var oppAhead = s.first[round] === 'opp';
+    if (!s.first[round]) s.first[round] = 'me';
     s.score += gain;
     if (ok) s.correct += 1;
-    s.answers.push({ id: q.id, ok: ok, gain: gain });
+    s.answers.push({ id: q.id, ok: ok, gain: gain, first: oppAhead ? 'opp' : 'me' });
 
     /* 학습 기록에도 남긴다 — 오답노트·단어 도감·XP */
     Store.recordAnswer(q, ok, ok ? 'pvp' : (how || 'submit'));
@@ -349,7 +368,10 @@ var Pvp = (function () {
     if (ok) Store.addXp(8 + (q.difficulty || 2) * 2);
 
     s.graded = true;
-    s.lastGrade = { ok: ok, how: how || 'submit', gain: gain, speed: speed };
+    s.lastGrade = { ok: ok, how: how || 'submit', gain: gain, speed: speed, at: now(), oppFirst: oppAhead, mul: mul };
+    s.lastGain = gain;
+    s.flashAt = now();
+    if (window.Sound) { if (ok) Sound.correct(); else Sound.wrong(); }
     if (transport) transport.submit(s.score, s.answers.length, s.answers.length >= QCOUNT);
 
     if (s.answers.length >= QCOUNT) {
@@ -415,26 +437,72 @@ var Pvp = (function () {
   function again() { begin(); if (window.App) App.render(); }
 
   /* ---------- 화면 갱신 도우미 ---------- */
+  function roundState(i) {
+    var mine = s.answers[i] ? (s.answers[i].ok ? 'ok' : 'no') : '';
+    var o = s.oppRounds[i];
+    var opp = o ? (o.ok === true ? 'ok' : (o.ok === false ? 'no' : 'done')) : '';
+    return { mine: mine, opp: opp, first: s.first[i] || '', now: i === s.i && !mine };
+  }
+
+  /* 라운드 스트립 한 칸의 클래스 — 화면(screens.js)과 실시간 갱신이 같은 규칙을 쓴다 */
+  function roundClass(i) {
+    var st = roundState(i);
+    var cls = 'pr';
+    if (st.mine) cls += ' ' + st.mine;
+    if (st.opp) cls += ' fo' + (st.opp === 'ok' ? '1' : st.opp === 'no' ? '2' : '3');
+    if (st.first === 'me') cls += ' frst'; else if (st.first === 'opp') cls += ' slw';
+    if (st.now && !st.mine) cls += ' now';
+    if (!st.mine && !st.opp) cls += ' idle';
+    return cls;
+  }
+
   function paintLive() {
-    var el = document.getElementById('pvplive');
-    if (!el || !s) return;
-    var me = el.querySelector('.me b');
-    var you = el.querySelector('.you b');
+    if (!s) return;
+    var me = document.getElementById('pvpscore');
     if (me) me.textContent = s.score;
+    var you = document.getElementById('pvpyou');
     if (you) you.textContent = s.oppScore;
     var p = document.getElementById('pvpbar');
     if (p) p.style.width = Math.round(s.answers.length / QCOUNT * 100) + '%';
     var o = document.getElementById('pvpbar2');
     if (o) o.style.width = Math.round(s.oppProgress / QCOUNT * 100) + '%';
-    var dots = el.querySelectorAll('.pd');
-    for (var i = 0; i < dots.length; i++) {
-      dots[i].classList.toggle('on', i < s.answers.length);
-      dots[i].classList.toggle('won', i < s.oppProgress);
+    var myN = document.getElementById('pvpmeN');
+    if (myN) myN.textContent = s.answers.length + '/' + QCOUNT;
+    var opN = document.getElementById('pvpyouN');
+    if (opN) opN.textContent = s.oppProgress + '/' + QCOUNT;
+    var cells = document.querySelectorAll('#pvplive .pr');
+    for (var i = 0; i < cells.length; i++) cells[i].className = roundClass(i);
+    /* 상대가 방금 답한 것을 상태줄에 알려 준다 */
+    var st = document.getElementById('pvpstatustext');
+    if (st && !s.graded) st.textContent = statusText();
+
+    /* 상대가 나보다 먼저 이 라운드를 끝낸 순간 — 상대 카드를 한 번 탁 튼다 */
+    var round = s.answers.length;
+    var oside = document.querySelector('.pvp-side.you');
+    if (oside && !s.graded && round < QCOUNT && s.oppRounds[round] && s.seenOpp !== round) {
+      s.seenOpp = round;
+      oside.classList.remove('ping');
+      void oside.offsetWidth;
+      oside.classList.add('ping');
     }
   }
+
+  function statusText() {
+    if (!s) return '';
+    if (s.oppProgress >= QCOUNT) return '상대가 5문제를 모두 마쳤어요';
+    if (s.oppProgress > 0) return '상대가 ' + s.oppProgress + '문제를 마쳤어요 · 지금 ' + (s.oppProgress + 1) + '번째';
+    return '상대도 같은 문제를 푸는 중이에요';
+  }
+
   function paintTimer() {
     var t = document.getElementById('pvptime');
-    if (t) t.textContent = s.left + '초';
+    if (t) t.textContent = String(s.left);
+    var ring = document.getElementById('pvpring');
+    if (ring) {
+      var pct = Math.max(0, Math.min(100, s.left / (s.qTime || QTIME) * 100));
+      ring.style.setProperty('--p', pct.toFixed(1));
+      ring.classList.toggle('urgent', s.left <= 5);
+    }
     var b = document.getElementById('pvptimebar');
     if (b) b.style.width = Math.round(s.left / (s.qTime || QTIME) * 100) + '%';
   }
@@ -442,6 +510,7 @@ var Pvp = (function () {
   return {
     begin: begin, cancel: cancel, again: again, next: next, submit: submit, giveup: giveup, choose: choose,
     fillChip: fillChip, clearTile: clearTile, erase: erase, setMode: setMode, combo: combo, ghostNow: ghostNow, fail: fail, useItem: useItem, finish: finish,
+    roundClass: roundClass, roundState: roundState, statusText: statusText,
     get state() { return s; },
     QCOUNT: QCOUNT, QTIME: QTIME,
     set ghostWaitMs(v) { WAIT_OVERRIDE = v; },

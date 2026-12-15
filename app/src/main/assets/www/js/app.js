@@ -694,6 +694,7 @@ var App = (function () {
         break;
       case 'pvp:opt': Pvp.choose(d.v); break;
       case 'pvp:submit': Pvp.submit(); break;
+      case 'pvp:hint': UI.sheet(Screens.itemSheet('pvp')); break;
       case 'pvp:giveup': Pvp.giveup(); break;
       case 'pvp:next': Pvp.next(); break;
 

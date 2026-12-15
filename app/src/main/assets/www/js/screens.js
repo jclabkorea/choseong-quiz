@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.4.1';
+  var APP_VERSION = '1.4.2';
 
   var STAGE_NAMES = {
     '역사': ['선사와 고대', '삼국과 남북국', '고려와 조선', '조선 후기와 개항'],
@@ -395,7 +395,19 @@ var Screens = (function () {
     } else if (s.chosen && s.chosen !== q.answer) {
       mine = '<span class="gmine">내 답 ' + E(s.chosen) + '</span>';
     }
-    return '<div class="gradedbar" role="group" aria-label="채점 완료">' +
+    var burst = '';
+    var g = s.lastGrade || {};
+    if (g.ok) {
+      var conf = '';
+      for (var i = 0; i < 12; i++) {
+        var ang = (i / 12) * Math.PI * 2;
+        var dist = 60 + (i % 3) * 24;
+        conf += '<i style="--x:' + Math.round(Math.cos(ang) * dist) + 'px;--y:' + Math.round(Math.sin(ang) * dist + 30) +
+          'px;--r:' + (90 + i * 41) + 'deg;--d:' + (i % 3) * 40 + 'ms"></i>';
+      }
+      burst = '<div class="pvanim-wrap" aria-hidden="true"><div class="confetti quiz-conf">' + conf + '</div></div>';
+    }
+    return burst + '<div class="gradedbar" role="group" aria-label="채점 완료">' +
       '<div class="gsum"><span class="gl">정답</span><b>' + E(q.answer) + '</b>' + mine + '</div>' +
       '<div class="grow">' +
         '<button class="fbtn gray" data-act="q:reopen">' + I('note', 14, 1.9) + '정답·해설 다시 보기</button>' +
@@ -636,61 +648,108 @@ var Screens = (function () {
   }
 
   /* ---------- PvP 대전 ---------- */
+  /* 상단 HUD — 왼쪽(나) / 가운데 VS·원형 타이머 / 오른쪽(상대).
+     각자 점수와 게이지를 자기 카드 안에 두어 어느 막대가 누구 것인지 헷갈리지 않게 한다. */
+  function pvpHud(st, opp) {
+    var myPct = Math.round(st.answers.length / Pvp.QCOUNT * 100);
+    var opPct = Math.round(st.oppProgress / Pvp.QCOUNT * 100);
+    var ring = Math.max(0, Math.min(100, st.left / (st.qTime || Pvp.QTIME) * 100));
+    var oppPetId = window.Mascot ? Mascot.forLevel(opp.level || 1).id : 'cat_1';
+    return '<div class="pvp-head">' +
+      '<div class="pvp-side me' + (st.score >= st.oppScore ? ' lead' : '') + '">' +
+        '<div class="ps-top">' +
+          '<span class="ps-pet">' + pet(Store.mascotId(), 42, 'pet') + '</span>' +
+          '<span class="ps-id"><b>나</b><em>Lv.' + st.level + '</em></span>' +
+        '</div>' +
+        '<div class="ps-score"><b id="pvpscore">' + st.score + '</b><i class="ps-n" id="pvpmeN">' + st.answers.length + '/' + Pvp.QCOUNT + '</i></div>' +
+        '<div class="ps-track"><i id="pvpbar" style="width:' + myPct + '%"></i></div>' +
+      '</div>' +
+      '<div class="pvp-vs">' +
+        '<span class="vs-badge">VS</span>' +
+        '<div class="pvring' + (st.left <= 5 ? ' urgent' : '') + '" id="pvpring" style="--p:' + ring.toFixed(1) + '">' +
+          '<span id="pvptime">' + st.left + '</span>' +
+        '</div>' +
+        '<span class="pv-unit">초</span>' +
+      '</div>' +
+      '<div class="pvp-side you' + (st.oppScore > st.score ? ' lead' : '') + '">' +
+        '<div class="ps-top">' +
+          '<span class="ps-id you"><b>' + E(opp.nick) + '</b><em>Lv.' + (opp.level || 1) + '</em></span>' +
+          '<span class="ps-pet">' + pet(oppPetId, 42, 'pet') + '</span>' +
+        '</div>' +
+        '<div class="ps-score you"><i class="ps-n" id="pvpyouN">' + st.oppProgress + '/' + Pvp.QCOUNT + '</i><b id="pvpyou">' + st.oppScore + '</b></div>' +
+        '<div class="ps-track opp"><i id="pvpbar2" style="width:' + opPct + '%"></i></div>' +
+      '</div>' +
+      '</div>';
+  }
+
+  /* 5문제 라운드 스트립 — 내 결과(민트·살구)와 상대 완료(작은 점)를 한 줄에 */
+  function pvpStrip() {
+    var out = '';
+    for (var i = 0; i < Pvp.QCOUNT; i++) out += '<span class="' + Pvp.roundClass(i) + '"><i>' + (i + 1) + '</i></span>';
+    return '<div class="pvp-live" id="pvplive"><div class="pvstrip">' + out + '</div></div>';
+  }
+
   function pvpBattle() {
     var st = Pvp.state;
     if (!st || !st.q) return '<section class="scr on"></section>';
     var q = st.q;
     var opp = st.opp || { nick: '상대', level: st.level };
-    var dots = '';
-    for (var i = 0; i < Pvp.QCOUNT; i++) {
-      dots += '<i class="pd' + (i < st.answers.length ? ' on' : '') + (i < st.oppProgress ? ' won' : '') + '"></i>';
+    var head = pvpHud(st, opp);
+    var strip = pvpStrip();
+
+    if (st.phase === 'waiting') {
+      return '<section class="scr on pvp"><div class="pl pvp-pl">' + head + strip +
+        '<div class="pvpwait">' +
+          '<div class="pw-ic">' + I('swords', 30, 1.7) + '</div>' +
+          '<div class="pw-t">상대의 답을 기다리는 중…</div>' +
+          '<div class="pw-score"><b>' + st.score + '</b><i>:</i><em>' + st.oppScore + '</em></div>' +
+          '<div class="bar thin" style="margin-top:16px"><i style="width:' + Math.round(st.oppProgress / Pvp.QCOUNT * 100) + '%"></i></div>' +
+          '<div class="pw-s">상대 ' + st.oppProgress + '/' + Pvp.QCOUNT + '문제 완료</div>' +
+        '</div>' +
+        '</div></section>';
     }
-    var head = '<div class="pvp-head">' +
-      '<div class="pvp-side">' +
-        '<span class="ps-pet">' + pet(Store.mascotId(), 34, 'pet') + '</span>' +
-        '<span class="pn">나 · Lv.' + st.level + '</span>' +
-        '<b>' + st.score + '</b>' +
-      '</div>' +
-      '<div class="pvp-vs">VS<span id="pvptime" class="pvptime">' + st.left + '초</span></div>' +
-      '<div class="pvp-side you">' +
-        '<span class="ps-pet">' + pet(window.Mascot ? Mascot.forLevel(opp.level || 1).id : 'cat_1', 34, 'pet') + '</span>' +
-        '<span class="pn">' + E(opp.nick) + ' <em>Lv.' + (opp.level || 1) + '</em></span>' +
-        '<b id="pvpyou">' + st.oppScore + '</b>' +
-      '</div>' +
-      '</div>' +
-      '<div class="pvp-live" id="pvplive">' +
-        '<div class="pb"><i id="pvpbar" style="width:' + Math.round(st.answers.length / Pvp.QCOUNT * 100) + '%"></i></div>' +
-        '<div class="pb opp"><i id="pvpbar2" style="width:' + Math.round(st.oppProgress / Pvp.QCOUNT * 100) + '%"></i></div>' +
-        '<div class="pvp-dots">' + dots + '</div>' +
-      '</div>' +
-      '<div class="pvp-timebar"><i id="pvptimebar" style="width:' + Math.round(st.left / Pvp.QTIME * 100) + '%"></i></div>';
 
     var qbubble = '<div class="qbubble"><span class="qtag">' + E(q.category + ' · ' + (st.i + 1) + '/' + Pvp.QCOUNT) + '</span>' +
       '<p' + (q.question.length > 40 ? ' class="long"' : '') + '>' + E(q.question) + '</p></div>';
 
-    if (st.phase === 'waiting') {
-      return '<section class="scr on pvp"><div class="pl">' + head +
-        '<div class="pvpwait"><div class="pw-t">상대의 답을 기다리는 중…</div>' +
-        '<div class="pw-s">' + st.score + ' : ' + st.oppScore + ' · 상대 ' + st.oppProgress + '/' + Pvp.QCOUNT + '</div>' +
-        '<div class="bar thin" style="margin-top:14px"><i style="width:' + Math.round(st.oppProgress / Pvp.QCOUNT * 100) + '%"></i></div></div>' +
-        '</div></section>';
-    }
-
-    var board;
+    var inner, pad;
     if (q.answerMode === 'choseong') {
       var cho = '';
       for (var c = 0; c < q.answerLength; c++) cho += '<span>' + E(choseongAt(q.answer, c)) + '</span>';
-      board = '<div class="cho">' + cho + '</div>' + pvpBoard(st, q);
+      inner = '<div class="cho">' + cho + '</div>' + pvpSlots(st, q);
+      pad = pvpPad(st, q);
     } else {
-      board = pvpChoices(st, q);
+      inner = pvpChoices(st, q);
+      pad = '';
     }
 
-    return '<section class="scr on pvp"><div class="pl">' + head + qbubble + board +
-      (st.graded ? pvpFlash(st, q) : '<div class="pl-tools"><button class="tool" data-act="pvp:giveup">모르겠어요</button></div>') +
+    var g = st.lastGrade;
+    var mods = st.graded ? ' graded' : '';
+    if (g && g.how === 'timeout') mods += ' timeup';
+    if (g && g.ok && !g.oppFirst) mods += ' first';
+
+    var toolsRow = st.graded ? '' :
+      '<div class="pl-tools">' +
+        '<button class="tool hint" data-act="pvp:hint">' + I('bulb', 14, 1.9) + '아이템</button>' +
+        '<button class="tool" data-act="pvp:giveup">모르겠어요</button>' +
+      '</div>';
+
+    return '<section class="scr on pvp"><div class="pl pvp-pl' + mods + '">' +
+      head + strip +
+      '<div class="pvq' + (q.answerMode === 'choice' ? ' choice' : '') + '">' + pvpGain(st) + qbubble + inner + '</div>' +
+      (st.graded ? pvpFlash(st, q) : pvpStatus()) +
+      toolsRow + pad + pvpAnim(st) +
       '</div></section>';
   }
 
-  function pvpBoard(st, q) {
+  /* 정답 순간 점수 플로팅 — 문제 영역 여백에서 떠오른다 */
+  function pvpGain(st) {
+    var g = st.lastGrade;
+    if (!g || !g.ok || !g.gain) return '';
+    return '<span class="pv-gain" aria-hidden="true">+' + g.gain + '</span>';
+  }
+
+  function pvpSlots(st, q) {
     var ans = q.answer ? Array.from(q.answer) : [];
     var slots = '';
     for (var t = 0; t < st.tiles.length; t++) {
@@ -704,24 +763,25 @@ var Screens = (function () {
       slots += '<button class="' + cls + '" style="--d:' + (t * 70) + 'ms" data-act="pvp:tile" data-i="' + t + '"' +
         (st.graded ? ' disabled' : '') + '><span class="fill">' + E(val) + '</span></button>';
     }
-    var tiles = '';
-    var showChips = st.mode === 'chips' || st.graded;
-    if (showChips) {
+    return '<div class="slots">' + slots + '</div>';
+  }
+
+  function pvpPad(st, q) {
+    if (st.mode === 'chips' || st.graded) {
+      var tiles = '';
       for (var c = 0; c < q.chips.length; c++) {
-        tiles += '<button class="tile' + (st.chipUsed[c] ? ' used' : '') + '" data-act="pvp:chip" data-i="' + c + '">' + E(q.chips[c]) + '</button>';
+        tiles += '<button class="tile' + (st.chipUsed[c] ? ' used' : '') + '" data-act="pvp:chip" data-i="' + c + '"' +
+          (st.graded ? ' disabled' : '') + '>' + E(q.chips[c]) + '</button>';
       }
+      return '<div class="tray' + (q.chips.length > 8 ? ' three' : '') + '">' + tiles + '</div>';
     }
-    return '<div class="board">' +
-      (st.meaningHint ? meaningLine(q) : '') +
-      '<div class="slots">' + slots + '</div>' +
-      (showChips ? '<div class="tray' + (q.chips.length > 8 ? ' three' : '') + '">' + tiles + '</div>'
-        : '<div class="kbdwrap"><input class="kbdinput" id="pkbd" type="text" autocomplete="off" placeholder="정답을 입력하고 Enter"><button class="linkbtn" data-act="pvp:submit">제출</button></div>') +
-      '</div>';
+    return '<div class="kbdwrap"><input class="kbdinput" id="pkbd" type="text" autocomplete="off" placeholder="정답을 입력하고 Enter">' +
+      '<button class="linkbtn" data-act="pvp:submit">제출</button></div>';
   }
 
   function pvpChoices(st, q) {
     var marks = ['A', 'B', 'C', 'D'];
-    var out = '<div class="board"><div class="opts">';
+    var out = '<div class="opts">';
     for (var i = 0; i < q.choices.length; i++) {
       var c = q.choices[i];
       var cls = 'opt';
@@ -735,15 +795,56 @@ var Screens = (function () {
         '<span class="k">' + marks[i] + '</span><span class="ot">' + E(c) + '</span>' +
         (mark ? '<span class="mark">' + mark + '</span>' : '') + '</button>';
     }
-    out += '</div></div>';
+    out += '</div>';
     return out;
+  }
+
+  /* 채점 전 — 지금 누가 어디까지 왔는지 한 줄로 알려 준다(빈 공간 대신 정보) */
+  function pvpStatus() {
+    var txt = (window.Pvp && Pvp.statusText) ? Pvp.statusText() : '';
+    return '<div class="pvstatus">' +
+      '<span class="pvs-live"><i class="dot"></i><i id="pvpstatustext">' + E(txt) + '</i></span>' +
+      '<span class="pvs-hint">빠를수록 점수↑</span>' +
+      '</div>';
   }
 
   function pvpFlash(st, q) {
     var g = st.lastGrade;
-    return '<div class="pvpflash' + (g.ok ? ' ok' : '') + '">' +
-      '<span>' + (g.ok ? '정답 +' + g.gain : (g.how === 'timeout' ? '시간 초과 · 정답은 ' + q.answer : '아쉬워요 · 정답은 ' + q.answer)) + '</span>' +
+    var cls = 'pvpflash', label, sub = '', ic = '';
+    if (g.ok) {
+      cls += g.oppFirst ? ' ok' : ' ok first';
+      label = g.oppFirst ? '정답 +' + g.gain : '먼저 정답! +' + g.gain;
+      sub = g.oppFirst ? '상대가 먼저 끝낸 문제' : '가장 먼저 맞혔어요';
+      ic = g.oppFirst ? I('check', 16, 2.6) : I('crown', 16, 2);
+    } else if (g.how === 'timeout') {
+      cls += ' timeup';
+      label = '시간 종료!';
+      sub = '정답은 ' + q.answer;
+      ic = I('clock', 16, 2.4);
+    } else {
+      cls += ' no';
+      label = '아쉬워요';
+      sub = '정답은 ' + q.answer;
+    }
+    return '<div class="' + cls + '">' +
+      (ic ? '<span class="pf-ic">' + ic + '</span>' : '') +
+      '<span class="pf-tx"><b>' + E(label) + '</b>' + (sub ? '<i>' + E(sub) + '</i>' : '') + '</span>' +
       '<button class="linkbtn" data-act="pvp:next">' + (st.answers.length >= Pvp.QCOUNT ? '결과' : '다음') + '</button></div>';
+  }
+
+  /* 채점 순간 연출 — 컨페티(글자 없는 레이어)와 게이지·캐릭터 반응은 CSS가 맡는다 */
+  function pvpAnim(st) {
+    var g = st.lastGrade;
+    if (!g || !g.ok || g.oppFirst) return '';
+    var conf = '';
+    for (var i = 0; i < 14; i++) {
+      var ang = (i / 14) * Math.PI * 2;
+      var dist = 70 + (i % 3) * 26;
+      var x = Math.round(Math.cos(ang) * dist);
+      var y = Math.round(Math.sin(ang) * dist + 40);
+      conf += '<i style="--x:' + x + 'px;--y:' + y + 'px;--r:' + (90 + i * 37) + 'deg;--d:' + (i % 4) * 40 + 'ms"></i>';
+    }
+    return '<div class="pvanim-wrap" aria-hidden="true"><div class="confetti">' + conf + '</div></div>';
   }
 
   /* ---------- PvP 결과 ---------- */
@@ -754,24 +855,77 @@ var Screens = (function () {
     var tone = st.result === 'win' ? 'win' : (st.result === 'lose' ? 'lose' : 'draw');
     var opp = st.opp || { nick: '상대', level: 1 };
     var rec = Store.pvpRecord();
-    return '<section class="scr on pvp">' +
-      '<div class="rs">' +
-        '<div class="rs-head"><div class="rs-kicker">1:1 대결 · ' + E(opp.nick) + ' Lv.' + (opp.level || 1) + (st.ghost ? ' · AI' : '') + '</div>' +
-          '<button class="iconbtn plain" data-act="pvp:home" aria-label="닫기">' + I('close', 16, 2.2) + '</button></div>' +
-        '<div class="pvp-verdict ' + tone + '">' + word + '</div>' +
-        '<div class="rs-score"><b>' + st.score + '</b><em>: ' + st.oppScore + '</em></div>' +
-        '<div class="rs-grade">' + (st.result === 'win' ? '한 수 위였어요' : (st.result === 'lose' ? '다음엔 이겨요' : '막상막하예요')) + '</div>' +
-        '<div class="rs-stats">' +
-          '<div><b>' + (st.delta >= 0 ? '+' : '') + st.delta + '</b><span>레이팅</span></div>' +
-          '<div><b>' + st.correct + ' / ' + Pvp.QCOUNT + '</b><span>정답</span></div>' +
-          '<div><b>+' + st.xpGain + '</b><span>XP</span></div>' +
+    var lv = Store.levelInfo();
+    var myPet = pet(Store.mascotId(), 86, 'pet');
+    var oppPet = pet(window.Mascot ? Mascot.forLevel(opp.level || 1).id : 'cat_1', 86, 'pet');
+    var crown = I('crown', 22, 2);
+
+    var cells = '';
+    for (var i = 0; i < Pvp.QCOUNT; i++) {
+      var a = st.answers[i];
+      var o = st.oppRounds[i];
+      var known = !!(o && (o.ok === true || o.ok === false));
+      var cls = 'prc', mark = '–';
+      if (a && known) {
+        if (a.ok && o.ok) { cls += ' draw'; mark = '무'; }
+        else if (a.ok) { cls += ' win'; mark = '승'; }
+        else if (o.ok) { cls += ' lose'; mark = '패'; }
+        else { cls += ' draw'; mark = '무'; }
+      } else if (a) {
+        cls += a.ok ? ' mine' : ' mine no';
+        mark = a.ok ? 'O' : 'X';
+      } else if (o) {
+        cls += ' opp'; mark = '·';
+      } else {
+        cls += ' none';
+      }
+      cells += '<span class="' + cls + '"><i>' + (i + 1) + '</i><b>' + mark + '</b></span>';
+    }
+
+    var grade = st.result === 'win' ? '한 수 위였어요' : (st.result === 'lose' ? '다음엔 이겨요' : '막상막하예요');
+
+    return '<section class="scr on pvp pvres">' +
+      '<div class="pvres-top">' +
+        '<div class="rs-kicker">1:1 대결 · ' + E(opp.nick) + ' Lv.' + (opp.level || 1) + (st.ghost ? ' · AI' : '') + '</div>' +
+        '<button class="iconbtn plain" data-act="pvp:home" aria-label="닫기">' + I('close', 16, 2.2) + '</button>' +
+      '</div>' +
+      '<div class="pvres-hero">' +
+        '<div class="php me ' + (st.result === 'win' ? 'win' : (st.result === 'lose' ? 'lose' : 'draw')) + '">' +
+          (st.result === 'win' ? '<span class="php-crown">' + crown + '</span>' : '') +
+          '<span class="php-pet">' + myPet + '</span>' +
+          '<span class="php-tag">나</span>' +
         '</div>' +
-        '<div class="rs-block"><div class="rs-h">전적</div><div class="rs-ok">' + rec.wins + '승 ' + rec.losses + '패 ' + rec.draws + '무 · 레이팅 ' + rec.rating + '</div></div>' +
-        (st.levelUp ? '<div class="rs-block"><div class="rs-h">레벨 업</div><div class="rs-ok">Lv.' + st.levelUp.from + ' → Lv.' + st.levelUp.to + ' · 더 어려운 문제가 나와요</div></div>' : '') +
-        '<div class="rs-btn">' +
-          '<button class="cta" data-act="pvp:again">한판 더</button>' +
-          '<button class="linkbtn" data-act="pvp:home">홈으로</button>' +
+        '<div class="pvres-mid">' +
+          '<div class="pvp-verdict ' + tone + '">' + word + '</div>' +
+          '<div class="rs-score"><b>' + st.score + '</b><em>:' + st.oppScore + '</em></div>' +
+          '<div class="rs-grade">' + grade + '</div>' +
         '</div>' +
+        '<div class="php op ' + (st.result === 'lose' ? 'win' : (st.result === 'win' ? 'lose' : 'draw')) + '">' +
+          (st.result === 'lose' ? '<span class="php-crown">' + crown + '</span>' : '') +
+          '<span class="php-pet">' + oppPet + '</span>' +
+          '<span class="php-tag">' + E(opp.nick) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pvres-rounds">' +
+        '<div class="pvres-strip">' + cells + '</div>' +
+        '<div class="pvres-cap">1~5번 문제 · 승/패는 나와 상대 정답 비교</div>' +
+      '</div>' +
+      '<div class="rs-stats">' +
+        '<div><b>' + (st.delta >= 0 ? '+' : '') + st.delta + '</b><span>레이팅</span></div>' +
+        '<div><b>' + st.correct + ' / ' + Pvp.QCOUNT + '</b><span>정답</span></div>' +
+        '<div><b>+' + st.xpGain + '</b><span>XP</span></div>' +
+      '</div>' +
+      '<div class="pvlv-card">' +
+        '<div class="pvlv-top"><b>Lv.' + lv.level + '</b><span>다음 레벨까지 ' + lv.left + ' XP</span></div>' +
+        '<div class="pvlv-bar"><i style="width:' + lv.pct + '%"></i></div>' +
+      '</div>' +
+      '<div class="pvres-notes">' +
+        '<div class="rs-ok">전적 ' + rec.wins + '승 ' + rec.losses + '패 ' + rec.draws + '무 · 레이팅 ' + rec.rating + '</div>' +
+        (st.levelUp ? '<div class="rs-ok up">레벨 업 Lv.' + st.levelUp.from + ' → Lv.' + st.levelUp.to + '</div>' : '') +
+      '</div>' +
+      '<div class="pvres-actions">' +
+        '<button class="btn flat" data-act="pvp:home">홈으로</button>' +
+        '<button class="cta" data-act="pvp:again">한판 더</button>' +
       '</div>' +
       '</section>';
   }
