@@ -1935,13 +1935,6 @@ var App = (function () {
       }
     };
 
-    /* v1.7.6 — 누적 설치(첫 실행) 통계: 기기당 최초 1회만 stats_daily.first_install 을 올린다 */
-    if (!Store.state.installedTracked) {
-      Store.state.installedTracked = true;
-      Store.save();
-      if (window.Remote && Remote.stat) Remote.stat('first_install', {});
-    }
-
     UI.bridge.logEvent('app_launch', { version: (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : 'web' });
     if (window.Analytics) {
       var av = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : 'web';
@@ -2017,6 +2010,12 @@ var App = (function () {
     state.screen = 'splash';
     render();
     setTimeout(function () {
+      /* v1.7.6 — 누적 설치(첫 실행) 통계: 기기당 최초 1회만 stats_daily.first_install 을 올린다 */
+      if (!Store.state.installedTracked) {
+        Store.state.installedTracked = true;
+        Store.save();
+        if (window.Remote && Remote.stat) Remote.stat('first_install', {});
+      }
       if (state.screen !== 'splash' || maintenance()) return;
       var u = window.Auth ? Auth.restore() : null;
       if (u || Store.state.guest) go('home', { replace: true });

@@ -247,7 +247,7 @@ def main():
                 page.on("pageerror", lambda e: console.append(str(e)))
                 page.goto(url)
                 page.wait_for_timeout(250)
-                page.evaluate("() => { if (window.WebAuth && WebAuth.startPresence) WebAuth.startPresence = function () { return false; }; }")
+                page.evaluate("() => { if (window.WebAuth && WebAuth.startPresence) WebAuth.startPresence = function () { return false; }; if (window.WebAuth && WebAuth.trackFirstInstall) WebAuth.trackFirstInstall = function () { return false; }; }")
                 fonts = page.evaluate("""async () => {
                   await document.fonts.load('400 16px Pretendard');
                   await document.fonts.load('700 16px Pretendard');

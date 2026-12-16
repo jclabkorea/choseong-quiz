@@ -182,7 +182,7 @@ def main():
               if (window.WebAuth && WebAuth.refreshLetters) {
                 WebAuth.refreshLetters = function (cb) { if (cb) cb(null); return true; };
               }
-              if (window.WebAuth && WebAuth.startPresence) WebAuth.startPresence = function () { return false; };
+              if (window.WebAuth && WebAuth.startPresence) WebAuth.startPresence = function () { return false; }; if (window.WebAuth && WebAuth.trackFirstInstall) WebAuth.trackFirstInstall = function () { return false; };
             }""")
 
             print("\n[Q01] 스플래시 → 구글 로그인")
@@ -2230,6 +2230,7 @@ def main():
                   "presence 하트비트 2분(120000ms) · startPresence/presenceBeat 노출", ins)
             src_wa = (WWW / "js" / "webauth.js").read_text(encoding="utf-8")
             src_app = (WWW / "js" / "app.js").read_text(encoding="utf-8")
+            src_rm = (WWW / "js" / "remote.js").read_text(encoding="utf-8")
             check("'presence'" in src_wa and "serverTimestamp()" in src_wa and "merge: true" in src_wa
                   and "pagehide" in src_wa and "beforeunload" in src_wa and "deleteDoc" in src_wa,
                   "presence/{sessionId} lastSeen 서버 시각 · ver · platform · pagehide 정리",
@@ -2237,6 +2238,20 @@ def main():
             check("Remote.stat('first_install', {})" in src_app and "installedTracked" in src_app
                   and "WebAuth.startPresence()" in src_app,
                   "app.js 부팅 시 first_install 1회 · WebAuth.startPresence 시작")
+            check("function trackFirstInstall()" in src_wa and "m.db.increment(1)" in src_wa
+                  and "WebAuth.trackFirstInstall" in src_rm,
+                  "first_install: 웹 SDK(stats_daily.increment) 직접 기록 경로 — APK 재빌드 없이 적용")
+            fi = page.evaluate("""() => {
+              const keep = WebAuth.trackFirstInstall; let calls = 0;
+              WebAuth.trackFirstInstall = () => { calls += 1; return true; };
+              const before = ((Remote.localStats() || {}).counts || {}).first_install || 0;
+              Remote.stat('first_install', {});
+              const after = ((Remote.localStats() || {}).counts || {}).first_install || 0;
+              WebAuth.trackFirstInstall = keep;
+              return { calls, before, after };
+            }""")
+            check(fi["calls"] == 1 and fi["before"] == fi["after"],
+                  "first_install: 웹 SDK 경로가 처리하면 로컬/브리지로 중복 기록하지 않음", fi)
 
             ls = page.evaluate("""() => {
               Store.setIdentity('u-test', '테스터');
@@ -2261,7 +2276,7 @@ def main():
             page.wait_for_timeout(140)
             page.evaluate("""() => {
               if (window.WebAuth) {
-                if (WebAuth.startPresence) WebAuth.startPresence = function () { return false; };
+                if (WebAuth.startPresence) WebAuth.startPresence = function () { return false; }; if (window.WebAuth && WebAuth.trackFirstInstall) WebAuth.trackFirstInstall = function () { return false; };
                 if (WebAuth.refreshLetters) WebAuth.refreshLetters = function (cb) { if (cb) cb(null); return true; };
               }
             }""")

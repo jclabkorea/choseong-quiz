@@ -251,6 +251,17 @@ var WebAuth = (function () {
     presence.started = false;
   }
 
+  /** v1.7.6 — 누적 설치(첫 실행): APK 재빌드 없이도 기록되도록 웹 SDK로 stats_daily.first_install 을 1 증가 */
+  function trackFirstInstall() {
+    if (!canRead()) return false;
+    load().then(function (m) {
+      var day = (window.UI && UI.date && UI.date.today) ? UI.date.today() : new Date().toISOString().slice(0, 10);
+      return m.db.setDoc(m.db.doc(db, 'stats_daily', day),
+        { date: day, first_install: m.db.increment(1) }, { merge: true });
+    }).catch(function () {});
+    return true;
+  }
+
   return {
     available: available,
     signIn: signIn,
@@ -267,6 +278,7 @@ var WebAuth = (function () {
     presenceBeat: presenceBeat,
     presenceSyncUserDay: presenceSyncUserDay,
     presenceSid: presenceSid,
+    trackFirstInstall: trackFirstInstall,
     PRESENCE_INTERVAL: PRESENCE_INTERVAL,
     CONFIG: CONFIG
   };

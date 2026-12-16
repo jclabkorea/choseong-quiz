@@ -296,6 +296,9 @@ var Remote = (function () {
      웹 미리보기에서는 localStorage에만 쌓아 테스트에서 확인한다. */
   function stat(name, params) {
     var data = params || {};
+    /* v1.7.6 — 누적 설치(첫 실행): 앱(이전 APK 포함)에서도 기록되도록 웹 SDK로 stats_daily.first_install 직접 증가.
+       (웹 SDK를 쓸 수 없으면 아래 로컬/브리지 경로로 떨어진다) */
+    if (name === 'first_install' && window.WebAuth && WebAuth.trackFirstInstall && WebAuth.trackFirstInstall()) return;
     var handled = false;
     if (window.UI && UI.bridge && UI.bridge.logStat) handled = UI.bridge.logStat(name, data) === true;
     if (handled) return;
