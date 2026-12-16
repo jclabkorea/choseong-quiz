@@ -2676,8 +2676,10 @@ var Screens = (function () {
     return s;
   }
   function resultLogRow(r) {
+    var near = UI.date.daysBetween(r.date, UI.date.today()) <= 2;
+    var sub = near ? (UI.date.shortDate(r.date) + ' ' + UI.date.weekday(r.date)) : (UI.date.weekday(r.date) + '요일');
     return '<button class="rl-row" data-act="results:day" data-d="' + E(r.date) + '" aria-label="' + E(resultDayLabel(r.date) + ' 결과 보기 · ' + r.correct + '/' + r.total) + '">' +
-      '<span class="rl-date"><b>' + E(resultDayLabel(r.date)) + '</b><em>' + E(UI.date.shortDate(r.date) + ' ' + UI.date.weekday(r.date)) + '</em></span>' +
+      '<span class="rl-date"><b>' + E(resultDayLabel(r.date)) + '</b><em>' + E(sub) + '</em></span>' +
       '<span class="rl-mid"><span class="rl-sc">' + r.stage + '단계 · <b>' + r.correct + '</b>/' + r.total + '</span>' +
       '<span class="rl-stars" aria-label="별 ' + r.stars + '개">' + resultStarsHtml(r.stars) + '</span></span>' +
       '<span class="rl-val"><b>' + (r.score || 0).toLocaleString('ko-KR') + '</b><em>XP ' + (r.xp || 0) + ' · ' + (r.coins || 0) + '코인</em></span>' +
