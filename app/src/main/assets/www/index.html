@@ -7,6 +7,14 @@
 <meta name="description" content="초성으로 푸는 오늘의 상식 — 매일 10문제, 초성 퀴즈와 4지선다">
 <meta name="format-detection" content="telephone=no">
 <title>초성상식</title>
+<!-- GA4 웹 스트림(초성상식 관리자 · G-RGLH4SN01M) — 웹 게임·관리자 페이지 조회 수집 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-RGLH4SN01M"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-RGLH4SN01M');
+</script>
 <link rel="stylesheet" href="css/app.css?v=1.6.4">
 <link rel="stylesheet" href="css/home-game.css?v=1.6.4">
 </head>
@@ -17,8 +25,8 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 </div>
 
-<!-- 버전 태그 — 문제 팩 캐시 무효화에 쓴다. v1.6.4 은 문항이 그대로라 1.5.1 유지.
-     바뀐 웹 자산(app.css·home-game.css·store·quiz·screens·app)만 ?v=1.6.4 으로 올린다. -->
+<!-- 버전 태그 — 문제 팩 캐시 무효화에 쓴다. v1.6.5 은 문항이 그대로라 1.5.1 유지.
+     바뀐 웹 자산(screens — 버전 표기)만 ?v=1.6.5 으로 올린다. -->
 <script>window.APP_VERSION_TAG = '1.5.1';</script>
 <!-- 문제은행 (자동 생성: tools/build-questions.mjs) -->
 <script src="js/questions-data.js?v=1.5.1"></script>
@@ -45,7 +53,7 @@
 <!-- v1.5.1 레벨 확장 팩(11레벨+) 백그라운드 프리페치 -->
 <script src="js/prefetch.js?v=1.5.1"></script>
 <script src="js/quiz.js?v=1.6.4"></script>
-<script src="js/screens.js?v=1.6.4"></script>
+<script src="js/screens.js?v=1.6.5"></script>
 <script src="js/app.js?v=1.6.4"></script>
 </body>
 </html>

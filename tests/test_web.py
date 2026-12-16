@@ -1354,6 +1354,22 @@ def main():
             }""")
             page.wait_for_timeout(220)
 
+            # v1.6.5 — GA4 웹 스트림(초성상식 관리자 · G-RGLH4SN01M) 태그가 세 진입 HTML 의 <head> 에 한 번씩
+            print("\n[GA4 웹 태그 — G-RGLH4SN01M]")
+            for rel in ("index.html", "app/src/main/assets/www/index.html", "admin/index.html"):
+                html = (ROOT / rel).read_text(encoding="utf-8")
+                head = html.split("</head>", 1)[0]
+                check(head.count("googletagmanager.com/gtag/js?id=G-RGLH4SN01M") == 1
+                      and head.count("gtag('config', 'G-RGLH4SN01M')") == 1,
+                      "GA4 태그가 <head> 에 한 번씩 — %s" % rel)
+            screens_ver = re.search(r"var APP_VERSION = '([0-9.]+)';",
+                                    (WWW / "js" / "screens.js").read_text(encoding="utf-8"))
+            for rel in ("index.html", "app/src/main/assets/www/index.html"):
+                html = (ROOT / rel).read_text(encoding="utf-8")
+                check(screens_ver is not None
+                      and "js/screens.js?v=%s" % screens_ver.group(1) in html,
+                      "화면 자산 쿼리 = APP_VERSION — %s" % rel, screens_ver.group(1) if screens_ver else None)
+
             print("\n[레이아웃·오류]")
             page.wait_for_timeout(200)
             check(not page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth + 1"),
