@@ -248,7 +248,7 @@ object FirebaseSync {
      * 중첩 값(chars·shards·dailyStageBest·charStats·shopOffer 등)을 Map/List 로 바꿔 써야
      * 실제로 users/{uid} 에 저장되고, 다른 기기·재설치 뒤에도 내려온다.
      */
-    private fun toFire(value: Any?): Any? = when (value) {
+    private fun toFire(value: Any?): Any = when (value) {
         is JSONObject -> HashMap<String, Any>().also { map ->
             val keys = value.keys()
             while (keys.hasNext()) {
@@ -263,6 +263,7 @@ object FirebaseSync {
                 if (v != null && v != JSONObject.NULL) list.add(toFire(v))
             }
         }
+        null -> JSONObject.NULL
         else -> value
     }
 
