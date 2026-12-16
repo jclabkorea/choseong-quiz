@@ -964,7 +964,7 @@ svg{ display:block }
   box-shadow:0 2px 0 #F0E3D4; text-align:left;
 }
 .rw .rwl{ font-size:12.5px; font-weight:800; color:var(--ink4) }
-.rw .rwv{ font-size:12.5px; font-weight:800; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100% }
+.rw .rwv{ font-size:12.5px; font-weight:800; color:var(--ink2); white-space:normal; overflow-wrap:anywhere; line-height:1.25; max-width:100% }
 .rw .rws{ font-size:12.5px; font-weight:800; color:var(--mint-d) }
 .rw.ready{ background:var(--mint-t); border-color:var(--mint); box-shadow:0 2px 0 #DDECE6 }
 .rw.ready .rws{ color:var(--mint-d) }
@@ -975,6 +975,16 @@ svg{ display:block }
 .rw.paid.ready{ background:var(--butter-t); border-color:var(--butter); box-shadow:0 2px 0 #F0DFC0 }
 .rw.paid.ready .rws{ color:var(--butter-d) }
 .rw.paid.lockprem .rws{ color:var(--pur-d) }
+.pass-pts{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; padding:8px 12px;
+  border-radius:12px; background:var(--soft); border:1px solid var(--line); font-size:12px; font-weight:800; color:var(--ink3) }
+.pass-pts b{ color:var(--mint-d); font-size:14px; font-weight:900 }
+.pass-pts em{ font-style:normal; color:var(--ink4); font-size:11.5px }
+.pass-ready{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; padding:8px 10px 8px 12px;
+  border-radius:14px; background:var(--mint-t); border:1.5px solid var(--mint-b) }
+.pass-ready span{ font-size:12px; font-weight:800; color:var(--mint-d) }
+.pass-ready b{ font-size:14px; font-weight:900 }
+.pass-all{ flex:0 0 auto; min-height:44px; padding:0 13px; border-radius:11px; background:var(--mint); color:#fff;
+  font-size:12.5px; font-weight:900; border:1.5px solid var(--mint-d); box-shadow:0 2px 0 var(--mint-d) }
 .pass-buy{ margin-top:12px }
 .pass-buy.done{ text-align:center; font-size:13px; font-weight:800; color:var(--mint-d); background:var(--mint-t); border:1px solid var(--mint-b); border-radius:12px; padding:11px }
 
@@ -1144,6 +1154,7 @@ svg{ display:block }
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 .pet-cell .pc-t{ font-size:12.5px; font-weight:800; opacity:.85 }
+.pet-cell .pc-sh{ font-size:11px; font-weight:800; color:var(--ink4); line-height:1.15 }
 .pet-cell.on{ box-shadow:0 0 0 2.5px var(--peach), 0 2px 0 rgba(0,0,0,.04) }
 .pet-cell.locked{ filter:saturate(.35); opacity:.72 }
 .pet-cell.locked .pc-n{ color:var(--ink5) }
@@ -1168,11 +1179,12 @@ svg{ display:block }
 .dx-tx b{ font-size:15px; font-weight:900; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .dx-tx em{ font-style:normal; font-size:12px; font-weight:800; color:var(--mint-d); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .dx-tx span{ font-size:11px; font-weight:700; color:var(--ink4); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.dx-tx .dx-sh{ font-size:11px; font-weight:800; color:var(--ink3) }
 .dx-go{ flex:0 0 auto; height:40px; min-height:40px; padding:0 14px; border-radius:11px;
   background:var(--butter-t); border:1.5px solid #F0DFC0; color:var(--butter-d); font-size:12.5px; font-weight:900 }
 .dx-guide{ display:flex; align-items:center; gap:6px; margin-top:9px; padding:0 2px;
   font-size:11.5px; font-weight:800; color:var(--ink4) }
-.dx-guide span{ min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.dx-guide span{ min-width:0; white-space:normal; line-height:1.35 }
 .dx-sec{ margin-top:12px }
 .dx-h{ display:flex; align-items:center; gap:8px; padding:0 2px 2px }
 .dx-t{ font-size:12.5px; font-weight:900; color:var(--tink, var(--ink3)); background:var(--tbg, var(--soft));
@@ -1186,6 +1198,7 @@ svg{ display:block }
 .dx-sec .pet-cell .pc-pet .pet{ width:38px; height:38px }
 .dx-sec .pet-cell .pc-n{ font-size:11px }
 .dx-sec .pet-cell .pc-t{ font-size:10.5px }
+.dx-sec .pet-cell .pc-sh{ font-size:10px }
 
 /* 도감 상세 시트 */
 .dsh{ display:flex; align-items:center; gap:12px; margin-top:2px }
@@ -1197,6 +1210,7 @@ svg{ display:block }
 .dsh-tier{ flex:0 0 auto; font-size:11px; font-weight:900; border:1px solid; border-radius:7px; padding:1px 6px }
 .dsh-tx em{ display:block; font-style:normal; font-size:12.5px; font-weight:800; color:var(--mint-d); margin-top:3px }
 .dsh-tx span{ display:block; font-size:11.5px; font-weight:700; color:var(--ink4); margin-top:2px }
+.dsh-tx .dsh-sh{ font-size:12px; font-weight:900; color:var(--ink3); margin-top:1px }
 .dsn{ display:flex; align-items:center; gap:7px; margin-top:11px; background:var(--soft); border:1px solid var(--line);
   border-radius:11px; padding:9px 11px; font-size:12px; font-weight:800; color:var(--ink3); line-height:1.4 }
 .dsn span{ min-width:0 }

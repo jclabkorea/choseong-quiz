@@ -241,21 +241,38 @@ var ChestUI = (function () {
       out += '<div class="cm-ritem"><span class="cm-ri xp">✦</span>' +
         '<span class="cm-rt"><b>XP +' + rw.xp + '</b><em>레벨 올리기</em></span></div>';
     }
-    /* v1.5.4 #6017 — 상자에서 나온 '캐릭터 조각'(완성 전) 또는 완성된 캐릭터 */
+    /* v1.7.2 #7732 — 상자에서 나온 '캐릭터 조각' (여러 캐릭터 조각이면 한 줄씩 깔끔히)
+       v1.7.0 이후 성급·합성은 없으므로 새 해금 / 해금까지 남은 조각 / 다음 레벨업까지 남은 조각으로 안내한다. */
     if (rw.char) {
-      var cd = rw.char;
-      var cnote;
-      if (cd.completed) {
-        cnote = cd.kind === 'new' ? ('새 캐릭터 완성! ' + cd.star + '성')
-          : (cd.kind === 'up' ? ('완성! 성급 진급 ' + cd.star + '성') : ('완성! 중복 +1 · 합성 재료 ' + (cd.dups || 1) + '개'));
-      } else {
-        cnote = '조각 ' + (cd.shards || 0) + ' / ' + cd.need + ' — ' + (cd.need - (cd.shards || 0)) + '개 더 모으면 완성';
-      }
-      var pct = Math.min(100, Math.round(((cd.shards || 0) / (cd.need || 10)) * 100));
-      out += '<div class="cm-ritem"><span class="cm-ri char">' +
-        ((window.Mascot && Mascot.draw) ? Mascot.draw(cd.id, 22, 'pet') : '') + '</span>' +
-        '<span class="cm-rt"><b>' + cd.name + ' 조각 +' + (cd.pieces || 1) + '</b><em>' + cnote + '</em>' +
-        '<span class="cm-shbar"><i style="width:' + pct + '%"></i></span></span></div>';
+      var clist = Array.isArray(rw.char) ? rw.char : [rw.char];
+      clist.forEach(function (cd) {
+        if (!cd) return;
+        var cs = (window.Store && Store.charState) ? Store.charState(cd.id) : null;
+        var unlocked = cs ? !!cs.unlocked : !!(cd.unlocked || cd.completed);
+        var cnote, pct, held = cs ? cs.shards : (cd.shards || 0);
+        if (cd.completed) {
+          cnote = '새 캐릭터 해금!' + (held > 0 ? (' · 남은 조각 ' + held + '개') : '');
+          pct = 100;
+        } else if (!unlocked) {
+          var un = cd.need || 10;
+          var uleft = Math.max(0, un - held);
+          cnote = '조각 ' + held + ' / ' + un + ' — ' + uleft + '개 더 모으면 해금';
+          pct = Math.min(100, Math.round((held / Math.max(1, un)) * 100));
+        } else if (cs && cs.maxed) {
+          cnote = 'Lv.' + cs.cap + ' MAX · 조각 ' + held + '개';
+          pct = 100;
+        } else {
+          var nn = cs ? cs.shardNeed : (cd.shardNeed || 1);
+          var nleft = Math.max(0, nn - held);
+          cnote = '조각 ' + held + ' / ' + nn + ' — ' + (nleft ? (nleft + '개 더 모으면 레벨업') : '레벨업 가능!');
+          pct = Math.min(100, Math.round((held / Math.max(1, nn)) * 100));
+        }
+        out += '<div class="cm-ritem"><span class="cm-ri char">' +
+          ((window.Mascot && Mascot.draw) ? Mascot.draw(cd.id, 22, 'pet') : '') + '</span>' +
+          '<span class="cm-rt"><b>' + cd.name + ' 조각 +' + (cd.pieces || 1) + '</b>' +
+          '<em>' + (cd.tierName ? cd.tierName + ' · ' : '') + cnote + '</em>' +
+          '<span class="cm-shbar"><i style="width:' + pct + '%"></i></span></span></div>';
+      });
     }
     return out;
   }
@@ -296,8 +313,8 @@ var ChestUI = (function () {
       r.ribbon.textContent = t.name + ' 상자 열었어요!';
       var left = Store.chests().empty;
       r.hint.textContent = left > 0
-        ? '받기를 누르면 바로 들어와요 · 남은 빈 칸 ' + left + ' / ' + Store.CHEST_SLOTS
-        : '받기를 누르면 바로 들어와요 · 상자 4칸이 가득 찼어요';
+        ? '받기를 누르면 코인·아이템·캐릭터 조각이 들어와요 · 남은 빈 칸 ' + left + ' / ' + Store.CHEST_SLOTS
+        : '받기를 누르면 코인·아이템·캐릭터 조각이 들어와요 · 상자 4칸이 가득 찼어요';
     }
     r.panel.className = 'cm-panel show';
   }

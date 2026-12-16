@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.7.1';
+  var APP_VERSION = '1.7.2';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -137,18 +137,20 @@ var Screens = (function () {
     /* v1.5.6 #6249 — 왼쪽 위 퀵메뉴 6개를 세로 한 줄(1열×6줄)로 편다.
        v1.6.0 #6667 — 색·디자인은 v1.5.8 그대로(담백한 크림 카드 + 얇은 테두리 + 짙은 브라운 아이콘·글씨).
        v1.6.1 #6706 — 디자인은 그대로 두고 크기만 48×45(가로 -10·세로 +5)·간격 8px 로 바뀐다(CSS). */
+    /* v1.7.2 #7799 — 퀴즈패스 버튼 배지: 받을 보상이 있으면 그 개수(강조), 없으면 현재 패스 단계 */
+    var passClaim = Store.passClaimable();
     var quick = [
       { act: 'nav:mailbox', lbl: '편지함', ic: I('mail', 17, 2), badge: lc.unread ? String(lc.unread) : '' },
       { act: 'nav:bag', lbl: '가방', ic: I('bag', 17, 2), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
       { act: 'att:open', lbl: '출석보상', ic: I('cal', 17, 2), badge: att.claimed ? '' : ('D' + att.nextDay) },
-      { act: 'pass:open', lbl: '퀴즈패스', ic: I('ticket', 17, 2), badge: 'Lv.' + lv.level },
+      { act: 'pass:open', lbl: '퀴즈패스', ic: I('ticket', 17, 2), badge: passClaim > 0 ? String(passClaim) : ('Lv.' + Store.passState().level), hot: passClaim > 0 },
       { act: 'shop:open', lbl: '상점', ic: I('coin', 17, 2), badge: '' },
       { act: 'nav:dex', lbl: '캐릭터', ic: I('grid', 17, 2), badge: '' }
     ].map(function (q) {
-      return '<button class="gqbtn" data-act="' + q.act + '" aria-label="' + q.lbl + '">' +
+      return '<button class="gqbtn" data-act="' + q.act + '" aria-label="' + (q.lbl + (q.hot ? (' · 받을 보상 ' + q.badge + '개') : '')) + '">' +
         '<span class="gqic">' + q.ic + '</span>' +
         '<span class="gqlbl">' + q.lbl + '</span>' +
-        (q.badge ? '<b class="gqbadge">' + E(q.badge) + '</b>' : '') +
+        (q.badge ? '<b class="gqbadge' + (q.hot ? ' hot' : '') + '">' + E(q.badge) + '</b>' : '') +
         '</button>';
     }).join('');
 
@@ -1390,6 +1392,7 @@ var Screens = (function () {
       if (r.items.revive) parts.push('부활 ' + r.items.revive);
       for (var ti = 1; ti <= 5; ti++) { if (r.items['ticket' + ti]) parts.push(ti + '성 초월권 ' + r.items['ticket' + ti]); }
     }
+    if (r.shard) parts.push('조각 ' + r.shard);
     if (r.chest) parts.push(({ normal: '노멀', rare: '희귀', epic: '에픽', legend: '전설', myth: '초월' }[r.chest] || r.chest) + ' 상자');
     if (r.xp) parts.push('XP ' + r.xp);
     if (r.trophy) parts.push('트로피 ' + r.trophy);
@@ -1599,7 +1602,7 @@ var Screens = (function () {
       '<button class="passtab' + (tab === 'pvp' ? ' on' : '') + '" data-act="pass:tab" data-v="pvp">1:1 대결 패스</button>' +
       '</div>';
     return '<section class="scr on">' +
-      nav({ center: '<span class="ttl">퀴즈 패스</span>', right: tab === 'pvp' ? Store.pvpPassState().pts + 'P' : 'Lv.' + Store.passState().level }) +
+      nav({ center: '<span class="ttl">퀴즈 패스</span>', right: tab === 'pvp' ? Store.pvpPassState().pts + 'P' : ('Lv.' + Store.passState().level + ' / ' + Store.passState().max) }) +
       '<div class="body" style="padding-top:4px">' + head +
         (tab === 'pvp' ? pvpPassBody() : normalPassBody()) +
         '<div style="height:12px"></div>' +
@@ -1609,6 +1612,7 @@ var Screens = (function () {
 
   function normalPassBody() {
     var st = Store.passState();
+    var claimable = Store.passClaimable();
     var rows = '';
     st.tiers.forEach(function (t) {
       var freeState = t.freeClaimed ? 'claimed' : (t.unlocked ? 'ready' : 'lock');
@@ -1624,10 +1628,16 @@ var Screens = (function () {
         '</div>';
     });
     return '<div class="pass-head">' +
-        '<div class="ph-l"><div class="ph-k">시즌 1 · 담백한 파스텔</div>' +
-        '<div class="ph-t">레벨이 오를 때마다 보상이 열려요</div></div>' +
-        '<div class="ph-r"><b>' + st.level + '</b><span>현재 레벨</span></div>' +
+        '<div class="ph-l"><div class="ph-k">' + E(st.seasonLabel) + '</div>' +
+        '<div class="ph-t">' + E(st.range) + ' · D-' + st.dday + ' · 패스 포인트가 쌓이면 단계가 열려요</div></div>' +
+        '<div class="ph-r"><b>' + st.level + ' / ' + st.max + '</b><span>패스 레벨</span></div>' +
       '</div>' +
+      '<div class="pass-pts"><span>패스 포인트 <b>' + st.pts.toLocaleString('ko-KR') + '</b>P</span>' +
+        '<em>' + (st.maxed ? '이번 시즌 최고 단계 달성!' : ('다음 단계까지 ' + st.nextLeft + 'P')) + '</em></div>' +
+      (claimable > 0
+        ? '<div class="pass-ready"><span>받을 수 있는 보상이 <b>' + claimable + '개</b> 있어요</span>' +
+          '<button class="pass-all" data-act="pass:claimall">모두 받기 (' + claimable + ')</button></div>'
+        : '') +
       '<div class="pass-cols"><span>무료 보상</span><span>' + (st.premium ? '프리미엄 · 해제됨' : '프리미엄 · 잠금') + '</span></div>' +
       '<div class="tiers">' + rows + '</div>' +
       (st.premium
@@ -1685,21 +1695,48 @@ var Screens = (function () {
     char_epic: 'summon', char_legend: 'summon', char_myth: 'summon', 'theme-paper': 'meaning',
     removeads: 'ads', pass: 'pass'
   };
+  /* v1.7.2 #7750 — 타일은 정사각형에 가깝게, 하단 버튼 한 개(대표 가격)만.
+     타일을 누르면 바텀시트에서 결제 수단(코인 · 현금 · 보상형 광고)을 고른다. */
   function shopTile(p) {
     var coin = p.coinPrice || (p.currency === 'coin' ? p.price : p.coin) || 0;
     var krw = p.krw || (p.currency === 'krw' ? p.price : 0) || 0;
-    var buttons = '';
-    if (coin > 0) buttons += '<button class="st-b coin" data-act="shop:buy" data-id="' + E(p.id) + '" data-method="coin">' +
-      '<i>' + I('coin', 13, 1.9) + '</i>' + Number(coin).toLocaleString('ko-KR') + '</button>';
-    if (krw > 0) buttons += '<button class="st-b krw" data-act="shop:buy" data-id="' + E(p.id) + '" data-method="krw">' + '₩' + Number(krw).toLocaleString('ko-KR') + '</button>';
-    if (p.ad) buttons += '<button class="st-b ad" data-act="shop:ad" data-k="' + E(p.ad) + '">광고</button>';
+    var canCoin = coin > 0 && !p.cashOnly;
+    var label, cls;
+    if (canCoin) { label = '<i>' + I('coin', 13, 1.9) + '</i>' + Number(coin).toLocaleString('ko-KR'); cls = 'coin'; }
+    else if (krw > 0) { label = '₩' + Number(krw).toLocaleString('ko-KR'); cls = 'krw'; }
+    else { label = '구매'; cls = 'coin'; }
     var k = SHOP_ICON[p.id] || (p.item || 'coin');
-    return '<div class="st-tile ' + ItemIcon.tone(k) + '">' +
+    return '<button class="st-tile ' + ItemIcon.tone(k) + '" data-act="shop:tile" data-id="' + E(p.id) + '" aria-label="' + E(p.name) + '">' +
       (p.badge ? '<span class="st-badge">' + E(p.badge) + '</span>' : '') +
       '<span class="st-name">' + E(p.name) + '</span>' +
-      '<span class="st-art">' + ItemIcon.pic(k, 52) + '</span>' +
+      '<span class="st-art">' + ItemIcon.pic(k, 46) + '</span>' +
       (p.item ? '<span class="st-own">보유 ' + Store.itemCount(p.item) + '</span>' : '') +
-      '<span class="st-bs">' + buttons + '</span></div>';
+      '<span class="st-bs"><span class="st-b ' + cls + '">' + label + '</span></span></button>';
+  }
+  /* v1.7.2 #7764 — 상점 캐릭터·조각 섹션의 '오늘의 특정 캐릭터 조각' 3칸 + 갱신 버튼 */
+  function shopOfferBlock() {
+    var os = Store.shopOfferState();
+    var cd = os.cooldownLeft > 0;
+    var btnTxt = cd ? ('남은 ' + Store.mmss(os.cooldownLeft)) : ('갱신 ' + os.dayLeft + '/' + os.max);
+    var tiles = os.list.map(function (o) {
+      var t = o.tier || { bg: '#F4EFE6', edge: '#E4DACA', ink: '#6B6156', name: '노멀' };
+      return '<button class="of-tile' + (o.sold ? ' sold' : '') + '" data-act="shop:offer" data-i="' + o.i + '"' +
+        ' style="--obg:' + t.bg + ';--oedge:' + t.edge + ';--oink:' + t.ink + '" aria-label="' + E(o.name) + ' 조각 ' + o.n + '개">' +
+        '<span class="of-tier">' + E(t.name || '노멀') + '</span>' +
+        '<span class="of-pet">' + pet(o.id, 42, 'pet') + '</span>' +
+        '<span class="of-name">' + E(o.name) + '</span>' +
+        '<span class="of-n">' + o.n + '조각</span>' +
+        (o.sold
+          ? '<span class="of-done">' + I('check', 11, 2.4) + '구매 완료</span>'
+          : '<span class="of-price"><i>' + I('coin', 13, 1.9) + '</i>' + Number(o.coin).toLocaleString('ko-KR') + '</span>') +
+        '</button>';
+    }).join('');
+    return '<div class="of-block">' +
+      '<div class="of-head"><span class="of-ttl">' + I('sparkle', 13, 2) + '오늘의 캐릭터 조각</span>' +
+        '<em>1회 구매</em>' +
+        '<button class="of-refresh' + (cd ? ' cd' : '') + '" data-act="shop:offerrefresh">' +
+          I('refresh', 13, 2) + '<b>' + E(btnTxt) + '</b></button></div>' +
+      '<div class="of-grid">' + tiles + '</div></div>';
   }
   function shop() {
     var items = Store.shopItems();
@@ -1718,6 +1755,7 @@ var Screens = (function () {
       var tiles = sec.ids.map(function (id) { return byId[id] ? shopTile(byId[id]) : ''; }).join('');
       if (!tiles) return '';
       return '<div class="st-sec"><div class="st-head"><b>' + E(sec.title) + '</b><em>' + E(sec.sub) + '</em></div>' +
+        (sec.key === 'char' ? shopOfferBlock() : '') +
         '<div class="st-grid">' + tiles + '</div></div>';
     }).join('');
     return '<section class="scr on">' +
@@ -1736,6 +1774,74 @@ var Screens = (function () {
         '<div style="height:12px"></div>' +
       '</div>' +
       '</section>';
+  }
+  /* 상품 하나의 결제 수단 고르기 시트 (#7750) */
+  function shopSheet(id) {
+    var p = Store.shopItems().filter(function (x) { return x.id === id; })[0];
+    if (!p) return '<div class="sh-t">상점</div>';
+    var coin = p.coinPrice || (p.currency === 'coin' ? p.price : p.coin) || 0;
+    var krw = p.krw || (p.currency === 'krw' ? p.price : 0) || 0;
+    var k = SHOP_ICON[p.id] || (p.item || 'coin');
+    var opts = '';
+    if (coin > 0 && !p.cashOnly) opts +=
+      '<button class="shopopt coin" data-act="shop:buy" data-id="' + E(p.id) + '" data-method="coin">' +
+        '<span class="so-l"><i>' + I('coin', 16, 1.9) + '</i>코인으로 구매</span><b>' + Number(coin).toLocaleString('ko-KR') + ' 코인</b></button>';
+    if (krw > 0) opts +=
+      '<button class="shopopt krw" data-act="shop:buy" data-id="' + E(p.id) + '" data-method="krw">' +
+        '<span class="so-l">현금으로 구매</span><b>₩' + Number(krw).toLocaleString('ko-KR') + '</b></button>';
+    if (p.ad) opts +=
+      '<button class="shopopt ad" data-act="shop:ad" data-k="' + E(p.ad) + '">' +
+        '<span class="so-l">광고 보고 받기</span><b>무료</b></button>';
+    return '<div class="sh-t">상품 구매</div>' +
+      '<div class="sh-prod ' + ItemIcon.tone(k) + '"><span class="sp-art">' + ItemIcon.pic(k, 54) + '</span>' +
+        '<span class="sp-tx"><b>' + E(p.name) + '</b><em>' + E(p.desc) + '</em>' +
+        (p.item ? '<span class="sp-own">보유 ' + Store.itemCount(p.item) + '개</span>' : '') + '</span></div>' +
+      '<div class="shopopt-wrap">' + opts + '</div>' +
+      (p.krw > 0 ? '<div class="shopopt-note">현금 결제는 스토어 등록 전이라 테스트 구매로 동작해요</div>' : '') +
+      '<div class="btnrow" style="margin-top:12px"><button class="btn flat" data-act="sheet:close">닫기</button></div>';
+  }
+  /* 오늘의 특정 캐릭터 조각 상세 시트 (#7764) */
+  function shopOfferSheet(i) {
+    var o = Store.shopOfferList().filter(function (x) { return x.i === Number(i); })[0];
+    if (!o) return '<div class="sh-t">캐릭터 조각</div>';
+    var t = o.tier || { name: '노멀' };
+    if (o.sold) {
+      return '<div class="sh-t">' + E(o.name) + ' 조각</div>' +
+        '<div class="sh-s">오늘은 이미 구매했어요 · 갱신하면 다시 살 수 있어요</div>' +
+        '<div class="btnrow" style="margin-top:12px"><button class="btn flat" data-act="sheet:close">닫기</button></div>';
+    }
+    return '<div class="sh-t">' + E(o.name) + ' 조각 ' + o.n + '개</div>' +
+      '<div class="sh-s">' + E(t.name) + ' 등급 · ' +
+        (o.unlocked ? ('Lv.' + o.lv + ' 캐릭터의 레벨업 조각') : '이 캐릭터를 해금하는 조각') +
+        ' · 1회 구매</div>' +
+      '<div class="shopopt-wrap">' +
+        '<button class="shopopt coin" data-act="shop:offerbuy" data-i="' + o.i + '" data-method="coin">' +
+          '<span class="so-l"><i>' + I('coin', 16, 1.9) + '</i>코인으로 구매</span><b>' + Number(o.coin).toLocaleString('ko-KR') + ' 코인</b></button>' +
+        '<button class="shopopt krw" data-act="shop:offerbuy" data-i="' + o.i + '" data-method="krw">' +
+          '<span class="so-l">현금으로 구매</span><b>₩' + Number(o.krw).toLocaleString('ko-KR') + '</b></button>' +
+      '</div>' +
+      '<div class="shopopt-note">구매하면 ' + E(o.name) + ' 조각 ' + o.n + '개가 바로 들어와요</div>' +
+      '<div class="btnrow" style="margin-top:12px"><button class="btn flat" data-act="sheet:close">닫기</button></div>';
+  }
+  /* 캐릭터 조각 갱신 시트 — 코인 150 또는 보상형 광고 (#7764) */
+  function shopRefreshSheet() {
+    var os = Store.shopOfferState();
+    if (os.cooldownLeft > 0) {
+      return '<div class="sh-t">갱신 대기 중</div>' +
+        '<div class="sh-s">하루 10번 갱신해서 1시간 뒤에 다시 갱신할 수 있어요</div>' +
+        '<div class="of-cd">' + I('clock', 16, 2) + '<b>남은 시간 ' + Store.mmss(os.cooldownLeft) + '</b></div>' +
+        '<div class="btnrow" style="margin-top:12px"><button class="btn flat" data-act="sheet:close">닫기</button></div>';
+    }
+    return '<div class="sh-t">캐릭터 조각 갱신</div>' +
+      '<div class="sh-s">오늘 ' + os.dayLeft + ' / ' + os.max + '번 남았어요 · 새 캐릭터 3칸으로 바뀌어요</div>' +
+      '<div class="shopopt-wrap">' +
+        '<button class="shopopt coin" data-act="shop:offerrefreshok" data-how="coin">' +
+          '<span class="so-l"><i>' + I('coin', 16, 1.9) + '</i>코인으로 갱신</span><b>' + Number(os.coin).toLocaleString('ko-KR') + ' 코인</b></button>' +
+        '<button class="shopopt ad" data-act="shop:offerrefreshok" data-how="ad">' +
+          '<span class="so-l">광고 보고 갱신</span><b>무료</b></button>' +
+      '</div>' +
+      '<div class="shopopt-note">하루 10번 갱신하고 나면 1시간 뒤에 다시 열려요 · 날짜가 바뀌면 초기화</div>' +
+      '<div class="btnrow" style="margin-top:12px"><button class="btn flat" data-act="sheet:close">닫기</button></div>';
   }
 
   /* ---------- 프로필 ---------- */
@@ -1819,6 +1925,14 @@ var Screens = (function () {
        돌아오면(그리고 render() 때마다) 바로 갱신된다 (#6113)
      · 칸을 누르면 상세 시트에서 장착·성장으로 이동 (#6128 이름도 여기서 보인다)
      ============================================================ */
+  /** v1.7.2 #7655 — 도감 카드·캐릭터 정보 시트의 조각 줄: `보유 / 필요` (미해금=해금 조각, 만렙=MAX) */
+  function shardLineOf(id) {
+    var c = Store.charState(id);
+    if (!c) return '';
+    if (!Store.isMascotUnlocked(id)) return Store.shardCount(id) + ' / ' + Store.shardNeed(id);
+    if (c.maxed) return 'MAX';
+    return c.shards + ' / ' + c.shardNeed;
+  }
   function dex() {
     var M = window.Mascot;
     var list = Store.charList ? Store.charList() : [];
@@ -1840,10 +1954,11 @@ var Screens = (function () {
       var cells = rows.map(function (c) {
         var on = c.id === equipped;
         var locked = !c.unlocked;
-        var sh = shards[c.id];
-        var sub = locked
-          ? (sh ? (sh.shards + '/' + sh.need + '조각') : ('Lv.' + c.unlockLevel + ' 해금'))
-          : ('Lv.' + c.lv + ' / ' + c.cap);
+        /* #7655 — 도감 카드는 Lv.14 만 ( / 100 없이), 그 아래에 보유 / 필요 조각 */
+        var sub = locked ? ('Lv.' + c.unlockLevel + ' 해금') : ('Lv.' + c.lv);
+        var shTxt = locked
+          ? (Store.shardCount(c.id) + ' / ' + Store.shardNeed(c.id))
+          : (c.maxed ? 'MAX' : (c.shards + ' / ' + c.shardNeed));
         return '<button class="pet-cell' + (on ? ' on' : '') + (locked ? ' locked' : '') + '"' +
           ' data-act="dex:open" data-id="' + E(c.id) + '"' +
           ' style="--pbg:' + t.bg + ';--pedge:' + t.edge + '" aria-label="' + E(c.name) + '">' +
@@ -1851,6 +1966,7 @@ var Screens = (function () {
           '<span class="pc-pet">' + pet(c.id, 42, 'pet') + '</span>' +
           '<span class="pc-n">' + E(c.name) + '</span>' +
           '<span class="pc-t" style="color:' + t.ink + '">' + E(sub) + '</span>' +
+          '<span class="pc-sh">' + E(shTxt) + '</span>' +
           (locked ? '<span class="pc-lock">' + I('lock', 11, 2.2) + '</span>' : '') +
           (on ? '<span class="pc-check">' + I('check', 11, 2.6) + '</span>' : '') +
           '</button>';
@@ -1866,7 +1982,8 @@ var Screens = (function () {
       ? '<div class="dx-top">' +
           '<span class="dx-av">' + pet(equipped, 52, 'pet') + '</span>' +
           '<span class="dx-tx"><b>' + E(my.name) + '</b>' +
-            '<em>Lv.' + my.lv + ' / ' + (my.cap || 100) + ' 장착 중</em>' +
+            '<em>Lv.' + my.lv + ' 장착 중</em>' +
+            '<span class="dx-sh">조각 ' + E(shardLineOf(equipped)) + '</span>' +
             '<span>점수 +' + Math.round((mb.score || 0) * 100) + '% · 코인 +' + Math.round((mb.coins || 0) * 100) + '% · 시간 +' + (Math.round((mb.pvpTime || 0) * 10) / 10) + '초' +
               (ms.plays ? ' · ' + ms.plays + '판 함께' : '') + '</span></span>' +
           '<button class="dx-go" data-act="nav:char">성장</button>' +
@@ -1904,6 +2021,7 @@ var Screens = (function () {
         '<div class="dsh-top"><b>' + E(c.name) + '</b>' +
           '<span class="dsh-tier" style="background:' + t.bg + ';color:' + t.ink + ';border-color:' + t.edge + '">' + E(t.name) + '</span></div>' +
         '<em>' + (on ? '장착 중 · ' : '') + 'Lv.' + c.lv + ' / ' + c.cap + '</em>' +
+        '<span class="dsh-sh">조각 ' + E(shardLineOf(id)) + '</span>' +
         '<span>점수 +' + Math.round((b.score || 0) * 100) + '% · 코인 +' + Math.round((b.coins || 0) * 100) + '% · 시간 +' + (Math.round((b.pvpTime || 0) * 10) / 10) + '초</span>' +
       '</div></div>';
 
@@ -2011,8 +2129,10 @@ var Screens = (function () {
     var cards = list.map(function (c) {
       var t = c.tier || tier;
       var lv = c.lv || 1;
-      var sc = c.shards || 0, sn = c.shardNeed || Store.charShardNeed(lv);
+      var sc = c.shards || 0;
+      var sn = c.unlocked ? (c.maxed ? 0 : c.shardNeed) : Store.shardNeed(c.id);
       var can = c.unlocked && lv < c.cap && sc >= sn;
+      var pctCard = c.unlocked && c.maxed ? 100 : Math.min(100, Math.round(sc / Math.max(1, sn) * 100));
       return '<button class="c2-card' + (c.id === sel.id ? ' on' : '') + (!c.unlocked ? ' lock' : '') + (Store.mascotId() === c.id ? ' eq' : '') + '"' +
         ' data-act="char:sel" data-id="' + E(c.id) + '" style="--cbg:' + t.bg + ';--cedge:' + t.edge + '">' +
         '<span class="c2-t">' + E(t.name) + '</span>' +
@@ -2020,9 +2140,9 @@ var Screens = (function () {
         '<span class="c2-art">' + pet(c.id, 46, 'pet') + '</span>' +
         '<b class="c2-lv">' + (c.unlocked ? 'Lv.' + lv : '미보유') + '</b>' +
         (c.unlocked
-          ? '<span class="c2-bar"><i style="width:' + Math.min(100, Math.round(sc / Math.max(1, sn) * 100)) + '%"></i></span>' +
-            '<span class="c2-sc">' + sc + '/' + sn + '</span>'
-          : '<span class="c2-bar"><i style="width:' + Math.min(100, Math.round(sc / Math.max(1, sn) * 100)) + '%"></i></span>' +
+          ? '<span class="c2-bar"><i style="width:' + pctCard + '%"></i></span>' +
+            '<span class="c2-sc">' + (c.maxed ? 'MAX' : (sc + '/' + sn)) + '</span>'
+          : '<span class="c2-bar"><i style="width:' + pctCard + '%"></i></span>' +
             '<span class="c2-sc">조각 ' + sc + '/' + sn + '</span>') +
         (c.id === sel.id || !c.unlocked ? '' : '<span class="c2-sel"></span>') +
         '</button>';
@@ -2497,7 +2617,8 @@ var Screens = (function () {
     wrong: wrong, rank: rank, settings: settings, wordbook: wordbook,
     pvpLobby: pvpLobby, pvpBattle: pvpBattle, pvpResult: pvpResult, leaderboard: leaderboard,
     pvpModes: pvpModes, pvpFriend: pvpFriend, modes: modes,
-    attendanceSheet: attendanceSheet, pass: pass, shop: shop, profile: profile, itemSheet: itemSheet,
+    attendanceSheet: attendanceSheet, pass: pass, shop: shop, shopSheet: shopSheet,
+    shopOfferSheet: shopOfferSheet, shopRefreshSheet: shopRefreshSheet, profile: profile, itemSheet: itemSheet,
     mailbox: mailbox, letterSheet: letterSheet, bag: bag, summon: summon, char: char,
     dex: dex, dexSheet: dexSheet,
     maintenance: maintenance, updateSheet: updateSheet, blocked: blocked,

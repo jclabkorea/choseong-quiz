@@ -190,6 +190,7 @@
 .gqic svg{ width:17px; height:17px }
 .gqlbl{ flex:0 0 auto; font-size:12px; line-height:1.1; font-weight:900; color:#7A5A25; letter-spacing:-.07em; white-space:nowrap }
 /* 알림·진행 배지(1·D1·Lv.1·450)는 아이콘이 아니라 버튼 바깥 오른쪽 위 모서리에 걸친다 */
+.gqbadge.hot{ background:#E0715A; box-shadow:0 1px 0 #C25A44; font-size:9px }
 .gqbadge{
   position:absolute; top:-5px; right:-5px;
   min-width:14px; height:14px; padding:0 3px; border-radius:7px;
@@ -1089,13 +1090,16 @@
 .sw-art{ flex:0 0 auto; width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; border:1.5px solid rgba(120,100,80,.14) }
 .sw-tx{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px }
 .sw-tx b{ font-size:14px; font-weight:900; color:var(--ink2); letter-spacing:-.04em }
-.sw-tx em{ font-style:normal; font-size:11px; font-weight:800; color:var(--ink3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.sw-tx em{ font-style:normal; font-size:11px; font-weight:800; color:var(--ink3); white-space:normal; line-height:1.25 }
 .sw-p{ flex:0 0 auto; font-size:13px; font-weight:900; color:#8C4526; background:#FFF6EC; border:1.5px solid #F0C9B2; border-radius:11px; padding:5px 9px }
 .st-grid{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:7px }
+/* v1.7.2 #7750 — 타일은 정사각형(aspect-ratio 1/1)에 가깝게, 하단 버튼은 한 개(대표 가격) */
 .st-tile{
-  position:relative; display:flex; flex-direction:column; align-items:center; gap:2px;
-  padding:8px 5px 6px; border-radius:15px; border:2px solid #E4D2BC;
-  box-shadow:0 3px 0 #E3CEB4, inset 0 2px 0 rgba(255,255,255,.9); min-height:118px;
+  position:relative; display:flex; flex-direction:column; align-items:center; gap:1px;
+  width:100%; min-width:0; aspect-ratio:1 / 1; min-height:0; overflow:hidden;
+  padding:6px 4px 6px; border-radius:15px; border:2px solid #E4D2BC;
+  box-shadow:0 3px 0 #E3CEB4, inset 0 2px 0 rgba(255,255,255,.9);
+  font:inherit; color:inherit; text-align:center; cursor:pointer; appearance:none; -webkit-appearance:none;
 }
 .st-tile:active{ transform:translateY(2px); box-shadow:0 0 0 #E3CEB4 }
 .st-badge{
@@ -1103,15 +1107,17 @@
   background:#FFE9D8; border:1.3px solid #F0C9B2; border-radius:7px; padding:0 4px; line-height:14px;
 }
 .st-name{
-  font-size:11px; font-weight:900; color:#5E5348; letter-spacing:-.05em; text-align:center; line-height:1.22;
-  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:27px;
+  font-size:11px; font-weight:900; color:#5E5348; letter-spacing:-.05em; text-align:center; line-height:1.16;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  margin-top:11px; max-width:100%;
 }
-.st-art{ flex:1 1 auto; display:flex; align-items:center; justify-content:center; width:100% }
-.st-own{ font-size:9.5px; font-weight:800; color:var(--ink3) }
-.st-bs{ display:flex; flex-wrap:wrap; gap:3px; justify-content:center; width:100% }
+.st-art{ flex:1 1 0; min-height:0; display:flex; align-items:center; justify-content:center; width:100%; overflow:hidden }
+.st-art .itic{ width:100%; height:100%; max-width:46px; max-height:46px }
+.st-own{ font-size:9px; font-weight:800; color:var(--ink3); line-height:1.15; white-space:nowrap }
+.st-bs{ display:flex; gap:0; justify-content:center; width:100% }
 .st-b{
-  flex:1 1 auto; min-width:0; display:inline-flex; align-items:center; justify-content:center; gap:2px;
-  min-height:24px; padding:2px 5px; border-radius:9px; font-size:10.5px; font-weight:900;
+  flex:1 1 auto; min-width:0; width:100%; display:inline-flex; align-items:center; justify-content:center; gap:2px;
+  height:25px; min-height:25px; padding:1px 4px; border-radius:9px; font-size:10.5px; font-weight:900;
   background:#FFFDF8; border:1.5px solid #E0CDB8; color:#6B6156; white-space:nowrap;
 }
 .st-b.coin{ background:#FDF6E4; border-color:#E0C25E; color:#8A6A20 }
@@ -1197,17 +1203,61 @@
 }
 
 /* v1.7.0 보정 — 상점 타일 배지가 이름을 가리지 않게, 캐릭터 카드 '장착' 자리 조정 */
-.st-badge{ top:4px; right:4px; left:auto }
+.st-badge{ top:4px; right:4px; left:auto; z-index:1 }
 .st-tile .st-name{ margin-top:11px }
 .c2-card.eq::after{ content:'장착'; position:absolute; top:4px; left:5px; width:max-content; height:auto;
   font-size:8.5px; font-weight:900; color:#3F6C5E;
   background:#E7F4EF; border:1px solid #B8D8CB; border-radius:6px; padding:0 4px; line-height:13px }
 .c2-card .c2-t{ margin-top:0 }
 
-/* v1.7.0 보정 — 터치 높이 48px: 상점 가격·광고 버튼, 캐릭터 이름 바꾸기 버튼 */
-.st-b{ min-height:48px; font-size:11px }
-.st-tile{ min-height:auto; padding-bottom:8px }
-.st-bs{ flex-direction:column }
-.st-b.ad{ min-height:40px }
+/* v1.7.2 #7750 — 타일 자체가 버튼(터치 타깃)이라 안쪽 가격표는 25px 높이로 줄인다 */
+.st-tile .st-b{ min-height:25px }
 .ch2-ren{ width:40px; height:40px; border-radius:12px }
 .ch2-name{ gap:6px }
+
+/* ---------- v1.7.2 #7764 — 오늘의 특정 캐릭터 조각 3칸 · 갱신 ---------- */
+.of-block{ margin:6px 0 9px; padding:8px 8px 9px; border-radius:16px;
+  background:linear-gradient(#FFFDF8,#FBF2E5); border:2px solid #E4D2BC; box-shadow:0 3px 0 #E3CEB4, inset 0 2px 0 #fff }
+.of-head{ display:flex; align-items:center; gap:6px; margin-bottom:7px }
+.of-ttl{ display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:900; color:var(--ink2); white-space:nowrap }
+.of-head em{ font-style:normal; font-size:10.5px; font-weight:800; color:var(--ink3); white-space:nowrap }
+.of-refresh{ margin-left:auto; min-height:40px; display:inline-flex; align-items:center; gap:4px; padding:0 10px;
+  border-radius:11px; background:#EAF6F2; border:1.5px solid #B8D8CB; color:#3F6C5E; font-weight:900; font-size:11px; white-space:nowrap }
+.of-refresh b{ font-size:11px; font-weight:900 }
+.of-refresh.cd{ background:#F4EFE6; border-color:#E4DACA; color:var(--ink3) }
+.of-grid{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:7px }
+.of-tile{ position:relative; display:flex; flex-direction:column; align-items:center; gap:1px;
+  width:100%; min-width:0; aspect-ratio:1 / 1; min-height:0; overflow:hidden;
+  padding:6px 4px 6px; border-radius:15px; background:var(--obg,#F4EFE6); border:2px solid var(--oedge,#E4DACA);
+  box-shadow:0 3px 0 var(--oedge,#E4DACA), inset 0 2px 0 rgba(255,255,255,.8);
+  font:inherit; color:inherit; text-align:center; cursor:pointer; appearance:none; -webkit-appearance:none }
+.of-tile.sold{ opacity:.62 }
+.of-tier{ position:absolute; top:4px; left:4px; font-size:8.5px; font-weight:900; color:var(--oink,#6B6156);
+  background:rgba(255,255,255,.78); border:1px solid var(--oedge,#E4DACA); border-radius:6px; padding:0 4px; line-height:13px }
+.of-pet{ flex:1 1 0; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; overflow:hidden; margin-top:10px }
+.of-pet svg{ width:100%; height:100%; max-width:40px; max-height:40px }
+.of-name{ font-size:10px; font-weight:900; color:var(--ink2); max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.2 }
+.of-n{ font-size:10px; font-weight:900; color:var(--oink,#6B6156); line-height:1.2 }
+.of-price{ display:inline-flex; align-items:center; justify-content:center; gap:2px; width:100%; height:24px;
+  border-radius:9px; background:#FDF6E4; border:1.5px solid #E0C25E; color:#8A6A20; font-size:10.5px; font-weight:900; white-space:nowrap }
+.of-done{ display:inline-flex; align-items:center; justify-content:center; gap:2px; width:100%; height:24px;
+  border-radius:9px; background:#E7F4EF; border:1.5px solid #B8D8CB; color:#3F6C5E; font-size:9px; font-weight:900; white-space:nowrap }
+.of-cd{ display:flex; align-items:center; justify-content:center; gap:6px; margin:14px 0 4px; font-size:15px; font-weight:900; color:#7E4058 }
+
+/* ---------- v1.7.2 #7750 — 결제 수단 고르기 시트 ---------- */
+.shopopt-wrap{ display:flex; flex-direction:column; gap:7px; margin-top:10px }
+.shopopt{ display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:52px;
+  padding:8px 12px; border-radius:14px; border:1.8px solid #E0CDB8; background:#FFFDF8; text-align:left;
+  font:inherit; cursor:pointer }
+.shopopt.coin{ background:#FDF6E4; border-color:#E0C25E; color:#7A5B15 }
+.shopopt.krw{ background:#EDF6F2; border-color:#B8D8CB; color:#355F53 }
+.shopopt.ad{ background:#FBE9EE; border-color:#EBBCCB; color:#7E4058 }
+.shopopt .so-l{ display:inline-flex; align-items:center; gap:5px; font-size:12.5px; font-weight:900; min-width:0 }
+.shopopt b{ font-size:13px; font-weight:900; white-space:nowrap }
+.shopopt-note{ margin-top:8px; font-size:10.5px; font-weight:700; color:var(--ink3); line-height:1.45; text-align:center }
+.sh-prod{ display:flex; align-items:center; gap:10px; margin-top:6px; padding:10px 12px; border-radius:16px; border:1.5px solid #E4D2BC }
+.sp-art{ flex:0 0 auto; width:58px; height:58px; border-radius:14px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.55) }
+.sp-tx{ min-width:0; display:flex; flex-direction:column; gap:1px }
+.sp-tx b{ font-size:14px; font-weight:900; color:var(--ink2) }
+.sp-tx em{ font-style:normal; font-size:11px; font-weight:700; color:var(--ink3) }
+.sp-own{ font-size:10.5px; font-weight:800; color:var(--ink4) }

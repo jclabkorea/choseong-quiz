@@ -67,6 +67,8 @@ var Store = (function () {
     passPremium: false,
     passFree: [],
     passPaid: [],
+    passSeason: '',          /* v1.7.2 #7777 — 퀴즈 패스 월간 시즌 'YYYY-MM' */
+    passPts: 0,              /* v1.7.2 #7777 — 이번 시즌 패스 포인트 */
     attDate: '',
     attDay: 0,
     chestDate: '',
@@ -91,7 +93,9 @@ var Store = (function () {
     charAdUsed: 0,           /* 오늘 광고 레벨업 횟수(최대 5) */
     charNames: {},           /* v1.5.5 #6128 내가 지은 캐릭터 이름 — { char_03: '곰돌이' } */
     charStats: {},           /* v1.5.5 #6139 캐릭터별 전적 — { char_03: { plays, correct, total, bestCombo, pvpPlays, pvpWins, coins, bestScore } } */
-    drops: 0                 /* 지금까지 캐릭터 드랍 획득 수(통계) */
+    drops: 0,                /* 지금까지 캐릭터 드랍 획득 수(통계) */
+    /* v1.7.2 #7764 — 상점 '오늘의 캐릭터 조각' 3칸 · 갱신(하루 10회, 소진 후 1시간 쿨다운) */
+    shopOffer: { date: '', ids: [], packs: [], sold: {}, refreshes: 0, cooldownUntil: 0 }
   };
 
   var mem = null;
@@ -141,6 +145,8 @@ var Store = (function () {
     if (typeof S.passPremium !== 'boolean') S.passPremium = false;
     if (!Array.isArray(S.passFree)) S.passFree = [];
     if (!Array.isArray(S.passPaid)) S.passPaid = [];
+    if (typeof S.passSeason !== 'string') S.passSeason = '';
+    if (typeof S.passPts !== 'number') S.passPts = 0;
     if (!Array.isArray(S.chests)) S.chests = [];
     if (!Array.isArray(S.chestSlots)) S.chestSlots = [null, null, null, null];
     while (S.chestSlots.length < 4) S.chestSlots.push(null);
@@ -176,6 +182,13 @@ var Store = (function () {
     if (!S.charNames || typeof S.charNames !== 'object' || Array.isArray(S.charNames)) S.charNames = {};
     if (!S.charStats || typeof S.charStats !== 'object' || Array.isArray(S.charStats)) S.charStats = {};
     if (typeof S.drops !== 'number') S.drops = 0;
+    if (!S.shopOffer || typeof S.shopOffer !== 'object' || Array.isArray(S.shopOffer)) S.shopOffer = clone(DEFAULTS.shopOffer);
+    if (!Array.isArray(S.shopOffer.ids)) S.shopOffer.ids = [];
+    if (!Array.isArray(S.shopOffer.packs)) S.shopOffer.packs = [];
+    if (!S.shopOffer.sold || typeof S.shopOffer.sold !== 'object' || Array.isArray(S.shopOffer.sold)) S.shopOffer.sold = {};
+    if (typeof S.shopOffer.date !== 'string') S.shopOffer.date = '';
+    if (typeof S.shopOffer.refreshes !== 'number') S.shopOffer.refreshes = 0;
+    if (typeof S.shopOffer.cooldownUntil !== 'number') S.shopOffer.cooldownUntil = 0;
     /* v1.5.4 — XP 곡선이 완만해지면서 기존 사용자의 레벨이 내려가지 않게 한 번만 보정한다.
        (업데이트 전 곡선의 레벨을 기억하고, 그 레벨의 시작 XP 까지만 딱 맞춰 준다) */
     if (typeof S.levelFloor !== 'number') {
@@ -727,9 +740,12 @@ var Store = (function () {
   }
   function finishDay(dateKey, correct, score) {
     var d = beginDay(dateKey);
+    var firstDone = !d.done;
     d.done = true; d.correct = correct; d.score = score;
     if (dateKey === UI.date.today()) bumpStreak(dateKey);
     save();
+    /* v1.7.2 #7777 — 오늘의 문제 첫 완주 +4P */
+    if (firstDone) addPassPts(4);
   }
   function bumpStreak(dateKey) {
     if (S.streak.last === dateKey) return;
@@ -766,6 +782,8 @@ var Store = (function () {
     c.a += 1; if (ok) c.c += 1;
     noteAnswer(item, ok, how);
     save();
+    /* v1.7.2 #7777 — 패스 포인트: 정답 1개 +1P */
+    if (ok) addPassPts(1);
   }
   function accuracy() { return S.stats.a ? Math.round(S.stats.c / S.stats.a * 100) : 0; }
   function catStats(cat) { return S.stats.cats[cat] || { a: 0, c: 0 }; }
@@ -841,6 +859,7 @@ var Store = (function () {
   function finishStage(cat, n, correct, best) {
     var key = stageKey(cat, n);
     var prev = S.stages[key] || { best: 0, done: false };
+    var newlyDone = !prev.done && correct >= STAGE_PASS;
     S.stages[key] = {
       best: Math.max(prev.best || 0, best),
       correct: correct,
@@ -848,6 +867,8 @@ var Store = (function () {
       at: UI.date.today()
     };
     save();
+    /* v1.7.2 #7777 — 주제별 단계 첫 통과 +4P */
+    if (newlyDone) addPassPts(4);
   }
   function topicDone(cat) {
     var n = 0;
@@ -885,8 +906,11 @@ var Store = (function () {
     var c = Math.max(0, correct || 0);
     if (!S.dailyStageBest) S.dailyStageBest = {};
     S.dailyStageBest[String(lv)] = Math.max(dailyStageBest(lv), c);
-    if (c >= STAGE_PASS && lv >= dailyStageLevel()) S.dailyStage = lv;
+    var advanced = c >= STAGE_PASS && lv >= dailyStageLevel();
+    if (advanced) S.dailyStage = lv;
     save();
+    /* v1.7.2 #7777 — 단계별 게임 새 단계 통과 +5P */
+    if (advanced) addPassPts(5);
     return c >= STAGE_PASS;
   }
 
@@ -1014,6 +1038,17 @@ var Store = (function () {
     { key: 'legend', name: '전설', weight: 9,  wait: 600,  coins: 420, items: { syll: 2, time: 1 },     xp: 60,  skip: 260, color: '#E8B45C', edge: '#C08E3A', trophy: 1 },
     { key: 'myth',   name: '초월', weight: 4,  wait: 900,  coins: 800, items: { syll: 3, remove: 2, time: 2 }, xp: 120, skip: 420, color: '#E08FAE', edge: '#BC6489', trophy: 2 }
   ];
+  /* v1.7.2 #7732·#7737 — 보물상자별 캐릭터 조각 드랍표
+     한 상자당 조각 개수(최소~최대, 양 끝 포함)와 캐릭터 등급 확률(%).
+     노멀 2~4(노멀 100) · 희귀 4~6(노멀 70·희귀 30) · 에픽 8~10(노멀 45·희귀 35·에픽 20) ·
+     전설 9~11(노멀 20·희귀 30·에픽 30·전설 20) · 초월 10~12(희귀 20·에픽 35·전설 25·초월 20). */
+  var CHEST_SHARD = {
+    normal: { min: 2,  max: 4,  rates: { normal: 100 } },
+    rare:   { min: 4,  max: 6,  rates: { normal: 70, rare: 30 } },
+    epic:   { min: 8,  max: 10, rates: { normal: 45, rare: 35, epic: 20 } },
+    legend: { min: 9,  max: 11, rates: { normal: 20, rare: 30, epic: 30, legend: 20 } },
+    myth:   { min: 10, max: 12, rates: { rare: 20, epic: 35, legend: 25, myth: 20 } }
+  };
   function chestTier(key) {
     for (var i = 0; i < CHEST_TIERS.length; i++) if (CHEST_TIERS[i].key === key) return CHEST_TIERS[i];
     return CHEST_TIERS[0];
@@ -1122,9 +1157,8 @@ var Store = (function () {
     var wobble = 1 + (Math.random() * 0.4 - 0.2);           /* ±20% 코인 흔들림 */
     var rw = { coins: Math.round(t.coins * wobble / 10) * 10, items: {}, xp: t.xp || 0, trophy: t.trophy || 0 };
     Object.keys(t.items || {}).forEach(function (k) { rw.items[k] = t.items[k]; });
-    /* v1.5.4 #6017 — 상자 등급·현재 레벨 기준 확률표로 캐릭터를 고르고, 그 판 점수만큼 조각을 준다 */
-    var pieces = (typeof slot.pieces === 'number') ? slot.pieces : 1;
-    var cd = pieces > 0 ? chestShardDrop(t.key, pieces) : null;
+    /* v1.7.2 #7732 — 상자 등급별 조각 드랍표(개수 범위 · 등급 확률)로 캐릭터 조각을 준다 */
+    var cd = chestShardDrop(t.key);
     if (cd) rw.char = cd;
     slot.opened = true;
     slot.rw = rw;
@@ -1167,23 +1201,112 @@ var Store = (function () {
   function chestState() { return chests(); }
   function claimChest(i) { return chestClaim(i); }
 
-  /* ---------- 퀴즈 패스 ---------- */
+  /* ============================================================
+     v1.7.2 #7777 — 퀴즈 패스 40단계 · 월간 시즌제 (매달 1일~말일)
+     ------------------------------------------------------------
+     · 패스 포인트(P)로 단계가 열린다: 정답 1개 +1P · 오늘의 문제 완주 +4P ·
+       단계 통과 +5P. PASS_STEP 10P 마다 한 단계(40단계 = 390P).
+     · 시즌은 달력 기준 한 달(passSeason 'YYYY-MM'). 달이 바뀌면 패스 포인트·
+       수령 내역(passFree·passPaid)·프리미엄 해금(passPremium)을 새 시즌으로 초기화한다.
+     ============================================================ */
+  var PASS_STEP = 10;
   var PASS_TIERS = [
-    { tier: 1, level: 1, free: { coins: 30 }, paid: { coins: 80 } },
-    { tier: 2, level: 2, free: { coins: 50 }, paid: { items: { syll: 2 } } },
-    { tier: 3, level: 3, free: { items: { syll: 1 } }, paid: { coins: 120 } },
-    { tier: 4, level: 4, free: { coins: 60 }, paid: { items: { remove: 2 } } },
-    { tier: 5, level: 5, free: { items: { remove: 1 } }, paid: { coins: 150 } },
-    { tier: 6, level: 6, free: { coins: 80 }, paid: { items: { meaning: 2 } } },
-    { tier: 7, level: 7, free: { items: { meaning: 1 } }, paid: { coins: 200 } },
-    { tier: 8, level: 8, free: { coins: 100 }, paid: { items: { syll: 3 } } },
-    { tier: 9, level: 9, free: { items: { syll: 2 } }, paid: { coins: 250 } },
-    { tier: 10, level: 10, free: { coins: 150 }, paid: { coins: 400, items: { remove: 2 } } }
+    { tier: 1,  level: 1,  free: { coins: 30 },                          paid: { coins: 100 } },
+    { tier: 2,  level: 2,  free: { items: { syll: 1 } },                 paid: { items: { remove: 2 } } },
+    { tier: 3,  level: 3,  free: { coins: 40 },                          paid: { items: { meaning: 2 } } },
+    { tier: 4,  level: 4,  free: { items: { key: 1 } },                  paid: { coins: 150 } },
+    { tier: 5,  level: 5,  free: { coins: 60 },                          paid: { coins: 100, items: { summon: 1 } } },
+    { tier: 6,  level: 6,  free: { items: { remove: 1 } },               paid: { items: { syll: 2 } } },
+    { tier: 7,  level: 7,  free: { coins: 80 },                          paid: { items: { time: 2 } } },
+    { tier: 8,  level: 8,  free: { items: { meaning: 1 } },              paid: { coins: 200 } },
+    { tier: 9,  level: 9,  free: { coins: 100 },                         paid: { items: { double: 2 } } },
+    { tier: 10, level: 10, free: { shard: 5 },                           paid: { coins: 200, items: { summon: 1 } } },
+    { tier: 11, level: 11, free: { coins: 120 },                         paid: { coins: 250 } },
+    { tier: 12, level: 12, free: { items: { syll: 2 } },                 paid: { items: { remove: 2 } } },
+    { tier: 13, level: 13, free: { items: { key: 1 } },                  paid: { coins: 300 } },
+    { tier: 14, level: 14, free: { coins: 150 },                         paid: { items: { meaning: 3 } } },
+    { tier: 15, level: 15, free: { items: { remove: 2 } },               paid: { shard: 10 } },
+    { tier: 16, level: 16, free: { coins: 180 },                         paid: { items: { summon: 1 } } },
+    { tier: 17, level: 17, free: { items: { meaning: 2 } },              paid: { coins: 350 } },
+    { tier: 18, level: 18, free: { coins: 200 },                         paid: { items: { key: 2 } } },
+    { tier: 19, level: 19, free: { items: { shield: 1 } },               paid: { items: { time: 3 } } },
+    { tier: 20, level: 20, free: { shard: 10 },                          paid: { coins: 300, items: { summon: 2 } } },
+    { tier: 21, level: 21, free: { coins: 220 },                         paid: { coins: 450 } },
+    { tier: 22, level: 22, free: { items: { syll: 2 } },                 paid: { items: { remove: 3 } } },
+    { tier: 23, level: 23, free: { coins: 250 },                         paid: { shard: 10 } },
+    { tier: 24, level: 24, free: { items: { key: 1 } },                  paid: { coins: 500 } },
+    { tier: 25, level: 25, free: { items: { remove: 2 } },               paid: { items: { summon: 1 } } },
+    { tier: 26, level: 26, free: { coins: 280 },                         paid: { items: { meaning: 3 } } },
+    { tier: 27, level: 27, free: { items: { meaning: 2 } },              paid: { coins: 550 } },
+    { tier: 28, level: 28, free: { coins: 300 },                         paid: { items: { double: 3 } } },
+    { tier: 29, level: 29, free: { items: { time: 2 } },                 paid: { items: { key: 2 } } },
+    { tier: 30, level: 30, free: { shard: 15 },                          paid: { coins: 500, items: { summon: 2 } } },
+    { tier: 31, level: 31, free: { coins: 320 },                         paid: { coins: 600 } },
+    { tier: 32, level: 32, free: { items: { syll: 3 } },                 paid: { items: { remove: 3 } } },
+    { tier: 33, level: 33, free: { coins: 350 },                         paid: { shard: 15 } },
+    { tier: 34, level: 34, free: { items: { key: 1 } },                  paid: { coins: 650 } },
+    { tier: 35, level: 35, free: { items: { remove: 3 } },               paid: { items: { summon: 2 } } },
+    { tier: 36, level: 36, free: { coins: 380 },                         paid: { items: { meaning: 4 } } },
+    { tier: 37, level: 37, free: { items: { meaning: 3 } },              paid: { coins: 700 } },
+    { tier: 38, level: 38, free: { coins: 400 },                         paid: { items: { time: 4 } } },
+    { tier: 39, level: 39, free: { items: { shield: 2 } },               paid: { items: { key: 3 } } },
+    { tier: 40, level: 40, free: { coins: 300, items: { summon: 1 } },   paid: { coins: 800, items: { summon: 2 }, shard: 30 } }
   ];
-  function passState() {
-    var lv = levelInfo().level;
+  function passMonthOf(dateKey) { return String(dateKey || today()).slice(0, 7); }
+  function passSeasonInfo() {
+    var t = today();
+    var parts = t.split('-');
+    var y = parts[0] || '2026', m = parts[1] || '12', d = Math.max(1, Number(parts[2]) || 1);
+    var last = new Date(Number(y), Number(m), 0).getDate();
+    var mn = Number(m);
     return {
-      level: lv,
+      season: y + '-' + m, label: y + '년 ' + mn + '월 시즌',
+      start: mn + '/1', end: mn + '/' + last,
+      range: mn + '/1 ~ ' + mn + '/' + last,
+      dday: Math.max(0, last - d), daysLeft: Math.max(0, last - d), today: t
+    };
+  }
+  /** 달이 바뀌면 새 시즌으로 초기화 — 패스 포인트·수령 내역·프리미엄 해금 */
+  function passSeasonNorm() {
+    var cur = passMonthOf();
+    if (S.passSeason !== cur) {
+      S.passSeason = cur;
+      S.passPts = 0;
+      S.passFree = [];
+      S.passPaid = [];
+      S.passPremium = false;
+      save();
+    }
+    return S.passSeason;
+  }
+  function passLevelFor(pts) {
+    return Math.min(PASS_TIERS.length, Math.floor(Math.max(0, pts || 0) / PASS_STEP) + 1);
+  }
+  /** 패스 포인트 적립 — 정답·완주·단계 통과에서 호출 */
+  function addPassPts(n) {
+    passSeasonNorm();
+    var add = Math.max(0, Math.round(Number(n) || 0));
+    if (!add) return 0;
+    var before = passLevelFor(S.passPts);
+    S.passPts = Math.max(0, (S.passPts || 0) + add);
+    save();
+    var after = passLevelFor(S.passPts);
+    if (window.Analytics && after > before) Analytics.event('pass_level', { level: after, season: S.passSeason });
+    return add;
+  }
+  function passState() {
+    passSeasonNorm();
+    var info = passSeasonInfo();
+    var pts = Math.max(0, S.passPts || 0);
+    var lv = passLevelFor(pts);
+    var into = pts % PASS_STEP;
+    var maxed = lv >= PASS_TIERS.length;
+    return {
+      level: lv, pts: pts, step: PASS_STEP, into: into,
+      nextLeft: maxed ? 0 : PASS_STEP - into,
+      max: PASS_TIERS.length, maxed: maxed,
+      season: info.season, seasonLabel: info.label, range: info.range,
+      start: info.start, end: info.end, dday: info.dday, daysLeft: info.daysLeft,
       premium: !!S.passPremium,
       tiers: PASS_TIERS.map(function (t) {
         return {
@@ -1196,19 +1319,50 @@ var Store = (function () {
     };
   }
   function claimPass(tier, paid) {
+    passSeasonNorm();
     var t = PASS_TIERS.filter(function (x) { return x.tier === tier; })[0];
     if (!t) return { ok: false };
-    if (levelInfo().level < t.level) return { ok: false, reason: 'level' };
+    if (passLevelFor(S.passPts) < t.level) return { ok: false, reason: 'level' };
     var arr = paid ? S.passPaid : S.passFree;
     if (paid && !S.passPremium) return { ok: false, reason: 'premium' };
     if (arr.indexOf(tier) >= 0) return { ok: false, reason: 'done' };
     arr.push(tier);
     save();
-    grant(paid ? t.paid : t.free);
-    if (window.Analytics) Analytics.event('pass_claim', { track: 'level', tier: tier, paid: paid ? 1 : 0 });
-    return { ok: true, reward: paid ? t.paid : t.free };
+    var rw = paid ? t.paid : t.free;
+    grant(rw);
+    if (rw.shard) { addShards(mascotId(), rw.shard); }
+    if (window.Analytics) Analytics.event('pass_claim', { track: 'level', tier: tier, paid: paid ? 1 : 0, season: S.passSeason });
+    return { ok: true, reward: rw };
   }
-  function setPremium(v) { S.passPremium = !!v; save(); }
+  function setPremium(v) { passSeasonNorm(); S.passPremium = !!v; save(); }
+  /** v1.7.2 #7799 — 지금 받을 수 있는 패스 보상 개수 (무료 + 프리미엄 해제 시 프리미엄) */
+  function passClaimable() {
+    var st = passState();
+    var n = 0;
+    st.tiers.forEach(function (t) {
+      if (!t.unlocked) return;
+      if (!t.freeClaimed) n += 1;
+      if (st.premium && !t.paidClaimed) n += 1;
+    });
+    return n;
+  }
+  /** v1.7.2 #7799 — 받을 수 있는 보상 모두 받기 */
+  function claimAllPass() {
+    var st = passState();
+    var n = 0;
+    st.tiers.forEach(function (t) {
+      if (!t.unlocked) return;
+      if (!t.freeClaimed) {
+        var a = claimPass(t.tier, false);
+        if (a.ok) n += 1;
+      }
+      if (st.premium && !t.paidClaimed) {
+        var b = claimPass(t.tier, true);
+        if (b.ok) n += 1;
+      }
+    });
+    return { ok: n > 0, count: n };
+  }
 
   /* ============================================================
      v1.5.0 — 1:1 대결 패스
@@ -1276,7 +1430,7 @@ var Store = (function () {
   /* ---------- 상점 ---------- */
   var SHOP = [
     { id: 'removeads', name: '광고 제거 패스', desc: '모든 배너·전면 광고를 끕니다', krw: 2900, cashOnly: true, badge: '패스' },
-    { id: 'pass', name: '퀴즈 패스 프리미엄', desc: '프리미엄 보상 10단계 해금', krw: 3500, cashOnly: true, badge: '패스' },
+    { id: 'pass', name: '퀴즈 패스 프리미엄', desc: '프리미엄 보상 40단계 해금 · 월간 시즌', krw: 3500, cashOnly: true, badge: '패스' },
     { id: 'syll1', name: '음절 공개권 1개', desc: '정답 한 글자를 공개해요', coin: 250, krw: 900, item: 'syll', n: 1, ad: 'syll' },
     { id: 'syll5', name: '음절 공개권 5개', desc: '정답 한 글자를 공개해요', coin: 900, krw: 1100, item: 'syll', n: 5, ad: 'syll' },
     { id: 'remove5', name: '오답 절반 제거권 5개', desc: '4지선다 오답 2개를 지워요', coin: 900, krw: 1100, item: 'remove', n: 5, ad: 'remove' },
@@ -1293,6 +1447,128 @@ var Store = (function () {
     { id: 'char_legend', name: '전설 캐릭터 소환', desc: '전설 등급 캐릭터 1종 즉시 해금', krw: 5900, cashOnly: true, character: 'legend' },
     { id: 'char_myth', name: '초월 캐릭터 소환', desc: '초월 등급 캐릭터 1종 즉시 해금', krw: 9900, cashOnly: true, character: 'myth' }
   ];
+  /* ============================================================
+     v1.7.2 #7764 — 상점 '오늘의 캐릭터 조각' 3칸 · 갱신
+     ------------------------------------------------------------
+     · 하루마다 다른 캐릭터 3종의 조각 꾸러미(5조각 또는 10조각)를 보여 준다.
+     · 각 칸은 1회만 살 수 있고(1회 구매), 갱신하면 3칸이 새로 뽑힌다(판매 상태 초기화).
+     · 갱신은 코인 150 또는 보상형 광고. 하루 10번 갱신하면 1시간 쿨다운이 걸리고,
+       1시간이 지나면 다시 10번 갱신할 수 있다. 날짜가 바뀌면 횟수·쿨다운 모두 초기화.
+     ============================================================ */
+  var SHOP_OFFER_N = 3;
+  var SHOP_OFFER_DAY_MAX = 10;
+  var SHOP_OFFER_COOLDOWN = 3600;      /* 10회 소진 뒤 1시간(초) */
+  var SHOP_OFFER_COIN = 150;           /* 1회 갱신 코인 */
+  var SHOP_OFFER_PACKS = [
+    { n: 5,  coin: 300, krw: 900 },
+    { n: 10, coin: 550, krw: 1600 }
+  ];
+  function rollShopOffers(o) {
+    var M = cat();
+    var pool = M ? M.list().slice() : [];
+    var ids = [];
+    for (var k = 0; k < SHOP_OFFER_N && pool.length; k++) {
+      var idx = Math.floor(Math.random() * pool.length);
+      ids.push(pool[idx].id);
+      pool.splice(idx, 1);
+    }
+    o.ids = ids;
+    o.packs = ids.map(function () { return Math.random() < 0.5 ? 0 : 1; });  /* 0→5조각 · 1→10조각 */
+    o.sold = {};
+    return o;
+  }
+  /** 하루 초기화 · 쿨다운 해제 · 오늘 3칸이 비었으면 새로 뽑기 */
+  function shopOfferNorm() {
+    if (!S.shopOffer || typeof S.shopOffer !== 'object' || Array.isArray(S.shopOffer)) {
+      S.shopOffer = clone(DEFAULTS.shopOffer);
+    }
+    var o = S.shopOffer;
+    var changed = false;
+    var t = today();
+    if (o.date !== t) { o.date = t; o.refreshes = 0; o.cooldownUntil = 0; o.sold = {}; o.ids = []; o.packs = []; changed = true; }
+    if (o.cooldownUntil && Date.now() >= o.cooldownUntil) { o.cooldownUntil = 0; o.refreshes = 0; changed = true; }
+    if (o.ids.length !== SHOP_OFFER_N || o.packs.length !== SHOP_OFFER_N) { rollShopOffers(o); changed = true; }
+    if (changed) save();
+    return o;
+  }
+  function shopOfferCooldownLeft(o) {
+    if (!o.cooldownUntil) return 0;
+    return Math.max(0, Math.ceil((o.cooldownUntil - Date.now()) / 1000));
+  }
+  /** 오늘의 특정 캐릭터 조각 3칸 */
+  function shopOfferList() {
+    var o = shopOfferNorm();
+    var M = cat();
+    var out = [];
+    for (var i = 0; i < o.ids.length; i++) {
+      var id = o.ids[i];
+      var m = M ? M.get(id) : null;
+      if (!m) continue;
+      var pk = SHOP_OFFER_PACKS[o.packs[i] || 0] || SHOP_OFFER_PACKS[0];
+      var tier = (M.tier(id) || { key: 'normal', name: '노멀', bg: '#F4EFE6', edge: '#E4DACA', ink: '#6B6156' });
+      var c = charState(id);
+      out.push({
+        i: i, id: id, name: charName(id), num: m.num, rarity: tier.key, tier: tier,
+        n: pk.n, coin: pk.coin, krw: pk.krw, sold: !!o.sold[i],
+        unlocked: isMascotUnlocked(id), lv: c ? c.lv : 1, shards: shardCount(id)
+      });
+    }
+    return out;
+  }
+  /** 갱신 상태 — 남은 횟수 · 쿨다운 남은 시간(초) · 갱신 가능 여부 */
+  function shopOfferState() {
+    var o = shopOfferNorm();
+    var cd = shopOfferCooldownLeft(o);
+    return {
+      date: o.date, list: shopOfferList(),
+      refreshes: o.refreshes, dayLeft: Math.max(0, SHOP_OFFER_DAY_MAX - o.refreshes),
+      cooldownLeft: cd, canRefresh: cd <= 0 && o.refreshes < SHOP_OFFER_DAY_MAX,
+      max: SHOP_OFFER_DAY_MAX, coin: SHOP_OFFER_COIN
+    };
+  }
+  /** 갱신 — how: 'coin'(150코인) | 'ad'(보상형 광고) */
+  function shopOfferRefresh(how) {
+    var o = shopOfferNorm();
+    var cd = shopOfferCooldownLeft(o);
+    if (cd > 0) return { ok: false, reason: 'cooldown', left: cd };
+    if (o.refreshes >= SHOP_OFFER_DAY_MAX) return { ok: false, reason: 'cooldown', left: SHOP_OFFER_COOLDOWN };
+    if (how === 'coin') {
+      if ((S.coins || 0) < SHOP_OFFER_COIN) return { ok: false, reason: 'coins', need: SHOP_OFFER_COIN };
+      S.coins -= SHOP_OFFER_COIN;
+    } else if (how !== 'ad') {
+      return { ok: false, reason: 'how' };
+    }
+    o.refreshes += 1;
+    rollShopOffers(o);
+    if (o.refreshes >= SHOP_OFFER_DAY_MAX) o.cooldownUntil = Date.now() + SHOP_OFFER_COOLDOWN * 1000;
+    save();
+    var out = shopOfferState();
+    out.ok = true; out.how = how;
+    return out;
+  }
+  /** 특정 캐릭터 조각 1회 구매 — method: 'coin' | 'krw' */
+  function buyShopOffer(i, method) {
+    var o = shopOfferNorm();
+    var offer = shopOfferList().filter(function (x) { return x.i === Number(i); })[0];
+    if (!offer) return { ok: false, reason: 'none' };
+    if (offer.sold) return { ok: false, reason: 'sold' };
+    var useCoin = method !== 'krw';
+    if (useCoin) {
+      if ((S.coins || 0) < offer.coin) return { ok: false, reason: 'coins', need: offer.coin };
+      S.coins -= offer.coin;
+    }
+    var got = addShards(offer.id, offer.n);
+    o.sold[Number(i)] = 1;
+    save();
+    if (window.Analytics) Analytics.event('shop_offer_buy', { id: offer.id, n: offer.n, method: useCoin ? 'coin' : 'krw' });
+    if (window.Remote && Remote.stat && !useCoin) Remote.stat('iap', { product: 'offer_' + offer.id, krw: offer.krw, platform: (window.AndroidBridge && AndroidBridge.appVersion) ? 'android' : 'web' });
+    return {
+      ok: true, offer: offer, method: useCoin ? 'coin' : 'krw',
+      coin: useCoin ? offer.coin : 0, krw: useCoin ? 0 : offer.krw,
+      got: got, shards: shardCount(offer.id)
+    };
+  }
+
   function grantCharacter(tierKey) {
     var M = cat(); if (!M) return null;
     var pool = M.list().filter(function (m) {
@@ -1684,6 +1960,7 @@ var Store = (function () {
   }
   /** 상점 구매 — method: 'coin' | 'krw'. 현금은 스토어 등록 전까지 모의 결제로 처리한다. */
   function buyProduct(id, method) {
+    passSeasonNorm();
     var p = shopItems().filter(function (x) { return x.id === id; })[0];
     if (!p) return { ok: false, reason: 'none' };
     var useCoin = method === 'coin' && !p.cashOnly && p.coin > 0;
@@ -1872,10 +2149,17 @@ var Store = (function () {
     return charStats(cid);
   }
 
-  /** 레벨업에 드는 조각 — Lv.1→2 는 2개, 5레벨마다 1개씩 는다 */
-  function charShardNeed(lv) {
-    var n = Math.max(1, Math.floor(Number(lv) || 1));
-    return 2 + Math.floor((n - 1) / 5);
+  /** v1.7.2 #7713 — 현재 레벨이 속한 10레벨 구간(0..9): 1~10 → 0 · 11~20 → 1 … 91~99 → 9 */
+  function shardBandOf(lv) {
+    var n = Math.max(1, Math.min(CHAR_MAX_LV, Math.floor(Number(lv) || 1)));
+    return Math.min(9, Math.floor((n - 1) / 10));
+  }
+  /** 레벨업에 드는 조각 — 등급별 10레벨 단위 표(mascots.js MASCOT_SHARD_NEED).
+     charShardNeed(lv, 'rare') 처럼 등급을 함께 넘긴다. 등급을 빼면 노멀 표. */
+  function charShardNeed(lv, rarity) {
+    var key = (window.MASCOT_SHARD_NEED && window.MASCOT_SHARD_NEED[rarity]) ? rarity : 'normal';
+    var table = (window.MASCOT_SHARD_NEED && window.MASCOT_SHARD_NEED[key]) || [2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
+    return table[shardBandOf(lv)];
   }
 
   /** 캐릭터 한 마리의 성장 상태 — 성급 없이 Lv.1~100 */
@@ -1885,15 +2169,16 @@ var Store = (function () {
     var st = (S.chars && S.chars[id]) || null;
     var lv = st ? Math.max(1, Math.min(CHAR_MAX_LV, Number(st.lv) || 1)) : 1;
     var tier = M.tier(id);
+    var rar = rarityOf(id);
     return {
       id: id, name: charName(id), num: m.num, unlockLevel: m.unlockLevel,
-      rarity: rarityOf(id), tier: tier, tierName: tier.name,
+      rarity: rar, tier: tier, tierName: tier.name,
       star: 1, starStart: 1, starMax: 1, cap: CHAR_MAX_LV, lv: lv,
       maxed: lv >= CHAR_MAX_LV,
       dups: dupCount(id),
       shards: shardCount(id),
-      shardNeed: lv >= CHAR_MAX_LV ? 0 : charShardNeed(lv),
-      canLevel: lv < CHAR_MAX_LV && shardCount(id) >= charShardNeed(lv),
+      shardNeed: lv >= CHAR_MAX_LV ? 0 : charShardNeed(lv, rar),
+      canLevel: lv < CHAR_MAX_LV && shardCount(id) >= charShardNeed(lv, rar),
       nextStar: 0, ticket: ''
     };
   }
@@ -1943,7 +2228,7 @@ var Store = (function () {
     if (!c) return { ok: false, reason: 'none' };
     if (!isMascotUnlocked(id)) return { ok: false, reason: 'locked' };
     if (c.lv >= CHAR_MAX_LV) return { ok: false, reason: 'cap', cap: CHAR_MAX_LV };
-    var need = charShardNeed(c.lv), have = shardCount(id);
+    var need = charShardNeed(c.lv, c.rarity), have = shardCount(id);
     if (have < need) return { ok: false, reason: 'shards', need: need, have: have };
     var cost = charLevelCost(id), krw = 0;
     if (how === 'coin') {
@@ -2132,10 +2417,52 @@ var Store = (function () {
     var basis = CHEST_DROP_LEVEL[tierKey] || 2;
     return rollCharacterDrop(Math.max(levelInfo().level, basis), rnd);
   }
-  /** 보물상자 조각 드랍 — 위와 같은 확률표, 완성본 대신 조각 1~3개 */
-  function chestShardDrop(tierKey, pieces, rnd) {
-    var basis = CHEST_DROP_LEVEL[tierKey] || 2;
-    return rollShardDrop(Math.max(levelInfo().level, basis), pieces, rnd);
+  /** v1.7.2 #7732 — 상자 등급별 조각 드랍표(복사본) */
+  function chestShardTable(tierKey) {
+    var t = CHEST_SHARD[tierKey] || CHEST_SHARD.normal;
+    return { min: t.min, max: t.max, rates: clone(t.rates) };
+  }
+  /** 상자 하나의 조각 개수·등급 뽑기 — rndPieces·rndRarity(0~1)를 넘기면 그 값으로 결정(테스트용) */
+  function chestShardRoll(tierKey, rndPieces, rndRarity) {
+    var key = CHEST_SHARD[tierKey] ? tierKey : 'normal';
+    var tb = CHEST_SHARD[key];
+    var rp = (typeof rndPieces === 'number') ? Math.max(0, Math.min(0.999999, rndPieces)) : Math.random();
+    var pieces = tb.min + Math.floor(rp * (tb.max - tb.min + 1));
+    var rr = (typeof rndRarity === 'number') ? Math.max(0, Math.min(0.999999, rndRarity)) : Math.random();
+    var total = 0, acc = 0, rarity = '';
+    Object.keys(tb.rates).forEach(function (k) { total += tb.rates[k]; });
+    Object.keys(tb.rates).forEach(function (k) {
+      if (rarity) return;
+      acc += tb.rates[k] / total;
+      if (rr < acc) rarity = k;
+    });
+    if (!rarity) rarity = Object.keys(tb.rates).pop();
+    return { tier: key, pieces: pieces, rarity: rarity, min: tb.min, max: tb.max, rates: clone(tb.rates) };
+  }
+  /** 보물상자 조각 드랍 — 상자 등급별 조각 개수·등급 확률로 캐릭터 한 마리를 골라 조각을 지급한다.
+     (v1.7.2: 상자 등급이 드랍 등급·개수를 정한다 — 프로필 레벨 확률표와 무관) */
+  function chestShardDrop(tierKey, rndPieces, rndRarity, rndPick) {
+    var roll = chestShardRoll(tierKey, rndPieces, rndRarity);
+    var M = cat(); if (!M) return null;
+    var pool = M.list().filter(function (m) { return M.tier(m.id).key === roll.rarity; });
+    if (!pool.length) return null;
+    var pk = (typeof rndPick === 'number') ? Math.max(0, Math.min(0.999999, rndPick)) : Math.random();
+    var m = pool[Math.floor(pk * pool.length)] || pool[0];
+    var before = isMascotUnlocked(m.id);
+    var got = addShards(m.id, roll.pieces);
+    if (!got) return null;
+    got.pieces = roll.pieces;
+    got.rarity = roll.rarity;
+    got.tierName = (M.tier(m.id) || {}).name || roll.rarity;
+    got.fromChest = roll.tier;
+    got.wasUnlocked = before;
+    var after = charState(m.id) || {};
+    got.lv = after.lv || 1;
+    got.shardNeed = after.shardNeed || 0;
+    save();
+    if (window.Analytics) Analytics.event('char_shard', { id: got.id, n: got.pieces, from: 'chest_' + roll.tier, rarity: roll.rarity, done: got.completed ? 1 : 0 });
+    if (window.Remote && Remote.stat) Remote.stat('char_drop', { id: got.id, tier: roll.tier, rarity: roll.rarity, pieces: got.pieces });
+    return got;
   }
 
   function mascotTierOf(id) { var M = cat(); return M ? M.tier(id) : null; }
@@ -2232,9 +2559,14 @@ var Store = (function () {
     chestOpen: chestOpen, chestClaim: chestClaim, chestDebugReady: chestDebugReady, mmss: mmss,
     CHEST_SLOTS: CHEST_SLOTS,
     passState: passState, claimPass: claimPass, setPremium: setPremium,
+    passClaimable: passClaimable, claimAllPass: claimAllPass,
+    passSeasonInfo: passSeasonInfo, passSeasonNorm: passSeasonNorm, addPassPts: addPassPts,
+    PASS_STEP: PASS_STEP, PASS_TIERS: PASS_TIERS, passLevelFor: passLevelFor,
     addPvpPass: addPvpPass, pvpPassState: pvpPassState, claimPvpPass: claimPvpPass,
     PVP_PASS_STEP: PVP_PASS_STEP,
     shopItems: shopItems, buyProduct: buyProduct, adRewardItem: adRewardItem,
+    shopOfferList: shopOfferList, shopOfferState: shopOfferState, shopOfferRefresh: shopOfferRefresh, buyShopOffer: buyShopOffer,
+    SHOP_OFFER_COIN: SHOP_OFFER_COIN, SHOP_OFFER_DAY_MAX: SHOP_OFFER_DAY_MAX, SHOP_OFFER_COOLDOWN: SHOP_OFFER_COOLDOWN,
     setNick: setNick, profileStats: profileStats, bumpTrophy: bumpTrophy,
     mascotList: mascotList, mascotId: mascotId, setMascot: setMascot, heroId: heroId, setHero: setHero,
     grantCharacter: grantCharacter,
@@ -2252,7 +2584,7 @@ var Store = (function () {
     bagItems: bagItems, bagCount: bagCount,
     summonRates: summonRates, summonPrice: summonPrice, summon: summon, summonOne: summonOne,
     /* v1.5.4 — 캐릭터 성장(1~6성) · 스테이지 시간제한 · 드랍 */
-    CHAR_MAX_LV: CHAR_MAX_LV, GROWTH: GROWTH, charShardNeed: charShardNeed,
+    CHAR_MAX_LV: CHAR_MAX_LV, GROWTH: GROWTH, charShardNeed: charShardNeed, shardBandOf: shardBandOf,
     TIER_MAX: TIER_MAX, TIER_MAX_TIME: TIER_MAX_TIME, tierRates: tierRates, charRates: charRates,
     charState: charState, charBonus: charBonus, charList: charList,
     charLevelUp: charLevelUp, charLevelCost: charLevelCost, charLevelKrw: charLevelKrw,
@@ -2265,7 +2597,8 @@ var Store = (function () {
     dropRates: dropRates, charDropTable: charDropTable, rollDropStar: rollDropStar,
     rollCharacterDrop: rollCharacterDrop, chestDrop: chestDrop, dropPoolForStar: dropPoolForStar,
     SHARD_NEED: SHARD_NEED, shardNeed: shardNeed, shardCount: shardCount, addShards: addShards,
-    rollShardDrop: rollShardDrop, chestShardDrop: chestShardDrop, shardList: shardList, completeShard: completeShard,
+    rollShardDrop: rollShardDrop, chestShardDrop: chestShardDrop, chestShardTable: chestShardTable,
+    chestShardRoll: chestShardRoll, CHEST_SHARD: CHEST_SHARD, shardList: shardList, completeShard: completeShard,
     drops: function () { return S.drops || 0; }
   };
 })();

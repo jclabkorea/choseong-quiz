@@ -679,6 +679,13 @@ def main():
                 check(shown >= 4, "[%d] 상점 구매 버튼 표시" % w, shown)
                 page.evaluate("() => { Store.addCoins(1000); App.render(); }")
                 page.wait_for_timeout(200)
+                # v1.7.2 #7750 — 타일 탭 → 결제 수단 시트 → 코인 구매
+                page.click('[data-act="shop:tile"][data-id="syll1"]')
+                page.wait_for_timeout(300)
+                check(page.is_visible('[data-act="shop:buy"][data-id="syll1"][data-method="coin"]')
+                      and page.is_visible('[data-act="shop:buy"][data-id="syll1"][data-method="krw"]')
+                      and page.is_visible('[data-act="shop:ad"][data-k="syll"]'),
+                      "[%d] 타일 시트에 코인·현금·광고 선택" % w)
                 page.click('[data-act="shop:buy"][data-id="syll1"][data-method="coin"]')
                 page.wait_for_timeout(300)
                 page.click('[data-act="shop:buyok"]')
@@ -748,8 +755,8 @@ def main():
                 check(need["a"] and need["lv"] == 2 and need["shards"] == 0,
                       "[%d] 조각 2개 + 코인으로 Lv.1→2" % w, need)
                 check(need["coins"] == need["coins0"] - need["cost"], "[%d] 코인 레벨업은 코인 차감" % w, need)
-                check(need["need2"] == 2 and need["need20"] == 5,
-                      "[%d] 레벨이 오를수록 필요한 조각 증가(2→5)" % w, [need["need2"], need["need20"]])
+                check(need["need2"] == 2 and need["need20"] == 4,
+                      "[%d] 레벨이 오를수록 필요한 조각 증가(노멀 2→4, #7713)" % w, [need["need2"], need["need20"]])
                 lv = page.evaluate("""() => {
                   const id = 'char_13';
                   Store.state.shards[id] = 200;
@@ -790,17 +797,70 @@ def main():
                 shards = page.evaluate("() => Store.shopItems().filter((p) => p.shard).map((p) => [p.id, p.coin, p.krw, p.shard])")
                 check(len(shards) >= 2 and all(s[1] > 0 and s[2] > 0 for s in shards),
                       "[%d] 상점 조각 꾸러미(코인·현금 모두)" % w, shards)
+                page.click('[data-act="shop:tile"][data-id="shard10"]')
+                page.wait_for_timeout(300)
                 check(page.is_visible('[data-act="shop:buy"][data-id="shard10"][data-method="coin"]')
                       and page.is_visible('[data-act="shop:buy"][data-id="shard10"][data-method="krw"]'),
-                      "[%d] 조각 꾸러미에 코인·현금 구매 버튼" % w)
-                page.evaluate("() => { const m = Store.mascotId(); Store.state.shards[m] = 0; Store.addCoins(5000); App.render(); }")
-                page.wait_for_timeout(180)
+                      "[%d] 조각 꾸러미 시트에 코인·현금 구매 버튼" % w)
+                page.evaluate("() => { const m = Store.mascotId(); Store.state.shards[m] = 0; Store.addCoins(5000); Store.save(); }")
+                page.wait_for_timeout(120)
                 page.click('[data-act="shop:buy"][data-id="shard10"][data-method="coin"]')
                 page.wait_for_timeout(240)
                 page.click('[data-act="shop:buyok"]')
                 page.wait_for_timeout(360)
                 got = page.evaluate("() => Store.shardCount(Store.mascotId())")
                 check(got >= 10, "[%d] 조각 꾸러미 구매 → 장착 캐릭터 조각 지급" % w, got)
+                # ── 11-b) v1.7.2 #7764 — 상점 특정 캐릭터 조각 3칸 · 1회 구매 · 갱신 10회 → 1시간 쿨다운 ──
+                page.evaluate("() => { Store.state.shopOffer = null; Store.addCoins(3000); Store.save(); App.render(); }")
+                page.wait_for_timeout(200)
+                off = page.evaluate("""() => { const s = Store.shopOfferState(); return { n: s.list.length, ids: s.list.map((x) => x.id),
+                  tiles: document.querySelectorAll('.of-tile').length, ns: s.list.map((x) => x.n),
+                  coin: s.coin, max: s.max, left: s.dayLeft }; }""")
+                check(off["n"] == 3 and len(set(off["ids"])) == 3 and off["tiles"] == 3 and all(n in (5, 10) for n in off["ns"]),
+                      "[%d] 상점 특정 캐릭터 조각 3칸(5/10조각)" % w, off)
+                ob = page.evaluate("""() => { const o = Store.shopOfferList()[0]; Store.state.shards[o.id] = 0; Store.save();
+                  const c0 = Store.coins(); const r = Store.buyShopOffer(o.i, 'coin'); const again = Store.buyShopOffer(o.i, 'coin');
+                  return { ok: r.ok, id: o.id, n: o.n, coin: o.coin, shards: Store.shardCount(o.id), coins: Store.coins(), c0: c0,
+                           sold: Store.shopOfferList()[0].sold, again: again.ok, reason: again.reason }; }""")
+                check(ob["ok"] and ob["shards"] == ob["n"] and ob["coins"] == ob["c0"] - ob["coin"]
+                      and ob["sold"] is True and ob["again"] is False and ob["reason"] == "sold",
+                      "[%d] 특정 캐릭터 조각 구매 → 바로 지급 · 1회 구매 제한" % w, ob)
+                rfs = page.evaluate("""() => { const c0 = Store.coins(); let ok = 0;
+                  for (let i = 0; i < 10; i++) { const r = Store.shopOfferRefresh(i === 0 ? 'ad' : 'coin'); if (r.ok) ok++; }
+                  const s = Store.shopOfferState(); const blocked = Store.shopOfferRefresh('coin');
+                  const coinsSpent = c0 - Store.coins();
+                  return { ok: ok, rf: s.refreshes, cd: s.cooldownLeft, can: s.canRefresh, blocked: blocked.ok, reason: blocked.reason,
+                           coinsSpent: coinsSpent, sold: Store.shopOfferList().some((x) => x.sold) }; }""")
+                check(rfs["ok"] == 10 and rfs["rf"] == 10 and 3500 <= rfs["cd"] <= 3600 and rfs["can"] is False
+                      and rfs["blocked"] is False and rfs["reason"] == "cooldown" and rfs["coinsSpent"] == 9 * 150
+                      and rfs["sold"] is False,
+                      "[%d] 갱신 10회(광고 1+코인 9) → 1시간 쿨다운 · 차단" % w, rfs)
+                rf2 = page.evaluate("""() => { Store.state.shopOffer.cooldownUntil = Date.now() - 1; Store.addCoins(500); Store.save();
+                  const s = Store.shopOfferState(); const r = Store.shopOfferRefresh('coin'); return { cd: s.cooldownLeft, can: s.canRefresh, ok: r.ok }; }""")
+                check(rf2["cd"] == 0 and rf2["can"] is True and rf2["ok"], "[%d] 1시간 후 갱신 재개" % w, rf2)
+                # ── 11-c) v1.7.2 #7777 — 퀴즈 패스 40단계 · 월간 시즌 초기화 / #7799 받을 보상 개수 ──
+                ps = page.evaluate("""() => { Store.state.passSeason = ''; Store.state.passPts = 0; Store.state.passFree = [];
+                  Store.state.passPaid = []; Store.state.passPremium = false; Store.save();
+                  const s0 = Store.passState();
+                  Store.addPassPts(90); const s = Store.passState(); const cl = Store.passClaimable();
+                  const all = Store.claimAllPass(); const clAfter = Store.passClaimable();
+                  Store.state.passSeason = '2000-01'; Store.state.passPts = 250; Store.state.passFree = [1];
+                  Store.state.passPaid = [1]; Store.state.passPremium = true; Store.save();
+                  const rs = Store.passState();
+                  return { max: s0.max, lv0: s0.level, lv: s.level, pts: s.pts, season: s.season, label: s.seasonLabel,
+                           range: s.range, dday: s.dday, cl: cl, claimed: all.count, clAfter: clAfter,
+                           resetPts: rs.pts, resetPrem: rs.premium, resetFree: Store.state.passFree.length,
+                           resetPaid: Store.state.passPaid.length, resetSeason: rs.season }; }""")
+                check(ps["max"] == 40 and ps["lv0"] == 1 and ps["lv"] == 10 and ps["pts"] == 90,
+                      "[%d] 퀴즈 패스 40단계 · 패스 포인트로 단계 상승" % w, ps)
+                check("년" in ps["label"] and "월 시즌" in ps["label"] and "~" in ps["range"] and ps["dday"] >= 0,
+                      "[%d] 월간 시즌 표시(시즌명·기간·D-day)" % w, ps)
+                check(ps["cl"] >= 1 and ps["claimed"] == ps["cl"] and ps["clAfter"] == 0,
+                      "[%d] 받을 보상 개수 · 모두 받기" % w, ps)
+                check(ps["resetPts"] == 0 and ps["resetPrem"] is False and ps["resetFree"] == 0 and ps["resetPaid"] == 0
+                      and ps["resetSeason"] != "2000-01",
+                      "[%d] 달 바뀜 → 새 시즌 초기화(포인트·수령·프리미엄)" % w, ps)
+                page.evaluate("() => App.go('bag')")
                 page.evaluate("() => App.go('bag')")
                 page.wait_for_timeout(320)
                 check(page.locator(".bg-slot").count() >= 0, "[%d] 가방 화면 열림" % w)
@@ -970,7 +1030,9 @@ def main():
                   return { out: out, drops: Store.drops() };
                 }""")
                 chars = chest["out"]
-                check(all(c and 1 <= c["pieces"] <= 3 for c in chars), "[%d] 상자에서 조각 1~3개" % w, chars[:2])
+                check(all(c and 10 <= c["pieces"] <= 12 for c in chars), "[%d] 초월 상자에서 조각 10~12개(#7732)" % w, chars[:2])
+                check(all(c and c["rarity"] in ("rare", "epic", "legend", "myth") for c in chars),
+                      "[%d] 초월 상자는 희귀~초월 등급만(#7732)" % w, chars[:2])
                 check(all(c and c["need"] in (10, 20, 30, 40, 50) for c in chars), "[%d] 조각은 등급별 캐릭터" % w, chars[:2])
                 check(any((c or {}).get("shards", 0) > 0 for c in chars), "[%d] 조각이 S.shards 에 누적" % w, [c and c["shards"] for c in chars])
                 ui = page.evaluate("""() => {

@@ -20,6 +20,7 @@ var App = (function () {
     summary: null,
     fullOpen: false,
     pendingBuy: null,
+    pendingOffer: null,
     afterUpdate: null,
     summonResult: null,
     charSel: null,
@@ -1029,7 +1030,13 @@ var App = (function () {
       case 'pass:claim':
         var pr = Store.claimPass(+d.tier, d.paid === '1');
         if (pr.ok) { Sound.pop(); UI.toast('보상을 받았어요'); render(); if (window.Sync && Sync.pushUser) Sync.pushUser(); }
-        else UI.toast(pr.reason === 'premium' ? '프리미엄 패스가 필요해요' : (pr.reason === 'level' ? '레벨이 더 올라야 열려요' : '이미 받았어요'));
+        else UI.toast(pr.reason === 'premium' ? '프리미엄 패스가 필요해요' : (pr.reason === 'level' ? '패스 포인트가 더 쌓여야 열려요' : '이미 받았어요'));
+        break;
+      /* v1.7.2 #7799 — 받을 수 있는 패스 보상 모두 받기 */
+      case 'pass:claimall':
+        var car = Store.claimAllPass();
+        if (car.ok) { Sound.pop(); render(); UI.toast(car.count + '개 보상을 받았어요'); if (window.Sync && Sync.pushUser) Sync.pushUser(); }
+        else UI.toast('받을 수 있는 보상이 없어요');
         break;
       case 'pass:premium':
         confirmSheet({
@@ -1044,6 +1051,63 @@ var App = (function () {
         if (window.Sync && Sync.pushUser) Sync.pushUser();
         break;
       case 'shop:open': go('shop'); break;
+      /* v1.7.2 #7750 — 타일을 누르면 결제 수단 고르기 시트 */
+      case 'shop:tile': UI.sheet(Screens.shopSheet(d.id)); break;
+      /* v1.7.2 #7764 — 오늘의 특정 캐릭터 조각 3칸 · 갱신 */
+      case 'shop:offer': UI.sheet(Screens.shopOfferSheet(d.i)); break;
+      case 'shop:offerrefresh': UI.sheet(Screens.shopRefreshSheet()); break;
+      case 'shop:offerrefreshok': {
+        var how = d.how === 'ad' ? 'ad' : 'coin';
+        if (how === 'ad') {
+          UI.bridge.rewarded('shoprefresh', function (ok) {
+            if (!ok) { UI.toast('광고를 끝까지 봐야 갱신할 수 있어요'); return; }
+            var rr = Store.shopOfferRefresh('ad');
+            UI.closeSheet(true); render();
+            if (rr.ok) UI.toast('새 캐릭터 조각 3칸으로 갱신했어요');
+            else UI.toast(rr.reason === 'cooldown' ? ('갱신 대기 중이에요 · ' + Store.mmss(rr.left || 0) + ' 뒤에 다시') : '갱신하지 못했어요');
+          });
+        } else {
+          var rr = Store.shopOfferRefresh('coin');
+          if (rr.ok) { Sound.pop(); UI.closeSheet(true); render(); UI.toast('새 캐릭터 조각 3칸으로 갱신했어요'); }
+          else if (rr.reason === 'coins') UI.toast('코인이 모자라요 · ' + Number(rr.need || 0).toLocaleString('ko-KR') + '코인 필요');
+          else if (rr.reason === 'cooldown') UI.toast('갱신 대기 중이에요 · ' + Store.mmss(rr.left || 0) + ' 뒤에 다시');
+          else UI.toast('갱신하지 못했어요');
+        }
+        break;
+      }
+      case 'shop:offerbuy': {
+        var of = Store.shopOfferList().filter(function (x) { return x.i === Number(d.i); })[0];
+        if (!of) break;
+        var om = d.method === 'krw' ? 'krw' : 'coin';
+        confirmSheet({
+          title: of.name + ' 조각 ' + of.n + '개',
+          body: (om === 'coin' ? ('코인 ' + Number(of.coin).toLocaleString('ko-KR')) : ('₩' + Number(of.krw).toLocaleString('ko-KR'))) +
+            ' · ' + (of.unlocked ? ('Lv.' + of.lv + ' 캐릭터의 레벨업 조각') : '캐릭터 해금 조각') +
+            '\n1회 구매 상품이에요.' + (om === 'krw' ? '\n스토어 등록 전이라 테스트 구매로 동작해요.' : ''),
+          ok: om === 'coin' ? '코인으로 구매' : '현금으로 구매',
+          act: 'shop:offerbuyok'
+        });
+        state.pendingOffer = { i: Number(d.i), method: om };
+        break;
+      }
+      case 'shop:offerbuyok': {
+        var po = state.pendingOffer || {};
+        var ob = Store.buyShopOffer(po.i, po.method);
+        UI.closeSheet(true);
+        if (ob.ok) {
+          Sound.pop();
+          render();
+          if (ob.method === 'krw') {
+            if (window.Remote && Remote.stat) Remote.stat('iap', { product: 'offer_' + ob.offer.id, krw: ob.krw, platform: (window.AndroidBridge && AndroidBridge.appVersion) ? 'android' : 'web' });
+            if (window.Analytics) Analytics.event('purchase', { product: 'offer_' + ob.offer.id, value: ob.krw, currency: 'KRW' });
+          }
+          UI.toast(ob.offer.name + ' 조각 ' + ob.offer.n + '개를 받았어요');
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        } else if (ob.reason === 'coins') UI.toast('코인이 모자라요 · ' + Number(ob.need || 0).toLocaleString('ko-KR') + '코인 필요');
+        else if (ob.reason === 'sold') UI.toast('오늘은 이미 구매했어요 · 갱신하면 다시 살 수 있어요');
+        else UI.toast('구매하지 못했어요');
+        break;
+      }
       case 'shop:buy': {
         var prod = Store.shopItems().filter(function (x) { return x.id === d.id; })[0];
         if (!prod) break;
