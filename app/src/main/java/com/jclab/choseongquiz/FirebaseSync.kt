@@ -323,8 +323,20 @@ object FirebaseSync {
             }
             if (inv.isNotEmpty()) doc["items"] = inv
         }
+        val ref = db.collection("users").document(uid)
         runCatching {
-            db.collection("users").document(uid).set(doc, SetOptions.merge())
+            ref.set(doc, SetOptions.merge())
+                .addOnFailureListener { e ->
+                    Log.w(TAG, "users 쓰기 실패: ${e.message}")
+                    /* v1.8.7 — 콘솔 규칙이 아직 새 필드(shopOffer·results)를 모르면 hasOnly 때문에
+                       문서 쓰기 전체가 거부된다. 그때는 핵심 필드만 다시 써서 진행도 동기화를 지킨다. */
+                    val core = HashMap(doc)
+                    core.remove("shopOffer")
+                    core.remove("results")
+                    core.remove("letters")
+                    ref.set(core, SetOptions.merge())
+                        .addOnFailureListener { e2 -> Log.w(TAG, "users 핵심 필드 쓰기 실패: ${e2.message}") }
+                }
         }.onFailure { Log.w(TAG, "users 쓰기 실패: ${it.message}") }
     }
 

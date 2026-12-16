@@ -129,8 +129,17 @@ var WebAuth = (function () {
   function pushUser(payload) {
     if (!mods || !user) return Promise.resolve(false);
     var data = Object.assign({}, payload || {}, { uid: user.uid, email: user.email || '', updatedAt: Date.now() });
-    return mods.db.setDoc(mods.db.doc(db, 'users', user.uid), data, { merge: true })
-      .then(function () { return true; }).catch(function () { return false; });
+    var ref = mods.db.doc(db, 'users', user.uid);
+    return mods.db.setDoc(ref, data, { merge: true })
+      .then(function () { return true; })
+      .catch(function () {
+        /* v1.8.7 — Firestore 규칙이 아직 새 필드(shopOffer·results)를 모르면 문서 쓰기 전체가
+           거부되어 진행도까지 못 올라간다. 기본 필드만으로 한 번 더 시도해 핵심 동기화를 지킨다. */
+        var core = Object.assign({}, data);
+        delete core.shopOffer; delete core.results; delete core.letters;
+        return mods.db.setDoc(ref, core, { merge: true })
+          .then(function () { return true; }).catch(function () { return false; });
+      });
   }
 
   /** 로그인 사용자의 users/{uid} 를 읽어 앱 상태에 반영 */
