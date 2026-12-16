@@ -1936,16 +1936,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.8.5", "APP_VERSION 1.8.5", pv)
-            check(pv["tag"] == "1.8.5", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.5", pv)
+            check(pv["ver"] == "1.8.6", "APP_VERSION 1.8.6", pv)
+            check(pv["tag"] == "1.8.6", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.6", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.8.5" in html and "APP_VERSION_TAG = '1.8.5'" in html,
-                      "프리페치 자산·태그 쿼리 1.8.5 — %s" % rel)
+                check("prefetch.js?v=1.8.6" in html and "APP_VERSION_TAG = '1.8.6'" in html,
+                      "프리페치 자산·태그 쿼리 1.8.6 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {
@@ -2339,23 +2339,16 @@ def main():
             nd0 = page.evaluate("() => [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n)")
             box = page.locator('.gmapwrap').bounding_box()
             # v1.7.8 #8567 — 드래그 방향 반전: 오른쪽(dx>0) → 과거(1단계) 쪽, 왼쪽(dx<0) → 현재 쪽
-            page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5)
-            page.mouse.down()
-            page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5, steps=8)
-            page.mouse.up()
+            # v1.8.6 — 40px 짧은 스와이프는 1단계씩(44px당 1단계 · 28px 이상)
+            _sx = box["x"] + box["width"] * 0.25; _sy = box["y"] + box["height"] * 0.5
+            page.mouse.move(_sx, _sy); page.mouse.down(); page.mouse.move(_sx + 40, _sy, steps=6); page.mouse.up()
             page.wait_for_timeout(320)
             nd1 = page.evaluate("() => ({ nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n), off: App.mapOffset })")
-            page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5)
-            page.mouse.down()
-            page.mouse.move(box["x"] + box["width"] * 0.68, box["y"] + box["height"] * 0.5, steps=8)
-            page.mouse.up()
+            page.mouse.move(_sx, _sy); page.mouse.down(); page.mouse.move(_sx + 40, _sy, steps=6); page.mouse.up()
             page.wait_for_timeout(320)
             nd1b = page.evaluate("""() => ({ nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n), off: App.mapOffset,
               left1: (document.querySelector('.gnode[data-n="1"]') || { style: {} }).style.left || '' })""")
-            page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5)
-            page.mouse.down()
-            page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5, steps=8)
-            page.mouse.up()
+            page.mouse.move(_sx + 40, _sy); page.mouse.down(); page.mouse.move(_sx, _sy, steps=6); page.mouse.up()
             page.wait_for_timeout(320)
             nd2 = page.evaluate("() => ({ nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n), off: App.mapOffset })")
             check(nd0 == ["2", "3", "4"], "홈 지도 기본 노드: 현재 도전 단계 가운데(2·3·4)(#7964)", nd0)
@@ -2366,8 +2359,8 @@ def main():
             # v1.7.7 #8378·#8475 — touch-action:pan-y · 28px 스와이프 · 터치 이벤트 폴백 · 버튼(.gst) 위에서는 드래그 시작 안 함
             ta = page.evaluate("""() => { const cs = getComputedStyle(document.querySelector('.gmapwrap'));
               return { touchAction: cs.touchAction, userSelect: cs.userSelect || cs.webkitUserSelect }; }""")
-            check(ta["touchAction"] == "pan-y" and ta["userSelect"] == "none",
-                  "지도 .gmapwrap touch-action:pan-y · user-select:none(#8475)", ta)
+            check(ta["touchAction"] == "none" and ta["userSelect"] == "none",
+                  "지도 .gmapwrap touch-action:none(대각선 터치 취소 방지 v1.8.6) · user-select:none(#8475)", ta)
             # 28px 이상이면 이동 — 현재 off=1에서 왼쪽 32px 스와이프(dx<0) → 현재 쪽 복귀
             cy = box["y"] + box["height"] * 0.5
             x0 = box["x"] + box["width"] * 0.5
@@ -2387,6 +2380,63 @@ def main():
             sw2 = page.evaluate("() => ({ off: App.mapOffset, nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) })")
             check(sw2["off"] == 1 and sw2["nodes"] == ["1", "2", "3"],
                   "지도 오른쪽 32px 스와이프(28px 기준 · dx>0) → 1·2·3(#8475·#8567)", sw2)
+            # v1.8.6 — 5단계 이상에서 연속 드래그: 5→4→3→2→1, 다시 2→3→4→5 · 캐릭터가 현재 노드 위
+            page.evaluate("""() => { UI.closeSheet(true); Store.state.dailyStage = 4;
+              Store.state.dailyStageBest = { '1': 12, '2': 10, '3': 11, '4': 10 }; Store.state.days = {};
+              Store.save(); App.go('home', {replace:true}); }""")
+            page.wait_for_timeout(280)
+            cbox = page.locator('.gmapwrap').bounding_box(); ccx = cbox["x"] + cbox["width"] * 0.5; ccy = cbox["y"] + cbox["height"] * 0.5
+            trace = []
+            for _i in range(4):
+                page.mouse.move(ccx, ccy); page.mouse.down(); page.mouse.move(ccx + 40, ccy, steps=5); page.mouse.up()
+                page.wait_for_timeout(260)
+                trace.append(page.evaluate("""() => ({ off: App.mapOffset, nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n),
+                  hero: (document.querySelector('.ghero') || { style: {} }).style.left + ',' + (document.querySelector('.ghero') || { style: {} }).style.top,
+                  n1: (document.querySelector('.gnode[data-n=\"1\"]') || { style: {} }).style.left + ',' + (document.querySelector('.gnode[data-n=\"1\"]') || { style: {} }).style.top })"""))
+            backtrace = []
+            for _i in range(4):
+                page.mouse.move(ccx, ccy); page.mouse.down(); page.mouse.move(ccx - 40, ccy, steps=5); page.mouse.up()
+                page.wait_for_timeout(260)
+                backtrace.append(page.evaluate("() => ({ off: App.mapOffset, nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) })"))
+            check([t["off"] for t in trace] == [1, 2, 3, 4] and trace[3]["nodes"] == ["1", "2"],
+                  "v1.8.6 연속 드래그 4회 오른쪽 → 5→4→3→2→1단계까지 막힘없이 이동", trace)
+            check(trace[3]["hero"] == trace[3]["n1"] and trace[3]["n1"] == "47%,66%",
+                  "v1.8.6 1단계 도달 시 캐릭터가 1단계 노드 위에 자연스럽게 올라감", trace[3])
+            check([t["off"] for t in backtrace] == [3, 2, 1, 0] and backtrace[3]["nodes"] == ["4", "5", "6"],
+                  "v1.8.6 연속 드래그 4회 왼쪽 → 2→3→4→5단계로 복귀", backtrace)
+            # 거리만큼 한 번에: 현재(off0)에서 오른쪽으로 100px 한 번 → 100/44=2단계 과거(off 0→2)
+            page.mouse.move(ccx - 50, ccy); page.mouse.down(); page.mouse.move(ccx + 50, ccy, steps=6); page.mouse.up()
+            page.wait_for_timeout(300)
+            longsw = page.evaluate("() => ({ off: App.mapOffset, nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) })")
+            check(longsw["off"] == 2 and longsw["nodes"] == ["2", "3", "4"],
+                  "v1.8.6 100px 스와이프 한 번 → 거리만큼 2단계 이동(44px당 1단계)", longsw)
+            # touch 이벤트만으로 연속 두 번 → 두 칸 더 이동(다시 현재 쪽으로)
+            # (렌더로 DOM이 바뀌므로 두 번째 스와이프는 새 .gmapwrap 에서 시작 — 실기기와 같은 경로)
+            tsw = page.evaluate("""() => {
+              const swipe = (id) => {
+                const el = document.querySelector('.gmapwrap'); const r = el.getBoundingClientRect();
+                const y = r.top + r.height * 0.5, x0 = r.left + r.width * 0.62;
+                const fire = (type, x) => {
+                  const t = new Touch({ identifier: id, target: el, clientX: x, clientY: y });
+                  const end = type === 'touchend';
+                  el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true,
+                    touches: end ? [] : [t], targetTouches: end ? [] : [t], changedTouches: [t] }));
+                };
+                fire('touchstart', x0); fire('touchmove', x0 - 20); fire('touchmove', x0 - 50); fire('touchend', x0 - 50);
+                return App.mapOffset;
+              };
+              const first = swipe(71);
+              const second = swipe(72);
+              return { first, second, nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) };
+            }""")
+            page.wait_for_timeout(300)
+            check(tsw["first"] == 1 and tsw["second"] == 0 and page.evaluate("() => App.mapOffset") == 0,
+                  "v1.8.6 터치 이벤트만으로도 연속 두 번 드래그 → 두 칸 이동해 현재 단계 복귀", tsw)
+            page.evaluate("() => { UI.closeSheet(true); Store.state.dailyStage = 2; Store.state.dailyStageBest = { '1': 12, '2': 10 }; Store.save(); App.go('home', {replace:true}); }")
+            page.wait_for_timeout(250)
+            # 기존 터치 폴백 검사는 off=1 에서 시작한다
+            page.mouse.move(ccx, ccy); page.mouse.down(); page.mouse.move(ccx + 40, ccy, steps=5); page.mouse.up()
+            page.wait_for_timeout(280)
             # 터치 이벤트(TouchEvent)만으로도 스와이프 — WebView 폴백 경로(현재 off=1에서 왼쪽 스와이프 → 2·3·4)
             ts = page.evaluate("""() => {
               const el = document.querySelector('.gmapwrap');

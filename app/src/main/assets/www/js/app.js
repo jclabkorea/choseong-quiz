@@ -2034,13 +2034,19 @@ var App = (function () {
        실기기 WebView에서도 끌리도록 touch-action:pan-y(CSS) + 터치 이벤트 폴백을 둔다.
        28px 이상 가로 스와이프면 확실히 단계가 이동한다. */
     var MAP_SWIPE_MIN = 28;
-    var drag = { on: false, sx: 0, sy: 0, moved: false, src: '', id: null };
+    /* v1.8.6 — 손가락을 더 멀리 밀면 스와이프 거리만큼 여러 단계를 한 번에 이동한다.
+       32px 정도는 1단계, 88px 이상은 2단계, 132px 이상은 3단계 식(44px당 1단계).
+       짧게 여러 번 밀어도 1단계씩 계속 이동할 수 있다. */
+    var MAP_SWIPE_STEP = 44;
+    var drag = { on: false, sx: 0, sy: 0, moved: false, src: '', id: null, lastX: 0, lastY: 0 };
     function mapMaxOffset() { return Math.max(0, Store.dailyStageLevel() - 1); }
     function dragStart(x, y, src, id) {
       drag.on = true; drag.moved = false; drag.sx = x; drag.sy = y; drag.src = src; drag.id = id;
+      drag.lastX = x; drag.lastY = y;
     }
     function dragMove(x, y) {
       if (!drag.on) return;
+      drag.lastX = x; drag.lastY = y;
       var dx = x - drag.sx, dy = y - drag.sy;
       if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) drag.moved = true;
     }
@@ -2050,13 +2056,22 @@ var App = (function () {
       if (cancelled || !drag.moved) return;
       var dx = x - drag.sx, dy = y - drag.sy;
       if (Math.abs(dx) < MAP_SWIPE_MIN || Math.abs(dx) < Math.abs(dy)) return;
+      /* v1.8.6 — 이동 거리만큼 여러 단계를 한 번에. 28~43px은 1단계, 44px마다 한 단계씩 더.
+         v1.7.8 #8567 — 오른쪽(dx>0) → 과거(1단계 쪽), 왼쪽(dx<0) → 현재 단계 쪽 */
+      var steps = Math.max(1, Math.floor(Math.abs(dx) / MAP_SWIPE_STEP));
       var before = state.mapOffset;
-      /* v1.7.8 #8567 — 드래그 방향 반전: 오른쪽(dx>0) → 과거 단계(1단계 쪽) · 왼쪽(dx<0) → 현재 단계 쪽 */
-      if (dx > 0) state.mapOffset = Math.min(mapMaxOffset(), state.mapOffset + 1);
-      else state.mapOffset = Math.max(0, state.mapOffset - 1);
+      if (dx > 0) state.mapOffset = Math.min(mapMaxOffset(), state.mapOffset + steps);
+      else state.mapOffset = Math.max(0, state.mapOffset - steps);
       if (state.mapOffset !== before) {
         window.__mapSwipedAt = Date.now();
+        /* v1.8.6 — 스와이프 뒤 브라우저가 늦게 보내는 클릭은 손을 뗀 지점 근처에서만 삼킨다.
+           다른 노드를 바로 누르는 실제 탭은 시간과 무관하게 정상 동작한다. */
+        window.__mapSwipeEnd = { x: x, y: y, at: Date.now() };
         render();
+        var wrap = document.querySelector('.gmapwrap');
+        if (wrap) {
+          try { wrap.setAttribute('data-map-off', String(state.mapOffset)); } catch (e) {}
+        }
       }
     }
     function dragAllowedTarget(t) {
@@ -2070,6 +2085,9 @@ var App = (function () {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (!dragAllowedTarget(e.target)) return;
       dragStart(e.clientX, e.clientY, 'pointer', e.pointerId);
+      /* v1.8.6 — 손가락이 지도 밖으로 조금 벗어나거나 DOM 이 바뀌어도 pointerup/cancel 을
+         놓치지 않도록 포인터를 캡처한다(실기기 WebView 연속 드래그 끊김 방지). */
+      try { if (e.target && e.target.setPointerCapture) e.target.setPointerCapture(e.pointerId); } catch (err) {}
     });
     document.addEventListener('pointermove', function (e) {
       if (!drag.on || drag.src !== 'pointer') return;
@@ -2078,6 +2096,11 @@ var App = (function () {
     });
     document.addEventListener('pointerup', function (e) {
       if (drag.on && drag.src === 'pointer') dragFinish(e.clientX, e.clientY, false);
+      try { if (e.target && e.target.releasePointerCapture && e.target.hasPointerCapture && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId); } catch (err) {}
+    }, true);
+    document.addEventListener('lostpointercapture', function (e) {
+      /* 캡처가 사라진 채 up 을 놓친 경우에도 드래그가 영구히 남지 않게 */
+      if (drag.on && drag.src === 'pointer' && drag.id === e.pointerId) dragFinish(drag.lastX, drag.lastY, true);
     }, true);
     document.addEventListener('pointercancel', function (e) {
       if (drag.on && drag.src === 'pointer') dragFinish(e.clientX, e.clientY, true);
@@ -2110,7 +2133,9 @@ var App = (function () {
       if (drag.on && drag.src === 'touch') dragFinish(0, 0, true);
     }, true);
     document.addEventListener('click', function (e) {
-      if (window.__mapSwipedAt && Date.now() - window.__mapSwipedAt < 250) {
+      var sw = window.__mapSwipeEnd;
+      var lateSwipe = !!(sw && Date.now() - sw.at < 500 && Math.abs((e.clientX || 0) - sw.x) < 32 && Math.abs((e.clientY || 0) - sw.y) < 32);
+      if (lateSwipe || (window.__mapSwipedAt && Date.now() - window.__mapSwipedAt < 250)) {
         e.stopPropagation(); e.preventDefault();
       }
     }, true);

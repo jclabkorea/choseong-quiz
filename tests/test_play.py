@@ -636,10 +636,8 @@ def main():
                 dn0 = page.evaluate("() => [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n)")
                 box = page.locator('.gmapwrap').bounding_box()
                 # 오른쪽으로 밀면(dx>0) 과거 단계 쪽으로
-                page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5)
-                page.mouse.down()
-                page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5, steps=8)
-                page.mouse.up()
+                _px = box["x"] + box["width"] * 0.25; _py = box["y"] + box["height"] * 0.5
+                page.mouse.move(_px, _py); page.mouse.down(); page.mouse.move(_px + 40, _py, steps=6); page.mouse.up()
                 page.wait_for_timeout(320)
                 dn1 = page.evaluate("""() => {
                   const nodes = [].map.call(document.querySelectorAll('.gnode'), (e) => { const r = e.getBoundingClientRect(); return { n: e.dataset.n, l: r.left, r: r.right, t: r.top, b: r.bottom }; });
@@ -653,8 +651,8 @@ def main():
                 # v1.7.7 #8475 — touch-action:pan-y · 28px 기준 · 터치 이벤트 폴백 · .gst 위에서는 드래그 시작 안 함
                 ta = page.evaluate("""() => { const cs = getComputedStyle(document.querySelector('.gmapwrap'));
                   return { ta: cs.touchAction, us: cs.userSelect || cs.webkitUserSelect }; }""")
-                check(ta["ta"] == "pan-y" and ta["us"] == "none",
-                      "[%d] 지도 touch-action:pan-y · user-select:none(#8475)" % w, ta)
+                check(ta["ta"] == "none" and ta["us"] == "none",
+                      "[%d] 지도 touch-action:none(대각선 터치 취소 방지 v1.8.6) · user-select:none(#8475)" % w, ta)
                 cy = box["y"] + box["height"] * 0.5
                 x0 = box["x"] + box["width"] * 0.62
                 # 왼쪽으로 밀면(dx<0) 현재 쪽으로 복귀
@@ -681,10 +679,7 @@ def main():
                 check(tch1["off"] == 1 and tch1["ns"] == ["1", "2", "3"],
                       "[%d] 터치 이벤트 폴백으로 지도 오른쪽 스와이프 → 1·2·3(#8475·#8567)" % w, tch1)
                 # v1.7.8 #8567 — 오른쪽으로 한 번 더 밀면 1단계가 지도 가운데(POS[1])까지 온다
-                page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5)
-                page.mouse.down()
-                page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5, steps=8)
-                page.mouse.up()
+                page.mouse.move(_px, _py); page.mouse.down(); page.mouse.move(_px + 40, _py, steps=6); page.mouse.up()
                 page.wait_for_timeout(320)
                 dn1b = page.evaluate("""() => {
                   const nodes = [].map.call(document.querySelectorAll('.gnode'), (e) => { const r = e.getBoundingClientRect(); return { n: e.dataset.n, l: r.left, r: r.right, t: r.top, b: r.bottom, left: e.style.left }; });
@@ -694,6 +689,32 @@ def main():
                 }""")
                 check(dn1b["ns"] == ["1", "2"] and dn1b["off"] == 2 and dn1b["left1"] == "47%" and not dn1b["overlap"],
                       "[%d] 지도 오른쪽 드래그 한 번 더 → 1단계가 지도 가운데(POS[1])까지 · 빈 노드 없음 · 겹침 없음(#8567)" % w, dn1b)
+                # v1.8.6 — 5단계 이상 연속 드래그 5→1→5 · 캐릭터가 1단계 노드 위
+                page.evaluate("""() => { Store.state.dailyStage = 4; Store.state.dailyStageBest = { '1': 12, '2': 10, '3': 11, '4': 10 };
+                  Store.state.days = {}; Store.save(); App.go('home', {replace:true}); }""")
+                page.wait_for_timeout(240)
+                cb = page.locator('.gmapwrap').bounding_box(); mx = cb["x"] + cb["width"] * 0.5; my = cb["y"] + cb["height"] * 0.5
+                offs = []; offs_back = []; hero_ok = False
+                for _k in range(4):
+                    page.mouse.move(mx, my); page.mouse.down(); page.mouse.move(mx + 40, my, steps=5); page.mouse.up()
+                    page.wait_for_timeout(230); offs.append(page.evaluate("() => App.mapOffset"))
+                snap1 = page.evaluate("""() => ({ off: App.mapOffset, nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n),
+                  hero: (document.querySelector('.ghero') || { style: {} }).style.left + ',' + (document.querySelector('.ghero') || { style: {} }).style.top,
+                  n1: (document.querySelector('.gnode[data-n=\"1\"]') || { style: {} }).style.left + ',' + (document.querySelector('.gnode[data-n=\"1\"]') || { style: {} }).style.top })""")
+                hero_ok = snap1["hero"] == snap1["n1"] and snap1["n1"] == "47%,66%"
+                for _k in range(4):
+                    page.mouse.move(mx, my); page.mouse.down(); page.mouse.move(mx - 40, my, steps=5); page.mouse.up()
+                    page.wait_for_timeout(230); offs_back.append(page.evaluate("() => App.mapOffset"))
+                check(offs == [1, 2, 3, 4] and snap1["nodes"] == ["1", "2"] and hero_ok
+                      and offs_back == [3, 2, 1, 0],
+                      "[%d] v1.8.6 5단계에서 연속 드래그 5→4→3→2→1→2→3→4→5 · 캐릭터 1단계 위" % w,
+                      (offs, snap1, offs_back))
+                page.evaluate("() => { Store.state.dailyStage = 2; Store.state.dailyStageBest = { '1': 12, '2': 10 }; Store.state.days = {}; Store.save(); App.go('home', {replace:true}); }")
+                page.wait_for_timeout(240)
+                box = page.locator('.gmapwrap').bounding_box()
+                _px = box["x"] + box["width"] * 0.25; _py = box["y"] + box["height"] * 0.5
+                page.mouse.move(_px, _py); page.mouse.down(); page.mouse.move(_px + 40, _py, steps=6); page.mouse.up(); page.wait_for_timeout(260)
+                page.mouse.move(_px, _py); page.mouse.down(); page.mouse.move(_px + 40, _py, steps=6); page.mouse.up(); page.wait_for_timeout(260)
                 review(page, "home-drag", "[%d] 홈·지도 드래그(과거 단계)" % w)
                 page.click('.gnode[data-n="1"]')
                 page.wait_for_timeout(300)

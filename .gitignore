@@ -35,3 +35,6 @@ replay_pid*.log
 # 작업용 임시 파일
 tmp/
 tmp_*.py
+
+# Gradle 로컬 설정 폴더(문자 그대로 ?)
+?/.android/

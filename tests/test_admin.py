@@ -171,9 +171,9 @@ def main():
               and docs["plan"]["chars"] > 3000,
               "초성상식 기획: 좌측 목차(sticky) + 우측 본문 2단 · 첫 항목 활성", {k: docs["plan"][k] for k in ("tocPos","cols","firstOn","chars")})
         check(len(docs["planHas"]) == 16, "초성상식 기획 본문에 핵심 기획 16개 키워드", docs["planHas"])
-        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 44 and docs["devhist"]["secs"] == 44
-              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.8.5" and docs["devhist"]["badges"][1] == "v1.8.4" and docs["devhist"]["badges"][2] == "v1.8.3" and docs["devhist"]["badges"][-1] == "v1.0.0",
-              "개발 히스토리: v1.8.5~v1.0.0 버전 44개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
+        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 45 and docs["devhist"]["secs"] == 45
+              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.8.6" and docs["devhist"]["badges"][1] == "v1.8.5" and docs["devhist"]["badges"][2] == "v1.8.4" and docs["devhist"]["badges"][3] == "v1.8.3" and docs["devhist"]["badges"][-1] == "v1.0.0",
+              "개발 히스토리: v1.8.6~v1.0.0 버전 45개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
         check(len(docs["devHas"]) == 12, "개발 히스토리 본문 키워드", docs["devHas"])
         check(docs["relhist"]["title"] == "릴리즈 히스토리" and docs["relhist"]["toc"] == 3 and docs["relhist"]["secs"] == 3
               and docs["relhist"]["sameIds"] and len(docs["relHas"]) == 5,
@@ -378,8 +378,8 @@ def main():
               "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.9)")
         _adminhtml = (ROOT / "admin/index.html").read_text(encoding="utf-8")
         check('data-view="plan"' in _adminhtml and 'data-view="devhist"' in _adminhtml and 'data-view="relhist"' in _adminhtml
-              and "admin.css?v=1.8.5" in _adminhtml and "admin.js?v=1.8.5" in _adminhtml,
-              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.8.5")
+              and "admin.css?v=1.8.6" in _adminhtml and "admin.js?v=1.8.6" in _adminhtml,
+              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.8.6")
         # v1.7.7 — 홈 우상단 패스 버튼 이동/단계·보상 배지 · 왼쪽 퀵메뉴 8종 · 하단 타일 제거 · 지도 드래그 보강
         _screens = (ROOT / "app/src/main/assets/www/js/screens.js").read_text(encoding="utf-8")
         _gamecss = (ROOT / "app/src/main/assets/www/css/home-game.css").read_text(encoding="utf-8")
@@ -392,9 +392,10 @@ def main():
               and "'nav:rank', lbl: '내 등급'" in _screens and "gtiles" not in _screens
               and _screens.count("gqbtn") >= 1,
               "v1.7.7: 왼쪽 퀵메뉴 8종(오답노트·단어 도감·내 등급 통합) · 하단 3칸 타일 제거")
-        check("touch-action:pan-y" in _gamecss and "user-select:none" in _gamecss and "MAP_SWIPE_MIN = 28" in _appjs
-              and "t.closest('.gst')" in _appjs and "touchstart" in _appjs and "touchmove" in _appjs and "touchend" in _appjs,
-              "v1.7.7: 지도 드래그 touch-action:pan-y · 28px 스와이프 · .gst 제외 · 터치 폴백(#8475)")
+        check("touch-action:none" in _gamecss and "user-select:none" in _gamecss and "MAP_SWIPE_MIN = 28" in _appjs
+              and "MAP_SWIPE_STEP = 44" in _appjs and "t.closest('.gst')" in _appjs
+              and "touchstart" in _appjs and "touchmove" in _appjs and "touchend" in _appjs,
+              "v1.7.7·v1.8.6: 지도 드래그 touch-action:none · 28px 기준·44px당 1단계 · .gst 제외 · 터치 폴백(#8475)")
         check("퀵메뉴 8종" in _docs and "pass:pvpopen" in _docs and "pass:normalopen" in _docs and "받을 수 있는 보상 개수" in _docs,
               "v1.7.7: 관리자 기획 02절에 퀵메뉴 8종·우상단 패스 버튼 이동/배지 반영(#8014·#8060)")
         check("id: 'skipallads', name: '올인원 광고 스킵 패스'" in _store and "krw: 25000" in _store
