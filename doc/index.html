@@ -481,6 +481,34 @@ pre.code b{color:var(--ink);font-weight:600}
 .nmap td:first-child{white-space:nowrap}
 .nmap code{font-size:11px}
 @media (max-width:640px){.legend .go{font-size:12px}}
+
+/* --- 번호별 이동 경로 --- */
+.legend .go{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;margin-top:7px;padding:5px 9px;
+  border-radius:8px;background:var(--accent-wash);border:1px solid #D9E2FB;font-size:12.5px;line-height:1.55;color:#1E3A8A}
+.legend .go .k{flex:0 0 auto;font-size:10.5px;font-weight:800;letter-spacing:.02em;color:#fff;background:var(--accent);
+  border-radius:5px;padding:1px 6px;white-space:nowrap}
+.legend .go .v{flex:1 1 auto;min-width:0}
+.legend .go code{background:rgba(255,255,255,.85);border:1px solid #D9E2FB;padding:0 4px;border-radius:4px;color:#1E3A8A;font-size:11.5px}
+.legend .go.none{background:#F5F3ED;border-color:var(--line);color:var(--ink-2)}
+.legend .go.none .k{background:var(--ink-3)}
+.legend .go.none code{background:#fff;border-color:var(--line);color:var(--ink-2)}
+.nmap td:first-child{white-space:nowrap}
+.nmap code{font-size:11px}
+@media (max-width:640px){.legend .go{font-size:12px}}
+
+/* --- 번호별 이동 경로 --- */
+.legend .go{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;margin-top:7px;padding:5px 9px;
+  border-radius:8px;background:var(--accent-wash);border:1px solid #D9E2FB;font-size:12.5px;line-height:1.55;color:#1E3A8A}
+.legend .go .k{flex:0 0 auto;font-size:10.5px;font-weight:800;letter-spacing:.02em;color:#fff;background:var(--accent);
+  border-radius:5px;padding:1px 6px;white-space:nowrap}
+.legend .go .v{flex:1 1 auto;min-width:0}
+.legend .go code{background:rgba(255,255,255,.85);border:1px solid #D9E2FB;padding:0 4px;border-radius:4px;color:#1E3A8A;font-size:11.5px}
+.legend .go.none{background:#F5F3ED;border-color:var(--line);color:var(--ink-2)}
+.legend .go.none .k{background:var(--ink-3)}
+.legend .go.none code{background:#fff;border-color:var(--line);color:var(--ink-2)}
+.nmap td:first-child{white-space:nowrap}
+.nmap code{font-size:11px}
+@media (max-width:640px){.legend .go{font-size:12px}}
 </style>
 </head>
 <body>
@@ -971,7 +999,7 @@ pre.code b{color:var(--ink);font-weight:600}
 </section>
 
 <section class="spec" id="q04">
-  <div class="spec-head"><span class="code">Q04</span><h3>퀴즈 풀이 — 초성 · 4지선다</h3><p class="desc">문제는 활자로, 손이 닿는 곳에만 초성·정답 칸·음절 칩·도구를 둔다. 채점 후 해설 시트가 아래에서 올라온다. 번호 ①~⑪이 화면의 모든 버튼·기능을 가리킨다.</p></div>
+  <div class="spec-head"><span class="code">Q04</span><h3>퀴즈 풀이 — 초성 · 4지선다</h3><p class="desc">문제는 활자로, 손이 닿는 곳에만 초성·정답 칸·음절 칩·도구를 둔다. 채점 후 해설 시트가 아래에서 올라온다. 12문제를 모두 풀면 Q05(결과)로, 중도에 그만두면 Q02(홈)로 넘어간다. 번호 ①~⑪이 화면의 모든 버튼·기능을 가리킨다.</p></div>
   <div class="spec-body"><div class="phone-wrap"><div class="device"><span class="cam"></span><div class="screen"><div class="ui" style="background:#FDF8F0;color:#4A4038"><div class="sb" style="color:#4A4038"><span class="mono">9:41</span><span class="r" style="color:#4A4038">●●●</span></div>
 <div style="padding:2px 12px 0;display:flex;flex-direction:column;gap:7px;height:100%">
   <div style="display:flex;align-items:center;gap:7px">
@@ -1135,7 +1163,7 @@ pre.code b{color:var(--ink);font-weight:600}
     <div class="rel" style="border-radius:10px;background:#F4EFE6;border:1.5px dashed #E4DACA;padding:4px 2px;text-align:center"><span class="pin" data-n="9" style="left:auto;right:-6px;top:-6px">9</span><div style="font-size:9px;font-weight:900;color:#A99A88">+</div><div style="font-size:8px;font-weight:800;color:#A99A88">도감 40종</div></div>
   </div>
 </div>
-<div class="homebar" style="background-color:#4A4038"></div></div></div></div><div class="device-caption">캐릭터 — 등급별 쇼케이스 · 조각 게이지 · 레벨업 3수단 · 3열 카드 · 도감</div></div><div><ol class="legend"><li data-n="1"><b>1</b><div><div class="t">‹ 뒤로</div><div class="d">캐릭터 화면을 닫고 홈으로 돌아간다.</div><div class="c"><em>조건·예외</em>레벨업 시트가 열려 있으면 시트를 먼저 닫는다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q02(홈)로 이동 · <code>nav:home</code></span></div></div></li><li data-n="2"><b>2</b><div><div class="t">코인 잔액</div><div class="d">레벨업에 쓸 코인 잔액. 부족하면 코인 버튼이 잠긴다.</div><div class="c"><em>조건·예외</em>코인은 상점에서도 살 수 있다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q06(상점)으로 이동 · <code>shop:open</code></span></div></div></li><li data-n="3"><b>3</b><div><div class="t">쇼케이스</div><div class="d">장착 캐릭터의 등급 틴트 배경 · 얼굴 · 이름 · Lv.n / 100 · 능력치(점수% · 코인% · 대결 시간). 이름을 누르면 내가 지은 이름으로 바꾸는 시트가 열린다.</div><div class="c"><em>조건·예외</em>등급별 만렙 능력치: 노멀 20% · 희귀 40% · 에픽 60% · 전설 70% · 초월 80%, 추가 시간 +1/+3/+6/+9/+12초. Lv.1부터 차이가 난다.</div><div class="go"><span class="k">이동 →</span><span class="v">이름을 탭하면 이름 변경 시트가 이 화면 위로 열린다(이동 없음) · 그 밖에는 표시 전용</span></div></div></li><li data-n="4"><b>4</b><div><div class="t">조각 게이지</div><div class="d">레벨업에 필요한 조각 진행도(예: 7 / 9). 필요 조각은 Lv.1→2 = 2개, 5레벨마다 +1 → Lv.96→100 = 21개.</div><div class="c"><em>조건·예외</em>Lv.100이면 게이지가 만렙 표시로 바뀌고 레벨업 3버튼이 잠긴다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용</span></div></div></li><li data-n="5"><b>5</b><div><div class="t">코인 레벨업</div><div class="d">조각과 코인으로 레벨업한다. 코인 비용 = 240 + 150L + 12L².</div><div class="c"><em>조건·예외</em>반드시 조각이 모여 있어야 한다(현금·광고는 코인만 면제).</div><div class="go none"><span class="k">이동 없음</span><span class="v">그 자리에서 Lv.n → Lv.n+1(<code>char:levelup</code>)</span></div></div></li><li data-n="6"><b>6</b><div><div class="t">현금 레벨업 (₩1,200)</div><div class="d">코인 대신 현금 ₩1,200으로 코인 몫만 면제한다(테스트 결제). 조각은 똑같이 든다.</div><div class="c"><em>조건·예외</em>스토어 등록 전에는 테스트 구매로 즉시 지급.</div><div class="go none"><span class="k">이동 없음</span><span class="v">확인 시트 뒤 레벨업(<code>char:cash</code>)</span></div></div></li><li data-n="7"><b>7</b><div><div class="t">광고 레벨업 (4/5)</div><div class="d">보상형 광고로 코인 몫을 면제한다. 하루 5회까지.</div><div class="c"><em>조건·예외</em>5회를 다 쓰면 버튼이 “내일 다시”로 바뀐다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">광고 뒤 레벨업(<code>char:adlevel</code>)</span></div></div></li><li data-n="8"><b>8</b><div><div class="t">보유 · 컬렉션 3열 카드</div><div class="d">40종 캐릭터를 3열 카드로. 각 카드에 등급 틴트 · 얼굴 · 이름 · Lv · 조각 게이지. 레벨업 가능하면 초록 ▲가 뜨고, 미보유는 잠금(흐림)으로 보인다.</div><div class="c"><em>조건·예외</em>카드를 누르면 위 쇼케이스가 그 캐릭터로 바뀐다(이 화면 안에서 상태만 바뀐다).</div><div class="go none"><span class="k">이동 없음</span><span class="v">쇼케이스가 바뀐다(<code>char:pick</code>)</span></div></div></li><li data-n="9"><b>9</b><div><div class="t">도감 40종</div><div class="d">모든 캐릭터를 등급별로 모아 보는 캐릭터 도감. 미보유 캐릭터도 실루엣과 해금 조건을 보여 준다.</div><div class="c"><em>조건·예외</em>받을 수 있는 보상·새 캐릭터가 있으면 카드에 배지가 붙는다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q07(캐릭터 도감, 별도 화면)로 이동 · <code>nav:dex</code></span></div></div></li></ol></div></div>
+<div class="homebar" style="background-color:#4A4038"></div></div></div></div><div class="device-caption">캐릭터 — 등급별 쇼케이스 · 조각 게이지 · 레벨업 3수단 · 3열 카드 · 도감</div></div><div><ol class="legend"><li data-n="1"><b>1</b><div><div class="t">‹ 뒤로</div><div class="d">캐릭터 화면을 닫고 홈으로 돌아간다.</div><div class="c"><em>조건·예외</em>레벨업 시트가 열려 있으면 시트를 먼저 닫는다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q02(홈)로 이동 · <code>nav:home</code></span></div></div></li><li data-n="2"><b>2</b><div><div class="t">코인 잔액</div><div class="d">레벨업에 쓸 코인 잔액. 부족하면 코인 버튼이 잠긴다.</div><div class="c"><em>조건·예외</em>코인은 상점에서도 살 수 있다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q06(상점)으로 이동 · <code>shop:open</code></span></div></div></li><li data-n="3"><b>3</b><div><div class="t">쇼케이스</div><div class="d">장착 캐릭터의 등급 틴트 배경 · 얼굴 · 이름 · Lv.n / 100 · 능력치(점수% · 코인% · 대결 시간). 이름을 누르면 내가 지은 이름으로 바꾸는 시트가 열린다.</div><div class="c"><em>조건·예외</em>등급별 만렙 능력치: 노멀 20% · 희귀 40% · 에픽 60% · 전설 70% · 초월 80%, 추가 시간 +1/+3/+6/+9/+12초. Lv.1부터 차이가 난다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">이름을 탭하면 이름 변경 시트가 이 화면 위로 열린다. 그 밖에는 표시 전용</span></div></div></li><li data-n="4"><b>4</b><div><div class="t">조각 게이지</div><div class="d">레벨업에 필요한 조각 진행도(예: 7 / 9). 필요 조각은 Lv.1→2 = 2개, 5레벨마다 +1 → Lv.96→100 = 21개.</div><div class="c"><em>조건·예외</em>Lv.100이면 게이지가 만렙 표시로 바뀌고 레벨업 3버튼이 잠긴다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용</span></div></div></li><li data-n="5"><b>5</b><div><div class="t">코인 레벨업</div><div class="d">조각과 코인으로 레벨업한다. 코인 비용 = 240 + 150L + 12L².</div><div class="c"><em>조건·예외</em>반드시 조각이 모여 있어야 한다(현금·광고는 코인만 면제).</div><div class="go none"><span class="k">이동 없음</span><span class="v">그 자리에서 Lv.n → Lv.n+1(<code>char:levelup</code>)</span></div></div></li><li data-n="6"><b>6</b><div><div class="t">현금 레벨업 (₩1,200)</div><div class="d">코인 대신 현금 ₩1,200으로 코인 몫만 면제한다(테스트 결제). 조각은 똑같이 든다.</div><div class="c"><em>조건·예외</em>스토어 등록 전에는 테스트 구매로 즉시 지급.</div><div class="go none"><span class="k">이동 없음</span><span class="v">확인 시트 뒤 레벨업(<code>char:cash</code>)</span></div></div></li><li data-n="7"><b>7</b><div><div class="t">광고 레벨업 (4/5)</div><div class="d">보상형 광고로 코인 몫을 면제한다. 하루 5회까지.</div><div class="c"><em>조건·예외</em>5회를 다 쓰면 버튼이 “내일 다시”로 바뀐다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">광고 뒤 레벨업(<code>char:adlevel</code>)</span></div></div></li><li data-n="8"><b>8</b><div><div class="t">보유 · 컬렉션 3열 카드</div><div class="d">40종 캐릭터를 3열 카드로. 각 카드에 등급 틴트 · 얼굴 · 이름 · Lv · 조각 게이지. 레벨업 가능하면 초록 ▲가 뜨고, 미보유는 잠금(흐림)으로 보인다.</div><div class="c"><em>조건·예외</em>카드를 누르면 위 쇼케이스가 그 캐릭터로 바뀐다(이 화면 안에서 상태만 바뀐다).</div><div class="go none"><span class="k">이동 없음</span><span class="v">쇼케이스가 바뀐다(<code>char:pick</code>)</span></div></div></li><li data-n="9"><b>9</b><div><div class="t">도감 40종</div><div class="d">모든 캐릭터를 등급별로 모아 보는 캐릭터 도감. 미보유 캐릭터도 실루엣과 해금 조건을 보여 준다.</div><div class="c"><em>조건·예외</em>받을 수 있는 보상·새 캐릭터가 있으면 카드에 배지가 붙는다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q07(캐릭터 도감, 별도 화면)로 이동 · <code>nav:dex</code></span></div></div></li></ol></div></div>
 </section>
 
 <section class="spec" id="q08">
