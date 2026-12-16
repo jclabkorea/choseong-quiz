@@ -26,7 +26,7 @@
     <!-- ── 푸시 알림 채널 ── -->
     <string name="notification_channel_id" translatable="false">choseong_notice</string>
     <string name="notification_channel_name">초성상식 알림</string>
-    <string name="notification_channel_desc">오늘의 10문제와 새 소식을 알려 드려요</string>
+    <string name="notification_channel_desc">오늘의 퀴즈와 새 소식을 알려 드려요</string>
     <string name="notification_default_title">초성상식</string>
 
     <!-- ── 앱 접근 권한 안내 팝업 (최초 1회) ── -->
@@ -37,7 +37,7 @@
     <string name="perm_req_desc">별도 필수 권한 없이 이용할 수 있습니다.</string>
     <string name="perm_opt_label">선택 권한</string>
     <string name="perm_opt_value">알림</string>
-    <string name="perm_opt_desc">오늘의 10문제 알림, 공지 및 이벤트 푸시 수신에 사용합니다. (허용하지 않아도 게임 이용 가능)</string>
-    <string name="perm_cancel">취소</string>
+    <string name="perm_opt_desc">오늘의 퀴즈와 공지, 이벤트 소식을 알려 드려요. 알림 없이도 게임을 이용할 수 있으며 설정에서 언제든 켤 수 있어요.</string>
+    <string name="perm_cancel">나중에</string>
     <string name="perm_confirm">확인</string>
 </resources>

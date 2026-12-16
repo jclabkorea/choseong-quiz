@@ -70,7 +70,13 @@ var App = (function () {
     else if (state.screen === 'shop') html = Screens.shop();
     else if (state.screen === 'profile') html = Screens.profile();
     else if (state.screen === 'rank') html = Screens.rank();
-    else if (state.screen === 'settings') html = Screens.settings();
+    else if (state.screen === 'settings') {
+      if (UI.bridge.native && window.AndroidBridge.notificationOptedIn) {
+        var enabled = !!window.AndroidBridge.notificationOptedIn();
+        if (Store.state.settings.notify !== enabled) Store.setSetting('notify', enabled);
+      }
+      html = Screens.settings();
+    }
     else if (state.screen === 'mailbox') html = Screens.mailbox();
     else if (state.screen === 'bag') html = Screens.bag();
     else if (state.screen === 'summon') html = Screens.summon();
@@ -1667,17 +1673,16 @@ var App = (function () {
 
       /* 설정 */
       case 'set:notify':
+        if (!Store.state.settings.notify && UI.bridge.native) {
+          // 시스템 결과가 돌아오기 전에는 켜짐으로 표시하거나 구독하지 않는다.
+          UI.bridge.requestNotify();
+          break;
+        }
         var on = !Store.state.settings.notify;
         Store.setSetting('notify', on);
+        if (!on) UI.bridge.setTopics(false);
         render();
-        if (on) {
-          UI.bridge.requestNotify();
-          UI.bridge.setTopics(true);
-          UI.toast('알림을 켰어요');
-        } else {
-          UI.bridge.setTopics(false);
-          UI.toast('알림을 껐어요');
-        }
+        UI.toast(on ? '알림을 켰어요' : '알림을 껐어요');
         break;
       case 'set:sound': Store.setSetting('sound', !Store.state.settings.sound); render(); if (Store.state.settings.sound) Sound.pop(); break;
       case 'set:vibrate': Store.setSetting('vibrate', !Store.state.settings.vibrate); render(); UI.bridge.vibrate(20); break;

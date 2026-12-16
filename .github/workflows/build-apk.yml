@@ -49,6 +49,18 @@ jobs:
       - name: 디버그 APK 빌드
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
+      # 서명 키는 러너에 전달하지 않는다. 릴리스 APK는 내려받아 별도로 서명한다.
+      - name: 릴리스 APK 빌드
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: 서명 전 릴리스 APK 보관
+        uses: actions/upload-artifact@v4
+        with:
+          name: choseong-quiz-unsigned-release
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 3
+
       - name: APK 업로드
         uses: actions/upload-artifact@v4
         with:

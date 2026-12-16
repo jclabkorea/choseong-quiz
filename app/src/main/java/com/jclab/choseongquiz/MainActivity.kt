@@ -160,14 +160,7 @@ class MainActivity : AppCompatActivity() {
                 "notification_permission",
                 Bundle().apply { putString("result", if (granted) "granted" else "denied") }
             )
-            runJs("window.ChoseongNative && window.ChoseongNative.onNotificationPermission($granted);")
-            if (granted) {
-                ChoseongFirebaseMessagingService.ensureChannel(this)
-                ChoseongFirebaseMessagingService.subscribeTopics(this)
-                toast("알림을 받을 수 있어요")
-            } else {
-                toast("알림을 끈 상태로 이용해요")
-            }
+            applyNotificationChoice(granted)
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -356,7 +349,7 @@ class MainActivity : AppCompatActivity() {
         FirebaseSync.logStat(this, "app_open", JSONObject().put("version", BuildConfig.VERSION_NAME))
 
         ChoseongFirebaseMessagingService.ensureChannel(this)
-        if (notificationsAllowed()) ChoseongFirebaseMessagingService.subscribeTopics(this)
+        if (notificationsEnabled()) ChoseongFirebaseMessagingService.subscribeTopics(this)
 
         // 원격 설정(config/app, config/daily_schedule, questions) → 웹에 적용. 실패해도 번들 문항으로 동작.
         FirebaseSync.load(this, onStatus = { ok, code ->
@@ -498,8 +491,8 @@ class MainActivity : AppCompatActivity() {
     /**
      * 최초 1회 "앱 접근 권한 안내" 팝업.
      *  · 창 배경은 투명으로 비우고, 루트 카드의 불투명 흰색 둥근 배경(bg_dialog_card)이 실제 배경이 된다.
-     *  · 버튼은 '취소'/'확인' 두 개뿐이며, 뒤로가기·바깥 터치로는 닫히지 않는다.
-     *  · '취소' → 앱 종료(다음 실행 때 다시 안내).  '확인' → 저장 후 Android 13+ 시스템 알림 권한 팝업.
+     *  · 버튼은 '나중에'/'확인' 두 개뿐이며, 뒤로가기·바깥 터치로는 닫히지 않는다.
+     *  · '나중에' → 권한 요청 없이 진행.  '확인' → 저장 후 Android 13+ 시스템 알림 권한 팝업.
      */
     private fun maybeShowPermissionGuide() {
         if (guideShown) return
@@ -528,10 +521,10 @@ class MainActivity : AppCompatActivity() {
             }
 
             view.findViewById<View>(R.id.btn_cancel).setOnClickListener {
-                // 앱 종료. perm_guide_shown 을 저장하지 않으므로 다음 실행 때 다시 안내가 뜬다.
-                logEvent("permission_guide", Bundle().apply { putString("action", "cancel") })
+                prefs.edit().putBoolean(KEY_PERM_GUIDE, true).apply()
+                logEvent("permission_guide", Bundle().apply { putString("action", "later") })
                 dialog.dismiss()
-                finishAffinity()
+                applyNotificationChoice(false)
             }
             view.findViewById<View>(R.id.btn_confirm).setOnClickListener {
                 prefs.edit().putBoolean(KEY_PERM_GUIDE, true).apply()
@@ -549,11 +542,19 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationsAllowed()) {
             notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            // 이미 허용됐거나 13 미만: 채널만 보장하고 웹에 상태를 알린다.
-            ChoseongFirebaseMessagingService.ensureChannel(this)
-            ChoseongFirebaseMessagingService.subscribeTopics(this)
-            runJs("window.ChoseongNative && window.ChoseongNative.onNotificationPermission(true);")
+            applyNotificationChoice(true)
         }
+    }
+
+    private fun notificationsEnabled(): Boolean =
+        ChoseongFirebaseMessagingService.topicsEnabled(this) &&
+            notificationsAllowed() && ChoseongFirebaseMessagingService.systemEnabled(this)
+
+    private fun applyNotificationChoice(requested: Boolean) {
+        val enabled = requested && notificationsAllowed() && ChoseongFirebaseMessagingService.systemEnabled(this)
+        if (enabled) ChoseongFirebaseMessagingService.subscribeTopics(this)
+        else ChoseongFirebaseMessagingService.unsubscribeTopics(this)
+        runJs("window.ChoseongNative && window.ChoseongNative.onNotificationPermission($enabled);")
     }
 
     /* ── 광고 ─────────────────────────────────────────────── */
@@ -794,10 +795,14 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun notificationEnabled(): Boolean = notificationsAllowed()
 
+        @JavascriptInterface
+        fun notificationOptedIn(): Boolean = notificationsEnabled()
+
         /** 설정 화면의 알림 스위치 — FCM 토픽(all_users, daily_quiz) 구독을 끄고 켜다. */
         @JavascriptInterface
-        fun setNotificationTopics(enabled: Boolean) = runOnUiThread {
-            if (enabled) ChoseongFirebaseMessagingService.subscribeTopics(this@MainActivity)
+        fun setNotificationTopics(enabled: Boolean) {
+            if (enabled && notificationsAllowed() && ChoseongFirebaseMessagingService.systemEnabled(this@MainActivity))
+                ChoseongFirebaseMessagingService.subscribeTopics(this@MainActivity)
             else ChoseongFirebaseMessagingService.unsubscribeTopics(this@MainActivity)
         }
 

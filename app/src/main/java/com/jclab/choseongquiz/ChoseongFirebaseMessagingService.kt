@@ -12,9 +12,9 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
 /**
- * ChoseongFirebaseMessagingService — 오늘의 10문제·공지 푸시.
+ * ChoseongFirebaseMessagingService — 오늘의 퀴즈·공지 푸시.
  *
- *  · onNewToken : 기기 토큰이 생기면 all_users / daily_quiz 토픽을 자동 구독한다.
+ *  · onNewToken : 알림을 선택한 기기만 토픽을 다시 구독한다.
  *  · onMessageReceived : 알림 채널(choseong_notice)을 만들고 알림을 띄운다. 탭하면 MainActivity 로 간다.
  *
  * 앱이 꺼져 있을 때 오는 "알림 메시지"는 FCM SDK가 매니페스트의
@@ -29,6 +29,16 @@ class ChoseongFirebaseMessagingService : FirebaseMessagingService() {
         const val TOPIC_DAILY = "daily_quiz"
         private const val PREFS = "choseong_remote"
         private const val KEY_TOPICS = "topics_subscribed"
+
+        fun topicsEnabled(context: Context): Boolean =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_TOPICS, false)
+
+        fun systemEnabled(context: Context): Boolean {
+            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            return manager.getNotificationChannel(CHANNEL_ID)?.importance != NotificationManager.IMPORTANCE_NONE
+        }
 
         /** 알림 채널은 앱을 켜 둔 상태에서도 필요하므로 한 번만 만들어 둔다. */
         fun ensureChannel(context: Context) {
@@ -68,11 +78,12 @@ class ChoseongFirebaseMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         super.onNewToken(token)
         ensureChannel(this)
-        subscribeTopics(this)
+        if (topicsEnabled(this) && systemEnabled(this)) subscribeTopics(this)
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
+        if (!topicsEnabled(this) || !systemEnabled(this)) return
         ensureChannel(this)
 
         val data = message.data

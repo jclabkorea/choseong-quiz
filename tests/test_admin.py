@@ -171,9 +171,9 @@ def main():
               and docs["plan"]["chars"] > 3000,
               "초성상식 기획: 좌측 목차(sticky) + 우측 본문 2단 · 첫 항목 활성", {k: docs["plan"][k] for k in ("tocPos","cols","firstOn","chars")})
         check(len(docs["planHas"]) == 16, "초성상식 기획 본문에 핵심 기획 16개 키워드", docs["planHas"])
-        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 39 and docs["devhist"]["secs"] == 39
-              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.8.0" and docs["devhist"]["badges"][1] == "v1.7.9" and docs["devhist"]["badges"][-1] == "v1.0.0",
-              "개발 히스토리: v1.8.0~v1.0.0 버전 39개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
+        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 40 and docs["devhist"]["secs"] == 40
+              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.8.1" and docs["devhist"]["badges"][1] == "v1.8.0" and docs["devhist"]["badges"][-1] == "v1.0.0",
+              "개발 히스토리: v1.8.1~v1.0.0 버전 40개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
         check(len(docs["devHas"]) == 12, "개발 히스토리 본문 키워드", docs["devHas"])
         check(docs["relhist"]["title"] == "릴리즈 히스토리" and docs["relhist"]["toc"] == 3 and docs["relhist"]["secs"] == 3
               and docs["relhist"]["sameIds"] and len(docs["relHas"]) == 5,
@@ -376,8 +376,8 @@ def main():
               "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.9)")
         _adminhtml = (ROOT / "admin/index.html").read_text(encoding="utf-8")
         check('data-view="plan"' in _adminhtml and 'data-view="devhist"' in _adminhtml and 'data-view="relhist"' in _adminhtml
-              and "admin.css?v=1.8.0" in _adminhtml and "admin.js?v=1.8.0" in _adminhtml,
-              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.8.0")
+              and "admin.css?v=1.8.1" in _adminhtml and "admin.js?v=1.8.1" in _adminhtml,
+              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.8.1")
         # v1.7.7 — 홈 우상단 패스 버튼 이동/단계·보상 배지 · 왼쪽 퀵메뉴 8종 · 하단 타일 제거 · 지도 드래그 보강
         _screens = (ROOT / "app/src/main/assets/www/js/screens.js").read_text(encoding="utf-8")
         _gamecss = (ROOT / "app/src/main/assets/www/css/home-game.css").read_text(encoding="utf-8")

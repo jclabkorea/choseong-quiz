@@ -3,7 +3,7 @@
   앱 접근 권한 안내 팝업 (최초 1회)
   · 루트에 불투명 흰색(#FFFFFF) 20dp 둥근 카드 배경을 반드시 준다.
     (창 배경은 코드에서 투명으로 비우고, 이 카드가 실제 배경이 된다 → 뒤 화면이 비쳐 글씨가 떠 보이지 않음)
-  · 버튼은 '취소'(왼쪽) / '확인'(오른쪽) 두 개만 둔다.
+  · 버튼은 '나중에'(왼쪽) / '확인'(오른쪽) 두 개만 둔다.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"

@@ -64,6 +64,9 @@ window.AndroidBridge = {
   vibrate: function (ms) { window.__calls.push(['vibrate', ms]); },
   shareText: function (t) { window.__calls.push(['share', t]); },
   openExternal: function (u) { window.__calls.push(['open', u]); },
+  notificationOptedIn: () => !!window.__notify,
+  requestNotificationPermission: () => window.__calls.push(['notifyRequest']),
+  setNotificationTopics: enabled => { window.__notify = enabled; window.__calls.push(['topics', enabled]); },
   appVersion: function () { return '1.4.0'; },
   authState: function () { return window.__auth || '{}'; },
   signInGoogle: function () { window.__calls.push(['signin']); },
@@ -124,6 +127,25 @@ def main():
 
             print("\n[앱 모드] 로그인된 사용자")
             check(page.is_visible(".gscr"), "로그인된 상태면 홈으로 바로")
+            notification = page.evaluate("""() => {
+              App.go('settings');
+              const toggle = () => document.querySelector('[data-act="set:notify"]').click();
+              const current = () => Store.state.settings.notify;
+              toggle();
+              const pending = !current() && __calls.some(c => c[0] === 'notifyRequest') &&
+                !__calls.some(c => c[0] === 'topics');
+              ChoseongNative.onNotificationPermission(false);
+              const denied = !current();
+              toggle();
+              window.__notify = true;
+              ChoseongNative.onNotificationPermission(true);
+              const allowed = current();
+              toggle();
+              const disabled = !current() && __calls.some(c => c[0] === 'topics' && !c[1]);
+              App.go('home', {replace:true});
+              return [pending, denied, allowed, disabled];
+            }""")
+            check(all(notification), "알림 요청 대기·거부·허용·구독 해제", notification)
             calls = page.evaluate("() => window.__calls")
             check(any(c[0] == "banner" and c[1] is True for c in calls), "홈에서 네이티브 배너 표시 요청", calls[:3])
             check(not page.is_visible(".adslot"), "웹 광고 자리(placeholder)는 숨는다")

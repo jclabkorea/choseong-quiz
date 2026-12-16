@@ -1,12 +1,12 @@
 # 초성상식(CHOSEONG QUIZ) — 작업 인수인계 · 프로젝트 가이드
 
 > 이 문서 하나만 읽고도 이 저장소를 이어서 개발·테스트·배포할 수 있도록 정리했습니다.
-> 기준 시점: **2026-12-16 · v1.8.0**. 챗지피티 등 외부 AI가 작업을 넘겨받을 때 이 파일을 먼저 읽으세요.
+> 기준 시점: **2026-12-16 · v1.8.1**. 챗지피티 등 외부 AI가 작업을 넘겨받을 때 이 파일을 먼저 읽으세요.
 
 ## 0. 한눈에
 
 - **서비스**: 초성·상식 퀴즈 게임 「초성상식」. 매일 12문제, 12개 주제, 1,700문항(+11·12단계 확장 팩 240문항), 40종 캐릭터 Lv.1~100, 4칸 보물상자, 40단계 월간 퀴즈 패스, 1:1 대결, 상점, 랭킹, 관리자 페이지.
-- **소유**: 박종철 · 제이씨랩(JC Lab) · 패키지 `com.jclab.choseongquiz` · 스토어 첫 등록 버전 **1.0.0 (versionCode 1)** · 웹 작업 번호 **v1.8.0**.
+- **소유**: 박종철 · 제이씨랩(JC Lab) · 패키지 `com.jclab.choseongquiz` · 스토어 첫 등록 버전 **1.0.0 (versionCode 1)** · 웹 작업 번호 **v1.8.1**.
 - **웹 게임(본체)**: `https://jclabkorea.github.io/choseong-quiz/` (저장소 루트 `index.html` → `app/src/main/assets/www/`를 base로 로드)
 - **관리자**: `https://jclabkorea.github.io/choseong-quiz/admin/` (`jclabkorea@gmail.com` Google 로그인)
 - **기획서·화면설계서**: `https://jclabkorea.github.io/choseong-quiz/doc/choseong-quiz-doc.html` (같은 내용이 `doc/index.html`에도 있음)
@@ -42,7 +42,7 @@ choseong-quiz/
 │   ├── index.html · admin.css · admin.js
 │   └── js/docs-data.js            # ★ ‘초성상식 기획’ plan.sections · ‘개발 히스토리’ dev.items · ‘릴리즈 히스토리’
 ├── doc/
-│   ├── choseong-quiz-doc.html     # ★ 기획·상세 화면설계서(v1.8.0 최신화 · 수정 시 필수 갱신)
+│   ├── choseong-quiz-doc.html     # ★ 기획·상세 화면설계서(v1.8.1 최신화 · 수정 시 필수 갱신)
 │   ├── index.html                 # 같은 문서의 Pages 디렉터리 인덱스 사본
 │   ├── HANDOFF.md                 # 이 문서
 │   ├── 기획서-2-출퇴근-상식초성퀴즈.md · 벤치마킹-퀴즈앱-50선-디자인분석.md · 전수감사-v1.6.3.md
@@ -80,7 +80,7 @@ choseong-quiz/
   4. `README.md` 맨 위 제목·화면 표기와 변경 요약 추가
   5. `admin/js/docs-data.js`의 `dev.items` 맨 위에 새 버전 항목, `dev.intro`의 버전 범위
 - **버전 이름 규칙**:
-  - 대화·작업에서 **`v1.8.0`** 처럼 부르는 번호 = 웹 배포 작업 번호(또는 관리자 문서 버전).
+  - 대화·작업에서 **`v1.8.1`** 처럼 부르는 번호 = 웹 배포 작업 번호(또는 관리자 문서 버전).
   - 플레이 스토어에 올리는 앱 버전 = **`1.0.0 (versionCode 1)`** 고정(첫 출시). 출시 후에는 스토어 출시 후 첫 웹 수정을 `1.0.1`, 네이티브 변경 APK를 `1.1.3 (versionCode 2)`처럼 versionCode +1. (자세한 표는 `docs-data.js`의 `releases`/릴리즈 히스토리와 기획서 11장)
 - **배포**: `git add` → `git commit` → `git push origin main` → GitHub Pages 자동 반영. 라이브 확인은 `https://jclabkorea.github.io/choseong-quiz/`에서 `window.APP_VERSION === 'x.y.z'` · HTTP 200 · 콘솔 오류 0.
 - **APK 빌드(네이티브 변경 시만)**: `./gradlew :app:assembleRelease`(서명 키 `keystore.properties`·`keystores/` — 커밋 금지, `.gitignore`). Firebase App Distribution에 `1.0.0 (1)`로 올라감. Play Console 등록은 아래 5번 외부 작업 완료 후.
@@ -110,7 +110,7 @@ python3 tests/test_native_bridge.py # AndroidBridge 계약(광고·알림·공�
 
 ### 라이브 검증 · 스크린샷
 - 라이브: `python3` + Playwright로 `https://jclabkorea.github.io/choseong-quiz/` 접속 → `await page.evaluate(() => window.APP_VERSION)` === 새 버전 · 콘솔 오류 0 · HTTP 200.
-- 스크린샷은 `/workspace/downloads/초성상식-<버전>-<화면>.png`로 저장(예: `초성상식-1.8.0-상점.png`, `초성상식-1.8.0-조각상세.png`).
+- 스크린샷은 `/workspace/downloads/초성상식-<버전>-<화면>.png`로 저장(예: `초성상식-1.8.1-상점.png`, `초성상식-1.8.1-조각상세.png`).
 
 ## 4. ★ 매 수정 시 필수 — 동시 갱신 3대 문서 체크리스트
 
@@ -140,7 +140,7 @@ python3 tests/test_native_bridge.py # AndroidBridge 계약(광고·알림·공�
 
 ## 6. 자주 쓰는 명령 · 주의사항
 
-- **작업 디렉터리**: `/workspace/choseong-quiz` (git 저장소). 커밋 메시지는 이전 커밋처럼 `v1.8.0 ...(#번호)` 형식으로 한 줄 요약.
+- **작업 디렉터리**: `/workspace/choseong-quiz` (git 저장소). 커밋 메시지는 이전 커밋처럼 `v1.8.1 ...(#번호)` 형식으로 한 줄 요약.
 - **푸시 전**: `git status --short`에 의도한 파일만 있는지 확인. `tmp_*`, `*.log`, `hs_err_pid*.log`, `tests/shots/*`(원하면), `keystore.properties`, `keystores/`, `local.properties` 등은 커밋하지 않는다.
 - **문자 인코딩**: 모든 파일 UTF-8. `admin/js/docs-data.js`는 ES 모듈(`export const DOCS_DATA = {...}`) — 문자열 안따옴표·줄바꿈 이스케이프를 깨지 않게 주의(수정 후 `test_admin.py`로 반드시 확인).
 - **CSS**: 담백한 파스텔 팔레트(크림 `#FDF8F0` · 민트 `#8FC3B4` · 살구 `#F0A987` · 보더 `#E4D2BC`, 아래 3px `#E3CEB4`). 하단 금융앱형 탭바·다크 네이비·네온·강제 전면 광고 금지.
