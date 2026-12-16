@@ -100,6 +100,17 @@ export const DOCS_DATA = {
             ]
           },
           {
+            "h": "관리자 지표 (v1.7.6)"
+          },
+          {
+            "list": [
+              "**실시간 동시 접속** — 앱이 열려 있는 동안 2분마다 `presence/{sessionId}`(`lastSeen` 서버 시각 · `ver` · `platform`)를 갱신하고 페이지를 닫을 때 삭제를 시도한다. 어드민 대시보드·이탈·수익화에 **현재 동시 접속 N명**(최근 3분 이내 `lastSeen`).",
+              "**누적 설치(첫 실행)** — 기기당 최초 1회만 `stats_daily.first_install`을 기록(`installedTracked` 플래그). 어드민에 **누적 설치(첫 실행) N명**과 Play Console 바로가기.",
+              "**미접속 14개 구간** — `users.lastSeen` 기준으로 10일 이상 · 20일 이상 · 1~11개월 이상 · 1년 이상(365일+) 미접속 사용자 수.",
+              "**Firestore 보안 규칙** — `presence`는 클라이언트 쓰기·삭제와 관리자 읽기, `stats_daily`는 `first_install`·`iap_skipallads` 필드를 허용한다."
+            ]
+          },
+          {
             "note": "v1.7.0에서 한 판이 10문제 → 12문제가 됐고, 화면 표기는 스테이지 ‘n단계’, 프로필·캐릭터 ‘Lv.n’으로 나눴다."
           }
         ]
@@ -858,8 +869,24 @@ export const DOCS_DATA = {
     ]
   },
   "dev": {
-    "intro": "스토어 출시 전 v1.0.0 ~ v1.7.5까지 버전별 적용·수정 내역입니다. git log 와 README.md 를 기준으로 정리했으며, 게임을 수정할 때마다 함께 갱신합니다(#8060).",
+    "intro": "스토어 출시 전 v1.0.0 ~ v1.7.6까지 버전별 적용·수정 내역입니다. git log 와 README.md 를 기준으로 정리했으며, 게임을 수정할 때마다 함께 갱신합니다(#8060).",
     "items": [
+      {
+        "version": "v1.7.6",
+        "date": "2026-12-16",
+        "kind": "웹 + 어드민 + 규칙 게시 · APK 재빌드 없음",
+        "title": "실시간 동시 접속(presence) · 누적 설치(첫 실행) · 미접속 14개 구간 · Firestore 규칙 게시",
+        "short": "실시간 동시 접속 · 누적 설치 · 미접속 14구간 · 규칙 게시",
+        "changes": [
+          "**실시간 동시 접속(#8243)**: 앱이 열려 있는 동안 2분마다 `presence/{sessionId}`에 `lastSeen`(서버 시각)·`ver`·`platform`을 갱신(`WebAuth.startPresence`). 숨김 탭에서는 건너뛰고, `pagehide`/`beforeunload` 때 문서를 지우려고 시도",
+          "어드민 **대시보드**와 **이탈·수익화**에 **현재 동시 접속 N명** 카드 — 최근 3분 이내 `lastSeen` 기준, `onSnapshot` 실시간 감시 + 30초마다 숫자 갱신",
+          "**누적 설치(첫 실행)(#8243)**: 기기당 최초 1회(`installedTracked` 플래그) `Remote.stat('first_install')` → `stats_daily.first_install`, `FirebaseSync.kt` `DAILY_FIELDS` 추가. 어드민에 `stats_daily.first_install` 합산 **누적 설치(첫 실행) N명**과 Play Console 바로가기",
+          "**미접속 14개 구간(#8257)**: `users.lastSeen` 기준 10일 이상 · 20일 이상 · 1~11개월 이상 · 1년 이상(365일+) 14구간별 미접속 사용자 수를 이탈·수익화 화면에 표시. `loadUsers` 의 100명 제한 제거",
+          "`users/{uid}.lastSeen` — 로그인·복원 시 `Sync.pushUser`로 오늘 날짜를 올리고, 앱을 날짜 넘겨 열어 둔 경우에도 presence 하트비트가 하루 1회 `lastSeen`을 갱신",
+          "**firestore.rules**: `presence/{sid}` 클라이언트 생성·수정·삭제/관리자 읽기, `stats_daily`에 `first_install`·`iap_skipallads` 허용 추가 → Firebase 콘솔에 직접 게시하고 Rules Playground·REST로 검증",
+          "회귀 검사 7종 갱신·통과 · `APP_VERSION` **1.7.6** · 웹 자산·문제 팩 쿼리 모두 `?v=1.7.6`(관리자 `admin.css`·`admin.js`·`docs-data.js` 포함)"
+        ]
+      },
       {
         "version": "v1.7.5",
         "date": "2026-12-16",

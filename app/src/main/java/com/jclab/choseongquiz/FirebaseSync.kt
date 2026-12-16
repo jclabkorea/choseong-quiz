@@ -368,7 +368,9 @@ object FirebaseSync {
     private val DAILY_FIELDS = setOf(
         "app_open", "home_view", "quiz_start", "answer", "correct", "wrong", "giveup",
         "hint_free", "hint_ad", "set_complete", "q1_done", "q10_done",
-        "ad_banner", "ad_interstitial", "ad_rewarded"
+        "ad_banner", "ad_interstitial", "ad_rewarded",
+        /* v1.7.6 — 누적 설치(첫 실행) — 기기당 최초 1회 */
+        "first_install"
     )
 
     /** 상점 상품 ID — stats_daily 에 상품별 결제 건수(iap_<id>)를 남길 때 쓴다(규칙 허용 목록과 같아야 함). */

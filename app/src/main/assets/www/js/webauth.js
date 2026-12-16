@@ -169,6 +169,88 @@ var WebAuth = (function () {
     return { available: available(), native: native(), signedIn: !!user, uid: user ? user.uid : '', email: user ? user.email : '', error: lastError, loaded: !!mods };
   }
 
+  /* ---------- v1.7.6 — 실시간 동시 접속(presence) 하트비트 ----------
+     앱이 열려 있는 동안 2분마다 presence/{sessionId} 에 { lastSeen(서버 시각), ver, platform } 만 갱신한다.
+     관리자만 읽고(규칙 isReader), 어드민은 최근 3분 이내 lastSeen 만 '현재 동시 접속'으로 센다.
+     페이지를 닫을 때(pagehide/beforeunload) 문서를 지우려고 시도하고, 실패해도 3분 뒤 자동으로 빠진다. */
+  var PRESENCE_INTERVAL = 120000;
+  var PRESENCE_KEY = 'choseong.presence.sid';
+  var presence = { sid: '', started: false, timer: null, last: 0, day: '', bound: false };
+
+  function presenceSid() {
+    if (presence.sid) return presence.sid;
+    var sid = '';
+    try { sid = sessionStorage.getItem(PRESENCE_KEY) || ''; } catch (e) {}
+    if (!sid) {
+      sid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      try { sessionStorage.setItem(PRESENCE_KEY, sid); } catch (e) {}
+    }
+    presence.sid = sid;
+    return sid;
+  }
+  function presencePlatform() {
+    return (window.AndroidBridge && typeof window.AndroidBridge.appVersion === 'function') ? 'android' : 'web';
+  }
+  function presenceVer() {
+    return String(window.APP_VERSION_TAG || (window.Screens && window.Screens.APP_VERSION) || window.APP_VERSION || '0');
+  }
+  function presencePayload(m) {
+    return { lastSeen: m.db.serverTimestamp(), ver: presenceVer(), platform: presencePlatform() };
+  }
+  /** 지금 바로 하트비트 1회(숨김 탭이면 force 없이는 건너뜀) */
+  function presenceBeat(force) {
+    if (!mods || !db) return Promise.resolve(false);
+    if (!force && typeof document !== 'undefined' && document.hidden) return Promise.resolve(false);
+    if (!presence.sid) presenceSid();
+    presence.last = Date.now();
+    return mods.db.setDoc(mods.db.doc(db, 'presence', presence.sid), presencePayload(mods), { merge: true })
+      .then(function () { return true; }).catch(function () { return false; });
+  }
+  /** 로그인 사용자가 날짜를 넘겨 앱을 열어 두었을 때도 users/{uid}.lastSeen 을 오늘로 갱신 */
+  function presenceSyncUserDay() {
+    try {
+      var today = (window.UI && UI.date && UI.date.today) ? UI.date.today() : new Date().toISOString().slice(0, 10);
+      var id = (window.Store && Store.identity) ? Store.identity() : null;
+      if (!id || !id.uid) { presence.day = ''; return false; }
+      if (presence.day === today) return false;
+      presence.day = today;
+      if (window.Sync && Sync.pushUser) Sync.pushUser(true);
+      return true;
+    } catch (e) { return false; }
+  }
+  /** 앱이 열린 뒤 한 번만 호출 — 2분 간격 하트비트 시작 */
+  function startPresence() {
+    if (!canRead() || presence.started) return presence.started;
+    presence.started = true;
+    load().then(function (m) {
+      presenceSid();
+      presenceBeat(true);
+      presenceSyncUserDay();
+      presence.timer = setInterval(function () {
+        if (document.hidden) return;
+        presenceBeat();
+        presenceSyncUserDay();
+      }, PRESENCE_INTERVAL);
+      if (!presence.bound && typeof document !== 'undefined') {
+        presence.bound = true;
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden && Date.now() - presence.last > 60000) { presenceBeat(true); presenceSyncUserDay(); }
+        });
+        var bye = function () {
+          try { if (presence.sid && db) m.db.deleteDoc(m.db.doc(db, 'presence', presence.sid)).catch(function () {}); } catch (e) {}
+        };
+        window.addEventListener('pagehide', bye);
+        window.addEventListener('beforeunload', bye);
+      }
+    }).catch(function () { presence.started = false; });
+    return true;
+  }
+  function stopPresence() {
+    if (presence.timer) clearInterval(presence.timer);
+    presence.timer = null;
+    presence.started = false;
+  }
+
   return {
     available: available,
     signIn: signIn,
@@ -180,6 +262,12 @@ var WebAuth = (function () {
     canRead: canRead,
     status: status,
     load: load,
+    startPresence: startPresence,
+    stopPresence: stopPresence,
+    presenceBeat: presenceBeat,
+    presenceSyncUserDay: presenceSyncUserDay,
+    presenceSid: presenceSid,
+    PRESENCE_INTERVAL: PRESENCE_INTERVAL,
     CONFIG: CONFIG
   };
 })();

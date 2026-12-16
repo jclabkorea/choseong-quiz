@@ -182,6 +182,7 @@ def main():
               if (window.WebAuth && WebAuth.refreshLetters) {
                 WebAuth.refreshLetters = function (cb) { if (cb) cb(null); return true; };
               }
+              if (window.WebAuth && WebAuth.startPresence) WebAuth.startPresence = function () { return false; };
             }""")
 
             print("\n[Q01] 스플래시 → 구글 로그인")
@@ -1702,16 +1703,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.7.5", "APP_VERSION 1.7.5", pv)
-            check(pv["tag"] == "1.7.5", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.7.5", pv)
+            check(pv["ver"] == "1.7.6", "APP_VERSION 1.7.6", pv)
+            check(pv["tag"] == "1.7.6", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.7.6", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.7.5" in html and "APP_VERSION_TAG = '1.7.5'" in html,
-                      "프리페치 자산·태그 쿼리 1.7.5 — %s" % rel)
+                check("prefetch.js?v=1.7.6" in html and "APP_VERSION_TAG = '1.7.6'" in html,
+                      "프리페치 자산·태그 쿼리 1.7.6 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {
@@ -2212,6 +2213,66 @@ def main():
             page.evaluate("""() => { Store.state.chestAutoUntil = 0; Store.state.chestSlots = [null, null, null, null];
               Store.state.items.chestspeed = 0; Store.state.coins = 0; Store.save(); App.go('home', {replace:true}); }""")
             page.wait_for_timeout(220)
+
+            print("\n[Q18] v1.7.6 실시간 동시 접속(presence) · 누적 설치(첫 실행) · lastSeen 갱신")
+            ins = page.evaluate("""() => {
+              const st = Remote.localStats() || { counts: {} };
+              return { tracked: Store.state.installedTracked === true,
+                       count: (st.counts || {}).first_install || 0,
+                       interval: WebAuth.PRESENCE_INTERVAL,
+                       hasStart: typeof WebAuth.startPresence === 'function',
+                       hasBeat: typeof WebAuth.presenceBeat === 'function',
+                       hasSyncDay: typeof WebAuth.presenceSyncUserDay === 'function' };
+            }""")
+            check(ins["tracked"] is True and ins["count"] == 1,
+                  "첫 실행 1회만 first_install 기록(installedTracked)", ins)
+            check(ins["interval"] == 120000 and ins["hasStart"] and ins["hasBeat"] and ins["hasSyncDay"],
+                  "presence 하트비트 2분(120000ms) · startPresence/presenceBeat 노출", ins)
+            src_wa = (WWW / "js" / "webauth.js").read_text(encoding="utf-8")
+            src_app = (WWW / "js" / "app.js").read_text(encoding="utf-8")
+            check("'presence'" in src_wa and "serverTimestamp()" in src_wa and "merge: true" in src_wa
+                  and "pagehide" in src_wa and "beforeunload" in src_wa and "deleteDoc" in src_wa,
+                  "presence/{sessionId} lastSeen 서버 시각 · ver · platform · pagehide 정리",
+                  src_wa[:80])
+            check("Remote.stat('first_install', {})" in src_app and "installedTracked" in src_app
+                  and "WebAuth.startPresence()" in src_app,
+                  "app.js 부팅 시 first_install 1회 · WebAuth.startPresence 시작")
+
+            ls = page.evaluate("""() => {
+              Store.setIdentity('u-test', '테스터');
+              const keepCur = WebAuth.current, keepPush = WebAuth.pushUser;
+              const cap = [];
+              WebAuth.current = () => ({ uid: 'u-test' });
+              WebAuth.pushUser = (p) => { cap.push(p); return Promise.resolve(true); };
+              Auth.applyUser({ uid: 'u-test', nick: '테스터', email: 't@example.com' });
+              const first = WebAuth.presenceSyncUserDay();
+              const second = WebAuth.presenceSyncUserDay();
+              const today = UI.date.today();
+              WebAuth.current = keepCur; WebAuth.pushUser = keepPush;
+              return { today, pushed: cap.length, lastSeen: cap.length ? cap[cap.length - 1].lastSeen : '',
+                       first, second, uid: cap.length ? cap[cap.length - 1].uid : '' };
+            }""")
+            check(ls["pushed"] >= 2 and ls["lastSeen"] == ls["today"] and ls["uid"] == "u-test",
+                  "웹 로그인(Auth.applyUser) → Sync.pushUser payload.lastSeen = 오늘", ls)
+            check(ls["first"] is True and ls["second"] is False,
+                  "presenceSyncUserDay: 날짜가 바뀐 첫 하트비트에만 lastSeen 1회 갱신", ls)
+
+            page.reload(wait_until="domcontentloaded")
+            page.wait_for_timeout(140)
+            page.evaluate("""() => {
+              if (window.WebAuth) {
+                if (WebAuth.startPresence) WebAuth.startPresence = function () { return false; };
+                if (WebAuth.refreshLetters) WebAuth.refreshLetters = function (cb) { if (cb) cb(null); return true; };
+              }
+            }""")
+            page.wait_for_timeout(260)
+            ins2 = page.evaluate("""() => {
+              const st = Remote.localStats() || { counts: {} };
+              return { tracked: Store.state.installedTracked === true,
+                       count: (st.counts || {}).first_install || 0 };
+            }""")
+            check(ins2["tracked"] is True and ins2["count"] == 1,
+                  "같은 기기에서 다시 열어도 first_install 은 1회만", ins2)
 
             print("\n[레이아웃·오류]")
             page.wait_for_timeout(200)

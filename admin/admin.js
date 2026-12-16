@@ -23,10 +23,10 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, collection, getDocs, addDoc, deleteDoc,
-  query, orderBy, limit, serverTimestamp, Timestamp, writeBatch
+  query, orderBy, limit, serverTimestamp, Timestamp, writeBatch, onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
-/* v1.7.5 — 기획·히스토리 문서 데이터 (이 파일만 고치면 3개 메뉴 화면이 바뀐다) */
-import { DOCS_DATA } from "./js/docs-data.js?v=1.7.5";
+/* v1.7.6 — 기획·히스토리 문서 데이터 (이 파일만 고치면 3개 메뉴 화면이 바뀐다) */
+import { DOCS_DATA } from "./js/docs-data.js?v=1.7.6";
 
 /* ---------- 설정 ---------- */
 const firebaseConfig = {
@@ -41,6 +41,9 @@ const firebaseConfig = {
 const ADMIN_EMAIL = "jclabkorea@gmail.com";
 const PROJECT = "choseong-quiz";
 const CONSOLE = `https://console.firebase.google.com/project/${PROJECT}`;
+const PLAY_CONSOLE = "https://play.google.com/console/u/0/developers/7202593524567951156/app-list";
+/* v1.7.6 — 실시간 동시 접속: presence.lastSeen 이 이 시간 안이면 '접속 중'으로 센다 */
+const PRESENCE_WINDOW_MS = 3 * 60 * 1000;
 const Q = window.QuestionTools || null;
 const V = window.QUIZ_VARIANTS || null;
 
@@ -78,6 +81,10 @@ const state = {
   statsStages: [],
   purchases: [],
   usersLoading: false,
+  /* v1.7.6 — 실시간 동시 접속(presence) 문서 목록 · 감시 해제 함수 */
+  presence: [],
+  presenceUnsub: null,
+  presenceTimer: null,
   /* v1.5.4 이탈·수익화 — 단위(일별·월별·연도별) · 기간 */
   analytics: { unit: "day", preset: 14, from: "", to: "", appRemove: "" },
   loaded: false,
@@ -205,6 +212,7 @@ onAuthStateChanged(auth, async (user) => {
   $("#boot").hidden = true;
   if (!user) {
     state.user = null;
+    stopPresenceWatch();
     $("#main").hidden = true;
     $("#login").hidden = false;
     return;
@@ -226,6 +234,7 @@ onAuthStateChanged(auth, async (user) => {
   $("#whoRole").textContent = ROLE_LABEL[state.role] || state.role;
   applyNav();
   await bootData();
+  startPresenceWatch();
 });
 
 /* admin_users/{email} 의 role — 문서가 없으면 known=false.
@@ -446,6 +455,9 @@ function renderDash() {
   const recent = state.reports.slice(0, 5);
   const today = state.statsDays.find((d) => (d.date || d.id) === todayKey()) || null;
   const mtOn = !!(state.config && state.config.maintenance && state.config.maintenance.enabled);
+  /* v1.7.6 — 실시간 동시 접속(presence) · 누적 설치(첫 실행, stats_daily.first_install 합산) */
+  const onlineNow = presenceOnline();
+  const installs = installTotal();
 
   const recentRows = recent.length
     ? recent.map((r) => `<tr><td><span class="chip ${(r.status || "open") === "open" ? "red" : "green"}">${(r.status || "open") === "open" ? "미확인" : "수정완료"}</span></td>
@@ -464,6 +476,11 @@ function renderDash() {
     <div class="stat ${openReports ? "red" : "green"}"><div class="k">미처리 오류 제보</div><div class="v">${openReports}</div><div class="s">최근 ${state.reports.length}건 기준</div></div>
     <div class="stat amber"><div class="k">푸시 캠페인</div><div class="v">${state.campaigns.length}</div><div class="s">예약 ${state.campaigns.filter((c) => c.status === "scheduled").length}건</div></div>
     <div class="stat"><div class="k">오늘 앱 열기 / 시작</div><div class="v">${num(today && today.app_open)} / ${num(today && today.quiz_start)}</div><div class="s">stats_daily ${today ? todayKey() : "—"}</div></div>
+  </div>
+
+  <div class="grid c2" style="margin-top:12px">
+    <div class="stat blue"><div class="k">현재 동시 접속</div><div class="v"><span data-live="online">${onlineNow}</span>명</div><div class="s">최근 3분 이내 접속 · presence</div></div>
+    <div class="stat green"><div class="k">누적 설치(첫 실행)</div><div class="v">${installs.toLocaleString()}명</div><div class="s">stats_daily.first_install 합산 · <a href="${PLAY_CONSOLE}" target="_blank" rel="noopener">Play Console 바로가기 ↗</a></div></div>
   </div>
 
   <div class="card" style="margin-top:12px">
@@ -1716,6 +1733,93 @@ function retentionOf(period, rows) {
   };
 }
 
+/* ---------- v1.7.6 실시간 동시 접속 · 누적 설치(첫 실행) · 미접속 14개 구간 ---------- */
+function tsMs(v) {
+  if (!v) return 0;
+  if (typeof v === "number") return v;
+  if (typeof v === "string") { const t = Date.parse(v); return isNaN(t) ? 0 : t; }
+  if (v instanceof Date) return v.getTime();
+  if (typeof v === "object") {
+    if (typeof v.toMillis === "function") return v.toMillis();
+    if (typeof v.toDate === "function") return v.toDate().getTime();
+    if (typeof v.seconds === "number") return v.seconds * 1000 + Math.floor(num(v.nanoseconds, 0) / 1e6);
+  }
+  return 0;
+}
+/** 현재 동시 접속 — presence 문서 중 최근 3분 이내 lastSeen 만 센다(now 는 검사용) */
+function presenceOnline(now) {
+  const t = now === undefined ? Date.now() : now;
+  return (state.presence || []).filter((p) => {
+    const ms = tsMs(p && p.lastSeen);
+    return ms > 0 && ms <= t + 60000 && (t - ms) <= PRESENCE_WINDOW_MS;
+  }).length;
+}
+/** 누적 설치(첫 실행) — stats_daily.first_install 전체 합산(기간과 무관) */
+function installTotal() {
+  return sumOf(state.statsDays || [], "first_install");
+}
+/** 실시간 presence 감시 — 관리자 읽기 규칙(isReader)으로 전체 presence 를 듣는다 */
+function startPresenceWatch() {
+  if (state.presenceUnsub) return;
+  try {
+    state.presenceUnsub = onSnapshot(collection(db, "presence"), (snap) => {
+      const now = Date.now();
+      state.presence = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      /* 페이지를 닫을 때 지우지 못한 오래된 문서(하루 이상)는 관리자 화면을 열 때 정리 */
+      snap.docs.forEach((d) => {
+        const ms = tsMs((d.data() || {}).lastSeen);
+        if (ms > 0 && now - ms > 24 * 3600 * 1000) deleteDoc(d.ref).catch(() => {});
+      });
+      refreshLiveCards();
+    }, (e) => console.warn("presence 감시 실패", e && e.message));
+    if (!state.presenceTimer) state.presenceTimer = setInterval(refreshLiveCards, 30000);
+  } catch (e) { console.warn("presence 감시 시작 실패", e && e.message); }
+}
+function stopPresenceWatch() {
+  if (state.presenceUnsub) { try { state.presenceUnsub(); } catch (e) {} state.presenceUnsub = null; }
+  if (state.presenceTimer) { clearInterval(state.presenceTimer); state.presenceTimer = null; }
+  state.presence = [];
+}
+/** 화면을 통째로 다시 그리지 않고 동시 접속 숫자만 갱신 */
+function refreshLiveCards() {
+  const n = presenceOnline();
+  $$("[data-live=\"online\"]").forEach((el) => { el.textContent = n.toLocaleString(); });
+}
+
+/* ---------- v1.7.6 미접속 14개 구간 (#8257) ----------
+   users.lastSeen 기준 경과일을 10일 이상부터 1년 이상까지 14개 구간으로 센다. */
+const DORMANT_BUCKETS = [
+  { key: "d10", label: "10일 이상", sub: "10~19일", min: 10, max: 19 },
+  { key: "d20", label: "20일 이상", sub: "20~29일", min: 20, max: 29 },
+  { key: "m1", label: "1개월 이상", sub: "30~59일", min: 30, max: 59 },
+  { key: "m2", label: "2개월 이상", sub: "60~89일", min: 60, max: 89 },
+  { key: "m3", label: "3개월 이상", sub: "90~119일", min: 90, max: 119 },
+  { key: "m4", label: "4개월 이상", sub: "120~149일", min: 120, max: 149 },
+  { key: "m5", label: "5개월 이상", sub: "150~179일", min: 150, max: 179 },
+  { key: "m6", label: "6개월 이상", sub: "180~209일", min: 180, max: 209 },
+  { key: "m7", label: "7개월 이상", sub: "210~239일", min: 210, max: 239 },
+  { key: "m8", label: "8개월 이상", sub: "240~269일", min: 240, max: 269 },
+  { key: "m9", label: "9개월 이상", sub: "270~299일", min: 270, max: 299 },
+  { key: "m10", label: "10개월 이상", sub: "300~329일", min: 300, max: 329 },
+  { key: "m11", label: "11개월 이상", sub: "330~364일", min: 330, max: 364 },
+  { key: "y1", label: "1년 이상", sub: "365일 이상", min: 365, max: 99999 }
+];
+function dormantOf(users, today) {
+  const base = today || todayKey();
+  const buckets = DORMANT_BUCKETS.map((b) => ({ ...b, count: 0 }));
+  let known = 0, noSeen = 0, total = 0;
+  (users || []).forEach((u) => {
+    const seen = userSeen(u || {});
+    const day = tsDay((u || {}).lastSeen) || seen.last || "";
+    if (!day) { noSeen += 1; return; }
+    known += 1;
+    const days = daysBetween(day, base);
+    const b = buckets.find((x) => days >= x.min && days <= x.max);
+    if (b) { b.count += 1; total += 1; }
+  });
+  return { date: base, buckets, known, noSeen, total, users: (users || []).length };
+}
+
 /* ---------- v1.5.4 스테이지별 클리어율 ---------- */
 function stageStats() {
   const list = (state.statsStages || []).map((s) => {
@@ -1797,6 +1901,10 @@ function renderAnalytics() {
   const appRemove = appRemoveOf(rows, period);
   const stages = stageStats();
   const stageSum = stageTotals(rows);
+  /* v1.7.6 — 현재 동시 접속 · 누적 설치(첫 실행) · 미접속 14개 구간 */
+  const onlineNow = presenceOnline();
+  const installs = installTotal();
+  const dormant = dormantOf(state.users || []);
 
   /* ── 기간·단위 선택기 ── */
   const unitBtns = Object.keys(UNIT_LABEL).map((u) =>
@@ -1849,6 +1957,11 @@ function renderAnalytics() {
     ${picker}
   </div>
 
+  <div class="grid c2" style="margin-top:12px">
+    <div class="stat blue"><div class="k">현재 동시 접속</div><div class="v"><span data-live="online">${onlineNow}</span>명</div><div class="s">최근 3분 이내 접속 · presence(2분 하트비트)</div></div>
+    <div class="stat green"><div class="k">누적 설치(첫 실행)</div><div class="v">${installs.toLocaleString()}명</div><div class="s">stats_daily.first_install 합산(전체 기간) · <a href="${PLAY_CONSOLE}" target="_blank" rel="noopener">Play Console 바로가기 ↗</a></div></div>
+  </div>
+
   <div class="grid c3" style="margin-top:12px">
     <div class="stat green"><div class="k">결제 매출</div><div class="v">₩${rev.iapKrw.toLocaleString()}</div><div class="s">${esc(period.label)} · ${rev.iapCount}건</div></div>
     <div class="stat blue"><div class="k">광고 예상 수익</div><div class="v">₩${rev.adKrw.toLocaleString()}</div><div class="s">배너 ${rev.ads.banner} · 전면 ${rev.ads.interstitial} · 보상형 ${rev.ads.rewarded}</div></div>
@@ -1869,6 +1982,14 @@ function renderAnalytics() {
   <div class="card" style="margin-top:12px">
     <h2>재방문율 기준 <span class="chip">users.firstSeen · lastSeen · activeDays</span></h2>
     <div class="desc">로그인 사용자 ${ret.users}명 중 방문 기록이 있는 ${ret.known}명을 기준으로 계산합니다. 첫 방문일(firstSeen)과 마지막 방문일(lastSeen)의 차이가 1일·7일 이상이면 재방문으로 봅니다. 기록이 없는 사용자 ${ret.noSeen}명은 분모에서 빠집니다.</div>
+  </div>
+
+  <div class="card">
+    <h2>미접속 사용자 14개 구간 <span class="chip">users.lastSeen · 기준일 ${esc(dormant.date)}</span></h2>
+    <div class="desc">마지막 접속일(lastSeen)이 오늘(${esc(dormant.date)})보다 <b>10일 이상</b> 지난 로그인 사용자를 14개 구간으로 셉니다. 10일 미만은 빠지고, 10일 이상 미접속은 모두 <b>${dormant.total.toLocaleString()}명</b>입니다. (날짜 기록 있는 사용자 ${dormant.known.toLocaleString()}명 중${dormant.noSeen ? " · 기록 없음 " + dormant.noSeen + "명" : ""})</div>
+    <div class="grid c4" style="margin-top:12px">
+      ${dormant.buckets.map((b) => `<div class="stat${b.count > 0 ? " amber" : ""}"><div class="k">${esc(b.label)}</div><div class="v">${b.count.toLocaleString()}명</div><div class="s">${esc(b.sub)}</div></div>`).join("")}
+    </div>
   </div>
 
   <div class="card">
@@ -2166,7 +2287,8 @@ async function savePvp() {
    ============================================================ */
 async function loadUsers() {
   try {
-    const snap = await getDocs(query(collection(db, "users"), limit(100)));
+    /* v1.7.6 — 미접속 14개 구간 집계에도 같은 목록을 쓰므로 전체 users 를 읽는다(전에는 100명 제한) */
+    const snap = await getDocs(collection(db, "users"));
     state.users = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
     state.usersLoaded = true;
   } catch (e) {
@@ -3455,7 +3577,7 @@ function bindDocView() {
       const topbar = $(".topbar");
       const off = (topbar ? topbar.getBoundingClientRect().height : 0) + 24;
       let cur = secs[0].id;
-      secs.forEach((s) => { if (s.getBoundingClientRect().top <= off) cur = s.id; });
+      secs.forEach((s) => { if (s.getBoundingClientRect().top <= off + 2) cur = s.id; });
       if ((window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 4)) cur = secs[secs.length - 1].id;
       setOn(cur);
     });
@@ -3495,6 +3617,8 @@ window.__choseongAdmin = {
     /* v1.5.4 — 기간·단위(일별·월별·연도별) · 전환율 · 리텐션 · 스테이지 · 성장 · 앱 삭제 */
     analyticsPeriod, statsIn, groupStats, bucketOf, bucketLabel, shiftDay, daysBetween,
     conversionOf, retentionOf, userSeen, stageStats, stageTotals, growthStats, appRemoveOf,
-    revenueOf, purchasesIn, tsDay
+    revenueOf, purchasesIn, tsDay,
+    /* v1.7.6 — 실시간 동시 접속 · 누적 설치 · 미접속 14개 구간 */
+    tsMs, presenceOnline, installTotal, dormantOf, DORMANT_BUCKETS, PRESENCE_WINDOW_MS, PLAY_CONSOLE
   }
 };

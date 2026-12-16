@@ -18,6 +18,10 @@ rules_version = '2';
    v1.6.4 — users.letters (편지 읽음·수령·삭제 상태)를 계정 값으로 쓴다(#7040-1)
      · map 이고 항목 200개 이하일 때만 허용(필드가 없으면 통과 — 구버전 앱 호환)
      · 편지 id 하나가 {read, claimed, deleted, at, claimedAt, deletedAt} 만 담는다.
+
+   v1.7.6 — 실시간 동시 접속 · 누적 설치 · 올인원 패스 집계
+     · presence/{sid} : 앱이 2분마다 {lastSeen(timestamp), ver, platform} 쓰기/삭제, 읽기는 관리자만
+     · stats_daily : first_install(첫 실행) · iap_skipallads(올인원 광고 스킵 패스) 허용
    ============================================================ */
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -90,6 +94,20 @@ service cloud.firestore {
       allow write: if isSuper();
     }
 
+    /* ---------- 실시간 동시 접속 (presence, v1.7.6) ----------
+       앱이 열려 있는 동안 2분마다 presence/{sid} 를 갱신하고, 페이지를 닫을 때 지운다.
+       읽기는 관리자만 — 어드민이 최근 3분 이내 lastSeen 을 세어 '현재 동시 접속'을 보여 준다. */
+    match /presence/{sid} {
+      allow read: if isReader();
+      allow create, update: if request.resource.data.keys().hasOnly(['lastSeen', 'ver', 'platform'])
+                    && request.resource.data.lastSeen is timestamp
+                    && request.resource.data.ver is string
+                    && request.resource.data.ver.size() <= 16
+                    && request.resource.data.platform is string
+                    && request.resource.data.platform.size() <= 16;
+      allow delete: if true;
+    }
+
     /* ---------- 경량 통계: 앱이 카운터만 증가 ---------- */
     function badStat(v) { return !(v is int) || v < 0 || v > 1000000; }
 
@@ -107,12 +125,12 @@ service cloud.firestore {
                          'iap_shield2', 'iap_theme-paper', 'iap_summon_ticket',
                          'iap_char_epic', 'iap_char_legend', 'iap_char_myth',
                          'iap_ticket1', 'iap_ticket2', 'iap_ticket3', 'iap_ticket4',
-                         'iap_ticket5', 'iap_char_levelup',
+                         'iap_ticket5', 'iap_char_levelup', 'iap_skipallads',
                          'stage_start', 'stage_complete', 'stage_timeout',
                          'char_level_coin', 'char_level_cash', 'char_level_ad',
                          'char_transcend_dup', 'char_transcend_ticket', 'char_drop',
                          'chest_normal', 'chest_rare', 'chest_epic', 'chest_legend',
-                         'chest_myth', 'app_remove'])
+                         'chest_myth', 'app_remove', 'first_install'])
                     && !badStat(request.resource.data.get('app_open', 0))
                     && !badStat(request.resource.data.get('home_view', 0))
                     && !badStat(request.resource.data.get('quiz_start', 0))
@@ -139,7 +157,8 @@ service cloud.firestore {
                     && !badStat(request.resource.data.get('char_transcend_dup', 0))
                     && !badStat(request.resource.data.get('char_transcend_ticket', 0))
                     && !badStat(request.resource.data.get('char_drop', 0))
-                    && !badStat(request.resource.data.get('app_remove', 0));
+                    && !badStat(request.resource.data.get('app_remove', 0))
+                    && !badStat(request.resource.data.get('first_install', 0));
       allow delete: if isSuper();
     }
 

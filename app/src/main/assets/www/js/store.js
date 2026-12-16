@@ -86,6 +86,7 @@ var Store = (function () {
     pvpPassFree: [],
     pvpPassPaid: [],
     playsByDay: {},
+    installedTracked: false, /* v1.7.6 — 누적 설치(첫 실행) 통계(stats_daily.first_install)를 기기당 1회만 기록 */
     packNeed: 0,             /* v1.7.1 — 스테이지 10단계 진입 신호(확장 팩 프리페치) */
     runSeq: 0,               /* v1.5.0 회차 — 같은 단계·오늘의 12문제도 매번 새로 뽑는다 */
     recent: [],              /* 최근에 낸 문항(뒤로 밀기) */
@@ -170,6 +171,7 @@ var Store = (function () {
     if (!Array.isArray(S.pvpPassFree)) S.pvpPassFree = [];
     if (!Array.isArray(S.pvpPassPaid)) S.pvpPassPaid = [];
     if (!S.playsByDay || typeof S.playsByDay !== 'object') S.playsByDay = {};
+    if (typeof S.installedTracked !== 'boolean') S.installedTracked = false;
     if (typeof S.packNeed !== 'number') S.packNeed = 0;
     if (typeof S.runSeq !== 'number') S.runSeq = 0;
     /* v1.6.2 #6908 — 단계별 게임(스테이지) 진행도. 이미 '오늘의 12문제'를 통과 기준

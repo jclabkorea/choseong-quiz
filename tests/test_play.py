@@ -534,6 +534,7 @@ def audit_pc():
               if (window.WebAuth && WebAuth.refreshLetters) {
                 WebAuth.refreshLetters = function (cb) { if (cb) cb(null); return true; };
               }
+              if (window.WebAuth && WebAuth.startPresence) WebAuth.startPresence = function () { return false; };
             }""")
             page.wait_for_timeout(400)
             check(not bad, "[PC] 404 없음", bad[:3])
@@ -598,6 +599,7 @@ def main():
                   if (window.WebAuth && WebAuth.refreshLetters) {
                     WebAuth.refreshLetters = function (cb) { if (cb) cb(null); return true; };
                   }
+                  if (window.WebAuth && WebAuth.startPresence) WebAuth.startPresence = function () { return false; };
                 }""")
                 page.evaluate("""async () => {
                   await document.fonts.load('400 16px Pretendard');

@@ -1935,6 +1935,13 @@ var App = (function () {
       }
     };
 
+    /* v1.7.6 — 누적 설치(첫 실행) 통계: 기기당 최초 1회만 stats_daily.first_install 을 올린다 */
+    if (!Store.state.installedTracked) {
+      Store.state.installedTracked = true;
+      Store.save();
+      if (window.Remote && Remote.stat) Remote.stat('first_install', {});
+    }
+
     UI.bridge.logEvent('app_launch', { version: (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : 'web' });
     if (window.Analytics) {
       var av = (window.AndroidBridge && AndroidBridge.appVersion) ? AndroidBridge.appVersion() : 'web';
@@ -2014,6 +2021,8 @@ var App = (function () {
       var u = window.Auth ? Auth.restore() : null;
       if (u || Store.state.guest) go('home', { replace: true });
       else go('login', { replace: true });
+      /* v1.7.6 — 앱이 열려 있는 동안 2분마다 presence 하트비트 (실시간 동시 접속 집계) */
+      if (window.WebAuth && WebAuth.startPresence) { try { WebAuth.startPresence(); } catch (e) {} }
       /* #5535 — 앱을 열 때도 config/app 을 한 번 당겨 편지함 배지를 최신으로 */
       setTimeout(function () {
         refreshLetters(false, function () {

@@ -14,6 +14,7 @@
 import http.server
 import json
 import pathlib
+import re
 import socketserver
 import sys
 import threading
@@ -158,7 +159,7 @@ def main():
               };
             }
             out.planHas = ['1,700문항','240문항','12개 주제','10분','Lv.1~100','40단계','5판마다','₩1,500','₩25,000','1.0.1','1.1.3','#35094337','AdMob','strings.xml','실제 광고 ID'].filter(p => out.plan.all.indexOf(p) >= 0);
-            out.devHas = ['v1.7.5','v1.0.0','1,700문항','240문항','SDK 37','GA4','지난 문제','5판마다','₩1,500'].filter(p => out.devhist.all.indexOf(p) >= 0);
+            out.devHas = ['v1.7.6','v1.0.0','1,700문항','240문항','SDK 37','GA4','지난 문제','5판마다','₩1,500'].filter(p => out.devhist.all.indexOf(p) >= 0);
             out.relHas = ['아직 스토어 정식 배포 전','1.0.1','1.1.3','versionCode','1.0.0'].filter(p => out.relhist.all.indexOf(p) >= 0);
             for (const v of ['plan','devhist','relhist']) delete out[v].all;
             return out;
@@ -170,9 +171,9 @@ def main():
               and docs["plan"]["chars"] > 3000,
               "초성상식 기획: 좌측 목차(sticky) + 우측 본문 2단 · 첫 항목 활성", {k: docs["plan"][k] for k in ("tocPos","cols","firstOn","chars")})
         check(len(docs["planHas"]) == 15, "초성상식 기획 본문에 핵심 기획 15개 키워드", docs["planHas"])
-        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 34 and docs["devhist"]["secs"] == 34
-              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.7.5" and docs["devhist"]["badges"][-1] == "v1.0.0",
-              "개발 히스토리: v1.7.5~v1.0.0 버전 34개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
+        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 35 and docs["devhist"]["secs"] == 35
+              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.7.6" and docs["devhist"]["badges"][-1] == "v1.0.0",
+              "개발 히스토리: v1.7.6~v1.0.0 버전 35개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
         check(len(docs["devHas"]) == 9, "개발 히스토리 본문 키워드", docs["devHas"])
         check(docs["relhist"]["title"] == "릴리즈 히스토리" and docs["relhist"]["toc"] == 3 and docs["relhist"]["secs"] == 3
               and docs["relhist"]["sameIds"] and len(docs["relHas"]) == 5,
@@ -362,12 +363,12 @@ def main():
         check('krw: 1500, cashOnly: true, badge: "패스"' in _adminjs,
               "어드민 상점 기본값도 강제 광고 제거 패스 ₩1,500(#8124)")
         _docs = (ROOT / "admin/js/docs-data.js").read_text(encoding="utf-8")
-        check("export const DOCS_DATA" in _docs and _docs.count('"id": "plan-0') >= 9 and '"version": "v1.7.5"' in _docs,
-              "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.5)")
+        check("export const DOCS_DATA" in _docs and _docs.count('"id": "plan-0') >= 9 and '"version": "v1.7.6"' in _docs,
+              "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.6)")
         _adminhtml = (ROOT / "admin/index.html").read_text(encoding="utf-8")
         check('data-view="plan"' in _adminhtml and 'data-view="devhist"' in _adminhtml and 'data-view="relhist"' in _adminhtml
-              and "admin.css?v=1.7.5" in _adminhtml and "admin.js?v=1.7.5" in _adminhtml,
-              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.7.5")
+              and "admin.css?v=1.7.6" in _adminhtml and "admin.js?v=1.7.6" in _adminhtml,
+              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.7.6")
         check("id: 'skipallads', name: '올인원 광고 스킵 패스'" in _store and "krw: 25000" in _store
               and "전면 광고 제거 + 보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)" in _store,
               "상점: 올인원 광고 스킵 패스 ₩25,000 · 10회/1시간 설명(#7951·#7980)")
@@ -502,6 +503,98 @@ def main():
             A.state.users = [{ uid: 'uid-1', nick: '테스터', email: 'user@gmail.com', level: 3, coins: 120, rating: 1000 }];
             A.state.analytics = { unit: 'day', preset: 14, from: '', to: '', appRemove: '' };
         }""")
+
+        print("[v1.7.6] 실시간 동시 접속 · 누적 설치(첫 실행) · 미접속 14개 구간 · 규칙")
+        _rules = (ROOT / "firestore.rules").read_text(encoding="utf-8")
+        _pm = re.search(r"match /presence/\{sid\}.*?allow delete: if true;", _rules, re.S)
+        _pt = _pm.group(0) if _pm else ""
+        check("allow read: if isReader()" in _pt
+              and "hasOnly(['lastSeen', 'ver', 'platform'])" in _pt
+              and "lastSeen is timestamp" in _pt and "allow delete: if true" in _pt,
+              "firestore.rules: presence 클라이언트 쓰기·삭제 / 관리자 읽기 / lastSeen timestamp 검증", _pt[:160])
+        _sm = re.search(r"match /stats_daily/\{day\}.*?allow delete", _rules, re.S)
+        _st = _sm.group(0) if _sm else ""
+        check("'first_install'" in _st and "'iap_skipallads'" in _st
+              and "badStat(request.resource.data.get('first_install', 0))" in _st,
+              "firestore.rules: stats_daily 에 first_install · iap_skipallads 허용", _st[:120])
+        _webauth = (ROOT / "app/src/main/assets/www/js/webauth.js").read_text(encoding="utf-8")
+        _appjs = (ROOT / "app/src/main/assets/www/js/app.js").read_text(encoding="utf-8")
+        _storejs = (ROOT / "app/src/main/assets/www/js/store.js").read_text(encoding="utf-8")
+        _sync2 = (ROOT / "app/src/main/java/com/jclab/choseongquiz/FirebaseSync.kt").read_text(encoding="utf-8")
+        check("var PRESENCE_INTERVAL = 120000;" in _webauth and "'presence'" in _webauth
+              and "serverTimestamp()" in _webauth and "pagehide" in _webauth and "beforeunload" in _webauth,
+              "웹 앱: presence 2분(120000ms) 하트비트 · serverTimestamp · pagehide/beforeunload 정리")
+        check("WebAuth.startPresence()" in _appjs and "installedTracked" in _appjs
+              and "Remote.stat('first_install', {})" in _appjs and "installedTracked: false" in _storejs,
+              "app.js: 첫 실행 1회 first_install 기록 · presence 시작")
+        _dfl_at = _sync2.find("private val DAILY_FIELDS = setOf(")
+        _dfl = _sync2[_dfl_at:_dfl_at + 600] if _dfl_at >= 0 else ""
+        check('"first_install"' in _dfl, "FirebaseSync.kt DAILY_FIELDS 에 first_install", _dfl[-100:])
+
+        dorm = page.evaluate("""() => {
+          const A = window.__choseongAdmin;
+          const now = Date.now();
+          A.state.presence = [
+            { id: 's1', lastSeen: new Date(now - 30 * 1000), ver: '1.7.6', platform: 'android' },
+            { id: 's2', lastSeen: { seconds: Math.floor((now - 150 * 1000) / 1000) }, ver: '1.7.6', platform: 'web' },
+            { id: 's3', lastSeen: new Date(now - 179 * 1000) },
+            { id: 's4', lastSeen: new Date(now - 181 * 1000) },
+            { id: 's5', lastSeen: new Date(now - 60 * 60 * 1000) }
+          ];
+          const online = A.test.presenceOnline(now);
+          const today = '2026-12-16';
+          const mk = (d) => new Date(Date.UTC(2026, 11, 16) - d * 86400000).toISOString().slice(0, 10);
+          const days = [0, 9, 10, 19, 20, 29, 30, 59, 60, 89, 90, 119, 120, 149, 150, 179, 180, 209,
+                        210, 239, 240, 269, 270, 299, 300, 329, 330, 364, 365, 999];
+          A.state.users = days.map((d) => ({ uid: 'u' + d, lastSeen: mk(d) })).concat([{ uid: 'unone' }]);
+          const d = A.test.dormantOf(A.state.users, today);
+          A.state.statsDays = [
+            { id: '2026-12-15', date: '2026-12-15', first_install: 4 },
+            { id: '2026-12-16', date: '2026-12-16', first_install: 3, app_open: 2 }
+          ];
+          A.state.purchases = []; A.state.statsStages = []; A.state.statsQuestions = []; A.state.statsStages = [];
+          A.state.analytics = { unit: 'day', preset: 14, from: '', to: '', appRemove: '' };
+          A.go('analytics');
+          const v = document.querySelector('#view');
+          const vt = v.innerText;
+          const links = Array.from(v.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+          A.go('dash');
+          const dv = document.querySelector('#view');
+          const dt = dv.innerText;
+          const dlinks = Array.from(dv.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+          const live = dv.querySelector('[data-live="online"]');
+          const installs = A.test.installTotal();
+          A.state.statsDays = [{ id: '2026-12-13', date: '2026-12-13', app_open: 120, home_view: 110, quiz_start: 80,
+            q1_done: 75, q10_done: 40, set_complete: 38, answer: 380, correct: 260, wrong: 120, giveup: 20,
+            hint_free: 25, hint_ad: 45, ad_interstitial: 12, ad_rewarded: 15 }];
+          return {
+            online, total: d.total, known: d.known, noSeen: d.noSeen, users: d.users,
+            buckets: d.buckets.map((b) => ({ label: b.label, sub: b.sub, count: b.count })),
+            installs, vt, dt, links, dlinks,
+            liveText: live ? live.textContent : null
+          };
+        }""")
+        labels14 = ["10일 이상", "20일 이상", "1개월 이상", "2개월 이상", "3개월 이상", "4개월 이상", "5개월 이상",
+                    "6개월 이상", "7개월 이상", "8개월 이상", "9개월 이상", "10개월 이상", "11개월 이상", "1년 이상"]
+        check(dorm["online"] == 3, "presenceOnline: 최근 3분 이내 3명만(181초·1시간 전 제외)", dorm["online"])
+        check([b["label"] for b in dorm["buckets"]] == labels14,
+              "미접속 14개 구간 라벨·순서", [b["label"] for b in dorm["buckets"]])
+        check(all(b["count"] == 2 for b in dorm["buckets"]) and dorm["total"] == 28,
+              "14개 구간 경계값: 각 구간 2명(최소·최대 일수) · 10일 미만 제외 · 합계 28명",
+              (dorm["total"], [b["count"] for b in dorm["buckets"]]))
+        check(dorm["known"] == 30 and dorm["noSeen"] == 1 and dorm["users"] == 31,
+              "known 30명 · 날짜 기록 없음 1명", (dorm["known"], dorm["noSeen"], dorm["users"]))
+        check(dorm["installs"] == 7, "누적 설치 = stats_daily.first_install 전체 합산(4+3=7)", dorm["installs"])
+        check("현재 동시 접속" in dorm["vt"] and "누적 설치(첫 실행)" in dorm["vt"] and "7명" in dorm["vt"]
+              and "미접속 사용자 14개 구간" in dorm["vt"] and "28명" in dorm["vt"]
+              and all(lbl in dorm["vt"] for lbl in labels14),
+              "이탈·수익화: 동시 접속 · 누적 설치 7명 · 미접속 14구간 28명 카드", dorm["vt"][:120])
+        check(any("play.google.com/console" in (h or "") for h in dorm["links"]),
+              "이탈·수익화 누적 설치 카드에 Play Console 바로가기", dorm["links"][:3])
+        check("현재 동시 접속" in dorm["dt"] and "누적 설치(첫 실행)" in dorm["dt"] and "7명" in dorm["dt"]
+              and any("play.google.com/console" in (h or "") for h in dorm["dlinks"]),
+              "대시보드: 동시 접속 · 누적 설치 7명 + Play Console 바로가기", dorm["dt"][:120])
+        check(dorm["liveText"] == "3", "대시보드 동시 접속 실시간 숫자 노드 = 3", dorm["liveText"])
 
         print("[v1.2.0] 대량 업로드 검사")
         bulk = page.evaluate("""async () => {
