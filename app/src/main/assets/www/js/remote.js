@@ -258,7 +258,7 @@ var Remote = (function () {
     return adHintsLeft();
   }
 
-  /* ---------- 공지 팝업(버전별 1회) ---------- */
+  /* ---------- 공지 팝업(회차별 1회) — notice.version 은 앱 버전이 아니라 ‘공지 회차 번호’다 ---------- */
   function noticeSeenKey() { return NOTICE_KEY + '.' + (state.notice.version || 'all'); }
   function showNoticeOnce(after) {
     if (!state.notice.on || !state.notice.title) { if (after) after(); return false; }
@@ -270,7 +270,7 @@ var Remote = (function () {
     UI.sheet(
       '<div class="sh-t">' + UI.esc(state.notice.title) + '</div>' +
       '<div class="explain" style="margin-top:8px">' + body + '</div>' +
-      (state.notice.version ? '<div class="cap" style="margin-top:8px">적용 버전 v' + UI.esc(state.notice.version) + '</div>' : '') +
+      (state.notice.version ? '<div class="cap" style="margin-top:8px">공지 ' + UI.esc(state.notice.version) + '회차</div>' : '') +
       '<div style="margin-top:16px"><button class="btn" data-act="notice:close">확인</button></div>',
       { onClose: function () { try { localStorage.setItem(noticeSeenKey(), '1'); } catch (e) {} if (after) after(); } }
     );

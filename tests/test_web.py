@@ -1519,6 +1519,8 @@ def main():
             page.click('[data-act="upd:later"]')
             page.wait_for_timeout(420)
             check("공지 제목" in page.inner_text(".sheet"), "선택 업데이트 뒤 공지 팝업")
+            check("공지 1.4.0회차" in page.inner_text(".sheet") and "적용 버전" not in page.inner_text(".sheet"),
+                  "공지 팝업 표기: ‘공지 N회차’ (v1.8.3 — 적용 버전 문구 제거)")
             page.click('[data-act="notice:close"]')
             page.wait_for_timeout(300)
             page.evaluate("() => { Remote.applyConfig({ version: { minCode: 0, latestCode: 0 }, notice: { on: false } }); }")
@@ -1894,16 +1896,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.8.2", "APP_VERSION 1.8.2", pv)
-            check(pv["tag"] == "1.8.2", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.2", pv)
+            check(pv["ver"] == "1.8.3", "APP_VERSION 1.8.3", pv)
+            check(pv["tag"] == "1.8.3", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.3", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.8.2" in html and "APP_VERSION_TAG = '1.8.2'" in html,
-                      "프리페치 자산·태그 쿼리 1.8.2 — %s" % rel)
+                check("prefetch.js?v=1.8.3" in html and "APP_VERSION_TAG = '1.8.3'" in html,
+                      "프리페치 자산·태그 쿼리 1.8.3 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {

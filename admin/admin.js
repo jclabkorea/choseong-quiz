@@ -26,7 +26,7 @@ import {
   query, orderBy, limit, serverTimestamp, Timestamp, writeBatch, onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
 /* v1.7.6 — 기획·히스토리 문서 데이터 (이 파일만 고치면 3개 메뉴 화면이 바뀐다) */
-import { DOCS_DATA } from "./js/docs-data.js?v=1.8.2";
+import { DOCS_DATA } from "./js/docs-data.js?v=1.8.3";
 
 /* ---------- 설정 ---------- */
 const firebaseConfig = {
@@ -2189,12 +2189,13 @@ function renderNotice() {
   return `
   <div class="card">
     <h2>앱 실행 시 공지 팝업 <span class="chip">config/app</span></h2>
-    <div class="desc">켜 두면 앱을 열 때 한 번 팝업이 뜹니다. 버전을 바꾸면 같은 공지를 다시 보여 줍니다.</div>
+    <div class="desc">켜 두면 앱을 열 때 한 번 팝업이 뜹니다. <b>공지 회차</b> 번호를 바꾸면 이미 본 사람에게도 다시 보여 줍니다.</div>
     <div style="margin-top:14px">${sw("on", n.on, "공지 팝업 사용")}</div>
-    <label class="fld"><span>제목</span><input type="text" name="title" value="${esc(n.title || "")}" placeholder="초성상식 1.3.2 업데이트 안내"></label>
+    <label class="fld"><span>제목</span><input type="text" name="title" value="${esc(n.title || "")}" placeholder="초성상식 새 소식"></label>
     <label class="fld"><span>본문</span><textarea name="body" rows="5" placeholder="새로운 기능과 고친 점을 적어 주세요.">${esc(n.body || "")}</textarea></label>
     <div class="formrow">
-      <label class="fld"><span>적용 버전</span><input type="text" name="version" value="${esc(n.version || "")}" placeholder="1.4.2"></label>
+      <label class="fld"><span>공지 회차(번호)</span><input type="text" name="version" value="${esc(n.version || "")}" placeholder="1" maxlength="20">
+        <div class="hint">같은 회차는 폰마다 <b>한 번만</b> 뜹니다. 내용을 바꿔 다시 보여 주고 싶으면 번호를 바꾸세요(1 → 2). 앱 버전·버전코드와는 관계없습니다. 비우면 회차 없이 한 번만 뜹니다.</div></label>
     </div>
     <div class="btns" style="margin-top:16px">
       <button class="btn primary" data-act="notice:save">공지 저장</button>

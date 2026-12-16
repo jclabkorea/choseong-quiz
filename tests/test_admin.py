@@ -171,9 +171,9 @@ def main():
               and docs["plan"]["chars"] > 3000,
               "초성상식 기획: 좌측 목차(sticky) + 우측 본문 2단 · 첫 항목 활성", {k: docs["plan"][k] for k in ("tocPos","cols","firstOn","chars")})
         check(len(docs["planHas"]) == 16, "초성상식 기획 본문에 핵심 기획 16개 키워드", docs["planHas"])
-        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 41 and docs["devhist"]["secs"] == 41
-              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.8.2" and docs["devhist"]["badges"][1] == "v1.8.1" and docs["devhist"]["badges"][-1] == "v1.0.0",
-              "개발 히스토리: v1.8.2~v1.0.0 버전 41개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
+        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 42 and docs["devhist"]["secs"] == 42
+              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.8.3" and docs["devhist"]["badges"][1] == "v1.8.2" and docs["devhist"]["badges"][-1] == "v1.0.0",
+              "개발 히스토리: v1.8.3~v1.0.0 버전 42개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
         check(len(docs["devHas"]) == 12, "개발 히스토리 본문 키워드", docs["devHas"])
         check(docs["relhist"]["title"] == "릴리즈 히스토리" and docs["relhist"]["toc"] == 3 and docs["relhist"]["secs"] == 3
               and docs["relhist"]["sameIds"] and len(docs["relHas"]) == 5,
@@ -371,13 +371,15 @@ def main():
               "v1.7.8 상점: 강제 광고 제거 패스 제외 · 올인원 스킵 설명 정리(#8513)")
         check('id: "removeads"' not in _adminjs and 'id: "skipallads", name: "올인원 광고 스킵 패스", desc: "보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)"' in _adminjs,
               "v1.7.8 어드민 상점 기본값: removeads 제외 · skipallads 추가(#8513)")
+        check("공지 회차(번호)" in _adminjs and "적용 버전</span>" not in _adminjs and 'name="version"' in _adminjs and 'placeholder="1"' in _adminjs,
+              "v1.8.3 공지·업데이트: ‘적용 버전’ → ‘공지 회차(번호)’ · 예시 1 · 저장 필드 version 유지")
         _docs = (ROOT / "admin/js/docs-data.js").read_text(encoding="utf-8")
         check("export const DOCS_DATA" in _docs and _docs.count('"id": "plan-0') >= 9 and '"version": "v1.7.9"' in _docs and '"version": "v1.7.8"' in _docs,
               "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.9)")
         _adminhtml = (ROOT / "admin/index.html").read_text(encoding="utf-8")
         check('data-view="plan"' in _adminhtml and 'data-view="devhist"' in _adminhtml and 'data-view="relhist"' in _adminhtml
-              and "admin.css?v=1.8.2" in _adminhtml and "admin.js?v=1.8.2" in _adminhtml,
-              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.8.2")
+              and "admin.css?v=1.8.3" in _adminhtml and "admin.js?v=1.8.3" in _adminhtml,
+              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.8.3")
         # v1.7.7 — 홈 우상단 패스 버튼 이동/단계·보상 배지 · 왼쪽 퀵메뉴 8종 · 하단 타일 제거 · 지도 드래그 보강
         _screens = (ROOT / "app/src/main/assets/www/js/screens.js").read_text(encoding="utf-8")
         _gamecss = (ROOT / "app/src/main/assets/www/css/home-game.css").read_text(encoding="utf-8")
