@@ -537,7 +537,7 @@ def main():
                     window.__refreshed += 1;
                     Remote.applyConfig({ letters: [{
                       id: 'live-1', title: '방금 온 편지', body: '어드민이 방금 보냈어요', from: '운영자',
-                      target: { type: 'email', email: ' Test.User@GMAIL.com ' }, at: Date.now(),
+                      target: { type: 'email', email: ' Test.User@EXAMPLE.com ' }, at: Date.now(),
                       reward: { coins: 10 }
                     }] });
                     if (cb) cb({ letters: Remote.letters() });
@@ -545,7 +545,7 @@ def main():
                     return true;
                   };
                 }""")
-                page.evaluate("() => { Store.setEmail('test.user@gmail.com'); App.go('home', {replace:true}); }")
+                page.evaluate("() => { Store.setEmail('test.user@example.com'); App.go('home', {replace:true}); }")
                 page.wait_for_timeout(260)
                 page.evaluate("() => App.go('mailbox')")
                 page.wait_for_timeout(460)
@@ -558,7 +558,7 @@ def main():
                   App.go('profile');
                 }""")
                 page.wait_for_timeout(380)
-                check("test.user@gmail.com" in page.inner_text(".scr.on"), "[%d] 프로필에 로그인 구글 이메일 표시" % w,
+                check("test.user@example.com" in page.inner_text(".scr.on"), "[%d] 프로필에 로그인 구글 이메일 표시" % w,
                       page.inner_text(".scr.on")[:160])
                 centered = page.evaluate("""() => {
                   const nav = document.querySelector('.scr.on .nav');
@@ -830,10 +830,14 @@ def main():
                 check(off["n"] == 3 and len(set(off["ids"])) == 3 and off["tiles"] == 3 and all(n in (5, 10) for n in off["ns"]),
                       "[%d] 상점 특정 캐릭터 조각 3칸(5/10조각)" % w, off)
                 ob = page.evaluate("""() => { const o = Store.shopOfferList()[0]; Store.state.shards[o.id] = 0; Store.save();
-                  const c0 = Store.coins(); const r = Store.buyShopOffer(o.i, 'coin'); const again = Store.buyShopOffer(o.i, 'coin');
-                  return { ok: r.ok, id: o.id, n: o.n, coin: o.coin, shards: Store.shardCount(o.id), coins: Store.coins(), c0: c0,
+                  const c0 = Store.coins();
+                  const unlock = !Store.isMascotUnlocked(o.id) && o.n >= Store.shardNeed(o.id);
+                  const spent = unlock ? Store.shardNeed(o.id) : 0;
+                  const r = Store.buyShopOffer(o.i, 'coin'); const again = Store.buyShopOffer(o.i, 'coin');
+                  return { ok: r.ok, id: o.id, n: o.n, coin: o.coin, spent,
+                           unlocked: !unlock || (r.got.completed && Store.isMascotUnlocked(o.id)), shards: Store.shardCount(o.id), coins: Store.coins(), c0: c0,
                            sold: Store.shopOfferList()[0].sold, again: again.ok, reason: again.reason }; }""")
-                check(ob["ok"] and ob["shards"] == ob["n"] and ob["coins"] == ob["c0"] - ob["coin"]
+                check(ob["ok"] and ob["unlocked"] and ob["shards"] == ob["n"] - ob["spent"] and ob["coins"] == ob["c0"] - ob["coin"]
                       and ob["sold"] is True and ob["again"] is False and ob["reason"] == "sold",
                       "[%d] 특정 캐릭터 조각 구매 → 바로 지급 · 1회 구매 제한" % w, ob)
                 # ── v1.7.9 #8651 — 등급별 차등 가격 · 광고 1/3/5회 누적 · 전설·초월 광고 없음 ──

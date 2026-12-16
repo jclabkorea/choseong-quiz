@@ -158,7 +158,7 @@ def main():
                 all: txt
               };
             }
-            out.planHas = ['1,700문항','240문항','12개 주제','10분','Lv.1~100','40단계','강제 전면 광고 없음','시간당 10회','₩1,500','₩25,000','1.0.1','1.1.3','#35094337','AdMob','strings.xml','실제 광고 ID'].filter(p => out.plan.all.indexOf(p) >= 0);
+            out.planHas = ['1,700문항','240문항','12개 주제','10분','Lv.1~100','40단계','강제 전면 광고 없음','시간당 10회','₩1,500','₩25,000','1.0.1','1.1.3','D-U-N-S','AdMob','strings.xml','실제 광고 ID'].filter(p => out.plan.all.indexOf(p) >= 0);
             out.devHas = ['v1.7.9','v1.7.8','v1.7.7','v1.7.6','v1.0.0','1,700문항','240문항','SDK 37','GA4','지난 문제','5판마다','₩1,500'].filter(p => out.devhist.all.indexOf(p) >= 0);
             out.relHas = ['아직 스토어 정식 배포 전','1.0.1','1.1.3','versionCode','1.0.0'].filter(p => out.relhist.all.indexOf(p) >= 0);
             for (const v of ['plan','devhist','relhist']) delete out[v].all;
@@ -171,9 +171,9 @@ def main():
               and docs["plan"]["chars"] > 3000,
               "초성상식 기획: 좌측 목차(sticky) + 우측 본문 2단 · 첫 항목 활성", {k: docs["plan"][k] for k in ("tocPos","cols","firstOn","chars")})
         check(len(docs["planHas"]) == 16, "초성상식 기획 본문에 핵심 기획 16개 키워드", docs["planHas"])
-        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 42 and docs["devhist"]["secs"] == 42
-              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.8.3" and docs["devhist"]["badges"][1] == "v1.8.2" and docs["devhist"]["badges"][-1] == "v1.0.0",
-              "개발 히스토리: v1.8.3~v1.0.0 버전 42개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
+        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 43 and docs["devhist"]["secs"] == 43
+              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.8.4" and docs["devhist"]["badges"][1] == "v1.8.3" and docs["devhist"]["badges"][-1] == "v1.0.0",
+              "개발 히스토리: v1.8.4~v1.0.0 버전 43개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
         check(len(docs["devHas"]) == 12, "개발 히스토리 본문 키워드", docs["devHas"])
         check(docs["relhist"]["title"] == "릴리즈 히스토리" and docs["relhist"]["toc"] == 3 and docs["relhist"]["secs"] == 3
               and docs["relhist"]["sameIds"] and len(docs["relHas"]) == 5,
@@ -280,16 +280,16 @@ def main():
             A.state.questions = bank.items.map(q => ({ ...q, status: 'published', _remote: false }));
             A.state.questions[0].status = 'draft';
             A.state.schedule = {};
-            A.state.audit = [{ id: 'a1', at: new Date(), action: 'config.flags', target: 'config/app', docPath: 'config/app', label: '플래그 저장', by: 'jclabkorea@gmail.com', role: 'super_admin', before: { x: 1 }, after: { x: 2 }, undoable: true }];
+            A.state.audit = [{ id: 'a1', at: new Date(), action: 'config.flags', target: 'config/app', docPath: 'config/app', label: '플래그 저장', by: 'admin@example.com', role: 'super_admin', before: { x: 1 }, after: { x: 2 }, undoable: true }];
             A.state.statsDays = [
               { id: '2026-12-13', date: '2026-12-13', app_open: 120, home_view: 110, quiz_start: 80, q1_done: 75, q10_done: 40, set_complete: 38, answer: 380, correct: 260, wrong: 120, giveup: 20, hint_free: 25, hint_ad: 45, ad_interstitial: 12, ad_rewarded: 15 }
             ];
             A.state.statsQuestions = [{ id: bank.items[0].id, shown: 50, correct: 20, wrong: 25, giveup: 5 }];
             A.state.campaigns = [{ id: 'c1', title: 'A', titleB: 'B', body: '본문', segment: 'inactive', topic: 'inactive_users', scheduledAt: '2026-12-15T09:00', status: 'scheduled', createdAt: new Date() }];
-            A.state.admins = [{ id: 'jclabkorea@gmail.com', email: 'jclabkorea@gmail.com', role: 'super_admin', virtual: true }];
+            A.state.admins = [{ id: 'admin@example.com', email: 'admin@example.com', role: 'super_admin', virtual: true }];
             A.state.role = 'super_admin';
             const out = {};
-            A.state.users = [{ uid: 'uid-1', nick: '테스터', email: 'user@gmail.com', level: 3, coins: 120, rating: 1000 }];
+            A.state.users = [{ uid: 'uid-1', nick: '테스터', email: 'user@example.com', level: 3, coins: 120, rating: 1000 }];
             for (const v of ['dash', 'quiz', 'content', 'audit', 'daily', 'ops', 'analytics', 'config', 'notice', 'pvp', 'users', 'shopcfg', 'letters', 'reports', 'push', 'plan', 'devhist', 'relhist', 'system']) {
                 A.go(v);
                 out[v] = document.querySelector('#view').innerText;
@@ -378,8 +378,8 @@ def main():
               "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.9)")
         _adminhtml = (ROOT / "admin/index.html").read_text(encoding="utf-8")
         check('data-view="plan"' in _adminhtml and 'data-view="devhist"' in _adminhtml and 'data-view="relhist"' in _adminhtml
-              and "admin.css?v=1.8.3" in _adminhtml and "admin.js?v=1.8.3" in _adminhtml,
-              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.8.3")
+              and "admin.css?v=1.8.4" in _adminhtml and "admin.js?v=1.8.4" in _adminhtml,
+              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.8.4")
         # v1.7.7 — 홈 우상단 패스 버튼 이동/단계·보상 배지 · 왼쪽 퀵메뉴 8종 · 하단 타일 제거 · 지도 드래그 보강
         _screens = (ROOT / "app/src/main/assets/www/js/screens.js").read_text(encoding="utf-8")
         _gamecss = (ROOT / "app/src/main/assets/www/css/home-game.css").read_text(encoding="utf-8")
@@ -436,7 +436,7 @@ def main():
         _ho = (ROOT / "doc/HANDOFF.md")
         _ho_txt = _ho.read_text(encoding="utf-8") if _ho.exists() else ""
         check(_ho.exists() and "choseong-quiz-doc.html" in _ho_txt and "docs-data.js" in _ho_txt
-              and "test_web.py" in _ho_txt and "35094337" in _ho_txt and "AdMob" in _ho_txt
+              and "test_web.py" in _ho_txt and "D-U-N-S" in _ho_txt and "AdMob" in _ho_txt
               and "doc/HANDOFF.md" in (ROOT / "README.md").read_text(encoding="utf-8"),
               "v1.7.9: 작업 안내 문서 doc/HANDOFF.md + README 상단 링크(#8720)")
         check("AD_DAILY_MAX = 50" in _store and "AD_SKIP_MAX = 10" in _store and "AD_SKIP_COOLDOWN_MS = 3600000" in _store,
@@ -567,7 +567,7 @@ def main():
               q1_done: 75, q10_done: 40, set_complete: 38, answer: 380, correct: 260, wrong: 120, giveup: 20,
               hint_free: 25, hint_ad: 45, ad_interstitial: 12, ad_rewarded: 15 }];
             A.state.purchases = []; A.state.statsStages = [];
-            A.state.users = [{ uid: 'uid-1', nick: '테스터', email: 'user@gmail.com', level: 3, coins: 120, rating: 1000 }];
+            A.state.users = [{ uid: 'uid-1', nick: '테스터', email: 'user@example.com', level: 3, coins: 120, rating: 1000 }];
             A.state.analytics = { unit: 'day', preset: 14, from: '', to: '', appRemove: '' };
         }""")
 
@@ -609,8 +609,10 @@ def main():
             { id: 's5', lastSeen: new Date(now - 60 * 60 * 1000) }
           ];
           const online = A.test.presenceOnline(now);
-          const today = '2026-12-16';
-          const mk = (d) => new Date(Date.UTC(2026, 11, 16) - d * 86400000).toISOString().slice(0, 10);
+          const local = new Date(now);
+          const base = Date.UTC(local.getFullYear(), local.getMonth(), local.getDate());
+          const mk = (d) => new Date(base - d * 86400000).toISOString().slice(0, 10);
+          const today = mk(0);
           const days = [0, 9, 10, 19, 20, 29, 30, 59, 60, 89, 90, 119, 120, 149, 150, 179, 180, 209,
                         210, 239, 240, 269, 270, 299, 300, 329, 330, 364, 365, 999];
           A.state.users = days.map((d) => ({ uid: 'u' + d, lastSeen: mk(d) })).concat([{ uid: 'unone' }]);

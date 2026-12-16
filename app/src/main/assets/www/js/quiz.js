@@ -327,7 +327,7 @@ var Session = (function () {
     var correct = correctCount(), sc = score();
     if (s.kind === 'daily') {
       Store.finishDay(s.date, correct, sc);
-      /* v1.6.2 #6908 — 통과(STAGE_PASS, v1.6.6부터 8문제) 이상이면 그 단계 클리어 → 다음 단계 해금 */
+      /* v1.6.2 #6908 — 통과 기준(STAGE_PASS) 이상이면 그 단계 클리어 → 다음 단계 해금 */
       if (Store.finishDailyStage) Store.finishDailyStage(s.stage, correct);
     }
     if (s.kind === 'stage') Store.finishStage(s.cat, s.stage, correct, correct);

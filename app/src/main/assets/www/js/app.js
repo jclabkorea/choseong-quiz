@@ -269,7 +269,7 @@ var App = (function () {
     var start = 0, results = [];
     var resume = !!(day && !day.done && day.results.length > 0 && !levelChanged && (!day.stage || day.stage === wantLv));
     if (resume) {
-      start = Math.min(day.results.length, 9);
+      start = day.results.length;
       results = day.results.slice();
     }
     var stageLv = wantLv;
@@ -281,23 +281,31 @@ var App = (function () {
       var dNow = Store.day(dateKey);
       if (dNow) {
         dNow.stage = stageLv;
-        if (levelChanged) { dNow.results = []; dNow.done = false; dNow.i = 0; dNow.correct = 0; dNow.score = 0; }
+        dNow.results = []; dNow.done = false; dNow.i = 0; dNow.correct = 0; dNow.score = 0;
         Store.save();
       }
+    }
+    var items = Store.dailySet(dateKey, run, stageLv);
+    // 마지막 채점 직후 종료해도 같은 문제를 두 번 채점하지 않는다.
+    var complete = resume && items.length > 0 && start >= items.length;
+    if (complete) {
+      start = items.length - 1;
+      results = results.slice(0, items.length);
     }
     UI.bridge.logEvent('daily_start', { date: dateKey, resume: start > 0 ? 1 : 0, stage: stageLv });
     if (window.Remote && Remote.stat) Remote.stat('quiz_start', { kind: 'daily', stage: stageLv });
     Session.start({
-      kind: 'daily', date: dateKey, stage: stageLv, items: Store.dailySet(dateKey, run, stageLv),
+      kind: 'daily', date: dateKey, stage: stageLv, items: items,
       start: start, results: results, freeHint: results.length ? 0 : 1, booster: booster || null,
       title: UI.date.shortDate(dateKey) + ' 문제'
     });
+    if (complete) { finishSet(); return; }
     go('quiz', { replace: true });
   }
   function startStage(cat, n, booster) {
     if (maintenance()) { go('maintenance', { replace: true }); return; }
     var st = Store.stageState(cat, n);
-    if (!st.unlocked) { UI.toast('앞 단계를 8문제 이상 맞히면 열려요'); return; }
+    if (!st.unlocked) { UI.toast('앞 단계를 ' + Store.STAGE_PASS + '문제 이상 맞히면 열려요'); return; }
     /* v1.7.1 — 주제별 스테이지도 10단계에 들어서면 확장 팩을 미리 받아 둔다 */
     if (Store.noteStageLevel) Store.noteStageLevel(n);
     if (window.Prefetch) Prefetch.maybe();
@@ -311,7 +319,7 @@ var App = (function () {
     if (maintenance()) { go('maintenance', { replace: true }); return; }
     if (kind === 'stage') {
       var st = Store.stageState(payload.cat, payload.n);
-      if (!st.unlocked) { UI.toast('앞 단계를 8문제 이상 맞히면 열려요'); return; }
+      if (!st.unlocked) { UI.toast('앞 단계를 ' + Store.STAGE_PASS + '문제 이상 맞히면 열려요'); return; }
     }
     state.pendingBooster = { kind: kind, payload: payload || {} };
     var info = kind === 'daily'
@@ -443,7 +451,7 @@ var App = (function () {
         kind: sum.kind, correct: sum.correct, total: sum.total, score: sum.score
       });
       if (window.Remote && Remote.stat) Remote.stat('set_complete', { kind: sum.kind, correct: sum.correct, total: sum.total, booster: sum.booster || '' });
-      /* v1.5.4 — 스테이지 클리어 기록(8문제 이상, v1.6.6 #7414) */
+      /* v1.5.4 — 스테이지 클리어 기록(12문제 중 10문제 이상) */
       if (sum.correct >= Store.STAGE_PASS && window.Remote && Remote.stat) {
         var clLevel = sum.kind === 'stage' ? (sum.stage || 0) : (sum.srcKind === 'stage' ? (sum.stage || 0) : 0);
         if (clLevel) Remote.stat('stage_complete', { level: clLevel, stage: clLevel, kind: sum.kind });
@@ -508,8 +516,10 @@ var App = (function () {
     var d = Store.day(dateKey);
     if (!d || !d.results || !d.results.length) { UI.toast('오늘의 12문제를 먼저 풀어 주세요'); return; }
     state.summary = {
-      kind: 'daily', date: dateKey, items: Store.dailySet(dateKey),
-      results: d.results.slice(), correct: d.correct, score: d.score, total: 10
+      kind: 'daily', date: dateKey, stage: d.stage || d.setLv,
+      items: Store.dailySet(dateKey, 0, d.setLv || d.stage),
+      results: d.results.slice(), correct: d.done ? d.correct : d.results.filter(function (r) { return r.ok; }).length,
+      score: d.score, total: Store.SET_SIZE, reviewing: true, inProgress: !d.done
     };
     go('result');
   }
@@ -1622,7 +1632,7 @@ var App = (function () {
       /* v1.7.3 #7851 — 통과 못한 판: 광고 보고 1문제 더 풀기(판당 1회) */
       case 'result:extraad': {
         var sex = state.summary;
-        if (!sex || sex.extraUsed || !(sex.correct < Store.STAGE_PASS) || (sex.total || 12) < 12) break;
+        if (!sex || sex.reviewing || sex.extraUsed || !(sex.correct < Store.STAGE_PASS) || (sex.total || 12) < 12) break;
         rewardedAd('extra_q', 'result', 'extra_question', function () {
           if (!state.summary || state.summary !== sex || sex.extraUsed) return;
           var ex = Store.extraQuestion(sex);

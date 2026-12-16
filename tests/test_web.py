@@ -711,6 +711,7 @@ def main():
             print("\n[Q08] 주제별·오답노트·등급·설정")
             page.evaluate("() => App.go('topics')")
             page.wait_for_timeout(300)
+            check("12문제 중 10문제 이상" in page.inner_text(".scr.on"), "주제별 다음 단계는 10문제부터 통과")
             check(page.locator(".tabs .tab").count() == 13, "탭 13개(전체+12주제)")
             check(page.locator(".stage.locked").count() >= 1, "1단계 외 잠김", page.locator(".stage.locked").count())
             if SHOT:
@@ -1721,7 +1722,37 @@ def main():
               App.go('home', {replace:true}); }""" % xp0)
             page.wait_for_timeout(300)
 
-            # v1.6.6 #7414 — 통과는 8문제, 별은 10→3 · 9→2 · 8→1 · 7이하 0
+            # v1.8.4 — 마지막 세 문제 이어 풀기와 오늘 결과 재조회
+            for n in (10, 11, 12):
+                page.evaluate("""n => {
+                  const date = UI.date.today();
+                  Store.state.days = {};
+                  const d = Store.beginDay(date);
+                  d.stage = 1;
+                  const items = Store.dailySet(date, Store.nextRun(), 1);
+                  Store.saveDayProgress(date, n - 1, items.slice(0,n).map(q=>({id:q.id,ok:false})));
+                  App.go('home', {replace:true});
+                  document.querySelector('.gnode[data-n="1"]').click();
+                }""", n)
+                page.click('[data-act="booster:pick"][data-k="none"]')
+                if n < 12:
+                    check(page.evaluate("()=>[Session.index()+1, Session.get().results.length]") == [n+1,n],
+                          f"{n}문제 채점 뒤 {n+1}번부터 이어 풀기")
+                else:
+                    check(page.evaluate("()=>App.screen==='result' && App.summary.results.length===12"),
+                          "12번 채점 직후 중단한 판은 재채점 없이 정산")
+                page.evaluate("()=>{Session.clear();App.go('home',{replace:true})}")
+            for n in (9,10,11,12):
+                page.evaluate("""n=>{
+                  Store.finishDay(UI.date.today(), n, n*160);
+                  App.go('home',{replace:true});
+                  document.querySelector('[data-act="result:today"]').click();
+                }""", n)
+                check(page.evaluate("()=>[App.summary.total,document.querySelectorAll('.rs-stars b.on').length]")==[12,n-9],
+                      f"오늘 결과 {n}/12 별 {n-9}개")
+            page.evaluate("()=>{Store.state.days={};Store.save();App.go('home',{replace:true})}")
+
+            # 12문제 중 10개부터 통과
             ps = page.evaluate("""() => {
               const s = Store.stageStars;
               return { pass: Store.STAGE_PASS, stars: [9, 10, 11, 12, 8].map((n) => s(n, 12)),
@@ -1896,16 +1927,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.8.3", "APP_VERSION 1.8.3", pv)
-            check(pv["tag"] == "1.8.3", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.3", pv)
+            check(pv["ver"] == "1.8.4", "APP_VERSION 1.8.4", pv)
+            check(pv["tag"] == "1.8.4", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.4", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.8.3" in html and "APP_VERSION_TAG = '1.8.3'" in html,
-                      "프리페치 자산·태그 쿼리 1.8.3 — %s" % rel)
+                check("prefetch.js?v=1.8.4" in html and "APP_VERSION_TAG = '1.8.4'" in html,
+                      "프리페치 자산·태그 쿼리 1.8.4 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {

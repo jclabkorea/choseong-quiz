@@ -6,8 +6,8 @@
 var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
-  /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.8.3';
+  /* 웹 표시 버전 — 앱 versionName과 별도로 관리한다 */
+  var APP_VERSION = '1.8.4';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -738,15 +738,12 @@ var Screens = (function () {
   function result() {
     var r = App.summary;
     if (!r) return '<section class="scr on"><div class="body"><div class="empty"><div class="t">결과가 없어요</div></div></div></section>';
-    var total = r.total || 10;
+    var total = r.total || Store.SET_SIZE;
     var correct = r.correct || 0;
     var ratio = total ? correct / total : 0;
-    /* v1.6.6 #7414 — 박종철 님 "9개 맞추면 별두개 8개 맞추면 별 한개 1개~7개 맞추면
-       해당 단계는 통과 못하는걸로". 홈 지도 노드 별과 같은 기준(Store.stageStars)을 쓴다. */
     var passKind = r.kind === 'daily' || r.kind === 'stage' ||
       (r.kind === 'again' && (r.srcKind === 'daily' || r.srcKind === 'stage'));
-    var stars = Store.stageStars ? Store.stageStars(correct, total)
-      : (correct >= 10 ? 3 : (correct >= 9 ? 2 : (correct >= Store.STAGE_PASS ? 1 : 0)));
+    var stars = Store.stageStars(correct, total);
     var mood = stars >= 2 ? 'good' : (stars === 1 ? 'mid' : 'low');
     var starHtml = '';
     for (var i = 0; i < 3; i++) {
@@ -774,8 +771,8 @@ var Screens = (function () {
       : (r.kind === 'stage' ? E(r.cat) + ' ' + Math.ceil(r.stage) + '단계'
         : (r.kind === 'wrong' ? '오답 다시 풀기' : (r.kind === 'again' ? '한판 더' : '지난 문제')));
 
-    /* v1.6.6 #7414 — 통과 기준이 8문제로 올랐으니 결과 문구도 통과/미통과를 나눠 알려 준다. */
-    var grade = correct === total ? '완벽해요!'
+    /* v1.6.6 #7414 — 별 1개부터 통과하므로 결과 문구도 통과/미통과를 나눠 알려 준다. */
+    var grade = r.inProgress ? '이어 풀기 가능' : correct === total ? '완벽해요!'
       : (passKind ? (correct >= Store.STAGE_PASS ? '단계 통과!'
         : (ratio >= 0.4 ? '조금만 더' : '다시 한 번'))
       : (ratio >= 0.7 ? '오늘도 한 걸음' : (ratio >= 0.4 ? '조금만 더' : '다시 한 번')));
@@ -830,7 +827,7 @@ var Screens = (function () {
           '<span>광고 보고 코인 2배 받기</span><b>+' + r.coins + ' 코인</b></button>';
     }
     var extraAd = '';
-    if (passKind && correct < Store.STAGE_PASS && (r.total || 12) >= 12 && !r.extraUsed) {
+    if (!r.reviewing && passKind && correct < Store.STAGE_PASS && (r.total || 12) >= 12 && !r.extraUsed) {
       extraAd = '<button class="rs-adrow extra" data-act="result:extraad">' + I('sparkle', 15, 1.9) +
         '<span>광고 보고 1문제 더 풀기</span><b>통과 도전</b></button>';
     }
@@ -847,7 +844,7 @@ var Screens = (function () {
     return '<section class="scr on rsz-scr">' +
       '<div class="rs rsz">' +
         '<div class="rsz-top">' +
-          '<div class="rs-kicker">' + label + ' · 완료</div>' +
+          '<div class="rs-kicker">' + label + (r.inProgress ? ' · 진행 중' : ' · 완료') + '</div>' +
           '<button class="iconbtn plain" data-act="result:home" aria-label="닫기">' + I('close', 16, 2.2) + '</button>' +
         '</div>' +
         '<div class="rsz-hero ' + mood + '">' +
@@ -2406,7 +2403,7 @@ var Screens = (function () {
           '<div class="bar thin"><i style="width:' + pctSel + '%"></i></div>' +
         '</div>' +
         '<div class="stage-list">' + list + '</div>' +
-        '<div class="cap" style="text-align:center;padding:6px 0 12px">12문제 중 8문제 이상 맞히면 다음 단계가 열려요 · 단계는 끝없이 이어집니다</div>' +
+        '<div class="cap" style="text-align:center;padding:6px 0 12px">' + Store.SET_SIZE + '문제 중 ' + Store.STAGE_PASS + '문제 이상 맞히면 다음 단계가 열려요 · 단계는 끝없이 이어집니다</div>' +
       '</div>' +
       '</section>';
   }
