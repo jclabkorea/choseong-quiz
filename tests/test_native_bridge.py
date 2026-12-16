@@ -280,13 +280,26 @@ def main():
             page.wait_for_timeout(150)
             calls = page.evaluate("() => window.__calls")
             check(any(c[0] == "signin" for c in calls), "Google로 시작하기 → signInGoogle 브리지")
+            # v1.8.5 — 새 기기(로컬 0단계)로 로그인해도 클라우드 값을 받기 전에는 올리지 않는다
             page.evaluate("""() => {
+              Store.state.dailyStage = 0; Store.state.dailyStageBest = {}; Store.save();
+              window.__calls.length = 0;
               window.__auth = '{}';
               window.ChoseongNative.onAuthResult(JSON.stringify({ ok: true, uid: 'u-2', nick: '새사용자', email: 'a@b.c' }));
             }""")
-            page.wait_for_timeout(350)
+            page.wait_for_timeout(250)
             calls = page.evaluate("() => window.__calls")
-            check(any(c[0] == "sync" for c in calls), "로그인 결과 → users 동기화(syncUser)")
+            check(not any(c[0] == "sync" for c in calls),
+                  "로그인 직후 클라우드 확인 전에는 올리지 않음(빈 0단계가 3단계를 덮지 않게)", calls)
+            page.evaluate("""() => {
+              window.ChoseongNative.onUserState(JSON.stringify({ uid: 'u-2', dailyStage: 3, dailyStageBest: { '1': 12, '2': 10, '3': 11 } }));
+            }""")
+            page.wait_for_timeout(300)
+            calls = page.evaluate("() => window.__calls")
+            check(any(c[0] == "sync" for c in calls), "클라우드 값을 합친 뒤에 users 동기화(syncUser)")
+            gate = page.evaluate("() => ({ stage: Store.dailyStageCleared(), synced: Sync.cloudSynced(), payload: Sync.payload() })")
+            check(gate["stage"] == 3 and gate["synced"] is True and gate["payload"].get("dailyStage") == 3,
+                  "재설치 직후 로그인: 클라우드 3단계 복원 후 3단계로 동기화(0으로 덮지 않음)", gate)
             # v1.6.3 — 네이티브 동기화 payload 도 규칙·웹과 같은 필드를 실어야 한다
             sync_payload = next((c[1] for c in reversed(calls) if c[0] == "sync"), None)
             try:
@@ -308,8 +321,9 @@ def main():
                 np_ = {}
             check(np_.get("charNames", {}).get("char_03") == "곰돌이" and "charStats" in np_,
                   "캐릭터 이름·전적이 native syncUser payload 로 나간다(#6128·#6139)", sorted(np_.keys())[-4:])
-            # v1.6.4 — 새 기기의 빈 편지함이 계정 기록을 지우지 않게, 클라우드 값을 받기 전에는 letters 를 올리지 않는다
-            check("letters" not in np_, "클라우드 값을 받기 전에는 letters 를 올리지 않음", sorted(np_.keys()))
+            # v1.8.5 — 클라우드 값을 받아 합친 뒤에는 letters·진행도가 함께 올라간다
+            check("letters" in np_ and "dailyStage" in np_,
+                  "클라우드 값을 받은 뒤에는 letters·진행도를 함께 올림", sorted(np_.keys()))
 
             # v1.6.3 — 새 기기에서 클라우드 값(레벨별 진행도·캐릭터 성장·조각)을 이어받는다
             page.evaluate("""() => {

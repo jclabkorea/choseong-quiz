@@ -831,6 +831,10 @@ export const DOCS_DATA = {
                 "어드민 ‘편지·선물’에서 대상 4종(전체 · 특정 UID/닉네임 · 특정 레벨 이상 · 특정 이메일)으로 코인·아이템·상자를 보낸다. 읽음·수령·삭제는 계정별(`users/{uid}.letters`, 기기 간 합집합 병합)"
               ],
               [
+                "로그인·계정 동기화",
+                "구글 로그인 시 `users/{uid}`를 먼저 받아 클라우드 값을 더 큰 값 우선으로 합친 뒤에만 올린다(v1.8.5). 삭제·재설치 직후 빈 로컬(0단계)이 클라우드 진행도를 덮지 않는다. 진행도·단계별 최고 기록·별점(파생)·캐릭터 레벨/조각·이름·전적·편지 상태·오늘의 캐릭터 조각(`shopOffer`)을 이어 간다"
+              ],
+              [
                 "랭킹 · 프로필",
                 "전체 랭킹 보드 · 프로필(닉네임 · 구글 이메일 · 레벨 · 전적 8지표)"
               ],
@@ -876,8 +880,20 @@ export const DOCS_DATA = {
     ]
   },
   "dev": {
-    "intro": "스토어 출시 전 v1.0.0 ~ v1.8.4까지 버전별 적용·수정 내역입니다. git log 와 README.md 를 기준으로 정리했으며, 게임을 수정할 때마다 함께 갱신합니다(#8060).",
+    "intro": "스토어 출시 전 v1.0.0 ~ v1.8.5까지 버전별 적용·수정 내역입니다. git log 와 README.md 를 기준으로 정리했으며, 게임을 수정할 때마다 함께 갱신합니다(#8060).",
     "items": [
+      {
+            "version": "v1.8.5",
+            "date": "2026-12-17",
+            "kind": "웹 + 네이티브 + 규칙 · APK 재빌드 필요",
+            "title": "구글 로그인 삭제·재설치 뒤에도 스테이지·기록 복원",
+            "short": "재설치 로그인 시 빈 0단계가 3단계를 덮던 버그 수정 · 진행도·캐릭터·편지·상점 조각 복원",
+            "changes": [
+                  "**원인**: `Auth.applyUser`가 로그인 직후 `Sync.pushUser(true)`를 불러 로컬 빈 상태(dailyStage 0, 빈 기록)를 클라우드 `users/{uid}`에 먼저 올렸고, 그 뒤에 읽은 클라우드도 0이 되어 재설치 뒤 1단계로 돌아갔다. `FirebaseSync.upsertUser`는 중첩 JSONObject를 그대로 set 해 Firestore Android 저장이 실패할 수 있었다.",
+                  "**수정**: `Sync`가 클라우드 문서를 한 번 받아 합치기 전까지 모든 `pushUser`를 보류하고, `onUserState`가 합친 뒤 한 번만 올린다. `dailyStage`·`dailyStageBest`(별점은 파생)·`chars`·`shards`·`charNames`·`charStats`·`letters`·`shopOffer`를 큰 값 우선으로 복원한다. 네이티브는 문서 없음(빈 성공)과 통신 실패를 구분한다.",
+                  "`FirebaseSync.kt`에 JSONObject→Map 변환(`toFire`)을 추가하고 `shopOffer`를 저장한다. `firestore.rules` users 허용 목록에 `shopOffer`(map·20키 이하)를 추가했다. 앱 스토어 버전 1.0.0 (1) 유지."
+            ]
+      },
       {
         "version": "v1.8.4",
         "date": "2026-12-17",

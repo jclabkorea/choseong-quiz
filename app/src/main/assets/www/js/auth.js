@@ -105,6 +105,11 @@ var Sync = (function () {
   /* v1.6.4 — 편지 상태(letters)는 클라우드 값을 한 번 받아 합치기 전에는 올리지 않는다.
      새 기기의 빈 편지함({})을 그대로 쓰면 다른 기기에서 받은 선물 기록이 지워진다. */
   var lettersSynced = false;
+  /* v1.8.5 — 앱 데이터를 지우고 다시 로그인하면 로컬 빈 상태(dailyStage 0 등)가 먼저 올라가
+     클라우드의 3단계 기록을 덮어쓰던 문제. 클라우드 users/{uid} 를 한 번 받아 합치기 전에는
+     어떤 사용자 상태도 올리지 않고 보류(pendingPush)했다가, 합친 뒤에 한 번 올린다. */
+  var cloudReady = false;
+  var pendingPush = false;
 
   /* v1.6.3 — payload 는 firestore.rules users 의 hasOnly 목록과 **정확히** 맞춰야 한다.
      (목록에 없는 키가 하나라도 있으면 문서 쓰기 전체가 거부된다 — 웹 로그인 동기화가
@@ -140,6 +145,15 @@ var Sync = (function () {
        값이 있을 때만 실어 보낸다(비어 있으면 예전 문서를 덮어쓰지 않게). */
     if (Store.state.charNames && Object.keys(Store.state.charNames).length) p.charNames = Store.state.charNames;
     if (Store.state.charStats && Object.keys(Store.state.charStats).length) p.charStats = Store.state.charStats;
+    /* v1.8.5 — 오늘의 캐릭터 조각 상태도 기기를 이어 오늘 소진·진행도를 유지한다 */
+    if (Store.state.shopOffer && typeof Store.state.shopOffer === 'object' && !Array.isArray(Store.state.shopOffer)) {
+      var so = Store.state.shopOffer;
+      p.shopOffer = {
+        date: String(so.date || ''), ids: (so.ids || []).slice(0, 3), packs: (so.packs || []).slice(0, 3),
+        sold: so.sold || {}, refreshes: Number(so.refreshes) || 0,
+        cooldownUntil: Number(so.cooldownUntil) || 0, adProg: so.adProg || {}
+      };
+    }
     /* v1.6.4 — 편지 읽음·수령·삭제는 계정 값이 원본. 클라우드 값을 받아 합친 뒤에만 싣는다 */
     if (lettersSynced && Store.lettersState) p.letters = Store.lettersState();
     return p;
@@ -152,7 +166,19 @@ var Sync = (function () {
     return res;
   }
   function lettersReady() { return lettersSynced; }
+  /** 클라우드 users/{uid} 를 받아 로컬과 합친 직후 App.onUserState 가 부른다.
+      받기 전에 요청된 push 는 여기서 한 번만 실제로 내보낸다. */
+  function markCloudSynced() {
+    cloudReady = true;
+    var pending = pendingPush;
+    pendingPush = false;
+    return pending;
+  }
+  function cloudSynced() { return cloudReady; }
   function pushUser(force) {
+    /* 새 기기·재설치 직후처럼 클라우드 값을 아직 받지 않았으면 절대 올리지 않는다.
+       빈 dailyStage(0)·빈 전적이 계정의 기존 기록을 덮어쓰는 것을 막는다. */
+    if (!cloudReady) { pendingPush = true; return false; }
     var t = Date.now();
     if (!force && t - last < 1500) return false;      /* 과도한 쓰기 방지 */
     last = t;
@@ -167,5 +193,6 @@ var Sync = (function () {
     if (!b || typeof b.syncUser !== 'function') return false;
     try { b.syncUser(JSON.stringify(p)); return true; } catch (e) { return false; }
   }
-  return { pushUser: pushUser, payload: payload, mergeCloudLetters: mergeCloudLetters, lettersReady: lettersReady };
+  return { pushUser: pushUser, payload: payload, mergeCloudLetters: mergeCloudLetters, lettersReady: lettersReady,
+    markCloudSynced: markCloudSynced, cloudSynced: cloudSynced };
 })();

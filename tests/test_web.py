@@ -1622,10 +1622,19 @@ def main():
             check(bool(payload.get("dailyStageBest")), "레벨별 최고 기록(dailyStageBest) 동기화")
             check(payload.get("charNames", {}).get("char_03") == "곰돌이", "캐릭터 이름(charNames) 동기화(#6128)")
             check(payload.get("charStats", {}).get("char_03", {}).get("plays") == 2, "캐릭터 전적(charStats) 동기화(#6139)")
+            so_local = page.evaluate("() => Store.state.shopOffer.date")
+            check(payload.get("shopOffer", {}).get("date") == so_local and "adProg" in payload.get("shopOffer", {}),
+                  "오늘의 캐릭터 조각 상태(shopOffer)도 payload 에 포함", payload.get("shopOffer"))
             extra = sorted(set(payload.keys()) - allowed)
             check(not extra, "payload 키가 모두 firestore.rules users 허용 목록 안", extra)
-            check({"uid", "dailyStage", "dailyStageBest", "charNames", "charStats", "total"} <= allowed,
+            check({"uid", "dailyStage", "dailyStageBest", "charNames", "charStats", "shopOffer", "total"} <= allowed,
                   "규칙 허용 목록에 새 동기화 필드 포함", sorted({"total"} - allowed))
+            kt_sync = (ROOT / "app/src/main/java/com/jclab/choseongquiz/FirebaseSync.kt").read_text(encoding="utf-8")
+            check("private fun toFire(" in kt_sync and 'doc["dailyStageBest"] = toFire(it)' in kt_sync
+                  and 'doc["charStats"] = toFire(it)' in kt_sync and 'doc["shopOffer"] = toFire(it)' in kt_sync,
+                  "네이티브 users 쓰기: JSONObject 를 Map 으로 변환해 중첩 기록 저장", "toFire")
+            check("else JSONObject())" in kt_sync,
+                  "네이티브 users 읽기: 새 계정(문서 없음)은 빈 객체로 성공 알림(실패와 구분)", "loadUserState")
 
             att = page.evaluate("""() => {
               const y = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -1));
@@ -1927,16 +1936,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.8.4", "APP_VERSION 1.8.4", pv)
-            check(pv["tag"] == "1.8.4", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.4", pv)
+            check(pv["ver"] == "1.8.5", "APP_VERSION 1.8.5", pv)
+            check(pv["tag"] == "1.8.5", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.5", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.8.4" in html and "APP_VERSION_TAG = '1.8.4'" in html,
-                      "프리페치 자산·태그 쿼리 1.8.4 — %s" % rel)
+                check("prefetch.js?v=1.8.5" in html and "APP_VERSION_TAG = '1.8.5'" in html,
+                      "프리페치 자산·태그 쿼리 1.8.5 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {

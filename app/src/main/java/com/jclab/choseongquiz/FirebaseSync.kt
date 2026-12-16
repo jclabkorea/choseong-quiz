@@ -243,6 +243,29 @@ object FirebaseSync {
         else -> value
     }
 
+    /**
+     * v1.8.5 — org.json.JSONObject/JSONArray 는 Firestore Android 의 set() 이 그대로 받지 못한다.
+     * 중첩 값(chars·shards·dailyStageBest·charStats·shopOffer 등)을 Map/List 로 바꿔 써야
+     * 실제로 users/{uid} 에 저장되고, 다른 기기·재설치 뒤에도 내려온다.
+     */
+    private fun toFire(value: Any?): Any? = when (value) {
+        is JSONObject -> HashMap<String, Any>().also { map ->
+            val keys = value.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val v = value.opt(k)
+                if (v != null && v != JSONObject.NULL) map[k] = toFire(v)
+            }
+        }
+        is JSONArray -> ArrayList<Any>().also { list ->
+            for (i in 0 until value.length()) {
+                val v = value.opt(i)
+                if (v != null && v != JSONObject.NULL) list.add(toFire(v))
+            }
+        }
+        else -> value
+    }
+
     /* ── users/{uid} 동기화 (로그인 사용자) ────────────────────── */
 
     /**
@@ -273,16 +296,18 @@ object FirebaseSync {
             "firstSeen" to data.optString("firstSeen", ""),
             "lastSeen" to data.optString("lastSeen", ""),
             "activeDays" to data.optInt("activeDays", 1),
-            /* v1.5.4 #6017 — 캐릭터 성장·조각 진행률 */
-            "chars" to (data.optJSONObject("chars") ?: JSONObject()),
-            "shards" to (data.optJSONObject("shards") ?: JSONObject()),
+            /* v1.5.4 #6017 — 캐릭터 성장·조각 진행률 (JSONObject → Map 변환해 저장) */
+            "chars" to toFire(data.optJSONObject("chars") ?: JSONObject()),
+            "shards" to toFire(data.optJSONObject("shards") ?: JSONObject()),
             /* v1.6.3 — 이름·전적·레벨별 게임 진행도 (웹 payload 와 같은 키, 규칙 hasOnly 와도 같다) */
             "dailyStage" to data.optInt("dailyStage", 0),
             "updatedAt" to FieldValue.serverTimestamp()
         )
-        data.optJSONObject("charNames")?.let { if (it.length() > 0) doc["charNames"] = it }
-        data.optJSONObject("charStats")?.let { if (it.length() > 0) doc["charStats"] = it }
-        data.optJSONObject("dailyStageBest")?.let { if (it.length() > 0) doc["dailyStageBest"] = it }
+        data.optJSONObject("charNames")?.let { if (it.length() > 0) doc["charNames"] = toFire(it) }
+        data.optJSONObject("charStats")?.let { if (it.length() > 0) doc["charStats"] = toFire(it) }
+        data.optJSONObject("dailyStageBest")?.let { if (it.length() > 0) doc["dailyStageBest"] = toFire(it) }
+        /* v1.8.5 — 오늘의 캐릭터 조각 상태(소진·광고 진행도). 규칙 hasOnly 목록에도 shopOffer 를 둔다. */
+        data.optJSONObject("shopOffer")?.let { if (it.length() > 0) doc["shopOffer"] = toFire(it) }
         /* v1.6.4 #7040-1 — 편지 읽음·수령·삭제를 계정(users/{uid}.letters)에 남긴다.
            전에는 이 값을 아예 보내지 않아 기기마다 선물을 다시 받을 수 있었다. */
         data.optJSONObject("letters")?.let { if (it.length() > 0) doc["letters"] = letterMap(it) }
@@ -300,7 +325,9 @@ object FirebaseSync {
         }.onFailure { Log.w(TAG, "users 쓰기 실패: ${it.message}") }
     }
 
-    /** 본인 users/{uid} 읽기 — 차단 여부·지급된 아이템을 앱에 반영한다. */
+    /** 본인 users/{uid} 읽기 — 차단 여부·지급된 아이템을 앱에 반영한다.
+     *  v1.8.5 — 문서가 아직 없는 새 사용자는 빈 JSONObject() 를 돌려준다(실패 null 과 구분).
+     *  그래야 웹 Sync 가 '클라우드 확인 완료'로 표시하고 새 계정의 첫 기록을 올릴 수 있다. */
     fun loadUserState(context: Context, onResult: (JSONObject?) -> Unit) {
         val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
         if (user == null) { onResult(null); return }
@@ -308,7 +335,7 @@ object FirebaseSync {
         if (db == null) { onResult(null); return }
         db.collection("users").document(user.uid).get()
             .addOnSuccessListener { snap ->
-                onResult(if (snap.exists()) copyToJson(snap.data ?: HashMap<String, Any>()) else null)
+                onResult(if (snap.exists()) copyToJson(snap.data ?: HashMap<String, Any>()) else JSONObject())
             }
             .addOnFailureListener { onResult(null) }
     }

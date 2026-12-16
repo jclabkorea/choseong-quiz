@@ -1912,7 +1912,9 @@ var App = (function () {
         if (o.passPremium === true) Store.state.passPremium = true;
         if (o.removeAds === true) Store.state.removeAds = true;
         /* v1.6.3 — 기기를 바꿔도 이어지게: 단계별 게임 진행도·기록, 캐릭터 성장·조각.
-           모두 '더 큰 값만' 받아 로컬 기록을 거슬러 올리지 않는다. */
+           v1.8.5 — 재설치 직후 로컬은 비어 있고(0단계) 클라우드에 3단계가 있어도
+           먼저 올려 덮어쓰지 않도록 Sync 가 준비될 때까지 push 를 보류한다.
+           여기서는 '더 큰 값만' 받아 클라우드 진행도가 1로 깎이는 일을 막는다. */
         if (typeof o.dailyStage === 'number' && o.dailyStage > Store.dailyStageCleared()) {
           Store.state.dailyStage = o.dailyStage;
         }
@@ -1948,12 +1950,61 @@ var App = (function () {
             if (!Store.state.charNames[id] && o.charNames[id]) Store.state.charNames[id] = String(o.charNames[id]).slice(0, 8);
           });
         }
+        /* v1.8.5 — 캐릭터별 전적(charStats): 숫자 지표·주제별 횟수 모두 큰 값만 받는다 */
+        if (o.charStats && typeof o.charStats === 'object') {
+          Store.state.charStats = Store.state.charStats || {};
+          Object.keys(o.charStats).forEach(function (id) {
+            var c = o.charStats[id]; if (!c || typeof c !== 'object') return;
+            var m = Store.state.charStats[id] || {};
+            Object.keys(c).forEach(function (k) {
+              if (k === 'catCounts' && c.catCounts && typeof c.catCounts === 'object') {
+                m.catCounts = m.catCounts || {};
+                Object.keys(c.catCounts).forEach(function (cat) {
+                  var v = Number(c.catCounts[cat]) || 0;
+                  if (v > (Number(m.catCounts[cat]) || 0)) m.catCounts[cat] = v;
+                });
+              } else if (typeof c[k] === 'number' && c[k] > (Number(m[k]) || 0)) {
+                m[k] = c[k];
+              }
+            });
+            Store.state.charStats[id] = m;
+          });
+        }
+        /* v1.8.5 — 오늘의 캐릭터 조각: 같은 날짜면 소진·광고 진행도·갱신 횟수를 합치고,
+           새 기기(빈 날짜)면 클라우드의 오늘 상태를 그대로 이어받는다. */
+        if (o.shopOffer && typeof o.shopOffer === 'object' && !Array.isArray(o.shopOffer)) {
+          var cs = o.shopOffer, ls = Store.state.shopOffer || {};
+          var cd = String(cs.date || ''), ld = String(ls.date || '');
+          if (cd > ld) {
+            Store.state.shopOffer = {
+              date: cd, ids: Array.isArray(cs.ids) ? cs.ids.slice(0, 3) : [],
+              packs: Array.isArray(cs.packs) ? cs.packs.slice(0, 3) : [],
+              sold: Object.assign({}, cs.sold || {}), refreshes: Number(cs.refreshes) || 0,
+              cooldownUntil: Number(cs.cooldownUntil) || 0, adProg: Object.assign({}, cs.adProg || {})
+            };
+          } else if (cd && cd === ld) {
+            Store.state.shopOffer = Store.state.shopOffer || {};
+            var ms = Store.state.shopOffer;
+            if ((!ms.ids || !ms.ids.length) && Array.isArray(cs.ids)) ms.ids = cs.ids.slice(0, 3);
+            if ((!ms.packs || !ms.packs.length) && Array.isArray(cs.packs)) ms.packs = cs.packs.slice(0, 3);
+            ms.sold = ms.sold || {};
+            Object.keys(cs.sold || {}).forEach(function (k) { if (cs.sold[k]) ms.sold[k] = 1; });
+            ms.adProg = ms.adProg || {};
+            Object.keys(cs.adProg || {}).forEach(function (k) {
+              if ((Number(cs.adProg[k]) || 0) > (Number(ms.adProg[k]) || 0)) ms.adProg[k] = Number(cs.adProg[k]);
+            });
+            ms.refreshes = Math.max(Number(ms.refreshes) || 0, Number(cs.refreshes) || 0);
+            ms.cooldownUntil = Math.max(Number(ms.cooldownUntil) || 0, Number(cs.cooldownUntil) || 0);
+          }
+        }
         /* v1.6.4 — 편지 읽음·수령·삭제를 계정 값과 합친다(#7040-1).
            한 기기에서 받은 선물은 다른 기기에서도 '받음'으로 남고, 이 기기에서만 읽거나 받은
            편지는 아래에서 클라우드로 올려 다른 기기와 맞춘다. */
         var letterSync = (window.Sync && Sync.mergeCloudLetters) ? Sync.mergeCloudLetters(o) : null;
         Store.save();
-        if (letterSync && letterSync.changed && window.Sync && Sync.pushUser) Sync.pushUser(true);
+        /* v1.8.5 — 합치기 전에 보류된 push 가 있었다면 이제 합친 상태로 한 번 올린다. */
+        var pendingPush = (window.Sync && Sync.markCloudSynced) ? Sync.markCloudSynced() : false;
+        if ((pendingPush || (letterSync && letterSync.changed)) && window.Sync && Sync.pushUser) Sync.pushUser(true);
         if (state.screen === 'home' || state.screen === 'settings') render();
       },
       onRemoteStatus: function (json) {

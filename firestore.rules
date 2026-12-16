@@ -197,7 +197,9 @@ service cloud.firestore {
        목록에 없는 키가 하나라도 있으면 hasOnly 조건 때문에 문서 쓰기 전체가 거부된다.
        (total · dailyStage · dailyStageBest 누락 → 웹 로그인 동기화가 전부 실패하고 있었다)
        v1.6.4 — letters(편지 읽음·수령·삭제)를 계정 값으로 쓴다. 필드가 없으면(구버전 앱) 통과하고,
-       있을 때만 map · 항목 200개 이하를 확인한다. */
+       있을 때만 map · 항목 200개 이하를 확인한다.
+       v1.8.5 — shopOffer(오늘의 캐릭터 조각 상태)를 계정 값에 더한다. 필드가 없으면 통과, 있을 때
+       map · 20개 이하 키만 허용한다. 재설치 뒤에도 오늘 소진·광고 진행도를 이어 간다. */
     match /users/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isEditor();
       allow create, update: if ((signedIn() && request.auth.uid == uid) || isEditor())
@@ -208,11 +210,14 @@ service cloud.firestore {
                         ['uid', 'nick', 'email', 'level', 'xp', 'rating', 'wins', 'losses',
                          'draws', 'solved', 'answered', 'total', 'score', 'coins', 'items', 'letters',
                          'chars', 'shards', 'charNames', 'charStats', 'dailyStage', 'dailyStageBest',
-                         'removeAds', 'passPremium', 'trophies', 'blocked', 'updatedAt',
+                         'shopOffer', 'removeAds', 'passPremium', 'trophies', 'blocked', 'updatedAt',
                          'firstSeen', 'lastSeen', 'activeDays'])
                     && (!request.resource.data.keys().hasAny(['letters'])
                         || (request.resource.data.letters is map
-                            && request.resource.data.letters.size() <= 200));
+                            && request.resource.data.letters.size() <= 200))
+                    && (!request.resource.data.keys().hasAny(['shopOffer'])
+                        || (request.resource.data.shopOffer is map
+                            && request.resource.data.shopOffer.size() <= 20));
       allow delete: if isSuper();
     }
 
