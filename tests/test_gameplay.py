@@ -822,7 +822,7 @@ def main():
                 got = page.evaluate("() => Store.shardCount(Store.mascotId())")
                 check(got >= 10, "[%d] 조각 꾸러미 구매 → 장착 캐릭터 조각 지급" % w, got)
                 # ── 11-b) v1.7.2 #7764 — 상점 특정 캐릭터 조각 3칸 · 1회 구매 · 갱신 10회 → 1시간 쿨다운 ──
-                page.evaluate("() => { Store.state.shopOffer = null; Store.addCoins(3000); Store.save(); App.render(); }")
+                page.evaluate("() => { Store.state.shopOffer = null; Store.shopOfferState(); Store.addCoins(40000); Store.save(); App.render(); }")
                 page.wait_for_timeout(200)
                 off = page.evaluate("""() => { const s = Store.shopOfferState(); return { n: s.list.length, ids: s.list.map((x) => x.id),
                   tiles: document.querySelectorAll('.of-tile').length, ns: s.list.map((x) => x.n),
@@ -836,6 +836,48 @@ def main():
                 check(ob["ok"] and ob["shards"] == ob["n"] and ob["coins"] == ob["c0"] - ob["coin"]
                       and ob["sold"] is True and ob["again"] is False and ob["reason"] == "sold",
                       "[%d] 특정 캐릭터 조각 구매 → 바로 지급 · 1회 구매 제한" % w, ob)
+                # ── v1.7.9 #8651 — 등급별 차등 가격 · 광고 1/3/5회 누적 · 전설·초월 광고 없음 ──
+                v79 = page.evaluate("""() => {
+                  const T = Store.SHOP_OFFER_TIERS; const order = ['normal','rare','epic','legend','myth'];
+                  const coin5 = order.map(k => T[k].coin[0]), coin10 = order.map(k => T[k].coin[1]);
+                  const krw5 = order.map(k => T[k].krw[0]), krw10 = order.map(k => T[k].krw[1]);
+                  const ads = order.map(k => T[k].ad);
+                  const M = window.Mascot; const pick = {};
+                  M.list().forEach(m => { const k = M.tier(m.id).key; if (!pick[k]) pick[k] = m.id; });
+                  const setOffers = (ids) => { Store.state.shopOffer.date = UI.date.today(); Store.state.shopOffer.ids = ids;
+                    Store.state.shopOffer.packs = [0, 0, 0]; Store.state.shopOffer.sold = {};
+                    Store.state.shopOffer.adProg = {}; Store.state.shopOffer.refreshes = 0;
+                    Store.state.shopOffer.cooldownUntil = 0; Store.save(); Store.shopOfferState(); };
+                  setOffers([pick.normal, pick.rare, pick.epic]);
+                  /* 에픽(2번 칸) 광고 5회 누적 */
+                  Store.state.shards[pick.epic] = 0; Store.state.extraUnlocks = (Store.state.extraUnlocks || []).filter(x => x !== pick.epic);
+                  const e0 = Store.isMascotUnlocked(pick.epic);
+                  const steps = [];
+                  for (let k = 0; k < 5; k++) { const r = Store.buyShopOffer(2, 'ad'); steps.push({ ok: r.ok, done: !!r.done, prog: r.prog, left: r.left }); }
+                  const e1 = Store.shopOfferList()[2];
+                  /* 희귀 3회 */
+                  const r1 = Store.buyShopOffer(1, 'ad'); const r2 = Store.buyShopOffer(1, 'ad'); const mid = Store.shopOfferList()[1].prog;
+                  const r3 = Store.buyShopOffer(1, 'ad');
+                  /* 노멀 1회 */
+                  const n1 = Store.buyShopOffer(0, 'ad');
+                  /* 전설·초월 광고 거부 */
+                  setOffers([pick.legend, pick.myth, pick.epic]);
+                  const lr = Store.buyShopOffer(0, 'ad'), mr = Store.buyShopOffer(1, 'ad');
+                  const lmNeed = Store.shopOfferList().map(x => x.adNeed);
+                  return { coin5, coin10, krw5, krw10, ads, e0, steps, eSold: e1.sold, eProg: e1.prog,
+                           lr: { ok: lr.ok, reason: lr.reason }, mr: { ok: mr.ok, reason: mr.reason }, lmNeed,
+                           rareDone: [r1.done, r2.done, r3.done], mid, normDone: n1.done };
+                }""")
+                inc = lambda a: all(a[i] < a[i+1] for i in range(len(a)-1))
+                check(inc(v79["coin5"]) and inc(v79["coin10"]) and inc(v79["krw5"]) and inc(v79["krw10"])
+                      and v79["coin5"][0] == 600 and v79["coin5"][3] == 5000 and v79["coin5"][4] == 8500,
+                      "[%d] v1.7.9 오늘의 조각 등급별 가격 — 노멀<희귀<에픽<전설<초월(전설≠초월) · 코인·현금 모두 차등" % w, v79)
+                check(v79["ads"] == [1, 3, 5, 0, 0] and v79["steps"][0]["prog"] == 1 and v79["steps"][3]["prog"] == 4
+                      and v79["steps"][4]["done"] is True and v79["eSold"] is True and v79["eProg"] == 0
+                      and v79["rareDone"] == [False, False, True] and v79["mid"] == 2 and v79["normDone"] is True,
+                      "[%d] v1.7.9 광고 구매 — 노멀 1회 · 희귀 3회(2/3 저장) · 에픽 5회 누적 → 완료" % w, v79)
+                check(v79["lr"]["ok"] is False and v79["lr"]["reason"] == "noad" and v79["mr"]["ok"] is False and v79["mr"]["reason"] == "noad" and v79["lmNeed"] == [0, 0, 5],
+                      "[%d] v1.7.9 전설·초월은 광고 구매 불가(코인 전용)" % w, v79)
                 rfs = page.evaluate("""() => { const c0 = Store.coins(); let ok = 0;
                   for (let i = 0; i < 10; i++) { const r = Store.shopOfferRefresh(i === 0 ? 'ad' : 'coin'); if (r.ok) ok++; }
                   const s = Store.shopOfferState(); const blocked = Store.shopOfferRefresh('coin');

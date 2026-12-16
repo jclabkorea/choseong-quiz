@@ -159,7 +159,7 @@ def main():
               };
             }
             out.planHas = ['1,700문항','240문항','12개 주제','10분','Lv.1~100','40단계','강제 전면 광고 없음','시간당 10회','₩1,500','₩25,000','1.0.1','1.1.3','#35094337','AdMob','strings.xml','실제 광고 ID'].filter(p => out.plan.all.indexOf(p) >= 0);
-            out.devHas = ['v1.7.8','v1.7.7','v1.7.6','v1.0.0','1,700문항','240문항','SDK 37','GA4','지난 문제','5판마다','₩1,500'].filter(p => out.devhist.all.indexOf(p) >= 0);
+            out.devHas = ['v1.7.9','v1.7.8','v1.7.7','v1.7.6','v1.0.0','1,700문항','240문항','SDK 37','GA4','지난 문제','5판마다','₩1,500'].filter(p => out.devhist.all.indexOf(p) >= 0);
             out.relHas = ['아직 스토어 정식 배포 전','1.0.1','1.1.3','versionCode','1.0.0'].filter(p => out.relhist.all.indexOf(p) >= 0);
             for (const v of ['plan','devhist','relhist']) delete out[v].all;
             return out;
@@ -171,10 +171,10 @@ def main():
               and docs["plan"]["chars"] > 3000,
               "초성상식 기획: 좌측 목차(sticky) + 우측 본문 2단 · 첫 항목 활성", {k: docs["plan"][k] for k in ("tocPos","cols","firstOn","chars")})
         check(len(docs["planHas"]) == 16, "초성상식 기획 본문에 핵심 기획 16개 키워드", docs["planHas"])
-        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 37 and docs["devhist"]["secs"] == 37
-              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.7.8" and docs["devhist"]["badges"][-1] == "v1.0.0",
-              "개발 히스토리: v1.7.8~v1.0.0 버전 37개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
-        check(len(docs["devHas"]) == 11, "개발 히스토리 본문 키워드", docs["devHas"])
+        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 38 and docs["devhist"]["secs"] == 38
+              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.7.9" and docs["devhist"]["badges"][1] == "v1.7.8" and docs["devhist"]["badges"][-1] == "v1.0.0",
+              "개발 히스토리: v1.7.9~v1.0.0 버전 38개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
+        check(len(docs["devHas"]) == 12, "개발 히스토리 본문 키워드", docs["devHas"])
         check(docs["relhist"]["title"] == "릴리즈 히스토리" and docs["relhist"]["toc"] == 3 and docs["relhist"]["secs"] == 3
               and docs["relhist"]["sameIds"] and len(docs["relHas"]) == 5,
               "릴리즈 히스토리: 출시 대기 안내 + 버전 규칙(1.0.1 / 1.1.3 · versionCode +1)", {k: docs["relhist"][k] for k in ("toc","secs")})
@@ -372,12 +372,12 @@ def main():
         check('id: "removeads"' not in _adminjs and 'id: "skipallads", name: "올인원 광고 스킵 패스", desc: "보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)"' in _adminjs,
               "v1.7.8 어드민 상점 기본값: removeads 제외 · skipallads 추가(#8513)")
         _docs = (ROOT / "admin/js/docs-data.js").read_text(encoding="utf-8")
-        check("export const DOCS_DATA" in _docs and _docs.count('"id": "plan-0') >= 9 and '"version": "v1.7.8"' in _docs,
-              "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.8)")
+        check("export const DOCS_DATA" in _docs and _docs.count('"id": "plan-0') >= 9 and '"version": "v1.7.9"' in _docs and '"version": "v1.7.8"' in _docs,
+              "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.9)")
         _adminhtml = (ROOT / "admin/index.html").read_text(encoding="utf-8")
         check('data-view="plan"' in _adminhtml and 'data-view="devhist"' in _adminhtml and 'data-view="relhist"' in _adminhtml
-              and "admin.css?v=1.7.8" in _adminhtml and "admin.js?v=1.7.8" in _adminhtml,
-              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.7.8")
+              and "admin.css?v=1.7.9" in _adminhtml and "admin.js?v=1.7.9" in _adminhtml,
+              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.7.9")
         # v1.7.7 — 홈 우상단 패스 버튼 이동/단계·보상 배지 · 왼쪽 퀵메뉴 8종 · 하단 타일 제거 · 지도 드래그 보강
         _screens = (ROOT / "app/src/main/assets/www/js/screens.js").read_text(encoding="utf-8")
         _gamecss = (ROOT / "app/src/main/assets/www/css/home-game.css").read_text(encoding="utf-8")
@@ -405,6 +405,38 @@ def main():
         check("강제 전면 광고 없음" in _docs and "보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)" in _docs
               and "강제 광고 제거 패스 (removeads)" not in _docs.split('"dev":')[0],
               "v1.7.8: 관리자 기획 07절 강제 전면 광고·₩1,500 패스 제거 · 배너+보상형+₩25,000 스킵 중심(#8014·#8060)")
+        # v1.7.9 #8651·#8691·#8702·#8720 — 오늘의 조각 등급별 가격·광고 1/3/5회·타일 병기·조각 상세 설명·하단 여백·기획서 최신화·HANDOFF
+        check("SHOP_OFFER_TIERS" in _store and "normal: { coin: [600, 1100],  krw: [900, 1600],   ad: 1 }" in _store
+              and "rare:   { coin: [1500, 2800], krw: [1900, 3400],  ad: 3 }" in _store
+              and "epic:   { coin: [3200, 6000], krw: [3300, 5900],  ad: 5 }" in _store
+              and "legend: { coin: [5000, 9500], krw: [4900, 8900],  ad: 0 }" in _store
+              and "myth:   { coin: [8500, 16000], krw: [6900, 12900], ad: 0 }" in _store,
+              "v1.7.9: 오늘의 캐릭터 조각 등급별 차등 가격 표(SHOP_OFFER_TIERS) · 전설≠초월 · 광고 1/3/5회(#8651)")
+        check("case 'shop:offerad'" in _appjs and "buyShopOffer(d.i, 'ad')" in _appjs
+              and "shopOfferAdNeed" in _store and "adProg" in _store,
+              "v1.7.9: 오늘의 조각 광고 구매 핸들러·진행도 저장(adProg)(#8651)")
+        check("캐릭터 조각은 이렇게 쓰여요" in _screens and "미보유 캐릭터" in _screens and "Lv.1~100 레벨업" in _screens
+              and "shardGuide" in _screens and "of-prices" in _screens and "st-ad" in _screens,
+              "v1.7.9: 조각 상세 설명(해금·Lv.1~100 레벨업) · 타일 코인+현금 병기 · 광고 배지(#8651)")
+        check(".body.shopv2{ padding-bottom:calc(96px + env(safe-area-inset-bottom)) }" in _gamecss
+              and "html.web-root .body.shopv2" in (ROOT / "index.html").read_text(encoding="utf-8"),
+              "v1.7.9: 상점 하단 여백 96px(배너에 안내 문구 안 가림)(#8651)")
+        check("등급별 가격 · 광고" in _docs and "진행도 N/3 저장" in _docs and "전설" in _docs and "#8651" in _docs
+              and '"version": "v1.7.9"' in _docs and "#8720" in _docs,
+              "v1.7.9: 관리자 기획 06절 등급별 가격·광고 표 + 개발 히스토리 v1.7.9(#8651·#8014·#8060)")
+        _doc = (ROOT / "doc/choseong-quiz-doc.html").read_text(encoding="utf-8")
+        _olddoc = ROOT / "doc/quiz10-기획서-화면설계서.html"
+        check(not _olddoc.exists() and "초성상식" in _doc and "v1.7.9" in _doc and "12문제" in _doc
+              and "40종" in _doc and "노멀 600" in _doc and "8,500" in _doc
+              and "1,700" in _doc and "관리자" in _doc and "1.1.3" in _doc
+              and "오늘의 10문제" not in _doc and "상식 한 스푼 —" not in _doc,
+              "v1.7.9: 기획서 파일명 변경(choseong-quiz-doc.html) + v1.7.9 현재 사양 최신화(#8691·#8702)")
+        _ho = (ROOT / "doc/HANDOFF.md")
+        _ho_txt = _ho.read_text(encoding="utf-8") if _ho.exists() else ""
+        check(_ho.exists() and "choseong-quiz-doc.html" in _ho_txt and "docs-data.js" in _ho_txt
+              and "test_web.py" in _ho_txt and "35094337" in _ho_txt and "AdMob" in _ho_txt
+              and "doc/HANDOFF.md" in (ROOT / "README.md").read_text(encoding="utf-8"),
+              "v1.7.9: 작업 안내 문서 doc/HANDOFF.md + README 상단 링크(#8720)")
         check("AD_DAILY_MAX = 50" in _store and "AD_SKIP_MAX = 10" in _store and "AD_SKIP_COOLDOWN_MS = 3600000" in _store,
               "보상형 하루 50회 상한 · 스킵 10회/3,600초 상수(#7980·#7991)")
         check("오늘의 무료 광고 50회를 모두 사용했어요" in _ui and "Store.state.skipAllAds" in _ui,

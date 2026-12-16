@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.7.8';
+  var APP_VERSION = '1.7.9';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -1769,40 +1769,54 @@ var Screens = (function () {
     char_epic: 'summon', char_legend: 'summon', char_myth: 'summon', 'theme-paper': 'meaning',
     pass: 'pass', chestspeed: 'chestspeed', chestauto7: 'chestauto', skipallads: 'ads'
   };
-  /* v1.7.2 #7750 — 타일은 정사각형에 가깝게, 하단 버튼 한 개(대표 가격)만.
+  /* v1.7.9 #8651 — 광고(보상형) 표시 문구: 진행 전에는 필요 횟수, 진행 중에는 누적 진행도 */
+  function shopAdLabel(prog, need) {
+    return (prog > 0) ? ('광고 ' + prog + '/' + need) : ('광고 ' + need + '회');
+  }
+  /* v1.7.9 #8651 — 타일 안에 코인·현금 금액을 둘 다, 광고로 살 수 있으면 광고 아이콘+횟수까지 표시.
      타일을 누르면 바텀시트에서 결제 수단(코인 · 현금 · 보상형 광고)을 고른다. */
   function shopTile(p) {
     var coin = p.coinPrice || (p.currency === 'coin' ? p.price : p.coin) || 0;
     var krw = p.krw || (p.currency === 'krw' ? p.price : 0) || 0;
     var canCoin = coin > 0 && !p.cashOnly;
-    var label, cls;
-    if (canCoin) { label = '<i>' + I('coin', 13, 1.9) + '</i>' + Number(coin).toLocaleString('ko-KR'); cls = 'coin'; }
-    else if (krw > 0) { label = '₩' + Number(krw).toLocaleString('ko-KR'); cls = 'krw'; }
-    else { label = '구매'; cls = 'coin'; }
+    var labels = '';
+    if (canCoin) labels += '<span class="st-b coin"><i>' + I('coin', 12, 2) + '</i>' + Number(coin).toLocaleString('ko-KR') + '</span>';
+    if (krw > 0) labels += '<span class="st-b krw">₩' + Number(krw).toLocaleString('ko-KR') + '</span>';
+    if (!labels) labels = '<span class="st-b coin">구매</span>';
+    var dual = canCoin && krw > 0;
+    var adNeed = p.ad ? 1 : 0;
     var k = SHOP_ICON[p.id] || (p.item || 'coin');
     return '<button class="st-tile ' + ItemIcon.tone(k) + '" data-act="shop:tile" data-id="' + E(p.id) + '" aria-label="' + E(p.name) + '">' +
       (p.badge ? '<span class="st-badge">' + E(p.badge) + '</span>' : '') +
+      (adNeed ? '<span class="st-ad">' + I('ad', 11, 2) + '<b>광고 ' + adNeed + '회</b></span>' : '') +
       '<span class="st-name">' + E(p.name) + '</span>' +
       '<span class="st-art">' + ItemIcon.pic(k, 46) + '</span>' +
       (p.item ? '<span class="st-own">보유 ' + Store.itemCount(p.item) + '</span>' : '') +
-      '<span class="st-bs"><span class="st-b ' + cls + '">' + label + '</span></span></button>';
+      '<span class="st-bs' + (dual ? ' dual' : '') + '">' + labels + '</span></button>';
   }
-  /* v1.7.2 #7764 — 상점 캐릭터·조각 섹션의 '오늘의 특정 캐릭터 조각' 3칸 + 갱신 버튼 */
+  /* v1.7.2 #7764 — 상점 캐릭터·조각 섹션의 '오늘의 특정 캐릭터 조각' 3칸 + 갱신 버튼
+     v1.7.9 #8651 — 등급별 차등 가격(노멀 < 희귀 < 에픽 < 전설 < 초월) · 코인+현금 금액 병기 ·
+     광고로 살 수 있는 등급(노멀 1 · 희귀 3 · 에픽 5회)은 광고 아이콘과 필요 횟수/진행도 표시 */
   function shopOfferBlock() {
     var os = Store.shopOfferState();
     var cd = os.cooldownLeft > 0;
     var btnTxt = cd ? ('남은 ' + Store.mmss(os.cooldownLeft)) : ('갱신 ' + os.dayLeft + '/' + os.max);
     var tiles = os.list.map(function (o) {
       var t = o.tier || { bg: '#F4EFE6', edge: '#E4DACA', ink: '#6B6156', name: '노멀' };
+      var adTxt = shopAdLabel(o.prog, o.adNeed);
       return '<button class="of-tile' + (o.sold ? ' sold' : '') + '" data-act="shop:offer" data-i="' + o.i + '"' +
         ' style="--obg:' + t.bg + ';--oedge:' + t.edge + ';--oink:' + t.ink + '" aria-label="' + E(o.name) + ' 조각 ' + o.n + '개">' +
         '<span class="of-tier">' + E(t.name || '노멀') + '</span>' +
+        ((o.adNeed && !o.sold) ? '<span class="of-ad' + (o.prog > 0 ? ' on' : '') + '" aria-label="' + adTxt + '">' + I('ad', 10, 2.2) + '<b>' + E(adTxt) + '</b></span>' : '') +
         '<span class="of-pet">' + pet(o.id, 42, 'pet') + '</span>' +
         '<span class="of-name">' + E(o.name) + '</span>' +
         '<span class="of-n">' + o.n + '조각</span>' +
         (o.sold
           ? '<span class="of-done">' + I('check', 11, 2.4) + '구매 완료</span>'
-          : '<span class="of-price"><i>' + I('coin', 13, 1.9) + '</i>' + Number(o.coin).toLocaleString('ko-KR') + '</span>') +
+          : '<span class="of-prices">' +
+              '<span class="of-price coin"><i>' + I('coin', 10, 2.2) + '</i>' + Number(o.coin).toLocaleString('ko-KR') + '</span>' +
+              '<span class="of-price krw">₩' + Number(o.krw).toLocaleString('ko-KR') + '</span>' +
+            '</span>') +
         '</button>';
     }).join('');
     return '<div class="of-block">' +
@@ -1811,6 +1825,16 @@ var Screens = (function () {
         '<button class="of-refresh' + (cd ? ' cd' : '') + '" data-act="shop:offerrefresh">' +
           I('refresh', 13, 2) + '<b>' + E(btnTxt) + '</b></button></div>' +
       '<div class="of-grid">' + tiles + '</div></div>';
+  }
+  /* v1.7.9 #8651 — 캐릭터 조각 상세 설명(해금 + Lv.1~100 레벨업 능력치 상승) */
+  function shardGuide(extra) {
+    return '<div class="sh-guide">' +
+      '<div class="sg-t">' + I('sparkle', 13, 2) + '캐릭터 조각은 이렇게 쓰여요</div>' +
+      '<ul class="sg-l">' +
+        '<li><b>미보유 캐릭터</b> — 조각을 등급별 필요 수만큼 모으면 <b>해금</b>돼요. (노멀 10 · 희귀 20 · 에픽 30 · 전설 40 · 초월 50개)</li>' +
+        '<li><b>보유 중인 캐릭터</b> — 조각과 코인으로 <b>Lv.1~100 레벨업</b>에 쓰이고, 레벨이 오를수록 <b>능력치가 상승</b>해요(점수·코인·콤보·대결 시간).</li>' +
+        (extra ? '<li>' + extra + '</li>' : '') +
+      '</ul></div>';
   }
   /* v1.7.3 #7851 — 상점 맨 위 일일 무료 보상 배너(광고 보고 받기 · 하루 3회) */
   function shopAdBanner() {
@@ -1877,16 +1901,19 @@ var Screens = (function () {
         '<span class="so-l">현금으로 구매</span><b>₩' + Number(krw).toLocaleString('ko-KR') + '</b></button>';
     if (p.ad) opts +=
       '<button class="shopopt ad" data-act="shop:ad" data-k="' + E(p.ad) + '">' +
-        '<span class="so-l">광고 보고 받기</span><b>무료</b></button>';
+        '<span class="so-l"><i>' + I('ad', 16, 2) + '</i>광고 보고 받기</span><b>무료</b></button>';
+    /* v1.7.9 #8651 — 캐릭터 조각 상품(10개/30개) 상세 시트에 조각 쓰임 설명 */
+    var guide = p.shard ? shardGuide('이 상품은 <b>지금 장착한 캐릭터</b>의 조각 ' + p.shard + '개를 바로 드려요.') : '';
     return '<div class="sh-t">상품 구매</div>' +
       '<div class="sh-prod ' + ItemIcon.tone(k) + '"><span class="sp-art">' + ItemIcon.pic(k, 54) + '</span>' +
         '<span class="sp-tx"><b>' + E(p.name) + '</b><em>' + E(p.desc) + '</em>' +
         (p.item ? '<span class="sp-own">보유 ' + Store.itemCount(p.item) + '개</span>' : '') + '</span></div>' +
+      guide +
       '<div class="shopopt-wrap">' + opts + '</div>' +
       (p.krw > 0 ? '<div class="shopopt-note">현금 결제는 스토어 등록 전이라 테스트 구매로 동작해요</div>' : '') +
       '<div class="btnrow" style="margin-top:12px"><button class="btn flat" data-act="sheet:close">닫기</button></div>';
   }
-  /* 오늘의 특정 캐릭터 조각 상세 시트 (#7764) */
+  /* 오늘의 특정 캐릭터 조각 상세 시트 (#7764 · v1.7.9 #8651) */
   function shopOfferSheet(i) {
     var o = Store.shopOfferList().filter(function (x) { return x.i === Number(i); })[0];
     if (!o) return '<div class="sh-t">캐릭터 조각</div>';
@@ -1896,17 +1923,31 @@ var Screens = (function () {
         '<div class="sh-s">오늘은 이미 구매했어요 · 갱신하면 다시 살 수 있어요</div>' +
         '<div class="btnrow" style="margin-top:12px"><button class="btn flat" data-act="sheet:close">닫기</button></div>';
     }
+    var guide = o.unlocked
+      ? shardGuide('<b>' + E(o.name) + '</b> — 보유 중(Lv.' + o.lv + ' / 100) · 다음 레벨까지 조각 ' + Store.charShardNeed(o.lv, o.rarity) + '개가 필요해요. 지금 보유 조각 ' + o.shards + '개.')
+      : shardGuide('<b>' + E(o.name) + '</b> — 아직 보유하지 않았어요. ' + E(t.name) + ' 등급 해금까지 조각 ' + o.need + '개 중 지금 <b>' + o.shards + '개</b>를 모았어요. 해금한 뒤에도 조각은 <b>Lv.1~100 레벨업</b>에 쓰여요.');
+    var opts = '';
+    if (o.adNeed > 0) {
+      var adTxt = shopAdLabel(o.prog, o.adNeed);
+      opts +=
+        '<button class="shopopt ad" data-act="shop:offerad" data-i="' + o.i + '">' +
+          '<span class="so-l"><i>' + I('ad', 16, 2) + '</i>광고 보고 받기</span>' +
+          '<b class="so-prog">진행 ' + o.prog + ' / ' + o.adNeed + '</b></button>';
+    }
+    opts +=
+      '<button class="shopopt coin" data-act="shop:offerbuy" data-i="' + o.i + '" data-method="coin">' +
+        '<span class="so-l"><i>' + I('coin', 16, 1.9) + '</i>코인으로 구매</span><b>' + Number(o.coin).toLocaleString('ko-KR') + ' 코인</b></button>' +
+      '<button class="shopopt krw" data-act="shop:offerbuy" data-i="' + o.i + '" data-method="krw">' +
+        '<span class="so-l">현금으로 구매</span><b>₩' + Number(o.krw).toLocaleString('ko-KR') + '</b></button>';
     return '<div class="sh-t">' + E(o.name) + ' 조각 ' + o.n + '개</div>' +
       '<div class="sh-s">' + E(t.name) + ' 등급 · ' +
-        (o.unlocked ? ('Lv.' + o.lv + ' 캐릭터의 레벨업 조각') : '이 캐릭터를 해금하는 조각') +
+        (o.unlocked ? ('Lv.' + o.lv + ' 캐릭터 · 보유 중') : ('미보유 · 해금까지 ' + o.shards + ' / ' + o.need + '조각')) +
         ' · 1회 구매</div>' +
-      '<div class="shopopt-wrap">' +
-        '<button class="shopopt coin" data-act="shop:offerbuy" data-i="' + o.i + '" data-method="coin">' +
-          '<span class="so-l"><i>' + I('coin', 16, 1.9) + '</i>코인으로 구매</span><b>' + Number(o.coin).toLocaleString('ko-KR') + ' 코인</b></button>' +
-        '<button class="shopopt krw" data-act="shop:offerbuy" data-i="' + o.i + '" data-method="krw">' +
-          '<span class="so-l">현금으로 구매</span><b>₩' + Number(o.krw).toLocaleString('ko-KR') + '</b></button>' +
-      '</div>' +
-      '<div class="shopopt-note">구매하면 ' + E(o.name) + ' 조각 ' + o.n + '개가 바로 들어와요</div>' +
+      guide +
+      '<div class="shopopt-wrap">' + opts + '</div>' +
+      '<div class="shopopt-note">' +
+        (o.adNeed > 0 ? ('광고를 ' + o.adNeed + '회 끝까지 보면 ' + E(o.name) + ' 조각 ' + o.n + '개를 받아요 · 진행도는 저장돼요<br>') : ('전설·초월 등급은 광고 구매 없이 코인으로만 살 수 있어요<br>')) +
+        '구매하면 ' + E(o.name) + ' 조각 ' + o.n + '개가 바로 들어와요</div>' +
       '<div class="btnrow" style="margin-top:12px"><button class="btn flat" data-act="sheet:close">닫기</button></div>';
   }
   /* 캐릭터 조각 갱신 시트 — 코인 150 또는 보상형 광고 (#7764) */

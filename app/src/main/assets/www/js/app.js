@@ -1231,6 +1231,36 @@ var App = (function () {
       case 'shop:tile': UI.sheet(Screens.shopSheet(d.id)); break;
       /* v1.7.2 #7764 — 오늘의 특정 캐릭터 조각 3칸 · 갱신 */
       case 'shop:offer': UI.sheet(Screens.shopOfferSheet(d.i)); break;
+      /* v1.7.9 #8651 — 오늘의 캐릭터 조각 광고 구매(노멀 1회 · 희귀 3회 · 에픽 5회 누적)
+         전설·초월은 광고 구매가 없다(코인 전용). */
+      case 'shop:offerad': {
+        var oa = Store.shopOfferList().filter(function (x) { return x.i === Number(d.i); })[0];
+        if (!oa) break;
+        if (oa.sold) { UI.toast('오늘은 이미 구매했어요 · 갱신하면 다시 살 수 있어요'); break; }
+        if (!oa.adNeed) { UI.toast('전설·초월 조각은 코인으로만 살 수 있어요'); break; }
+        UI.bridge.rewarded('shopoffer', function (ok) {
+          if (!ok) { UI.toast('광고를 끝까지 봐야 받을 수 있어요'); return; }
+          var ob = Store.buyShopOffer(d.i, 'ad');
+          if (!ob.ok) {
+            if (ob.reason === 'sold') UI.toast('오늘은 이미 구매했어요 · 갱신하면 다시 살 수 있어요');
+            else if (ob.reason === 'noad') UI.toast('전설·초월 조각은 코인으로만 살 수 있어요');
+            else UI.toast('조각을 받지 못했어요');
+            return;
+          }
+          if (window.Remote && Remote.stat) Remote.stat('ad_rewarded', { where: 'shop', item: 'offer_' + ob.offer.id });
+          Sound.pop();
+          render();
+          if (ob.done) {
+            UI.closeSheet(true);
+            UI.toast(ob.offer.name + ' 조각 ' + ob.offer.n + '개를 받았어요');
+          } else {
+            UI.sheet(Screens.shopOfferSheet(d.i));
+            UI.toast('광고 ' + ob.prog + ' / ' + ob.need + ' 시청 · ' + ob.left + '회 더 보면 받아요', 2200);
+          }
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        });
+        break;
+      }
       case 'shop:offerrefresh': UI.sheet(Screens.shopRefreshSheet()); break;
       case 'shop:offerrefreshok': {
         var how = d.how === 'ad' ? 'ad' : 'coin';

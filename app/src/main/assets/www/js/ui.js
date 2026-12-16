@@ -29,6 +29,8 @@ var UI = (function () {
     mail: '<rect x="3.4" y="5.4" width="17.2" height="13.2" rx="2.4"/><path d="M4 7l8 5.6L20 7"/>',
     shield: '<path d="M12 3.6 5 6.2v5.6c0 4.2 2.9 7.4 7 8.6 4.1-1.2 7-4.4 7-8.6V6.2z"/>',
     info: '<circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.4M12 7.8h.02"/>',
+    /* v1.7.9 #8651 — 광고(보상형) 표시 아이콘 */
+    ad: '<rect x="3.2" y="5.4" width="17.6" height="13.2" rx="3"/><path d="M10.4 9.2v5.6l4.8-2.8z" fill="currentColor" stroke="none"/>',
     trash: '<path d="M5.4 7.2h13.2M9.4 7.2V5.4h5.2v1.8M6.8 7.2l.9 12h8.6l.9-12"/>',
     refresh: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19.4 4.6v4.2h-4.2"/>',
     sparkle: '<path d="M12 3.8l1.9 5.1 5.1 1.9-5.1 1.9L12 17.8l-1.9-5.1L5 10.8l5.1-1.9z"/>',

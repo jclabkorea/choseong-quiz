@@ -103,7 +103,7 @@ var Store = (function () {
     charStats: {},           /* v1.5.5 #6139 캐릭터별 전적 — { char_03: { plays, correct, total, bestCombo, pvpPlays, pvpWins, coins, bestScore } } */
     drops: 0,                /* 지금까지 캐릭터 드랍 획득 수(통계) */
     /* v1.7.2 #7764 — 상점 '오늘의 캐릭터 조각' 3칸 · 갱신(하루 10회, 소진 후 1시간 쿨다운) */
-    shopOffer: { date: '', ids: [], packs: [], sold: {}, refreshes: 0, cooldownUntil: 0 }
+    shopOffer: { date: '', ids: [], packs: [], sold: {}, refreshes: 0, cooldownUntil: 0, adProg: {} }
   };
 
   var mem = null;
@@ -202,6 +202,7 @@ var Store = (function () {
     if (!Array.isArray(S.shopOffer.ids)) S.shopOffer.ids = [];
     if (!Array.isArray(S.shopOffer.packs)) S.shopOffer.packs = [];
     if (!S.shopOffer.sold || typeof S.shopOffer.sold !== 'object' || Array.isArray(S.shopOffer.sold)) S.shopOffer.sold = {};
+    if (!S.shopOffer.adProg || typeof S.shopOffer.adProg !== 'object' || Array.isArray(S.shopOffer.adProg)) S.shopOffer.adProg = {};
     if (typeof S.shopOffer.date !== 'string') S.shopOffer.date = '';
     if (typeof S.shopOffer.refreshes !== 'number') S.shopOffer.refreshes = 0;
     if (typeof S.shopOffer.cooldownUntil !== 'number') S.shopOffer.cooldownUntil = 0;
@@ -1730,10 +1731,26 @@ var Store = (function () {
   var SHOP_OFFER_DAY_MAX = 10;
   var SHOP_OFFER_COOLDOWN = 3600;      /* 10회 소진 뒤 1시간(초) */
   var SHOP_OFFER_COIN = 150;           /* 1회 갱신 코인 */
+  /* v1.7.9 #8651 — 등급별 차등 가격 · 광고 구매 횟수
+     · 코인/현금 모두 등급이 올라갈수록 확실히 비싸다(노멀 < 희귀 < 에픽 < 전설 < 초월, 전설≠초월).
+     · [0]=5조각 · [1]=10조각 꾸러미. 수량이 늘어도 등급 간 차등은 그대로 유지한다.
+     · 광고 구매: 노멀 1회 · 희귀 3회 · 에픽 5회(누적 진행도 저장) · 전설·초월은 광고 없음(코인 전용). */
   var SHOP_OFFER_PACKS = [
-    { n: 5,  coin: 300, krw: 900 },
-    { n: 10, coin: 550, krw: 1600 }
+    { n: 5 },
+    { n: 10 }
   ];
+  var SHOP_OFFER_TIERS = {
+    normal: { coin: [600, 1100],  krw: [900, 1600],   ad: 1 },
+    rare:   { coin: [1500, 2800], krw: [1900, 3400],  ad: 3 },
+    epic:   { coin: [3200, 6000], krw: [3300, 5900],  ad: 5 },
+    legend: { coin: [5000, 9500], krw: [4900, 8900],  ad: 0 },
+    myth:   { coin: [8500, 16000], krw: [6900, 12900], ad: 0 }
+  };
+  /** 등급별 광고 필요 횟수 — 0이면 광고 구매 불가(전설·초월) */
+  function shopOfferAdNeed(rarity) {
+    var t = SHOP_OFFER_TIERS[rarity];
+    return (t && t.ad) || 0;
+  }
   function rollShopOffers(o) {
     var M = cat();
     var pool = M ? M.list().slice() : [];
@@ -1746,6 +1763,7 @@ var Store = (function () {
     o.ids = ids;
     o.packs = ids.map(function () { return Math.random() < 0.5 ? 0 : 1; });  /* 0→5조각 · 1→10조각 */
     o.sold = {};
+    o.adProg = {};          /* v1.7.9 #8651 — 새 3칸이 뽑히면 광고 누적 진행도도 초기화 */
     return o;
   }
   /** 하루 초기화 · 쿨다운 해제 · 오늘 3칸이 비었으면 새로 뽑기 */
@@ -1756,7 +1774,8 @@ var Store = (function () {
     var o = S.shopOffer;
     var changed = false;
     var t = today();
-    if (o.date !== t) { o.date = t; o.refreshes = 0; o.cooldownUntil = 0; o.sold = {}; o.ids = []; o.packs = []; changed = true; }
+    if (!o.adProg || typeof o.adProg !== 'object' || Array.isArray(o.adProg)) { o.adProg = {}; changed = true; }
+    if (o.date !== t) { o.date = t; o.refreshes = 0; o.cooldownUntil = 0; o.sold = {}; o.adProg = {}; o.ids = []; o.packs = []; changed = true; }
     if (o.cooldownUntil && Date.now() >= o.cooldownUntil) { o.cooldownUntil = 0; o.refreshes = 0; changed = true; }
     if (o.ids.length !== SHOP_OFFER_N || o.packs.length !== SHOP_OFFER_N) { rollShopOffers(o); changed = true; }
     if (changed) save();
@@ -1775,13 +1794,19 @@ var Store = (function () {
       var id = o.ids[i];
       var m = M ? M.get(id) : null;
       if (!m) continue;
-      var pk = SHOP_OFFER_PACKS[o.packs[i] || 0] || SHOP_OFFER_PACKS[0];
+      var pIdx = (o.packs[i] === 1) ? 1 : 0;
+      var pk = SHOP_OFFER_PACKS[pIdx] || SHOP_OFFER_PACKS[0];
       var tier = (M.tier(id) || { key: 'normal', name: '노멀', bg: '#F4EFE6', edge: '#E4DACA', ink: '#6B6156' });
+      var pricing = SHOP_OFFER_TIERS[tier.key] || SHOP_OFFER_TIERS.normal;
+      var adNeed = pricing.ad || 0;
+      var prog = Math.max(0, Math.min(adNeed ? adNeed - 1 : 0, Math.floor(Number(o.adProg && o.adProg[i]) || 0)));
       var c = charState(id);
       out.push({
         i: i, id: id, name: charName(id), num: m.num, rarity: tier.key, tier: tier,
-        n: pk.n, coin: pk.coin, krw: pk.krw, sold: !!o.sold[i],
-        unlocked: isMascotUnlocked(id), lv: c ? c.lv : 1, shards: shardCount(id)
+        n: pk.n, coin: pricing.coin[pIdx], krw: pricing.krw[pIdx], sold: !!o.sold[i],
+        adNeed: adNeed, prog: prog, adLeft: adNeed ? (adNeed - prog) : 0, canAd: adNeed > 0 && !o.sold[i],
+        unlocked: isMascotUnlocked(id), lv: c ? c.lv : 1, shards: shardCount(id),
+        shardNeed: shardNeed(id), need: shardNeed(id)
       });
     }
     return out;
@@ -1810,19 +1835,47 @@ var Store = (function () {
       return { ok: false, reason: 'how' };
     }
     o.refreshes += 1;
-    rollShopOffers(o);
+    rollShopOffers(o);          /* 새 3칸 · sold · adProg 초기화 */
     if (o.refreshes >= SHOP_OFFER_DAY_MAX) o.cooldownUntil = Date.now() + SHOP_OFFER_COOLDOWN * 1000;
     save();
     var out = shopOfferState();
     out.ok = true; out.how = how;
     return out;
   }
-  /** 특정 캐릭터 조각 1회 구매 — method: 'coin' | 'krw' */
+  /** 특정 캐릭터 조각 1회 구매 — method: 'coin' | 'krw' | 'ad'
+      v1.7.9 #8651 — 'ad'는 한 번 볼 때마다 진행도가 1씩 쌓이고, 필요 횟수(노멀 1 · 희귀 3 · 에픽 5)를
+      채우면 조각을 지급한다. 전설·초월은 광고 구매가 없다(코인 전용). */
   function buyShopOffer(i, method) {
     var o = shopOfferNorm();
     var offer = shopOfferList().filter(function (x) { return x.i === Number(i); })[0];
     if (!offer) return { ok: false, reason: 'none' };
     if (offer.sold) return { ok: false, reason: 'sold' };
+    if (method === 'ad') {
+      if (!offer.adNeed) return { ok: false, reason: 'noad' };
+      o.adProg = o.adProg || {};
+      var cur = Math.max(0, Math.floor(Number(o.adProg[Number(i)]) || 0)) + 1;
+      if (cur < offer.adNeed) {
+        o.adProg[Number(i)] = cur;
+        save();
+        if (window.Analytics) Analytics.event('ad_watch', { type: 'shop_offer', format: 'rewarded', where: 'shop', id: offer.id, prog: cur, need: offer.adNeed });
+        return {
+          ok: true, done: false, offer: offer, method: 'ad',
+          prog: cur, need: offer.adNeed, left: offer.adNeed - cur,
+          shards: shardCount(offer.id)
+        };
+      }
+      var gotAd = addShards(offer.id, offer.n);
+      delete o.adProg[Number(i)];
+      o.sold[Number(i)] = 1;
+      save();
+      if (window.Analytics) Analytics.event('shop_offer_buy', { id: offer.id, n: offer.n, method: 'ad' });
+      if (window.Remote && Remote.stat) Remote.stat('ad_rewarded', { where: 'shop', item: 'offer_' + offer.id });
+      return {
+        ok: true, done: true, offer: offer, method: 'ad',
+        prog: offer.adNeed, need: offer.adNeed, left: 0,
+        got: gotAd, shards: shardCount(offer.id)
+      };
+    }
     var useCoin = method !== 'krw';
     if (useCoin) {
       if ((S.coins || 0) < offer.coin) return { ok: false, reason: 'coins', need: offer.coin };
@@ -1830,11 +1883,12 @@ var Store = (function () {
     }
     var got = addShards(offer.id, offer.n);
     o.sold[Number(i)] = 1;
+    delete o.adProg[Number(i)];
     save();
     if (window.Analytics) Analytics.event('shop_offer_buy', { id: offer.id, n: offer.n, method: useCoin ? 'coin' : 'krw' });
     if (window.Remote && Remote.stat && !useCoin) Remote.stat('iap', { product: 'offer_' + offer.id, krw: offer.krw, platform: (window.AndroidBridge && AndroidBridge.appVersion) ? 'android' : 'web' });
     return {
-      ok: true, offer: offer, method: useCoin ? 'coin' : 'krw',
+      ok: true, done: true, offer: offer, method: useCoin ? 'coin' : 'krw',
       coin: useCoin ? offer.coin : 0, krw: useCoin ? 0 : offer.krw,
       got: got, shards: shardCount(offer.id)
     };
@@ -2849,6 +2903,7 @@ var Store = (function () {
     shopItems: shopItems, buyProduct: buyProduct, adRewardItem: adRewardItem,
     shopOfferList: shopOfferList, shopOfferState: shopOfferState, shopOfferRefresh: shopOfferRefresh, buyShopOffer: buyShopOffer,
     SHOP_OFFER_COIN: SHOP_OFFER_COIN, SHOP_OFFER_DAY_MAX: SHOP_OFFER_DAY_MAX, SHOP_OFFER_COOLDOWN: SHOP_OFFER_COOLDOWN,
+    SHOP_OFFER_TIERS: SHOP_OFFER_TIERS, shopOfferAdNeed: shopOfferAdNeed,
     setNick: setNick, profileStats: profileStats, bumpTrophy: bumpTrophy,
     mascotList: mascotList, mascotId: mascotId, setMascot: setMascot, heroId: heroId, setHero: setHero,
     grantCharacter: grantCharacter,
