@@ -387,12 +387,12 @@ def main():
                 page.wait_for_timeout(220)
 
                 page.evaluate("""() => {
-                  Remote.applyConfig({ version: { min: '9.9.9', latest: '9.9.9', storeUrl: 'https://example.com' } });
+                  Remote.applyConfig({ version: { minCode: 99, latestCode: 99, storeUrl: 'https://example.com' } });
                   App.showUpdate('force');
                 }""")
                 page.wait_for_timeout(340)
                 review(page, "update", "[%d] 업데이트 팝업" % w)
-                page.evaluate("() => { UI.closeSheet(true); Remote.applyConfig({ version: { min: '', latest: '' } }); }")
+                page.evaluate("() => { UI.closeSheet(true); Remote.applyConfig({ version: { minCode: 0, latestCode: 0 } }); }")
                 page.wait_for_timeout(240)
 
                 # 12칩 · 직접 입력 · 큰 글씨

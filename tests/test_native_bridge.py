@@ -68,6 +68,7 @@ window.AndroidBridge = {
   requestNotificationPermission: () => window.__calls.push(['notifyRequest']),
   setNotificationTopics: enabled => { window.__notify = enabled; window.__calls.push(['topics', enabled]); },
   appVersion: function () { return '1.4.0'; },
+  appVersionCode: function () { return 1; },
   authState: function () { return window.__auth || '{}'; },
   signInGoogle: function () { window.__calls.push(['signin']); },
   signOutGoogle: function () { window.__auth = '{}'; window.__calls.push(['signout']); },
@@ -116,6 +117,15 @@ def main():
             page.add_init_script(FAKE_BRIDGE)
             page.goto(url)
             page.wait_for_timeout(600)
+            vc = page.evaluate("""() => {
+              Remote.applyConfig({ version: { minCode: 2, latestCode: 3 } });
+              var r = { code: Remote.appVersionCode(), status: Remote.updateStatus() };
+              Remote.applyConfig({ version: { minCode: 0, latestCode: 0 } });
+              r.after = Remote.updateStatus();
+              return r;
+            }""")
+            check(vc["code"] == 1 and vc["status"] == "force" and vc["after"] == "none",
+                  "브리지 appVersionCode()(1)로 업데이트 판단 — 최소 2 → 강제, 0이면 없음", vc)
             page.evaluate("""() => {
               /* 앱 WebView 에서도 편지 읽기는 웹 Firebase SDK 로 — 테스트에서는 네트워크 대신 스텁 */
               if (window.WebAuth && WebAuth.refreshLetters) {

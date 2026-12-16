@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.8.1';
+  var APP_VERSION = '1.8.2';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -2723,20 +2723,20 @@ var Screens = (function () {
 
   /* ---------- 업데이트 안내 ---------- */
   function updateSheet(status) {
-    var v = (window.Remote && Remote.state) ? Remote.state.version : { latest: '', min: '' };
+    var v = (window.Remote && Remote.state) ? Remote.state.version : { latestCode: 0, minCode: 0 };
     var force = status === 'force';
-    var ver = force ? v.min : v.latest;
+    var need = force ? v.minCode : v.latestCode;
     /* v1.5.1 — 어드민 '버전 통제'에서 입력한 제목·내용을 그대로 쓴다(비면 기본 문구) */
     var t = (v.title || '').trim();
     var m = (v.message || '').trim();
     if (!t) t = force ? '업데이트가 필요해요' : '새 버전이 나왔어요';
     if (!m) m = force ? '지금 버전으로는 더 이상 플레이할 수 없어요. 아래 버튼으로 업데이트해 주세요.'
-                     : 'v' + String(ver || '') + '에서 더 편해졌어요. 지금 업데이트하면 바로 적용됩니다.';
+                     : '새 버전에서 더 편해졌어요. 지금 업데이트하면 바로 적용됩니다.';
     return '<div class="sh-t">' + E(t) + '</div>' +
       '<div class="sh-s" style="margin-top:8px">' + E(m).replace(/\n/g, '<br>') + '</div>' +
       '<div class="updbox">' +
         '<span class="medal">ㅊ</span>' +
-        '<div style="min-width:0"><div style="font-size:14px;font-weight:700">초성상식 v' + E(String(ver || '')) + '</div>' +
+        '<div style="min-width:0"><div style="font-size:14px;font-weight:700">초성상식 새 버전' + (need ? ' (버전코드 ' + E(String(need)) + ')' : '') + '</div>' +
         '<div class="cap" style="margin-top:2px">' + (force ? '강제 업데이트 · 이 버전 미만은 이용할 수 없어요' : '권장 업데이트 · 지금 하면 바로 적용') + '</div></div>' +
       '</div>' +
       (force ? '' : '<div class="btnrow" style="margin-top:16px"><button class="btn flat" data-act="upd:later">나중에</button>' +

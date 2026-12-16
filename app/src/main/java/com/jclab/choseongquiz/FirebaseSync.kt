@@ -27,7 +27,7 @@ import java.util.Locale
  *                                bannerUnitId,interstitialUnitId,rewardedUnitId},
  *                           hints:{dailyRewardCount,rewardPerAd},
  *                           notice:{on,title,body,version},
- *                           version:{latest,min,storeUrl},
+ *                           version:{latestCode,minCode,storeUrl},  // 앱 versionCode(정수)와 비교
  *                           maintenance:{enabled,message,until},
  *                           flags:{directInput,bigText,infiniteVariation,abTest:{on,everyA,everyB}},
  *                           updatedAt }
@@ -59,7 +59,7 @@ object FirebaseSync {
           "notice": { "on": false, "title": "", "body": "", "version": "" },
           "pvp": { "busyTitle": "현재 접속자가 많아 온라인 대결이 잠시 대기 중이에요",
                    "busyBody": "혼자 푸는 스테이지·오늘의 10문제는 바로 이용하실 수 있어요" },
-          "version": { "latest": "1.4.0", "min": "1.0.0", "storeUrl": "" },
+          "version": { "latestCode": 0, "minCode": 0, "storeUrl": "" },
           "maintenance": { "enabled": false, "message": "", "until": "" },
           "flags": { "directInput": true, "bigText": true, "infiniteVariation": true,
                      "abTest": { "on": true, "everyA": 2, "everyB": 4 } }

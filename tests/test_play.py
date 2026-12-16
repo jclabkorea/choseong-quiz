@@ -1103,15 +1103,15 @@ def main():
                 page.wait_for_timeout(240)
 
                 page.evaluate("""() => {
-                  Remote.applyConfig({ version: { min: '9.9.9', latest: '9.9.9', storeUrl: 'https://example.com' } });
+                  Remote.applyConfig({ version: { minCode: 99, latestCode: 99, storeUrl: 'https://example.com' } });
                   App.showUpdate('force');
                 }""")
                 page.wait_for_timeout(360)
                 review(page, "update-force", "[%d] 업데이트 강제 팝업" % w)
-                page.evaluate("() => { UI.closeSheet(true); Remote.applyConfig({ version: { min: '', latest: '9.9.9', storeUrl: 'https://example.com' } }); App.showUpdate('soft'); }")
+                page.evaluate("() => { UI.closeSheet(true); Remote.applyConfig({ version: { minCode: 0, latestCode: 99, storeUrl: 'https://example.com' } }); App.showUpdate('soft'); }")
                 page.wait_for_timeout(360)
                 review(page, "update-soft", "[%d] 업데이트 권장 팝업" % w)
-                page.evaluate("() => { UI.closeSheet(true); Remote.applyConfig({ version: { min: '', latest: '' } }); }")
+                page.evaluate("() => { UI.closeSheet(true); Remote.applyConfig({ version: { minCode: 0, latestCode: 0 } }); }")
                 page.wait_for_timeout(240)
 
                 check(not console, "[%d] 콘솔 오류 0건" % w, "; ".join(console[:3]))

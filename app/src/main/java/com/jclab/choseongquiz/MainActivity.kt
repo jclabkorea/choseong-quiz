@@ -701,6 +701,10 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun appVersion(): String = BuildConfig.VERSION_NAME
 
+        /** v1.8.2 — 강제/선택 업데이트 판단용. 스토어가 쓰는 versionCode(정수)를 그대로 돌려준다. */
+        @JavascriptInterface
+        fun appVersionCode(): Int = BuildConfig.VERSION_CODE
+
         /** 웹 게임의 주요 이벤트를 Firebase Analytics로 보낸다. paramsJson 은 JSON 문자열(없으면 "{}"). */
         @JavascriptInterface
         fun logEvent(name: String, paramsJson: String?) {

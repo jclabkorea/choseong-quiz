@@ -10,7 +10,7 @@
                             bannerUnitId,interstitialUnitId,rewardedUnitId},
                      "hints":{dailyRewardCount,rewardPerAd},
                      "notice":{on,title,body,version},
-                     "version":{latest,min,storeUrl},
+                     "version":{latestCode,minCode,storeUrl},   // 앱 versionCode(정수)와 비교
                      "maintenance":{enabled,message,until},
                      "flags":{directInput,bigText,infiniteVariation,
                               abTest:{on,everyA,everyB}} },
@@ -38,7 +38,8 @@ var Remote = (function () {
       waitMs: 5000, aiSpeed: 1, aiAccuracy: 55, levelRange: 2
     },
     shop: [],
-    version: { latest: '', min: '', storeUrl: '' },
+    /* v1.8.2 — 강제/선택 업데이트는 앱 versionCode(정수)로 판단한다 */
+    version: { latestCode: 0, minCode: 0, storeUrl: '' },
     maintenance: { enabled: false, message: '', until: '' },
     flags: { directInput: true, bigText: true, infiniteVariation: true, abTest: { on: false, everyA: 2, everyB: 4 } },
     letters: [],
@@ -93,8 +94,8 @@ var Remote = (function () {
 
     if (cfg.version) {
       var ver = cfg.version;
-      state.version.latest = str(ver.latest, '');
-      state.version.min = str(ver.min, '');
+      state.version.latestCode = codeOf(ver.latestCode);
+      state.version.minCode = codeOf(ver.minCode);
       state.version.storeUrl = str(ver.storeUrl, '');
       /* v1.5.1 — 어드민 버전 통제에서 입력한 팝업 제목·내용 */
       state.version.title = str(ver.title || ver.verTitle, '');
@@ -192,12 +193,26 @@ var Remote = (function () {
     } catch (e) {}
     return (window.APP_VERSION || '1.4.3');
   }
+  /* 버전코드 — 정수만 인정한다(문자열 '2'도 2). 그 밖의 값은 0(= 판단 안 함) */
+  function codeOf(v) {
+    var n = parseInt(v, 10);
+    return isFinite(n) && n > 0 ? n : 0;
+  }
+  /** 설치된 앱의 versionCode. 앱이 아닌 웹이거나 예전 앱(브리지 없음)이면 0 → 업데이트 판단을 하지 않는다.
+   *  window.__APP_VERSION_CODE 는 브라우저 테스트용 값이다. */
+  function appVersionCode() {
+    try {
+      if (window.AndroidBridge && window.AndroidBridge.appVersionCode) return codeOf(window.AndroidBridge.appVersionCode());
+    } catch (e) {}
+    return codeOf(window.__APP_VERSION_CODE);
+  }
   /** 'force' | 'soft' | 'none' */
-  function updateStatus(ver) {
-    var cur = ver || appVersion();
+  function updateStatus(code) {
+    var cur = code || appVersionCode();
     if (maintenanceActive()) return 'none';   /* v1.6.3 — 없던 state.maintenanceActive 대신 실제 함수 */
-    if (state.version.min && cmpVersion(cur, state.version.min) < 0) return 'force';
-    if (state.version.latest && cmpVersion(cur, state.version.latest) < 0) return 'soft';
+    if (!cur) return 'none';
+    if (state.version.minCode && cur < state.version.minCode) return 'force';
+    if (state.version.latestCode && cur < state.version.latestCode) return 'soft';
     return 'none';
   }
   function storeUrl() {
@@ -341,6 +356,7 @@ var Remote = (function () {
     maintenanceMessage: maintenanceMessage,
     maintenanceUntil: maintenanceUntil,
     appVersion: appVersion,
+    appVersionCode: appVersionCode,
     cmpVersion: cmpVersion,
     updateStatus: updateStatus,
     storeUrl: storeUrl,

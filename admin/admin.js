@@ -26,7 +26,7 @@ import {
   query, orderBy, limit, serverTimestamp, Timestamp, writeBatch, onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
 /* v1.7.6 — 기획·히스토리 문서 데이터 (이 파일만 고치면 3개 메뉴 화면이 바뀐다) */
-import { DOCS_DATA } from "./js/docs-data.js?v=1.8.1";
+import { DOCS_DATA } from "./js/docs-data.js?v=1.8.2";
 
 /* ---------- 설정 ---------- */
 const firebaseConfig = {
@@ -150,7 +150,7 @@ function defaultConfig() {
     shop: [],
     revenue: { ecpm: { banner: 800, interstitial: 6000, rewarded: 12000 } },
     letters: [],
-    version: { latest: "1.4.2", min: "1.0.0", storeUrl: "" },
+    version: { latestCode: 0, minCode: 0, storeUrl: "" },
     maintenance: { enabled: false, message: "", until: "" },
     flags: {
       directInput: true, bigText: true, infiniteVariation: true,
@@ -1371,7 +1371,7 @@ function opsFormFromConfig() {
 function renderOps() {
   const c = state.config;
   const mt = c.maintenance || { enabled: false, message: "", until: "" };
-  const v = c.version || { latest: "", min: "", storeUrl: "" };
+  const v = c.version || { latestCode: 0, minCode: 0, storeUrl: "" };
   const fl = c.flags || {};
   const ab = fl.abTest || { on: true, everyA: 2, everyB: 4 };
   const mtOn = !!mt.enabled;
@@ -1379,8 +1379,8 @@ function renderOps() {
   return `
   <div class="grid c4">
     <div class="stat ${mtOn ? "red" : "green"}"><div class="k">점검 모드</div><div class="v">${mtOn ? "ON" : "OFF"}</div><div class="s">${mtOn ? "앱 진입 차단 중" : "정상 운영"}</div></div>
-    <div class="stat blue"><div class="k">최소 지원 버전</div><div class="v">${esc(v.min || "—")}</div><div class="s">이 아래는 강제 업데이트</div></div>
-    <div class="stat amber"><div class="k">최신 버전</div><div class="v">${esc(v.latest || "—")}</div><div class="s">이 아래는 권장 업데이트</div></div>
+    <div class="stat blue"><div class="k">최소 지원 버전코드</div><div class="v">${esc(v.minCode || "—")}</div><div class="s">이 아래는 강제 업데이트</div></div>
+    <div class="stat amber"><div class="k">최신 버전코드</div><div class="v">${esc(v.latestCode || "—")}</div><div class="s">이 아래는 권장 업데이트</div></div>
     <div class="stat"><div class="k">강제 전면 광고</div><div class="v">없음</div><div class="s">v1.7.8부터 완전 제거</div></div>
   </div>
 
@@ -1405,19 +1405,19 @@ function renderOps() {
 
   <div class="card">
     <h2>버전 통제 <span class="chip">config/app.version</span></h2>
-    <div class="desc">앱 버전과 비교해 두 가지 팝업을 띄웁니다. 아래 표처럼 동작해요.</div>
+    <div class="desc">설치된 앱의 <b>버전코드</b>(정수, 스토어에 올릴 때마다 +1)와 비교해 두 가지 팝업을 띄웁니다. 웹만 고칠 때는 버전코드가 그대로라 팝업이 뜨지 않아요. 개발 단계(버전코드 1)에는 둘 다 비워 두세요.</div>
     <div class="tblwrap" style="margin-top:10px">
       <table class="tbl">
         <thead><tr><th>종류</th><th>언제 뜨나</th><th>닫을 수 있나</th><th>앱 동작</th></tr></thead>
         <tbody>
-          <tr><td><span class="chip red">강제 업데이트</span></td><td>설치된 버전 &lt; <b>최소 지원 버전</b></td><td>닫기 불가</td><td>업데이트 전까지 게임 이용 불가</td></tr>
-          <tr><td><span class="chip amber">선택(권장) 업데이트</span></td><td>최소 버전 이상이지만 &lt; <b>최신 버전</b></td><td><b>나중에</b>로 닫을 수 있음</td><td>닫으면 그대로 플레이</td></tr>
+          <tr><td><span class="chip red">강제 업데이트</span></td><td>설치된 버전코드 &lt; <b>최소 지원 버전코드</b></td><td>닫기 불가</td><td>업데이트 전까지 게임 이용 불가</td></tr>
+          <tr><td><span class="chip amber">선택(권장) 업데이트</span></td><td>최소 이상이지만 &lt; <b>최신 버전코드</b></td><td><b>나중에</b>로 닫을 수 있음</td><td>닫으면 그대로 플레이</td></tr>
         </tbody>
       </table>
     </div>
     <div class="formrow" style="margin-top:12px">
-      <label class="fld"><span>최소 지원 버전 (강제)</span><input type="text" id="verMin" value="${esc(v.min || "")}" placeholder="1.0.0"></label>
-      <label class="fld"><span>최신 버전 (권장)</span><input type="text" id="verLatest" value="${esc(v.latest || "")}" placeholder="1.0.0"></label>
+      <label class="fld"><span>최소 지원 버전코드 (강제)</span><input type="number" min="0" step="1" inputmode="numeric" id="verMin" value="${esc(v.minCode || "")}" placeholder="예: 2"></label>
+      <label class="fld"><span>최신 버전코드 (권장)</span><input type="number" min="0" step="1" inputmode="numeric" id="verLatest" value="${esc(v.latestCode || "")}" placeholder="예: 2"></label>
     </div>
     <div class="formrow">
       <label class="fld"><span>업데이트 팝업 제목</span><input type="text" id="verTitle" value="${esc(v.title || "")}" placeholder="새 버전이 나왔어요" maxlength="60"></label>
@@ -1478,8 +1478,8 @@ async function saveOps(part) {
   } else if (part === "version") {
     patch = {
       version: {
-        min: String(view.querySelector("#verMin").value || "").trim(),
-        latest: String(view.querySelector("#verLatest").value || "").trim(),
+        minCode: Math.max(0, parseInt(view.querySelector("#verMin").value, 10) || 0),
+        latestCode: Math.max(0, parseInt(view.querySelector("#verLatest").value, 10) || 0),
         title: String(view.querySelector("#verTitle").value || "").trim().slice(0, 60),
         message: String(view.querySelector("#verMessage").value || "").trim().slice(0, 300),
         storeUrl: String(view.querySelector("#verStore").value || "").trim()
@@ -1513,7 +1513,7 @@ async function saveOps(part) {
     state.config = deepMerge(state.config, patch);
     var label = "설정 저장";
     if (part === "maintenance") label = `점검 모드 ${patch.maintenance.enabled ? "ON" : "OFF"}`;
-    else if (part === "version") label = `버전 정책 min ${patch.version.min || "—"} / latest ${patch.version.latest || "—"}`;
+    else if (part === "version") label = `버전 정책 최소 코드 ${patch.version.minCode || "—"} / 최신 코드 ${patch.version.latestCode || "—"}`;
     else if (part === "flags") label = "피처 플래그";
     else if (part === "ads") label = "광고 단위 ID 교체";
     await logAudit({ action: "config." + part, target: "config/app", docPath: "config/app", label, before, after: state.config });
@@ -2176,8 +2176,8 @@ function renderConfig() {
     <h2>버전 안내 <span class="chip">config/app</span></h2>
     <div class="desc">강제/권장 업데이트 정책은 <b>배포·점검</b> 메뉴에서 한 곳에 모아 관리합니다.</div>
     <div class="formrow" style="margin-top:14px">
-      <label class="fld"><span>최신 버전</span><input type="text" name="latest" value="${esc(c.version.latest || "")}" placeholder="1.4.2"></label>
-      <label class="fld"><span>최소 지원 버전</span><input type="text" name="min" value="${esc(c.version.min || "")}" placeholder="1.0.0"></label>
+      <label class="fld"><span>최신 버전코드</span><input type="number" min="0" step="1" name="latestCode" value="${esc(c.version.latestCode || "")}" placeholder="예: 2"></label>
+      <label class="fld"><span>최소 지원 버전코드</span><input type="number" min="0" step="1" name="minCode" value="${esc(c.version.minCode || "")}" placeholder="예: 2"></label>
     </div>
     <label class="fld"><span>스토어 주소</span><input type="text" name="storeUrl" value="${esc(c.version.storeUrl || "")}" placeholder="https://play.google.com/store/apps/details?id=com.jclab.choseongquiz"></label>
     <div class="btns" style="margin-top:16px"><button class="btn primary" data-act="config:save">버전 안내 저장</button></div>
@@ -3096,7 +3096,7 @@ async function saveConfig() {
       dailyRewardCount: Math.max(0, numOf("dailyRewardCount")),
       rewardPerAd: Math.max(1, numOf("rewardPerAd"))
     },
-    version: { latest: txt("latest"), min: txt("min"), storeUrl: txt("storeUrl") }
+    version: { latestCode: Math.max(0, parseInt(txt("latestCode"), 10) || 0), minCode: Math.max(0, parseInt(txt("minCode"), 10) || 0), storeUrl: txt("storeUrl") }
   };
   try {
     await setDoc(doc(db, "config", "app"), { ...patch, updatedAt: serverTimestamp(), updatedBy: state.user.email }, { merge: true });

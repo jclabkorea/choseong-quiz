@@ -1499,7 +1499,8 @@ def main():
             print("\n[Q11] 인트로: 강제 업데이트 → 선택 업데이트 → 공지")
             page.evaluate("""() => {
               try { localStorage.removeItem('choseong.notice.seen.1.4.0'); } catch (e) {}
-              Remote.applyConfig({ version: { min: '9.9.9', latest: '9.9.9', storeUrl: 'https://example.com' },
+              window.__APP_VERSION_CODE = 1;   /* v1.8.2 — 업데이트 판단은 앱 versionCode(정수). 브라우저에선 시험 값으로 둔다 */
+              Remote.applyConfig({ version: { minCode: 99, latestCode: 99, storeUrl: 'https://example.com' },
                                    notice: { on: true, title: '공지 제목', body: '공지 본문', version: '1.4.0' } });
               App.onRemote();
             }""")
@@ -1509,7 +1510,7 @@ def main():
             page.evaluate("() => { UI.closeSheet(true); }")
             page.wait_for_timeout(260)
             page.evaluate("""() => {
-              Remote.applyConfig({ version: { min: '', latest: '9.9.9' } });
+              Remote.applyConfig({ version: { minCode: 0, latestCode: 99 } });
               App.onRemote();
             }""")
             page.wait_for_timeout(320)
@@ -1520,7 +1521,21 @@ def main():
             check("공지 제목" in page.inner_text(".sheet"), "선택 업데이트 뒤 공지 팝업")
             page.click('[data-act="notice:close"]')
             page.wait_for_timeout(300)
-            page.evaluate("() => { Remote.applyConfig({ version: { min: '', latest: '' }, notice: { on: false } }); }")
+            page.evaluate("() => { Remote.applyConfig({ version: { minCode: 0, latestCode: 0 }, notice: { on: false } }); }")
+            ucs = page.evaluate("""() => {
+              var r = {};
+              Remote.applyConfig({ version: { minCode: 3, latestCode: 5 } });
+              r.force = Remote.updateStatus(2); r.soft = Remote.updateStatus(4); r.none = Remote.updateStatus(5);
+              r.legacy = (Remote.applyConfig({ version: { min: '9.9.9', latest: '9.9.9' } }), Remote.state.version.minCode);
+              window.__APP_VERSION_CODE = 0; Remote.applyConfig({ version: { minCode: 3, latestCode: 5 } });
+              r.web = Remote.updateStatus();
+              Remote.applyConfig({ version: { minCode: 0, latestCode: 0 } }); window.__APP_VERSION_CODE = 1;
+              return r;
+            }""")
+            check(ucs["force"] == "force" and ucs["soft"] == "soft" and ucs["none"] == "none",
+                  "업데이트 판단: 버전코드 2<최소3 강제 · 4<최신5 선택 · 5 이상 없음 (v1.8.2)", ucs)
+            check(ucs["legacy"] == 0 and ucs["web"] == "none",
+                  "예전 min/latest 문자열은 무시 · 앱이 아닌 웹(코드 없음)은 팝업 없음", ucs)
 
             print("\n[Q12] 지난 문제·점검 모드 (v1.7.3 #7827)")
             page.evaluate("""() => {
@@ -1879,16 +1894,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.8.1", "APP_VERSION 1.8.1", pv)
-            check(pv["tag"] == "1.8.1", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.1", pv)
+            check(pv["ver"] == "1.8.2", "APP_VERSION 1.8.2", pv)
+            check(pv["tag"] == "1.8.2", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.2", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.8.1" in html and "APP_VERSION_TAG = '1.8.1'" in html,
-                      "프리페치 자산·태그 쿼리 1.8.1 — %s" % rel)
+                check("prefetch.js?v=1.8.2" in html and "APP_VERSION_TAG = '1.8.2'" in html,
+                      "프리페치 자산·태그 쿼리 1.8.2 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {
