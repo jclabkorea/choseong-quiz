@@ -586,18 +586,66 @@ def main():
                 check(ten["ok"] and ten["n"] == 10, "[%d] 10회 소환 10종" % w, ten)
                 check(ten["dup"] == 0 or ten["refund"] > 0, "[%d] 중복이면 코인 환급" % w, ten)
 
-                # ── 8) 11레벨+ 확장 팩 프리페치 ──
+                # ── 8) 11·12단계 확장 팩 240문항 프리페치 (v1.7.1) ──
                 pack = page.evaluate("""async () => {
                   Prefetch.reset && Prefetch.reset();
                   const r0 = await new Promise((res) => Prefetch.loadFile('data/packs/lv11.json', (err, added, n) => res({ err, added, n })));
                   const st = Prefetch.status();
-                  const items = (window.__packItems || []).slice(0, 3);
-                  return { loaded: r0, count: st.count };
+                  const items = (window.QUESTIONS_BANK ? window.QUESTIONS_BANK.items : []).filter((q) => /^PK-/.test(q.id));
+                  const by = {};
+                  for (const q of items) { const k = q.level + '|' + q.category; by[k] = (by[k] || 0) + 1; }
+                  const cells = Object.values(by);
+                  return { loaded: r0, count: st.count, packCount: Prefetch.PACKS[0].count,
+                           packItems: items.length, cells: cells.length,
+                           minCell: cells.length ? Math.min(...cells) : 0,
+                           maxCell: cells.length ? Math.max(...cells) : 0,
+                           lv11: items.filter((q) => q.level === 11).length,
+                           lv12: items.filter((q) => q.level === 12).length };
                 }""")
-                check(pack["loaded"] and pack["loaded"]["err"] is None and pack["loaded"]["n"] >= 200, "[%d] 확장 팩 200문항 프리페치" % w, pack)
-                check(pack["count"] >= 200, "[%d] 팩 문항수 집계" % w, pack["count"])
+                check(pack["loaded"] and pack["loaded"]["err"] is None and pack["loaded"]["n"] == 240, "[%d] 확장 팩 240문항 프리페치" % w, pack)
+                check(pack["count"] == 240 and pack["packCount"] == 240, "[%d] 팩 문항수 240 · PACKS count 240" % w, pack)
+                check(pack["packItems"] == 240 and pack["lv11"] == 120 and pack["lv12"] == 120,
+                      "[%d] Lv.11 120 · Lv.12 120" % w, pack)
+                check(pack["cells"] == 24 and pack["minCell"] == 10 and pack["maxCell"] == 10,
+                      "[%d] 팩 12주제 × 10문항 × 2레벨" % w, pack)
                 band = page.evaluate("() => ({ band: Store.levelBand(11), pool: (window.QUESTIONS_BANK ? Store.poolForLevel(window.QUESTIONS_BANK.items, 11).length : 0) })")
                 check(band["pool"] > 0, "[%d] 11레벨 풀 구성" % w, band)
+
+                # ── 8-b) v1.7.1 스테이지 10단계 진입 → 자동 Prefetch.maybe() ──
+                st10 = page.evaluate("""async () => {
+                  const keep = {
+                    xp: Store.state.xp, dailyStage: Store.state.dailyStage,
+                    dailyStageBest: JSON.parse(JSON.stringify(Store.state.dailyStageBest || {})),
+                    days: JSON.parse(JSON.stringify(Store.state.days || {})),
+                    stages: JSON.parse(JSON.stringify(Store.state.stages || {})),
+                    packNeed: Store.state.packNeed
+                  };
+                  Store.state.xp = 0; Store.state.dailyStage = 8;
+                  Store.state.dailyStageBest = {}; Store.state.days = {}; Store.state.stages = {};
+                  Store.state.packNeed = 0; Store.save();
+                  Prefetch.reset();
+                  const before = { lvl: Store.dailyStageLevel(), need: Store.needsPack() };
+                  Session.clear(); UI.closeSheet(true); App.go('home', {replace: true});
+                  await new Promise((r) => setTimeout(r, 80));
+                  const node = document.querySelector('.gnode[data-n="10"]');
+                  if (node) node.click();
+                  const s = Session.get();
+                  const t0 = Date.now();
+                  while (!Prefetch.status().loaded.length && Date.now() - t0 < 4000) await new Promise((r) => setTimeout(r, 30));
+                  const st = Prefetch.status();
+                  const out = { before: before, stage: s ? s.stage : null, kind: s ? s.kind : null,
+                                need: Store.needsPack(), asked: st.asked, loaded: st.loaded.slice(), count: st.count };
+                  Session.clear(); UI.closeSheet(true);
+                  Store.state.xp = keep.xp; Store.state.dailyStage = keep.dailyStage;
+                  Store.state.dailyStageBest = keep.dailyStageBest; Store.state.days = keep.days;
+                  Store.state.stages = keep.stages; Store.state.packNeed = keep.packNeed;
+                  Store.save(); App.go('home', {replace: true});
+                  return out;
+                }""")
+                check(st10["before"]["lvl"] == 9 and st10["before"]["need"] is False, "[%d] 9단계에서는 아직 프리페치하지 않음" % w, st10)
+                check(st10["stage"] == 10 and st10["kind"] == "daily", "[%d] 10단계 노드로 10단계 진입" % w, st10)
+                check(st10["need"] is True and st10["loaded"] == ["data/packs/lv11.json"] and st10["count"] == 240,
+                      "[%d] 10단계 진입 시 Prefetch.maybe() 자동으로 240문항 받음" % w, st10)
 
                 # ── 9) 웹 구글 로그인 분기 ──
                 web = page.evaluate("""() => ({

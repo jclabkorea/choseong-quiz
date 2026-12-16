@@ -242,6 +242,9 @@ var App = (function () {
     var wantLv = Math.floor(Number(level) || 0);
     if (!(wantLv > 0)) wantLv = Store.dailyStageLevel();
     wantLv = Math.max(1, wantLv);
+    /* v1.7.1 — 스테이지 10단계에 들어서면 확장 팩 240문항(lv11.json)을 미리 받아 둔다 */
+    if (Store.noteStageLevel) Store.noteStageLevel(wantLv);
+    if (window.Prefetch) Prefetch.maybe();
     /* 다른 레벨을 골랐으면(지도에서 지난 레벨 다시 풀기) 그날 판을 새로 연다 —
        같은 레벨이면 예전처럼 '중간에 멈춘 판은 이어서' 규칙을 그대로 쓴다.
        v1.6.6 #7388 — 저장된 편성이 다른 단계 문항이면(day.setLv) 그것도 새 판으로 본다. */
@@ -279,6 +282,9 @@ var App = (function () {
     if (maintenance()) { go('maintenance', { replace: true }); return; }
     var st = Store.stageState(cat, n);
     if (!st.unlocked) { UI.toast('앞 단계를 8문제 이상 맞히면 열려요'); return; }
+    /* v1.7.1 — 주제별 스테이지도 10단계에 들어서면 확장 팩을 미리 받아 둔다 */
+    if (Store.noteStageLevel) Store.noteStageLevel(n);
+    if (window.Prefetch) Prefetch.maybe();
     UI.bridge.logEvent('stage_start', { category: cat, stage: n });
     if (window.Remote && Remote.stat) Remote.stat('quiz_start', { kind: 'stage', category: cat, stage: n });
     Session.start({ kind: 'stage', cat: cat, stage: n, items: Store.stageSet(cat, n, Store.nextRun()), freeHint: 1 + (Store.mascotBonus().freeHint || 0), title: cat + ' ' + n + '단계' });

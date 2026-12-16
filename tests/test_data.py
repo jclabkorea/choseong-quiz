@@ -21,6 +21,7 @@ TOOLS = ROOT / "tools" / "question-tools.js"
 VARIANTS = ROOT / "app" / "src" / "main" / "assets" / "www" / "js" / "variants.js"
 BANK = ROOT / "app" / "src" / "main" / "assets" / "www" / "data" / "questions.json"
 BUNDLE = ROOT / "app" / "src" / "main" / "assets" / "www" / "js" / "questions-data.js"
+PACK = ROOT / "app" / "src" / "main" / "assets" / "www" / "data" / "packs" / "lv11.json"
 
 errors, checks = [], []
 
@@ -140,6 +141,52 @@ def main():
         check(all(diff["by"].get(str(i), diff["by"].get(i, 0)) >= 1 for i in range(1, 6)), "난이도 1~5 모두 존재", diff["by"])
         check(diff["l1"] < diff["l5"], "Lv.1 평균 답 길이 < Lv.5 (쉬운 낱말이 낮은 난이도)", [diff["l1"], diff["l5"]])
         check(all(diff["by"].get(str(i), diff["by"].get(i, 0)) >= 4 for i in range(1, 6)), "난이도별 최소 4문항", diff["by"])
+
+        print("\n[7] 확장 팩 lv11.json — 240문항 (12주제 × 10문항 × 2레벨)")
+        pack = json.loads(PACK.read_text(encoding="utf-8"))
+        rp = page.evaluate("(p) => QuestionTools.validatePack(p)", pack)
+        check(rp["ok"], "팩 검증 오류 0건", rp["errors"][:3])
+        check(not rp["warnings"], "팩 경고 0건", rp["warnings"][:3])
+        check(pack.get("count") == 240 and len(pack["items"]) == 240, "팩 240문항 · count 240", pack.get("count"))
+        check(pack.get("levels") == [11, 12], "팩 levels [11, 12]", pack.get("levels"))
+        cats = sorted(set(q["category"] for q in bank["items"]))
+        dist = {}
+        for q in pack["items"]:
+            dist[(q["level"], q["category"])] = dist.get((q["level"], q["category"]), 0) + 1
+        check(len(cats) == 12 and len(dist) == 24
+              and all(dist.get((lv, c)) == 10 for lv in (11, 12) for c in cats),
+              "Lv.11·Lv.12 각 12주제 × 10문항(120 + 120)",
+              sorted((k, v) for k, v in dist.items() if v != 10)[:5])
+        check(sum(1 for q in pack["items"] if q["level"] == 11) == 120
+              and sum(1 for q in pack["items"] if q["level"] == 12) == 120,
+              "11단계 120문항 · 12단계 120문항")
+        bank_by_id = {q["id"]: q for q in bank["items"]}
+        froms = [q.get("from") for q in pack["items"]]
+        check(all(f in bank_by_id for f in froms), "팩 문항 from 이 모두 원본 은행 문항",
+              [f for f in froms if f not in bank_by_id][:3])
+        check(len(set(froms)) == 240, "원본 문항 240개를 겹치지 않게 사용", len(set(froms)))
+        check(all(q["question"] == bank_by_id[q["from"]]["question"]
+                  and q["answer"] == bank_by_id[q["from"]]["answer"]
+                  for q in pack["items"] if q.get("from") in bank_by_id),
+              "팩 문항 질문·정답은 원본과 같다(유형만 반전)")
+        pack_chips = page.evaluate("""(p) => {
+          const bad = [];
+          for (const q of p.items) {
+            if (q.answerMode !== 'choseong') continue;
+            const used = new Array(q.chips.length).fill(false);
+            for (const ch of Array.from(q.answer)) {
+              const i = q.chips.findIndex((c, k) => c === ch && !used[k]);
+              if (i < 0) { bad.push(q.id); break; }
+              used[i] = true;
+            }
+          }
+          return bad;
+        }""", pack)
+        check(not pack_chips, "팩 초성형 문항을 칩만으로 채울 수 있다", pack_chips[:5])
+        broken_pack = json.loads(json.dumps(pack))
+        broken_pack["items"] = broken_pack["items"][:-1]
+        rbp = page.evaluate("(p) => QuestionTools.validatePack(p)", broken_pack)
+        check(not rbp["ok"], "검증기 음성 테스트 — 팩 문항을 빼면 오류", rbp["errors"][:2])
 
         b.close()
 

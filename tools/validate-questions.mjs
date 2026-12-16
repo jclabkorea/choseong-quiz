@@ -36,7 +36,9 @@ if (!fs.existsSync(FILE)) {
 }
 
 const bank = JSON.parse(fs.readFileSync(FILE, 'utf8'));
-const result = T.validateBank(bank);
+/* v1.7.1 — 레벨 확장 팩(lv11.json, levels: [11, 12])은 팩 전용 검증기를 쓴다 */
+const isPack = Array.isArray(bank && bank.levels);
+const result = isPack ? T.validatePack(bank) : T.validateBank(bank);
 const s = result.stats;
 
 if (asJson) {
@@ -44,7 +46,8 @@ if (asJson) {
 } else {
   console.log(`파일: ${path.relative(ROOT, FILE)}`);
   console.log(`총 문항: ${s.total} · 초성형 ${s.choseong} (${(s.ratio * 100).toFixed(1)}%) · 4지선다 ${s.choice}`);
-  console.log(`초성-정답 일치 검사: ${s.choseongChecked}건 · 칩 포함 검사: ${s.chipsChecked}건`);
+  if (isPack) console.log(`레벨별: ${JSON.stringify(s.byLevel)} · 주제×레벨 칸: ${JSON.stringify(s.byLevelCat)}`);
+  else console.log(`초성-정답 일치 검사: ${s.choseongChecked}건 · 칩 포함 검사: ${s.chipsChecked}건`);
   console.table(s.byCategory);
   console.table(s.byDiff);
   if (result.warnings.length) {

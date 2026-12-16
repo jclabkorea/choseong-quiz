@@ -77,6 +77,7 @@ var Store = (function () {
     pvpPassFree: [],
     pvpPassPaid: [],
     playsByDay: {},
+    packNeed: 0,             /* v1.7.1 — 스테이지 10단계 진입 신호(확장 팩 프리페치) */
     runSeq: 0,               /* v1.5.0 회차 — 같은 단계·오늘의 12문제도 매번 새로 뽑는다 */
     recent: [],              /* 최근에 낸 문항(뒤로 밀기) */
     trophies: 0,
@@ -149,6 +150,7 @@ var Store = (function () {
     if (!Array.isArray(S.pvpPassFree)) S.pvpPassFree = [];
     if (!Array.isArray(S.pvpPassPaid)) S.pvpPassPaid = [];
     if (!S.playsByDay || typeof S.playsByDay !== 'object') S.playsByDay = {};
+    if (typeof S.packNeed !== 'number') S.packNeed = 0;
     if (typeof S.runSeq !== 'number') S.runSeq = 0;
     /* v1.6.2 #6908 — 단계별 게임(스테이지) 진행도. 이미 '오늘의 12문제'를 통과 기준
        (STAGE_PASS) 이상 맞힌 기록이 있으면 1레벨은 클리어한 것으로 본다(기존 사용자 이관). */
@@ -391,12 +393,35 @@ var Store = (function () {
     });
     return { level: lv, total: total, solved: solved, pct: total ? Math.round(solved / total * 100) : 0 };
   }
-  /** 레벨 10 문항을 다 풀었는지 / 11레벨 이상에 도전하는지 — 프리페치 신호 */
+  /** v1.7.1 — 스테이지 10단계에 들어섰는지: 단계별 게임 10단계(진입·클리어) 또는 주제별 10단계 이상 */
+  function stage10Open() {
+    if (dailyStageLevel() >= 10) return true;
+    if ((S.packNeed || 0) >= 10) return true;
+    for (var i = 0; i < CATS.length; i++) {
+      if (frontier(CATS[i]) >= 10) return true;
+    }
+    return false;
+  }
+  /** v1.7.1 — 단계 10 이상 진입을 기록한다(지도에서 10단계 노드를 바로 누른 경우 등) */
+  function noteStageLevel(level) {
+    var lv = Math.floor(Number(level) || 0);
+    if (lv >= 10 && (S.packNeed || 0) < 10) { S.packNeed = Math.min(12, lv); save(); return true; }
+    return false;
+  }
+  /** 레벨 10 문항을 다 풀었는지 / 11레벨 이상에 도전하는지 / 스테이지 10단계에 들어섰는지 — 프리페치 신호 */
   function needsPack() {
     var lv = levelInfo().level;
     if (lv >= localLevels()) return true;
     var lp = levelProgress(localLevels());
-    return lp.total > 0 && lp.solved >= lp.total;
+    if (lp.total > 0 && lp.solved >= lp.total) return true;
+    return stage10Open();
+  }
+  /** 팩을 고를 때 쓰는 레벨 — 프로필 레벨과 스테이지 10단계 신호를 합친다 */
+  function packLevel() {
+    var lv = Math.max(1, levelInfo().level);
+    var lp = levelProgress(localLevels());
+    if (stage10Open() || (lp.total > 0 && lp.solved >= lp.total)) lv = Math.max(lv, localLevels());
+    return lv;
   }
 
   /* v1.5.6 #6284 — 콤보 보너스도 절제(최대 +6). 한 판 만점이 약 130~170 XP */
@@ -2218,6 +2243,7 @@ var Store = (function () {
     variantEnabled: variantEnabled,
     /* v1.5.1 — 레벨·편지함·가방·소환 */
     levelBand: levelBand, levelProgress: levelProgress, needsPack: needsPack, localLevels: localLevels,
+    packLevel: packLevel, noteStageLevel: noteStageLevel, stage10Open: stage10Open,
     letters: letters, letter: letter, letterCounts: letterCounts, letterRead: letterRead,
     lettersVisible: lettersVisible, letterHasGift: letterHasGift, letterDeletable: letterDeletable,
     lettersState: lettersState, letterMerge: letterMerge,

@@ -1452,6 +1452,97 @@ def main():
                       and "js/screens.js?v=%s" % screens_ver.group(1) in html,
                       "화면 자산 쿼리 = APP_VERSION — %s" % rel, screens_ver.group(1) if screens_ver else None)
 
+            # v1.7.1 — 확장 팩 240문항(12주제 × 10 × 2레벨) · 스테이지 10단계 자동 프리페치
+            print("\n[Q16] v1.7.1 확장 팩 240문항 · 스테이지 10단계 자동 프리페치")
+            pv = page.evaluate("""() => ({
+              ver: (window.Screens && Screens.APP_VERSION) || window.APP_VERSION || '',
+              tag: window.APP_VERSION_TAG,
+              packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
+            })""")
+            check(pv["ver"] == "1.7.1", "APP_VERSION 1.7.1", pv)
+            check(pv["tag"] == "1.7.1", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.7.1", pv)
+            check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
+                  and pv["packs"][0]["levels"] == [11, 12]
+                  and pv["packs"][0]["file"] == "data/packs/lv11.json",
+                  "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
+            for rel in ("index.html", "app/src/main/assets/www/index.html"):
+                html = (ROOT / rel).read_text(encoding="utf-8")
+                check("prefetch.js?v=1.7.1" in html and "APP_VERSION_TAG = '1.7.1'" in html,
+                      "프리페치 자산·태그 쿼리 1.7.1 — %s" % rel)
+
+            # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
+            pre = page.evaluate("""() => {
+              const keep = {
+                xp: Store.state.xp, dailyStage: Store.state.dailyStage,
+                dailyStageBest: JSON.parse(JSON.stringify(Store.state.dailyStageBest || {})),
+                days: JSON.parse(JSON.stringify(Store.state.days || {})),
+                stages: JSON.parse(JSON.stringify(Store.state.stages || {})),
+                packNeed: Store.state.packNeed
+              };
+              window.__packKeep = keep;
+              Store.state.xp = 0; Store.state.dailyStage = 8;
+              Store.state.dailyStageBest = {}; Store.state.days = {}; Store.state.stages = {};
+              Store.state.packNeed = 0; Store.save();
+              Prefetch.reset();
+              const lvl = Store.dailyStageLevel();
+              const need = Store.needsPack();
+              const maybe = Prefetch.maybe();
+              App.go('home', {replace: true});
+              return { lvl: lvl, need: need, maybe: maybe, loaded: Prefetch.status().loaded,
+                       nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) };
+            }""")
+            check(pre["lvl"] == 9 and pre["need"] is False and pre["maybe"] is False and not pre["loaded"],
+                  "9단계(프로필 Lv.1)에서는 아직 팩을 받지 않는다", pre)
+            check("10" in pre["nodes"], "지도에 다음 10단계 노드 표시", pre["nodes"])
+            page.wait_for_timeout(120)
+            page.evaluate("""() => { const n = document.querySelector('.gnode[data-n="10"]'); if (n) n.click(); }""")
+            page.wait_for_timeout(120)
+            at10 = page.evaluate("""async () => {
+              const s = Session.get();
+              const t0 = Date.now();
+              while (Prefetch.status().loading && Date.now() - t0 < 4000) await new Promise((r) => setTimeout(r, 30));
+              const st = Prefetch.status();
+              const b = window.QUESTIONS_BANK ? window.QUESTIONS_BANK.items : [];
+              return { stage: s ? s.stage : null, kind: s ? s.kind : null,
+                       need: Store.needsPack(), asked: st.asked, loaded: st.loaded.slice(), count: st.count,
+                       lv11: b.filter((q) => q.level === 11).length, lv12: b.filter((q) => q.level === 12).length };
+            }""")
+            check(at10["stage"] == 10 and at10["kind"] == "daily", "10단계 노드 → 10단계 시작", at10)
+            check(at10["need"] is True, "10단계 진입 시 needsPack() = true", at10)
+            check("data/packs/lv11.json" in at10["loaded"] and at10["count"] == 240,
+                  "10단계 진입 → lv11.json 240문항 자동 프리페치", at10)
+            check(at10["lv11"] == 120 and at10["lv12"] == 120,
+                  "프리페치 후 문제은행에 Lv.11 120 · Lv.12 120 합쳐짐", [at10["lv11"], at10["lv12"]])
+
+            cleared = page.evaluate("""() => {
+              Session.clear(); UI.closeSheet(true);
+              Store.state.packNeed = 0; Store.state.dailyStage = 8; Store.save();
+              const before = Store.needsPack();
+              const ok = Store.finishDailyStage(9, 12);
+              return { before: before, ok: ok, stage: Store.dailyStageLevel(), need: Store.needsPack(),
+                       packLv: Store.packLevel() };
+            }""")
+            check(cleared["before"] is False and cleared["ok"] is True
+                  and cleared["stage"] == 10 and cleared["need"] is True and cleared["packLv"] >= 10,
+                  "9단계 클리어 → 10단계 진입 시 needsPack()·packLevel 10", cleared)
+            cat10 = page.evaluate("""() => {
+              Store.state.dailyStage = 1; Store.state.packNeed = 0; Store.state.stages = {};
+              for (let n = 1; n <= 9; n++) Store.state.stages['역사:' + n] = { best: 12, correct: 12, done: true, at: '2026-12-16' };
+              Store.save();
+              return { frontier: Store.frontier('역사'), need: Store.needsPack(), packLv: Store.packLevel() };
+            }""")
+            check(cat10["frontier"] == 10 and cat10["need"] is True and cat10["packLv"] >= 10,
+                  "주제별 스테이지 10단계 클리어 후에도 needsPack() = true", cat10)
+            page.evaluate("""() => {
+              const k = window.__packKeep;
+              Store.state.xp = k.xp; Store.state.dailyStage = k.dailyStage;
+              Store.state.dailyStageBest = k.dailyStageBest; Store.state.days = k.days;
+              Store.state.stages = k.stages; Store.state.packNeed = k.packNeed;
+              Store.save(); delete window.__packKeep;
+              Session.clear(); UI.closeSheet(true); App.go('home', {replace: true});
+            }""")
+            page.wait_for_timeout(200)
+
             print("\n[레이아웃·오류]")
             page.wait_for_timeout(200)
             check(not page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth + 1"),

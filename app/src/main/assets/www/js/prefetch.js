@@ -1,10 +1,11 @@
 /* ============================================================
    prefetch.js — v1.5.1 레벨 확장 팩 백그라운드 프리페치
    ------------------------------------------------------------
-   로컬 문항은 Lv.1~10 (레벨당 100문항 = 1,000문항).
-   Lv.10 을 다 풀었거나 Lv.11 이상에 도전하면, 다음 구간 문항
-   200개(Lv.11~12)를 원격 확장 팩에서 미리 받아 문제은행에 합친다.
-   그래서 "문제가 바닥나서 멈추는 순간"이 없다.
+   로컬 문항은 Lv.1~10 (12주제 · 1,700문항).
+   Lv.10 을 다 풀었거나 Lv.11 이상에 도전하거나, 단계별 게임
+   10단계(v1.7.1)에 들어서면 다음 구간 문항 240개
+   (Lv.11~12 · 12주제 × 10문항 × 2레벨)를 원격 확장 팩에서 미리 받아
+   문제은행에 합친다. 그래서 "문제가 바닥나서 멈추는 순간"이 없다.
 
    · 팩 주소: data/packs/lv11.json (웹·앱 모두 같은 상대 경로)
    · 성공하면 Store.mergeRemote 로 합치고 다시는 받지 않는다(세션 내).
@@ -14,7 +15,7 @@ var Prefetch = (function () {
   'use strict';
 
   var PACKS = [
-    { lv: 11, file: 'data/packs/lv11.json', levels: [11, 12], count: 200 }
+    { lv: 11, file: 'data/packs/lv11.json', levels: [11, 12], count: 240 }
   ];
   var state = { loading: false, loaded: {}, count: 0, error: '', asked: 0 };
 
@@ -73,13 +74,21 @@ var Prefetch = (function () {
     return true;
   }
 
-  /** 지금 레벨에서 팩이 필요한가 — 필요하면 조용히 받아 둔다 */
+  /** 지금 레벨·단계에서 팩이 필요한가 — 필요하면 조용히 받아 둔다
+      v1.7.1 — 프로필 Lv.10 뿐 아니라 스테이지 10단계(Store.packLevel ≥ 10)에도 받는다 */
   function maybe(cb) {
     if (!window.Store) return false;
     var need = false;
     try { need = Store.needsPack(); } catch (e) { need = false; }
     if (!need) return false;
-    var pack = packFor(Store.levelInfo().level);
+    var lv = (Store.packLevel ? Store.packLevel() : Store.levelInfo().level);
+    var pack = packFor(lv);
+    if (!pack) {
+      /* 신호는 왔는데 레벨 기준이 안 닿는 경우(예전 저장소) — 아직 안 받은 첫 팩을 받는다 */
+      for (var i = 0; i < PACKS.length; i++) {
+        if (!state.loaded[PACKS[i].file]) { pack = PACKS[i]; break; }
+      }
+    }
     if (!pack) return false;
     state.asked += 1;
     load(pack, cb);

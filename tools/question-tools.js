@@ -449,6 +449,232 @@
     };
   }
 
+  /* ── 6. 레벨 확장 팩 (v1.7.1) ───────────────────────────────
+     Lv.11 · Lv.12 각각 주제 12종 × 10문항 = 240문항.
+     로컬 은행의 최상위 레벨(9·10) 문항을 반대 유형으로 뒤집어(초성 ↔ 4지선다) 만든다.
+     기존 팩(lv11.json)에 검증되어 있던 문항(같은 레벨·같은 주제)은 먼저 쓰고,
+     모자란 칸만 원본 은행에서 새로 채운다. */
+  var PACK_LEVELS = [11, 12];
+  var PACK_PER_CELL = 10;
+
+  function buildPack(bank, oldPack, V, opts) {
+    opts = opts || {};
+    var addedAt = opts.addedAt || '2026-12-16';
+    var items = (bank && bank.items) || [];
+    var oldItems = (oldPack && oldPack.items) || [];
+    var cats = Object.keys(PREFIX_BY_CATEGORY);
+    var byId = {}, byCat = {};
+    items.forEach(function (q) {
+      if (!q || !q.id) return;
+      byId[q.id] = q;
+      (byCat[q.category] = byCat[q.category] || []).push(q);
+    });
+    var oldByCell = {};
+    oldItems.forEach(function (q) {
+      if (!q || !q.category || !q.level) return;
+      var k = q.level + '|' + q.category;
+      (oldByCell[k] = oldByCell[k] || []).push(q);
+    });
+    function byIdNum(a, b) { return String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0; }
+    var usedFrom = {};
+    var out = [], errors = [];
+    PACK_LEVELS.forEach(function (level) {
+      cats.forEach(function (cat) {
+        var cell = [];
+        /* 1) 기존 팩에서 같은 레벨·같은 주제의 검증된 문항을 그대로 쓴다 */
+        (oldByCell[level + '|' + cat] || []).slice().sort(byIdNum).forEach(function (q) {
+          if (cell.length >= PACK_PER_CELL) return;
+          var from = q.from;
+          if (!from || !byId[from] || usedFrom[from]) return;
+          usedFrom[from] = 1;
+          var copy = JSON.parse(JSON.stringify(q));
+          copy.level = level;
+          copy.category = cat;
+          cell.push(copy);
+        });
+        /* 2) 모자란 칸은 원본 은행에서 — 11단계는 9레벨, 12단계는 10레벨 문항을 반대 유형으로 */
+        var srcLv = level === 11 ? 9 : 10;
+        var altLv = srcLv === 9 ? 10 : 9;
+        var pool = (byCat[cat] || []).filter(function (q) { return q && q.level === srcLv && !usedFrom[q.id]; })
+          .concat((byCat[cat] || []).filter(function (q) { return q && q.level === altLv && !usedFrom[q.id]; }));
+        pool.forEach(function (src) {
+          if (cell.length >= PACK_PER_CELL || usedFrom[src.id]) return;
+          usedFrom[src.id] = 1;
+          var want = src.answerMode === 'choice' ? 'choseong' : 'choice';
+          var made = (V && V.make) ? (V.make(src, want, byCat[cat]) || src) : src;
+          cell.push({
+            id: '',
+            category: src.category,
+            level: level,
+            answerMode: made.answerMode,
+            difficulty: 5,
+            question: src.question,
+            answer: src.answer,
+            aliases: src.aliases,
+            choices: made.answerMode === 'choice' ? made.choices : null,
+            hints: src.hints,
+            explanation: src.explanation,
+            explanationFull: src.explanationFull,
+            tags: src.tags,
+            source: '자동 생성(유형 변형)',
+            verified: true,
+            addedAt: addedAt,
+            prompt: made.answerMode === 'choseong' ? made.prompt : null,
+            answerLength: countChars(src.answer),
+            chips: made.answerMode === 'choseong' ? made.chips : null,
+            hintOrder: made.answerMode === 'choseong' ? made.hintOrder : null,
+            from: src.id
+          });
+        });
+        if (cell.length < PACK_PER_CELL)
+          errors.push('Lv.' + level + ' ' + cat + ' ' + cell.length + '문항 — ' + PACK_PER_CELL + '문항을 채우지 못함');
+        cell.slice(0, PACK_PER_CELL).forEach(function (q) { out.push(q); });
+      });
+    });
+    out.forEach(function (q, i) { q.id = 'PK-' + String(i + 1).padStart(4, '0'); });
+    return {
+      pack: {
+        schemaVersion: 1,
+        updatedAt: addedAt,
+        version: opts.version || '1.1.0',
+        levels: PACK_LEVELS.slice(),
+        count: out.length,
+        items: out
+      },
+      errors: errors
+    };
+  }
+
+  function validatePack(pack) {
+    var errors = [], warnings = [];
+    var items = (pack && pack.items) || [];
+    var ids = {}, questions = {}, froms = {};
+    var byMode = {}, byCategory = {}, byDiff = {}, byLevel = {}, byLevelCat = {};
+    if (!pack || typeof pack !== 'object') errors.push('팩 객체가 아님');
+    if (!pack || pack.schemaVersion !== 1) errors.push('팩 schemaVersion은 1이어야 함');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test((pack && pack.updatedAt) || '')) errors.push('updatedAt 형식 오류');
+    if (!pack || !Array.isArray(pack.levels) || pack.levels.join(',') !== '11,12') errors.push('levels는 [11, 12]');
+    if (!pack || pack.count !== items.length) errors.push('count(' + (pack && pack.count) + ') ≠ items(' + items.length + ')');
+    if (items.length !== 240) errors.push('문항은 240개여야 함(현재 ' + items.length + ')');
+
+    items.forEach(function (q, i) {
+      var at = '#' + i + ' ' + (q.id || '(id 없음)');
+      ['id', 'category', 'answerMode', 'difficulty', 'question', 'answer', 'aliases',
+        'hints', 'explanation', 'explanationFull', 'tags', 'source', 'verified', 'addedAt', 'from'
+      ].forEach(function (f) {
+        if (q[f] === undefined || q[f] === null) errors.push(at + ': 필드 누락 ' + f);
+      });
+      if (!/^PK-\d{4}$/.test(q.id || '')) errors.push(at + ': id는 PK-#### 형식');
+      if (ids[q.id]) errors.push(at + ': id 중복');
+      ids[q.id] = 1;
+      if (!PREFIX_BY_CATEGORY[q.category]) errors.push(at + ': 알 수 없는 category ' + q.category);
+      if (q.level !== 11 && q.level !== 12) errors.push(at + ': level은 11 또는 12');
+      if (!MODES[q.answerMode]) errors.push(at + ': answerMode 오류 ' + q.answerMode);
+      if (!(Number.isInteger(q.difficulty) && q.difficulty >= 1 && q.difficulty <= 5))
+        errors.push(at + ': difficulty는 1~5 정수');
+      if (typeof q.question !== 'string' || q.question.length < 8) errors.push(at + ': question 길이');
+      if (q.question && q.question.indexOf('  ') >= 0) warnings.push(at + ': question에 연속 공백');
+      if (questions[norm(q.question)]) errors.push(at + ': 질문 중복');
+      questions[norm(q.question)] = 1;
+      if (!Array.isArray(q.aliases) || !q.aliases.some(function (a) { return norm(a) === norm(q.answer); }))
+        errors.push(at + ': aliases에 정답 원형이 없음');
+      if (!q.answer) errors.push(at + ': answer 없음');
+      if (q.answerMode === 'choseong' && (countChars(q.answer) < 1 || countChars(q.answer) > 8))
+        errors.push(at + ': 초성형 answer는 1~8글자여야 함(' + q.answer + ')');
+      if (String(q.answer) !== String(q.answer).normalize('NFC')) errors.push(at + ': answer가 NFC 정규화되지 않음');
+      if (!Array.isArray(q.hints) || q.hints.length < 1) errors.push(at + ': hints는 1개 이상');
+      if (!/^[A-Z]+-\d+$/.test(String(q.from || ''))) errors.push(at + ': from(원본 문항 id) 형식 오류');
+      if (froms[q.from]) errors.push(at + ': from 중복 ' + q.from);
+      froms[q.from] = 1;
+
+      if (q.answerMode === 'choseong') {
+        if (q.answerLength !== countChars(q.answer))
+          errors.push(at + ': answerLength(' + q.answerLength + ') ≠ answer 글자수(' + countChars(q.answer) + ')');
+        if (!isPureHangul(q.answer)) {
+          errors.push(at + ': 초성형 answer는 한글 음절만 허용(' + q.answer + ')');
+        } else {
+          var expected = choseongOf(q.answer);
+          var given = String(q.prompt || '').replace(/\s/g, '');
+          if (expected !== given)
+            errors.push(at + ': 초성 불일치 — answer "' + q.answer + '"의 초성은 "' + expected + '"인데 prompt는 "' + given + '"');
+          if (!/^[\u3131-\u314E]+$/.test(given))
+            errors.push(at + ': prompt에 초성 이외 문자가 있음(' + q.prompt + ')');
+        }
+        if (norm(q.question).indexOf(norm(q.answer)) >= 0)
+          errors.push(at + ': question에 정답이 그대로 노출됨');
+        if (q.hintOrder != null) {
+          var bad = !Array.isArray(q.hintOrder) || q.hintOrder.some(function (n) {
+            return !Number.isInteger(n) || n < 0 || n >= q.answerLength;
+          });
+          if (bad) errors.push(at + ': hintOrder 범위 오류');
+          else if (new Set(q.hintOrder).size !== q.hintOrder.length) errors.push(at + ': hintOrder 중복');
+        }
+        if (!Array.isArray(q.chips)) {
+          errors.push(at + ': chips 누락');
+        } else {
+          var target = chipTarget(q.answerLength);
+          if (q.chips.length !== target)
+            errors.push(at + ': chips는 ' + target + '개여야 함(현재 ' + q.chips.length + ')');
+          if (q.chips.some(function (c) { return !/^[가-힣]$/.test(c); }))
+            errors.push(at + ': chips에 한글 한 글자가 아닌 값이 있음');
+          var need = {}, have = {};
+          Array.from(q.answer).forEach(function (c) { need[c] = (need[c] || 0) + 1; });
+          q.chips.forEach(function (c) { have[c] = (have[c] || 0) + 1; });
+          Object.keys(need).forEach(function (c) {
+            if ((have[c] || 0) < need[c])
+              errors.push(at + ': 칩에 "' + c + '"이(가) ' + need[c] + '개 필요한데 ' + (have[c] || 0) + '개뿐');
+          });
+        }
+      } else {
+        if (!Array.isArray(q.choices) || q.choices.length !== 4) errors.push(at + ': choices는 4개');
+        else {
+          if (!q.choices.some(function (c) { return norm(c) === norm(q.answer); }))
+            errors.push(at + ': choices에 정답 없음');
+          if (new Set(q.choices.map(norm)).size !== 4) errors.push(at + ': choices 중복');
+        }
+        if (q.prompt != null) warnings.push(at + ': choice 문항에 prompt가 있음');
+        if (q.chips != null) warnings.push(at + ': choice 문항에 chips가 있음');
+        if (q.hintOrder != null) warnings.push(at + ': choice 문항에 hintOrder는 쓰지 않음');
+      }
+      if (String(q.explanation || '').length < 20) warnings.push(at + ': explanation 20자 미만');
+      if (String(q.explanationFull || '').length < 60) warnings.push(at + ': explanationFull 60자 미만');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(q.addedAt || '')) errors.push(at + ': addedAt 형식');
+      (q.tags || []).forEach(function (t) { if (t.length > 10) warnings.push(at + ': tag 길이 ' + t); });
+
+      byMode[q.answerMode] = (byMode[q.answerMode] || 0) + 1;
+      byCategory[q.category] = (byCategory[q.category] || 0) + 1;
+      byDiff[q.difficulty] = (byDiff[q.difficulty] || 0) + 1;
+      byLevel[q.level] = (byLevel[q.level] || 0) + 1;
+      var lc = q.category + '|' + q.level;
+      byLevelCat[lc] = (byLevelCat[lc] || 0) + 1;
+    });
+
+    Object.keys(PREFIX_BY_CATEGORY).forEach(function (cat) {
+      PACK_LEVELS.forEach(function (lv) {
+        var n = byLevelCat[cat + '|' + lv] || 0;
+        if (n !== PACK_PER_CELL)
+          errors.push('Lv.' + lv + ' ' + cat + ' ' + n + '문항 — ' + PACK_PER_CELL + '문항이어야 함');
+      });
+    });
+    PACK_LEVELS.forEach(function (lv) {
+      if ((byLevel[lv] || 0) !== 120) errors.push('Lv.' + lv + ' ' + (byLevel[lv] || 0) + '문항 — 120문항이어야 함');
+    });
+
+    var total = items.length;
+    return {
+      ok: errors.length === 0,
+      errors: errors,
+      warnings: warnings,
+      stats: {
+        total: total,
+        choseong: byMode.choseong || 0,
+        choice: byMode.choice || 0,
+        ratio: total ? (byMode.choseong || 0) / total : 0,
+        byCategory: byCategory, byDiff: byDiff, byLevel: byLevel, byLevelCat: byLevelCat
+      }
+    };
+  }
+
   return {
     CHO: CHO,
     decomposeHangul: decomposeHangul,
@@ -467,6 +693,10 @@
     LEVELS: LEVELS,
     toBundle: toBundle,
     validateBank: validateBank,
+    buildPack: buildPack,
+    validatePack: validatePack,
+    PACK_LEVELS: PACK_LEVELS,
+    PACK_PER_CELL: PACK_PER_CELL,
     PREFIX_BY_CATEGORY: PREFIX_BY_CATEGORY
   };
 });

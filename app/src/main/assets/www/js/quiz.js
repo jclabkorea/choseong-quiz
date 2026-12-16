@@ -341,7 +341,8 @@ var Session = (function () {
        (7~8점 1조각 · 9점 2조각 · 10점 3조각) */
     var pieces = correct >= 10 ? 3 : (correct >= 9 ? 2 : (correct >= Store.STAGE_PASS ? 1 : 0));
     var drop = Store.rewardPlay ? Store.rewardPlay(s.kind, pieces) : { ok: false };
-    /* v1.5.1 — Lv.10 을 다 풀었거나 Lv.11+ 로 올라가면 다음 200문항을 미리 받아 둔다 */
+    /* v1.5.1 — Lv.10 을 다 풀었거나 Lv.11+ 로 올라가면 다음 확장 팩을 미리 받아 둔다
+       v1.7.1 — 240문항(12주제 × 10 × 2레벨) · 스테이지 10단계 진입/클리어에도 받는다 */
     if (window.Prefetch) setTimeout(function () { Prefetch.maybe(function () { App.render(); }); }, 400);
     var after = Store.levelInfo();
     var before = Store.levelInfoFor ? Store.levelInfoFor(Math.max(0, (Store.state.xp || 0) - (s.xpGain || 0))) : after;
