@@ -243,8 +243,10 @@ var App = (function () {
     if (!(wantLv > 0)) wantLv = Store.dailyStageLevel();
     wantLv = Math.max(1, wantLv);
     /* 다른 레벨을 골랐으면(지도에서 지난 레벨 다시 풀기) 그날 판을 새로 연다 —
-       같은 레벨이면 예전처럼 '중간에 멈춘 판은 이어서' 규칙을 그대로 쓴다. */
-    var levelChanged = !!(day && day.stage && day.stage !== wantLv);
+       같은 레벨이면 예전처럼 '중간에 멈춘 판은 이어서' 규칙을 그대로 쓴다.
+       v1.6.6 #7388 — 저장된 편성이 다른 단계 문항이면(day.setLv) 그것도 새 판으로 본다. */
+    var levelChanged = !!(day && ((day.stage && day.stage !== wantLv) ||
+      (day.setLv && day.setLv !== wantLv)));
     var start = 0, results = [];
     var resume = !!(day && !day.done && day.results.length > 0 && !levelChanged && (!day.stage || day.stage === wantLv));
     if (resume) {
@@ -267,7 +269,7 @@ var App = (function () {
     UI.bridge.logEvent('daily_start', { date: dateKey, resume: start > 0 ? 1 : 0, stage: stageLv });
     if (window.Remote && Remote.stat) Remote.stat('quiz_start', { kind: 'daily', stage: stageLv });
     Session.start({
-      kind: 'daily', date: dateKey, stage: stageLv, items: Store.dailySet(dateKey, run),
+      kind: 'daily', date: dateKey, stage: stageLv, items: Store.dailySet(dateKey, run, stageLv),
       start: start, results: results, freeHint: results.length ? 0 : 1,
       title: UI.date.shortDate(dateKey) + ' 문제'
     });
@@ -276,7 +278,7 @@ var App = (function () {
   function startStage(cat, n) {
     if (maintenance()) { go('maintenance', { replace: true }); return; }
     var st = Store.stageState(cat, n);
-    if (!st.unlocked) { UI.toast('앞 단계를 7문제 이상 맞히면 열려요'); return; }
+    if (!st.unlocked) { UI.toast('앞 단계를 8문제 이상 맞히면 열려요'); return; }
     UI.bridge.logEvent('stage_start', { category: cat, stage: n });
     if (window.Remote && Remote.stat) Remote.stat('quiz_start', { kind: 'stage', category: cat, stage: n });
     Session.start({ kind: 'stage', cat: cat, stage: n, items: Store.stageSet(cat, n, Store.nextRun()), freeHint: 1 + (Store.mascotBonus().freeHint || 0), title: cat + ' ' + n + '단계' });
@@ -396,7 +398,7 @@ var App = (function () {
         kind: sum.kind, correct: sum.correct, total: sum.total, score: sum.score
       });
       if (window.Remote && Remote.stat) Remote.stat('set_complete', { kind: sum.kind, correct: sum.correct, total: sum.total });
-      /* v1.5.4 — 스테이지 클리어 기록(7문제 이상) */
+      /* v1.5.4 — 스테이지 클리어 기록(8문제 이상, v1.6.6 #7414) */
       if (sum.correct >= Store.STAGE_PASS && window.Remote && Remote.stat) {
         var clLevel = sum.kind === 'stage' ? (sum.stage || 0) : (sum.srcKind === 'stage' ? (sum.stage || 0) : 0);
         if (clLevel) Remote.stat('stage_complete', { level: clLevel, stage: clLevel, kind: sum.kind });

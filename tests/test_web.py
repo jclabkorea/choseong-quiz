@@ -1224,6 +1224,7 @@ def main():
             nodes = page.evaluate("""() => {
               Store.state.chestSlots = [null, null, null, null];
               Store.state.dailyStage = 1; Store.state.dailyStageBest = { '1': 9 };
+              Store.state.days = {};                       /* 오늘 판 기록 초기화(v1.6.6 #7388) */
               Store.save();
               App.go('home', {replace:true});
               return [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n);
@@ -1241,6 +1242,83 @@ def main():
             check(bool(lv3) and lv3["stage"] == 3, "3번 노드 → 3레벨 레벨별 게임", lv3)
             check(page.evaluate("() => Store.dailyStageCleared()") == 1,
                   "지난 레벨 다시 풀기로 진행도가 흔들리지 않음")
+
+            # v1.6.6 #7388·#7425 — 퀴즈 상단 단계 표시는 '도전 중인 단계(n단계)'이고 프로필 Lv 가 아니다
+            #   박종철 님 "레벨 2 스테이지에서 10개중 8개를 맞췄어 … 게임에 들어가면 2스테이지로 되어있어"
+            xp0 = page.evaluate("() => Store.state.xp")
+            page.evaluate("""() => {
+              Session.clear(); UI.closeSheet(true);
+              Store.state.xp = 500;                          /* 프로필 Lv.2 */
+              Store.state.dailyStage = 1; Store.state.dailyStageBest = { '1': 9 };
+              Store.state.days = {};
+              Store.save(); App.go('home', {replace:true});
+            }""")
+            page.wait_for_timeout(340)
+            page.evaluate("""() => { document.querySelector('.gnode[data-n="3"]').click(); }""")
+            page.wait_for_timeout(400)
+            hd3 = page.evaluate("""() => { const s = Session.get();
+              const b = document.querySelector('.qz-me b');
+              return s ? { prof: Store.levelInfo().level, stage: s.stage, kind: s.kind,
+                           badge: b ? b.textContent : '', qlv: s.items.map((q) => q.level) } : null; }""")
+            check(hd3 and hd3["prof"] == 2 and hd3["badge"] == "3단계",
+                  "프로필 Lv.2 여도 3단계 진입 시 퀴즈 상단은 '3단계'(#7388·#7425)", hd3)
+            check(hd3 and all(2 <= q <= 3 for q in hd3["qlv"]), "3단계 문항은 2~3레벨", hd3 and hd3["qlv"])
+            page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
+            page.wait_for_timeout(320)
+            page.evaluate("""() => { document.querySelector('.gnode[data-n="1"]').click(); }""")
+            page.wait_for_timeout(400)
+            hd1 = page.evaluate("""() => { const s = Session.get();
+              const b = document.querySelector('.qz-me b');
+              return s ? { stage: s.stage, badge: b ? b.textContent : '',
+                           qlv: s.items.map((q) => q.level) } : null; }""")
+            check(hd1 and hd1["stage"] == 1 and hd1["badge"] == "1단계",
+                  "1단계 재도전 시 퀴즈 상단 '1단계'(#7388·#7425)", hd1)
+            check(hd1 and all(q == 1 for q in hd1["qlv"]), "1단계 재도전은 1레벨 문항", hd1 and hd1["qlv"])
+            page.evaluate("""() => { Session.clear(); Store.state.xp = %d; Store.state.dailyStage = 1;
+              Store.state.dailyStageBest = { '1': 9 }; Store.state.days = {}; Store.save();
+              App.go('home', {replace:true}); }""" % xp0)
+            page.wait_for_timeout(300)
+
+            # v1.6.6 #7414 — 통과는 8문제, 별은 10→3 · 9→2 · 8→1 · 7이하 0
+            ps = page.evaluate("""() => {
+              const s = Store.stageStars;
+              return { pass: Store.STAGE_PASS, stars: [7, 8, 9, 10, 6].map((n) => s(n, 10)),
+                       scaled: [s(5, 5), s(4, 5)] };
+            }""")
+            check(ps["pass"] == 8, "스테이지 통과 기준 8문제(#7414)", ps["pass"])
+            check(ps["stars"] == [0, 1, 2, 3, 0], "별 개수 10→3 · 9→2 · 8→1 · 7이하 0(#7414)", ps["stars"])
+            check(ps["scaled"] == [3, 1], "10문제가 아닌 판은 10문제 기준으로 환산(#7414)", ps["scaled"])
+            fs = page.evaluate("""() => {
+              Store.state.dailyStage = 2; Store.state.dailyStageBest = {};
+              Store.save();
+              const a = Store.finishDailyStage(3, 7);        /* 7문제 → 미통과 */
+              const adv7 = Store.dailyStageCleared();
+              const b = Store.finishDailyStage(3, 8);        /* 8문제 → 통과 */
+              return { a: a, b: b, adv7: adv7, adv8: Store.dailyStageCleared(),
+                       best7: Store.dailyStageBest(3) };
+            }""")
+            check(fs["a"] is False and fs["adv7"] == 2, "7문제로는 그 단계 통과 못함(#7414)", fs)
+            check(fs["b"] is True and fs["adv8"] == 3, "8문제면 그 단계 통과 → 다음 단계 해금(#7414)", fs)
+            st2 = page.evaluate("""() => {
+              Store.state.dailyStage = 3; Store.state.dailyStageBest = { '3': 8 };
+              Store.save(); App.go('home', {replace:true});
+              const read = (n) => { const e = document.querySelector('.gnode[data-n="' + n + '"]');
+                return e ? e.querySelectorAll('.gstars b').length : -1; };
+              const eight = read(3);                       /* 8문제 → 별 1 */
+              Store.state.dailyStageBest = { '3': 10 }; Store.save();
+              App.go('home', {replace:true});
+              const ten = read(3);                         /* 10문제 → 별 3 */
+              Store.state.dailyStageBest = { '3': 7 }; Store.save();
+              App.go('home', {replace:true});
+              const seven = read(3);                       /* 7문제 → 별 0 */
+              return { eight: eight, ten: ten, seven: seven };
+            }""")
+            page.wait_for_timeout(200)
+            check(st2 == {"eight": 1, "ten": 3, "seven": 0},
+                  "홈 지도 노드 별 — 10문제 3별 · 8문제 1별 · 7문제 0별(#7414)", st2)
+            page.evaluate("""() => { Store.state.dailyStage = 1; Store.state.dailyStageBest = { '1': 9 };
+              Store.save(); App.go('home', {replace:true}); }""")
+            page.wait_for_timeout(260)
 
             pg = page.evaluate("""() => {
               Session.clear();

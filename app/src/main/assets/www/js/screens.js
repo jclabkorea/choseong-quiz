@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.6.5';
+  var APP_VERSION = '1.6.6';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -292,8 +292,9 @@ var Screens = (function () {
       var stars = '';
       if (isDone) {
         var bestN = Store.dailyStageBest ? Store.dailyStageBest(n) : 0;
-        var cnt = bestN >= 10 ? 3 : (bestN >= Store.STAGE_PASS ? 2 : 1);
-        stars = '<span class="gstars">' + new Array(cnt + 1).join('<b></b>') + '</span>';
+        /* v1.6.6 #7414 — 별은 10문제 만점 3 · 9문제 2 · 8문제 1 · 7문제 이하 0(미통과) */
+        var cnt = Store.stageStars ? Store.stageStars(bestN, 10) : (bestN >= 10 ? 3 : (bestN >= Store.STAGE_PASS ? 2 : 1));
+        if (cnt > 0) stars = '<span class="gstars">' + new Array(cnt + 1).join('<b></b>') + '</span>';
       }
       /* v1.5.6 #6262 — 홈 지도 노드를 누르면 특정 주제(역사 등) 단계가 아니라
          그 레벨의 '레벨별 게임'(5개 주제 골고루 10문제)이 바로 시작된다.
@@ -390,7 +391,8 @@ var Screens = (function () {
         '<button class="modecard mlevel" data-act="daily:start">' +
           '<span class="ml-tx">' +
             '<b><i class="mno">1</i>레벨별 게임</b>' +
-            '<em>Lv.' + Store.dailyStageLevel() + ' 도전 · 5주제 골고루 10문제' + (solved ? ' · 오늘 ' + solved + '/10' : '') + '</em>' +
+            /* v1.6.6 #7425 — 스테이지는 'Lv.n'이 아니라 'n단계'(박종철 님 "스테이지는 1단계 2단계 이렇게 할께") */
+            '<em>' + Store.dailyStageLevel() + '단계 도전 · 5주제 골고루 10문제' + (solved ? ' · 오늘 ' + solved + '/10' : '') + '</em>' +
           '</span>' +
           '<span class="ml-go">바로 시작<i>›</i></span>' +
         '</button>' +
@@ -440,11 +442,23 @@ var Screens = (function () {
           '<i id="timebar" style="width:' + timePct + '%"></i></div>'
       : '';
 
+    /* v1.6.6 #7388 — 상단 카드는 '이번에 도전 중인 단계'를 보여 준다(프로필 XP 레벨이 아니라).
+       박종철 님 "레벨 2 스테이지에서 10개중 8개를 맞췄어. 그리고 홈에 왔는데 현재 스테이지가 3으로
+       되어 있어. 게임에 들어가면 2스테이지로 되어있어." — 실제로는 3단계(23초)가 시작됐는데
+       상단이 프로필 Lv.2 를 찍어 혼동이 생겼다. 어느 단계로 열린 판인지는 Session 의 playLevel
+       (제한시간과 같은 기준)이 들고 있으므로 그것을 그대로 쓴다.
+       v1.6.6 #7425 — 박종철 님 "프로필과 케릭터를 레벨로 표시하는데 스테이지도 레벨로 하면 헷깔릴것 같아.
+       스테이지는 1단계 2단계 이렇게 할께" — 스테이지 표기는 모두 'n단계', 프로필·캐릭터만 'Lv.n'.
+         레벨별·주제별 게임 → {단계}단계 · 오답·지난 문제 → 지금 프로필 Lv. */
+    var baseKind = (s.kind === 'again' && s.src) ? s.src.kind : s.kind;
+    var playN = Math.max(1, Math.floor(s.playLevel || 1));
+    var badge = (baseKind === 'daily' || baseKind === 'stage') ? playN + '단계' : 'Lv.' + lv.level;
+
     var head = '<div class="qz-hud">' +
       '<button class="pl-back" data-act="q:exit" aria-label="나가기">' + I('close', 16, 2.4) + '</button>' +
       '<div class="qz-card">' +
         '<span class="qz-pet">' + pet(Store.mascotId(), 44, 'pet') + '</span>' +
-        '<span class="qz-me"><b>Lv.' + lv.level + '</b><em>' + E(title) + '</em></span>' +
+        '<span class="qz-me"><b>' + badge + '</b><em>' + E(title) + '</em></span>' +
       '</div>' +
       '<div class="qz-side">' +
         '<span class="qz-count"><b>' + (s.i + 1) + '</b><em>/' + total + '</em></span>' +
@@ -701,7 +715,12 @@ var Screens = (function () {
     var total = r.total || 10;
     var correct = r.correct || 0;
     var ratio = total ? correct / total : 0;
-    var stars = ratio >= 0.95 ? 3 : (ratio >= 0.7 ? 2 : (ratio >= 0.4 ? 1 : 0));
+    /* v1.6.6 #7414 — 박종철 님 "9개 맞추면 별두개 8개 맞추면 별 한개 1개~7개 맞추면
+       해당 단계는 통과 못하는걸로". 홈 지도 노드 별과 같은 기준(Store.stageStars)을 쓴다. */
+    var passKind = r.kind === 'daily' || r.kind === 'stage' ||
+      (r.kind === 'again' && (r.srcKind === 'daily' || r.srcKind === 'stage'));
+    var stars = Store.stageStars ? Store.stageStars(correct, total)
+      : (correct >= 10 ? 3 : (correct >= 9 ? 2 : (correct >= Store.STAGE_PASS ? 1 : 0)));
     var mood = stars >= 2 ? 'good' : (stars === 1 ? 'mid' : 'low');
     var starHtml = '';
     for (var i = 0; i < 3; i++) {
@@ -723,13 +742,17 @@ var Screens = (function () {
       if (h && h.n === 1 && learned.indexOf(q.answer) < 0) learned.push(q.answer);
     });
 
+    /* v1.6.6 #7425 — 스테이지 표기는 'n단계'(결과 화면 포함). */
     var label = r.kind === 'daily'
-      ? (r.date === UI.date.today() ? '오늘의 10문제' : UI.date.shortDate(r.date) + ' 문제')
+      ? ((r.stage ? Math.ceil(r.stage) + '단계 · ' : '') + (r.date === UI.date.today() ? '오늘의 10문제' : UI.date.shortDate(r.date) + ' 문제'))
       : (r.kind === 'stage' ? E(r.cat) + ' ' + Math.ceil(r.stage) + '단계'
         : (r.kind === 'wrong' ? '오답 다시 풀기' : (r.kind === 'again' ? '한판 더' : '지난 문제')));
 
+    /* v1.6.6 #7414 — 통과 기준이 8문제로 올랐으니 결과 문구도 통과/미통과를 나눠 알려 준다. */
     var grade = correct === total ? '완벽해요!'
-      : (ratio >= 0.7 ? '오늘도 한 걸음' : (ratio >= 0.4 ? '조금만 더' : '다시 한 번'));
+      : (passKind ? (correct >= Store.STAGE_PASS ? '단계 통과!'
+        : (ratio >= 0.4 ? '조금만 더' : '다시 한 번'))
+      : (ratio >= 0.7 ? '오늘도 한 걸음' : (ratio >= 0.4 ? '조금만 더' : '다시 한 번')));
 
     var wrongs = (r.results || []).filter(function (x) { return !x.ok; });
     var rows = '';
@@ -2166,7 +2189,7 @@ var Screens = (function () {
           '<div class="bar thin"><i style="width:' + pctSel + '%"></i></div>' +
         '</div>' +
         '<div class="stage-list">' + list + '</div>' +
-        '<div class="cap" style="text-align:center;padding:6px 0 12px">10문제 중 7문제 이상 맞히면 다음 단계가 열려요 · 단계는 끝없이 이어집니다</div>' +
+        '<div class="cap" style="text-align:center;padding:6px 0 12px">10문제 중 8문제 이상 맞히면 다음 단계가 열려요 · 단계는 끝없이 이어집니다</div>' +
       '</div>' +
       '</section>';
   }

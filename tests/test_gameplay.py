@@ -218,7 +218,9 @@ def main():
                 page.evaluate("() => App.go('modes', {replace:true})")
                 page.wait_for_timeout(260)
                 mtxt = page.inner_text(".mlevel")
-                check("Lv.2 도전" in mtxt, "[%d] 게임 모드 ① 'Lv.2 도전' 로 갱신(#6908)" % w, mtxt)
+                # v1.6.6 #7425 — 스테이지는 'Lv.n' → 'n단계'(프로필·캐릭터만 Lv.n)
+                check("2단계 도전" in mtxt and "Lv.2 도전" not in mtxt,
+                      "[%d] 게임 모드 ① '2단계 도전' 로 갱신(#6908·#7425)" % w, mtxt)
                 check("Lv.1" in page.inner_text(".mlv"), "[%d] 상단 프로필 배지는 계정 XP 레벨 Lv.1 유지(#6908)" % w,
                       page.inner_text(".mlv"))
                 page.evaluate("() => App.go('home', {replace:true})")
@@ -856,6 +858,41 @@ def main():
                                want: Store.stageTimeFor(2) } : null; }""")
                 check(lv2 and lv2["stage"] == 2 and lv2["lv"] == 2 and lv2["base"] == lv2["want"] == 25,
                       "[%d] 2단계는 2단계 고유 제한시간(25초) 적용" % w, lv2)
+
+                # ── 12-c) v1.6.6 #7388·#7425 — 퀴즈 상단은 '도전 중인 단계'(n단계), 프로필 Lv 가 아니다 ──
+                # 박종철 님 "레벨 2 스테이지에서 10개중 8개를 맞췄어 … 게임에 들어가면 2스테이지로 되어있어"
+                #   프로필 Lv.2 · 3단계 진입 → 상단 '3단계' + 2~3레벨 문항, 1단계 재도전 → '1단계' + 1레벨 문항
+                page.evaluate("""() => {
+                  Session.clear(); UI.closeSheet(true);
+                  Store.state.xp = 500;                        /* 프로필 Lv.2 */
+                  Store.state.dailyStage = 1; Store.state.dailyStageBest = { '1': 9 };
+                  Store.state.days = {};                        /* 오늘 판 기록 지우기 */
+                  Store.save(); App.go('home', {replace:true});
+                }""")
+                page.wait_for_timeout(320)
+                page.evaluate("""() => { document.querySelector('.gnode[data-n="3"]').click(); }""")
+                page.wait_for_timeout(360)
+                h3 = page.evaluate("""() => { const s = Session.get();
+                  const b = document.querySelector('.qz-me b');
+                  return s ? { prof: Store.levelInfo().level, stage: s.stage, kind: s.kind,
+                               badge: b ? b.textContent : '',
+                               qlv: s.items.map((q) => q.level) } : null; }""")
+                check(h3 and h3["prof"] == 2 and h3["stage"] == 3 and h3["badge"] == "3단계",
+                      "[%d] 프로필 Lv.2 여도 3단계 퀴즈 상단은 '3단계'(#7388·#7425)" % w, h3)
+                check(h3 and all(2 <= q <= 3 for q in h3["qlv"]),
+                      "[%d] 3단계 문항은 2~3레벨(프로필 레벨 아님)" % w, h3 and h3["qlv"])
+                page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
+                page.wait_for_timeout(320)
+                page.evaluate("""() => { document.querySelector('.gnode[data-n="1"]').click(); }""")
+                page.wait_for_timeout(360)
+                h1 = page.evaluate("""() => { const s = Session.get();
+                  const b = document.querySelector('.qz-me b');
+                  return s ? { stage: s.stage, badge: b ? b.textContent : '',
+                               qlv: s.items.map((q) => q.level) } : null; }""")
+                check(h1 and h1["stage"] == 1 and h1["badge"] == "1단계",
+                      "[%d] 1단계 재도전 시 퀴즈 상단 '1단계'(#7388·#7425)" % w, h1)
+                check(h1 and all(q == 1 for q in h1["qlv"]),
+                      "[%d] 1단계 재도전은 1레벨 문항" % w, h1 and h1["qlv"])
                 page.evaluate("""() => { Session.clear(); Store.state.xp = 500; Store.state.dailyStage = 0;
                   Store.state.dailyStageBest = {}; Store.save(); App.go('home', {replace:true}); }""")
                 page.wait_for_timeout(260)
