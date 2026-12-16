@@ -1822,7 +1822,7 @@ function renderAnalytics() {
   const prodRows = rev.byProduct.map((x) => `<tr><td>${esc(x.name)}</td><td class="id">${esc(x.id)}</td><td>${x.n}건</td></tr>`).join("");
 
   const stageRows = stages.length ? stages.map((s) => `<tr>
-      <td class="id">Lv.${s.level}</td>
+      <td class="id">${s.level}단계</td>
       <td>${s.start.toLocaleString()}</td>
       <td>${s.clear.toLocaleString()}</td>
       <td><span class="chip ${s.clearRate >= 70 ? "green" : s.clearRate >= 40 ? "amber" : "red"}">${s.clearRate}%</span></td>
