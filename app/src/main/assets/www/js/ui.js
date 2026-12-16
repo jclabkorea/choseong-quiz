@@ -206,16 +206,8 @@ var UI = (function () {
         try { window.AndroidBridge.setNotificationTopics(!!enabled); } catch (e) {}
       }
     },
-    /* 전면 광고: 닫히면 done() */
+    /* 전면 광고 — v1.7.8 #8513 강제 전면 광고 완전 제거: 호출은 호환용으로 남기고 아무것도 띄우지 않는다 */
     interstitial: function (done) {
-      /* v1.7.3 #7951 — 강제 광고 제거 패스·올인원 스킵 패스면 띄우지 않는다 */
-      if (window.Store && (Store.state.removeAds || Store.state.skipAllAds)) { if (done) done(); return; }
-      if (window.Analytics) Analytics.event('ad_watch', { type: 'interstitial', format: 'interstitial' });
-      if (bridge.native) {
-        window.__onInterstitialClosed = function () { window.__onInterstitialClosed = null; if (done) done(); };
-        try { window.AndroidBridge.showInterstitial(); } catch (e) { if (done) done(); }
-        return;
-      }
       if (done) done();
     },
     /* 보상형 광고: 보상을 받았으면 done(true) */

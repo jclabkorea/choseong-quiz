@@ -204,8 +204,22 @@ def main():
             check(page.is_visible(".gscr"), "홈이 그려진다")
             txt = page.inner_text(".scr.on")
             check("Lv.1" in txt, "상단 HUD 레벨", txt[:60])
-            check("오늘부터" in txt or "연속" in txt, "연속 출석 칩")
             check("XP" in page.inner_text(".gxpwrap"), "XP 줄")
+            # v1.7.8 #8595 — 상단 출석(불꽃 N일) 삭제 → 코인 칩 바로 옆 상점 버튼
+            hud = page.evaluate("""() => {
+              const shop = document.querySelector('.ghud .gshop');
+              const purse = document.querySelector('.ghud .gpurse');
+              return { streak: !!document.querySelector('.gstreak'), flame: !!document.querySelector('.ghud .gflame'),
+                       shop: !!shop, act: shop ? (shop.dataset.act || '') : '',
+                       txt: shop ? shop.innerText.replace(/\s+/g, '') : '',
+                       label: shop ? (shop.getAttribute('aria-label') || '') : '',
+                       h: shop ? Math.round(shop.getBoundingClientRect().height) : 0,
+                       nearPurse: (shop && purse) ? Math.round(purse.getBoundingClientRect().left - shop.getBoundingClientRect().right) : 999 };
+            }""")
+            check(hud["streak"] is False and hud["flame"] is False and hud["shop"] is True
+                  and hud["act"] == "shop:open" and hud["txt"] == "상점" and hud["label"] == "상점"
+                  and hud["h"] >= 40 and 0 <= hud["nearPurse"] <= 12,
+                  "v1.7.8 상단 HUD: 출석(불꽃) 삭제 → 코인 칩 옆 상점 버튼(#8595)", hud)
             # v1.7.7 #8398·#8433 — 아래 3칸 타일(단어 도감·오답노트·내 등급)을 없애고 왼쪽 퀵메뉴 8종에 합친다
             check(page.locator(".gtiles").count() == 0 and page.locator(".gtile").count() == 0,
                   "홈 아래 3칸 타일 제거(#8433)", page.locator(".gtile").count())
@@ -223,17 +237,17 @@ def main():
                        fs: [].map.call(box.querySelectorAll('.gqlbl'), (e) => parseFloat(getComputedStyle(e).fontSize)),
                        clip: [].map.call(box.querySelectorAll('.gqlbl'), (e) => e.scrollWidth - e.clientWidth) };
             }""")
-            check(bool(quick) and quick["acts"] == ["nav:mailbox", "nav:bag", "att:open", "nav:wrong", "nav:wordbook", "nav:rank", "shop:open", "nav:dex"],
-                  "왼쪽 위 퀵아이콘 8종(편지함·가방·출석보상·오답노트·단어 도감·내 등급·상점·캐릭터)", quick)
-            check(bool(quick) and quick["labels"] == ["편지함1", "가방", "출석보상1", "오답노트0", "단어도감0", "내등급새싹", "상점", "캐릭터"],
-                  "퀵메뉴 8종 라벨·배지(오답 수·단어 수·등급 유지)", quick and quick["labels"])
+            check(bool(quick) and quick["acts"] == ["nav:mailbox", "nav:bag", "att:open", "nav:wrong", "nav:wordbook", "nav:rank", "nav:dex"],
+                  "v1.7.8 왼쪽 위 퀵아이콘 7종(편지함·가방·출석보상·오답노트·단어 도감·내 등급·캐릭터 · 상점 제외)(#8595)", quick)
+            check(bool(quick) and quick["labels"] == ["편지함1", "가방", "출석보상1", "오답노트0", "단어도감0", "내등급새싹", "캐릭터"],
+                  "v1.7.8 퀵메뉴 7종 라벨·배지(오답 수·단어 수·등급 유지)", quick and quick["labels"])
             check(bool(quick) and quick["left"] == 12, "퀵아이콘 왼쪽 여백 12px(#6067)", quick and quick["left"])
             # v1.6.0 #6667 — 박종철 님 "색상이나 디자인은 예전 그대로", "버튼 마다 간격을 더 크게".
             # v1.5.9 의 컬러 6종·진한 라벨 바를 걷어내고 v1.5.8 의 파스텔 크림 카드를 되돌린다.
             # v1.6.1 #6706 — 박종철 님 "가로 사이즈 줄이고 세로를 늘려줘".
             # 디자인은 그대로 두고 58×40 → 48×45(가로 -10·세로 +5), 간격 10 → 8px, top 30 → 24px.
-            check(bool(quick) and len(set(quick["lefts"])) == 1 and len(set(quick["tops"])) == 8 and len(set(quick["hei"])) == 1,
-                  "퀵메뉴 왼쪽 세로 1줄(1열×8줄)(#6627·#8433)", quick and (quick["lefts"], quick["tops"]))
+            check(bool(quick) and len(set(quick["lefts"])) == 1 and len(set(quick["tops"])) == 7 and len(set(quick["hei"])) == 1,
+                  "퀵메뉴 왼쪽 세로 1줄(1열×7줄)(#6627·#8433·#8595)", quick and (quick["lefts"], quick["tops"]))
             check(bool(quick) and all(46 <= w <= 50 for w in quick["wid"]) and all(44 <= h <= 46 for h in quick["hei"]),
                   "퀵메뉴 48×45 세로형 카드(#6706)", quick and (quick["wid"], quick["hei"]))
             qface = page.evaluate("""() => [].map.call(document.querySelectorAll('.gqbtn'), (e) => {
@@ -253,7 +267,7 @@ def main():
             })""")
             check(bool(qface) and all(x["bg"].startswith("linear-gradient(rgb(255, 253, 248)") for x in qface)
                   and all(x["border"] == "2px rgb(224, 200, 168)" for x in qface),
-                  "퀵메뉴 8개 모두 같은 파스텔 크림 카드 + 얇은 테두리(#6667)", qface and [x["bg"][:34] for x in qface])
+                  "퀵메뉴 7개 모두 같은 파스텔 크림 카드 + 얇은 테두리(#6667)", qface and [x["bg"][:34] for x in qface])
             check(bool(qface) and all(15 <= x["icon"] <= 18 for x in qface) and all(x["iconTop"] <= 10 for x in qface),
                   "퀵메뉴 아이콘 15~18px·카드 위쪽(#6667)", qface and [(x["icon"], x["iconTop"]) for x in qface])
             check(bool(qface) and all(x["lbBg"] == "rgba(0, 0, 0, 0)" for x in qface)
@@ -274,8 +288,8 @@ def main():
                 one: getComputedStyle(e).whiteSpace === 'nowrap' && e.scrollWidth <= e.clientWidth + 0.5,
                 ls: getComputedStyle(e).letterSpacing }));
             }""")
-            check(bool(lbl12) and len(lbl12) == 8 and all(x["fs"] == 12 for x in lbl12) and all(x["one"] for x in lbl12),
-                  "퀵메뉴 8개 라벨 모두 12px·한 줄(#6796·#8451)", lbl12 and [(x["t"], x["fs"], x["w"]) for x in lbl12])
+            check(bool(lbl12) and len(lbl12) == 7 and all(x["fs"] == 12 for x in lbl12) and all(x["one"] for x in lbl12),
+                  "퀵메뉴 7개 라벨 모두 12px·한 줄(#6796·#8451·#8595)", lbl12 and [(x["t"], x["fs"], x["w"]) for x in lbl12])
             check(bool(lbl12) and max(x["w"] for x in lbl12) <= 44,
                   "48px 카드 안쪽(42px)에 4글자 라벨이 들어감(#6796)", lbl12 and max(x["w"] for x in lbl12))
             gapsq = page.evaluate("""() => {
@@ -298,8 +312,8 @@ def main():
             # v1.5.9 #6627 · v1.6.0 #6667 · v1.6.1 #6706 — .gquick top 24px 로 프로필 Lv 배지와의 간격 67px 유지
             # v1.6.4 #7086 — 맨 아래에 '오늘 결과 보기' 자리(52px)를 여백으로 남기면서 남은 공간이
             #   구역 사이로 나뉘어, 높은 화면(915)의 Lv 배지–퀵메뉴 간격은 52px(겹침 없음)
-            check(qspace["lvl"] >= 45 and qspace["chest"] >= 4 and qspace["node"] >= 8,
-                  "퀵메뉴 8줄이 Lv 배지·보물상자·지도 노드와 겹치지 않음(#6706·#7086·#8433)", qspace)
+            check(qspace["lvl"] >= 12 and qspace["chest"] >= 4 and qspace["node"] >= 8,
+                  "퀵메뉴 7줄이 Lv 배지(이격 %dpx)·보물상자·지도 노드와 겹치지 않음(#6706·#8581·#8595)" % qspace["lvl"], qspace)
             budge = page.evaluate("""() => {
               return [].map.call(document.querySelectorAll('.gqbadge'), (e) => {
                 const bb = e.getBoundingClientRect(), btn = e.closest('.gqbtn').getBoundingClientRect();
@@ -923,7 +937,11 @@ def main():
             page.wait_for_timeout(350)
             cards = page.locator(".st-tile").count()
             check(cards >= 9, "상점 타일 9종 이상", cards)
-            check("광고 제거 패스" in page.inner_text(".scr.on"), "광고 제거 패스 상품")
+            # v1.7.8 #8513 — 강제 전면 광고 제거로 강제 광고 제거 패스 상품은 목록에서 빠지고 올인원 스킵 설명 정리
+            check("강제 광고 제거 패스" not in page.inner_text(".scr.on"), "상점에서 강제 광고 제거 패스 제외(#8513)")
+            check("올인원 광고 스킵 패스" in page.inner_text(".scr.on")
+                  and "보상형 광고 시간당 10회 즉시 스킵" in page.inner_text(".scr.on"),
+                  "올인원 광고 스킵 패스 설명 '보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)'(#8513)")
             check("퀴즈 패스 프리미엄" in page.inner_text(".scr.on"), "패스 프리미엄 상품")
             page.evaluate("() => Store.addCoins(1000)")
             page.evaluate("() => App.render()")
@@ -942,11 +960,6 @@ def main():
             page.click('[data-act="shop:buyok"]')
             page.wait_for_timeout(350)
             check(page.evaluate("() => Store.itemCount('syll')") == syll_before + 1, "코인으로 아이템 구매")
-            page.click('[data-act="shop:buy"][data-id="removeads"]')
-            page.wait_for_timeout(300)
-            page.click('[data-act="shop:buyok"]')
-            page.wait_for_timeout(350)
-            check(page.evaluate("() => Store.state.removeAds") is True, "광고 제거 패스(테스트 구매)")
             check("캐릭터 소환" in page.inner_text(".scr.on"), "캐릭터 소환 상품(에픽·전설·초월)")
             before_unlock = page.evaluate("() => Store.mascotUnlockedCount()")
             page.click('[data-act="shop:tile"][data-id="char_epic"]')
@@ -1581,17 +1594,16 @@ def main():
             page.evaluate("() => { Pvp.cancel(); }")
             page.wait_for_timeout(300)
 
-            page.evaluate("() => { Store.state.removeAds = false; Store.save(); App.go('settings'); }")
+            # v1.7.8 #8513 — 강제 전면 광고 제거로 설정의 '강제 광고 제거' 줄 삭제 · 기존 removeAds 데이터 호환
+            page.evaluate("() => { Store.state.removeAds = true; Store.save(); App.go('settings'); }")
             page.wait_for_timeout(260)
-            row = page.evaluate("""() => {
-              const b = document.querySelector('[data-act="about:removeads"]');
-              return b ? b.innerText.replace(/\s+/g, ' ') : '';
-            }""")
-            check("상점" in row and "준비 중" not in row, "설정 '광고 제거'가 상점 안내로 바뀜", row)
-            page.click('[data-act="about:removeads"]')
-            page.wait_for_timeout(300)
-            check(page.evaluate("() => App.screen") == "shop", "광고 제거 누르면 상점으로")
-            page.evaluate("() => { App.go('home', {replace:true}); }")
+            row = page.evaluate("""() => ({
+              rm: !!document.querySelector('[data-act="about:removeads"]'),
+              txt: document.querySelector('.scr.on').innerText
+            })""")
+            check(row["rm"] is False and "강제 광고 제거" not in row["txt"],
+                  "설정 화면에서 '강제 광고 제거' 줄 제거(기존 removeAds 데이터도 오류 없음)", row["txt"][-120:])
+            page.evaluate("() => { Store.state.removeAds = false; Store.save(); App.go('home', {replace:true}); }")
             page.wait_for_timeout(240)
 
             print("\n[Q15] v1.6.4 편지 수령·삭제 계정 동기화(#7040-1)")
@@ -1699,16 +1711,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.7.7", "APP_VERSION 1.7.7", pv)
-            check(pv["tag"] == "1.7.7", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.7.7", pv)
+            check(pv["ver"] == "1.7.8", "APP_VERSION 1.7.8", pv)
+            check(pv["tag"] == "1.7.8", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.7.8", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.7.7" in html and "APP_VERSION_TAG = '1.7.7'" in html,
-                      "프리페치 자산·태그 쿼리 1.7.7 — %s" % rel)
+                check("prefetch.js?v=1.7.8" in html and "APP_VERSION_TAG = '1.7.8'" in html,
+                      "프리페치 자산·태그 쿼리 1.7.8 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {
@@ -1786,33 +1798,37 @@ def main():
             page.wait_for_timeout(200)
 
             # ── v1.7.3 통합 회귀 검사 ────────────────────────────────
-            print("\n[Q17] v1.7.3 지난문제·전화면배너·보상형광고·7917·7951·7964·7980·7991")
+            print("\n[Q17] v1.7.3 지난문제·전화면배너·보상형광고·7917·7951·7964·7980·7991 · v1.7.8 강제 전면 광고 제거")
             page.evaluate("""() => {
               UI.closeSheet(true); Session.clear(); App.state.stack = [];
               App.go('home', {replace:true});
             }""")
             page.wait_for_timeout(260)
-            rd = page.evaluate("() => ({ i: Remote.state.ads.interstitial, iv: Remote.state.ads.interstitialInterval, on: Remote.interstitialInterval(), ab: Remote.state.flags.abTest.on, banner: Remote.adsOn('banner') })")
-            check(rd["i"] is True and rd["iv"] == 5 and rd["on"] == 5 and rd["ab"] is False and rd["banner"] is True,
-                  "전면 광고 기본값: 5판마다 · abTest OFF · 배너 ON(#8124)", rd)
+            rd = page.evaluate("() => ({ i: Remote.state.ads.interstitial, iv: Remote.state.ads.interstitialInterval, on: Remote.interstitialInterval(), ab: Remote.state.flags.abTest.on, banner: Remote.adsOn('banner'), iOn: Remote.adsOn('interstitial'), reward: Remote.adsOn('rewarded') })")
+            check(rd["i"] is False and rd["iv"] == 0 and rd["on"] == 0 and rd["ab"] is False
+                  and rd["banner"] is True and rd["iOn"] is False and rd["reward"] is True,
+                  "v1.7.8 기본값: 강제 전면 광고 OFF(간격 0) · 배너·보상형 ON(#8513)", rd)
 
-            # v1.7.4 #8124 — 예전 어드민 기본값(v1.7.3 4판마다 · v1.7.2 2판마다·A/B 2/4)은 5판마다로 읽고, 직접 정한 값은 유지
+            # v1.7.8 #8513 — 예전 Firestore 값(interstitial:true · 4/2/3판마다 · A/B 켜짐)이 남아 있어도 항상 OFF로 읽는다
             mig = page.evaluate("""() => {
               const keep = JSON.parse(JSON.stringify({ ads: Remote.state.ads, flags: Remote.state.flags }));
               const out = {};
+              Remote.applyConfig({ ads: { interstitial: true, interstitialInterval: 5 }, flags: { abTest: { on: false, everyA: 2, everyB: 4 } } });
+              out.v177 = { i: Remote.state.ads.interstitial, iv: Remote.interstitialInterval(), on: Remote.adsOn('interstitial') };
               Remote.applyConfig({ ads: { interstitial: true, interstitialInterval: 4 }, flags: { abTest: { on: false, everyA: 2, everyB: 4 } } });
-              out.v173 = Remote.interstitialInterval();
+              out.v173 = { i: Remote.state.ads.interstitial, iv: Remote.interstitialInterval() };
               Remote.applyConfig({ ads: { interstitial: true, interstitialInterval: 2 }, flags: { abTest: { on: true, everyA: 2, everyB: 4 } } });
-              out.v172 = Remote.interstitialInterval();
+              out.v172 = { i: Remote.state.ads.interstitial, iv: Remote.interstitialInterval(), ab: Remote.state.flags.abTest.on };
               Remote.applyConfig({ ads: { interstitial: true, interstitialInterval: 3 }, flags: { abTest: { on: false, everyA: 2, everyB: 4 } } });
-              out.custom = Remote.interstitialInterval();
+              out.custom = { i: Remote.state.ads.interstitial, iv: Remote.interstitialInterval() };
               Remote.applyConfig({ ads: keep.ads, flags: keep.flags });
               return out;
             }""")
-            check(mig["v173"] == 5 and mig["v172"] == 5 and mig["custom"] == 3,
-                  "전면 간격 마이그레이션: 4판·2판 기본값 → 5판, 직접 정한 3판은 유지(#8124)", mig)
+            check(all(mig[k]["i"] is False and mig[k]["iv"] == 0 for k in ("v177", "v173", "v172", "custom"))
+                  and mig["v177"]["on"] is False and mig["v172"]["ab"] is False,
+                  "v1.7.8 마이그레이션: 예전 Firestore 전면 값(5/4/2/3판·A/B)이 남아 있어도 항상 OFF · 간격 0(#8513)", mig)
 
-            # 5판마다 전면 광고 · 전면 제거 패스 · 올인원 스킵 패스
+            # v1.7.8 — 결과 화면에서 홈으로 갈 때 강제 전면 광고 호출 0 · UI.bridge.interstitial 은 no-op
             inter = page.evaluate("""() => {
               window.__ic = 0;
               if (!window.__origInter) window.__origInter = UI.bridge.interstitial;
@@ -1831,22 +1847,25 @@ def main():
               save({ plays: 5, sk: true }); window.__ic = 0; fakeHome(); out.sk5 = window.__ic;
               save({ plays: 0 });
               UI.bridge.interstitial = window.__origInter;
+              let doneCalled = false;
+              UI.bridge.interstitial(function () { doneCalled = true; });
+              out.noop = doneCalled;
               return out;
             }""")
-            check(inter["p4"] == 0 and inter["p5"] == 1 and inter["p10"] == 1 and inter["rm5"] == 0 and inter["sk5"] == 0,
-                  "전면 광고 5판마다 1회 · 강제 제거/올인원 패스는 전면 OFF(#8124)", inter)
+            check(inter["p4"] == 0 and inter["p5"] == 0 and inter["p10"] == 0 and inter["rm5"] == 0 and inter["sk5"] == 0,
+                  "v1.7.8 결과→홈 강제 전면 광고 호출 0 (모든 판 수에서)(#8513)", inter)
+            check(inter["noop"] is True, "UI.bridge.interstitial 은 호환용 no-op로 done()만 호출(#8513)", inter)
 
-            # 상점 상품명·가격·설명
+            # 상점 상품명·가격·설명 — v1.7.8 #8513 강제 광고 제거 패스 제외 · 올인원 스킵 설명 정리
             shop_products = page.evaluate("""() => {
               const m = {}; Store.shopItems().forEach(p => { m[p.id] = p; });
-              return { rm: m.removeads, sk: m.skipallads, speed: m.chestspeed, auto: m.chestauto7 };
+              return { ids: Object.keys(m), rm: !!m.removeads, sk: m.skipallads, speed: m.chestspeed, auto: m.chestauto7 };
             }""")
-            check(shop_products["rm"]["name"] == "강제 광고 제거 패스" and shop_products["rm"]["krw"] == 1500
-                  and "5판마다" in shop_products["rm"]["desc"] and shop_products["rm"].get("cashOnly") is True,
-                  "강제 광고 제거 패스 ₩1,500 · '5판마다 나오는 전면 광고를 끕니다'(#8124)", shop_products["rm"])
-            check(shop_products["sk"]["name"] == "올인원 광고 스킵 패스" and shop_products["sk"]["krw"] == 25000
-                  and "10회" in shop_products["sk"]["desc"] and "1시간" in shop_products["sk"]["desc"],
-                  "올인원 광고 스킵 패스 ₩25,000 · 시간당 10회 즉시 스킵 설명(#7980)", shop_products["sk"])
+            check(shop_products["rm"] is False and "removeads" not in shop_products["ids"],
+                  "v1.7.8 상점 목록에서 강제 광고 제거 패스 제외(#8513)", shop_products["ids"])
+            check(bool(shop_products["sk"]) and shop_products["sk"]["name"] == "올인원 광고 스킵 패스" and shop_products["sk"]["krw"] == 25000
+                  and shop_products["sk"]["desc"] == "보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)",
+                  "v1.7.8 올인원 광고 스킵 패스 ₩25,000 · 설명 '보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)'(#8513)", shop_products["sk"])
             check(bool(shop_products["speed"]) and shop_products["speed"]["coin"] == 400 and shop_products["speed"]["item"] == "chestspeed",
                   "상점 보물상자 시간 가속권(#7917)", shop_products["speed"])
             check(bool(shop_products["auto"]) and shop_products["auto"]["coin"] == 1200 and shop_products["auto"]["krw"] == 1900,
@@ -1858,19 +1877,29 @@ def main():
             }""")
             check(icons["s"] and icons["a"], "상자 가속·자동 열기 전용 SVG 아이콘(#7917)", icons)
 
-            # 구매: removeads → 전면만 OFF, skipallads → skipAllAds
+            # v1.7.8 — removeads 는 더 이상 판매하지 않지만 기존 구매 데이터 호환 · skipallads 구매는 그대로
             buys = page.evaluate("""() => {
               Store.state.removeAds = false; Store.state.skipAllAds = false; Store.state.coins = 0; Store.save();
               const r1 = Store.buyProduct('removeads', 'krw');
-              const a = { ok: r1.ok, rm: Store.state.removeAds, sk: Store.state.skipAllAds };
+              const a = { ok: r1.ok, reason: r1.reason, rm: Store.state.removeAds, sk: Store.state.skipAllAds };
               const r2 = Store.buyProduct('skipallads', 'krw');
               const b = { ok: r2.ok, krw: r2.krw, rm: Store.state.removeAds, sk: Store.state.skipAllAds, skip: Store.adSkipState() };
-              return { a: a, b: b };
+              /* 예전에 구매한 테스트 데이터(removeAds:true)가 있어도 홈·프로필·설정·상점이 오류 없이 그려진다 */
+              Store.state.removeAds = true; Store.save();
+              let err = '', foot = '';
+              for (const scr of ['home', 'profile', 'settings', 'shop']) {
+                try { App.go(scr); } catch (e) { err += scr + ':' + (e.message || e) + ';'; }
+                if (scr === 'profile') { const f = document.querySelector('.pf-foot'); foot = f ? f.innerText : '__nofoot__'; }
+              }
+              App.go('home');
+              return { a: a, b: b, err: err, foot: foot };
             }""")
-            check(buys["a"]["ok"] and buys["a"]["rm"] is True and buys["a"]["sk"] is False,
-                  "강제 광고 제거 패스 구매 → 전면만 OFF(#7951)", buys["a"])
+            check(buys["a"]["ok"] is False and buys["a"]["rm"] is False,
+                  "v1.7.8 강제 광고 제거 패스는 판매하지 않음(buyProduct ok:false)", buys["a"])
             check(buys["b"]["ok"] and buys["b"]["krw"] == 25000 and buys["b"]["sk"] is True and buys["b"]["skip"]["left"] == 10,
                   "올인원 광고 스킵 패스 구매 ₩25,000 → skipAllAds · 스킵 10회 충전(#7951·#7980)", buys["b"])
+            check(buys["err"] == "" and "강제 광고 제거 사용 중" not in buys["foot"],
+                  "v1.7.8 기존 removeAds 구매 데이터 호환: 홈·프로필·설정·상점 오류 없음 · 프로필 문구 정리(#8513)", {"err": buys["err"], "foot": buys["foot"]})
 
             # 올인원 스킵: 10회 즉시 스킵 → 1시간 쿨다운 → 일반 보상형 광고 폴백
             skiprun = page.evaluate("""() => {
@@ -2084,9 +2113,10 @@ def main():
             page.wait_for_timeout(280)
             nd0 = page.evaluate("() => [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n)")
             box = page.locator('.gmapwrap').bounding_box()
-            page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5)
+            # v1.7.8 #8567 — 드래그 방향 반전: 오른쪽(dx>0) → 과거(1단계) 쪽, 왼쪽(dx<0) → 현재 쪽
+            page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5)
             page.mouse.down()
-            page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5, steps=8)
+            page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5, steps=8)
             page.mouse.up()
             page.wait_for_timeout(320)
             nd1 = page.evaluate("() => ({ nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n), off: App.mapOffset })")
@@ -2095,33 +2125,44 @@ def main():
             page.mouse.move(box["x"] + box["width"] * 0.68, box["y"] + box["height"] * 0.5, steps=8)
             page.mouse.up()
             page.wait_for_timeout(320)
+            nd1b = page.evaluate("""() => ({ nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n), off: App.mapOffset,
+              left1: (document.querySelector('.gnode[data-n="1"]') || { style: {} }).style.left || '' })""")
+            page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5)
+            page.mouse.down()
+            page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5, steps=8)
+            page.mouse.up()
+            page.wait_for_timeout(320)
             nd2 = page.evaluate("() => ({ nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n), off: App.mapOffset })")
             check(nd0 == ["2", "3", "4"], "홈 지도 기본 노드: 현재 도전 단계 가운데(2·3·4)(#7964)", nd0)
-            check(nd1["nodes"] == ["1", "2", "3"] and nd1["off"] == 1, "지도 왼쪽 드래그 → 과거 단계 1·2·3(#7964)", nd1)
-            check(nd2["nodes"] == ["2", "3", "4"] and nd2["off"] == 0, "지도 오른쪽 드래그 → 2·3·4 복귀(#7964)", nd2)
+            check(nd1["nodes"] == ["1", "2", "3"] and nd1["off"] == 1, "지도 오른쪽 드래그(dx>0) → 과거 단계 1·2·3(#8567)", nd1)
+            check(nd1b["nodes"] == ["1", "2"] and nd1b["off"] == 2 and nd1b["left1"] == "47%",
+                  "지도 오른쪽 드래그 한 번 더 → 1단계가 지도 가운데(POS[1])까지 이동 · n<1 빈 노드 없음(#8567)", nd1b)
+            check(nd2["nodes"] == ["1", "2", "3"] and nd2["off"] == 1, "지도 왼쪽 드래그(dx<0) → 현재 쪽으로 한 칸 복귀(#8567)", nd2)
             # v1.7.7 #8378·#8475 — touch-action:pan-y · 28px 스와이프 · 터치 이벤트 폴백 · 버튼(.gst) 위에서는 드래그 시작 안 함
             ta = page.evaluate("""() => { const cs = getComputedStyle(document.querySelector('.gmapwrap'));
               return { touchAction: cs.touchAction, userSelect: cs.userSelect || cs.webkitUserSelect }; }""")
             check(ta["touchAction"] == "pan-y" and ta["userSelect"] == "none",
                   "지도 .gmapwrap touch-action:pan-y · user-select:none(#8475)", ta)
-            # 28px 이상이면 이동 — 왼쪽 32px 스와이프
+            # 28px 이상이면 이동 — 현재 off=1에서 왼쪽 32px 스와이프(dx<0) → 현재 쪽 복귀
             cy = box["y"] + box["height"] * 0.5
-            x0 = box["x"] + box["width"] * 0.62
-            page.mouse.move(x0, cy); page.mouse.down(); page.mouse.move(x0 - 32, cy, steps=6); page.mouse.up()
-            page.wait_for_timeout(300)
-            sw1 = page.evaluate("() => ({ off: App.mapOffset, nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) })")
-            check(sw1["off"] == 1 and sw1["nodes"] == ["1", "2", "3"], "지도 가로 32px 스와이프(28px 기준) → 1·2·3 이동(#8475)", sw1)
-            # 28px 미만(20px)은 이동하지 않는다
+            x0 = box["x"] + box["width"] * 0.5
+            # 28px 미만(20px) 오른쪽 스와이프는 이동하지 않는다(off 1 유지)
             page.mouse.move(x0, cy); page.mouse.down(); page.mouse.move(x0 + 20, cy, steps=4); page.mouse.up()
             page.wait_for_timeout(300)
             sw0 = page.evaluate("() => App.mapOffset")
             check(sw0 == 1, "20px 스와이프는 이동하지 않음(28px 미만)(#8475)", sw0)
-            # 오른쪽 32px 로 복귀
-            page.mouse.move(x0 - 40, cy); page.mouse.down(); page.mouse.move(x0 - 8, cy, steps=6); page.mouse.up()
+            page.mouse.move(x0 + 30, cy); page.mouse.down(); page.mouse.move(x0 - 2, cy, steps=6); page.mouse.up()
+            page.wait_for_timeout(300)
+            sw1 = page.evaluate("() => ({ off: App.mapOffset, nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) })")
+            check(sw1["off"] == 0 and sw1["nodes"] == ["2", "3", "4"],
+                  "지도 왼쪽 32px 스와이프(28px 기준 · dx<0) → 2·3·4 복귀(#8475·#8567)", sw1)
+            # 오른쪽 32px 스와이프(dx>0) → 1·2·3
+            page.mouse.move(x0 - 30, cy); page.mouse.down(); page.mouse.move(x0 + 2, cy, steps=6); page.mouse.up()
             page.wait_for_timeout(300)
             sw2 = page.evaluate("() => ({ off: App.mapOffset, nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) })")
-            check(sw2["off"] == 0 and sw2["nodes"] == ["2", "3", "4"], "지도 오른쪽 32px 스와이프 → 2·3·4 복귀(#8475)", sw2)
-            # 터치 이벤트(TouchEvent)만으로도 스와이프 — WebView 폴백 경로
+            check(sw2["off"] == 1 and sw2["nodes"] == ["1", "2", "3"],
+                  "지도 오른쪽 32px 스와이프(28px 기준 · dx>0) → 1·2·3(#8475·#8567)", sw2)
+            # 터치 이벤트(TouchEvent)만으로도 스와이프 — WebView 폴백 경로(현재 off=1에서 왼쪽 스와이프 → 2·3·4)
             ts = page.evaluate("""() => {
               const el = document.querySelector('.gmapwrap');
               const r = el.getBoundingClientRect();
@@ -2137,13 +2178,13 @@ def main():
             }""")
             page.wait_for_timeout(280)
             ts_after = page.evaluate("() => ({ off: App.mapOffset, nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) })")
-            check(ts_after["off"] == 1 and ts_after["nodes"] == ["1", "2", "3"],
-                  "터치 이벤트 폴백(touchstart/move/end)으로도 지도 스와이프(#8475)", ts_after)
+            check(ts_after["off"] == 0 and ts_after["nodes"] == ["2", "3", "4"],
+                  "터치 이벤트 폴백(touchstart/move/end)으로도 지도 스와이프(dx<0 → 현재 쪽)(#8475·#8567)", ts_after)
             page.evaluate("() => App.go('home', {replace:true})"); page.wait_for_timeout(240)
             # .gst 버튼 위에서 시작한 가로 드래그는 지도 드래그로 먹지 않는다
             gb = page.locator('.gstats .gst.tr').bounding_box()
             page.mouse.move(gb["x"] + gb["width"] * 0.5, gb["y"] + gb["height"] * 0.5)
-            page.mouse.down(); page.mouse.move(gb["x"] + gb["width"] * 0.5 - 80, gb["y"] + gb["height"] * 0.5, steps=6); page.mouse.up()
+            page.mouse.down(); page.mouse.move(gb["x"] + gb["width"] * 0.5 + 80, gb["y"] + gb["height"] * 0.5, steps=6); page.mouse.up()
             page.wait_for_timeout(300)
             gstChk = page.evaluate("""() => ({ screen: App.state.screen, off: App.mapOffset,
               nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.nodeName === 'BUTTON' ? e.dataset.n : null).filter(Boolean) })""")
@@ -2151,9 +2192,9 @@ def main():
                   ".gst 버튼 위에서 시작한 드래그는 지도 드래그를 시작하지 않음(#8378·#8475)", gstChk)
             page.evaluate("() => App.go('home', {replace:true})"); page.wait_for_timeout(260)
             box = page.locator('.gmapwrap').bounding_box()
-            # 지도 왼쪽 드래그 후 1단계(클리어) 탭 → 그 단계 시작
-            page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5)
-            page.mouse.down(); page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5, steps=8); page.mouse.up()
+            # 지도 오른쪽 드래그(dx>0) 후 1단계(클리어) 탭 → 그 단계 시작 (#8567)
+            page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5)
+            page.mouse.down(); page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5, steps=8); page.mouse.up()
             page.wait_for_timeout(380)
             page.click('.gnode[data-n="1"]'); page.wait_for_timeout(300)
             check(page.is_visible('[data-act="booster:pick"]'), "지도 노드 탭 → 부스터 선택(#7964·#7917)")
@@ -2378,6 +2419,36 @@ def main():
             }""")
             check(ins2["tracked"] is True and ins2["count"] == 1,
                   "같은 기기에서 다시 열어도 first_install 은 1회만", ins2)
+
+            print("\n[v1.7.8 홈 레이아웃 — Lv·편지함 간격 · 배너 포함 실기기 무스크롤 · 게임 시작 아래 간격]", flush=True)
+            for (vw, vh) in [(412, 749), (360, 680), (412, 915)]:
+                page.set_viewport_size({"width": vw, "height": vh})
+                page.wait_for_timeout(220)
+                page.evaluate("() => { UI.closeSheet(true); Session.clear(); App.go('home', {replace:true}); }")
+                page.wait_for_timeout(240)
+                hm = page.evaluate("""() => {
+                  const g = document.querySelector('.gscroll');
+                  const q = document.querySelector('.gquick').getBoundingClientRect();
+                  const lv = document.querySelector('.glvl').getBoundingClientRect();
+                  const chest = document.querySelector('.gchestzone').getBoundingClientRect();
+                  const play = document.querySelector('.gplay').getBoundingClientRect();
+                  const duo = document.querySelector('.gduo').getBoundingClientRect();
+                  const map = document.querySelector('.gmapwrap');
+                  const cs = getComputedStyle(map);
+                  return { scroll: g.scrollHeight, client: g.clientHeight,
+                           lvl: Math.round(q.top - lv.bottom), chestGap: Math.round(chest.top - q.bottom),
+                           playGap: Math.round(duo.top - play.bottom),
+                           flex: cs.flexGrow + ' ' + cs.flexShrink + ' ' + cs.flexBasis,
+                           overflow: getComputedStyle(g).overflowY };
+                }""")
+                check(hm["scroll"] <= hm["client"], "v1.7.8 %d×%d 홈 세로 스크롤 0px (scrollHeight %d <= clientHeight %d)" % (vw, vh, hm["scroll"], hm["client"]), hm)
+                check(hm["lvl"] >= 12, "v1.7.8 %d×%d Lv 배지–편지함 이격 %dpx (>=12)" % (vw, vh, hm["lvl"]), hm)
+                check(hm["chestGap"] >= 4, "v1.7.8 %d×%d 편지함 아래–보물상자 여유 %dpx" % (vw, vh, hm["chestGap"]), hm)
+                check(10 <= hm["playGap"] <= 24, "v1.7.8 %d×%d 게임 시작–3칸 줄 간격 %dpx (10~24)" % (vw, vh, hm["playGap"]), hm)
+                check(hm["flex"].startswith("1 1 0") and hm["overflow"] in ("hidden", "clip"),
+                      "v1.7.8 %d×%d 지도 flex:1 1 0 · 홈 스크롤 숨김(#8581)" % (vw, vh), hm)
+            page.set_viewport_size({"width": 412, "height": 915})
+            page.wait_for_timeout(220)
 
             print("\n[레이아웃·오류]")
             page.wait_for_timeout(200)

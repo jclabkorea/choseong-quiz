@@ -1215,7 +1215,7 @@ def main():
                 check(mig["legacy"] == 6 and mig["newAt1100"] == 3, "[%d] 새 곡선은 같은 XP에서 레벨이 낮다" % w, mig)
                 check(mig["level"] == mig["legacy"], "[%d] 업데이트 때 기존 레벨은 그대로 보존" % w, mig)
 
-                # ── v1.7.4 #8124 · v1.7.3 #7951·#7980·#7991 — 전면 5판마다 · 올인원 스킵 10회/1시간 쿨다운 · 보상형 하루 50회 ──
+                # ── v1.7.8 #8513 강제 전면 광고 완전 제거 · v1.7.3 #7951·#7980·#7991 올인원 스킵 10회/1시간 쿨다운 · 보상형 하루 50회 ──
                 adz = page.evaluate("""() => {
                   UI.closeSheet(true);
                   if (!window.__origInter) window.__origInter = UI.bridge.interstitial;
@@ -1229,14 +1229,17 @@ def main():
                   const save = (o) => { Store.state.plays = o.plays; Store.state.removeAds = !!o.rm; Store.state.skipAllAds = !!o.sk; Store.save(); };
                   save({ plays: 4 }); window.__ic = 0; fakeHome(); out.p4 = window.__ic;
                   save({ plays: 5 }); window.__ic = 0; fakeHome(); out.p5 = window.__ic;
+                  save({ plays: 10 }); window.__ic = 0; fakeHome(); out.p10 = window.__ic;
                   save({ plays: 5, rm: true }); window.__ic = 0; fakeHome(); out.rm5 = window.__ic;
                   save({ plays: 5, sk: true }); window.__ic = 0; fakeHome(); out.sk5 = window.__ic;
+                  out.remote = { i: Remote.state.ads.interstitial, iv: Remote.interstitialInterval(), on: Remote.adsOn('interstitial') };
                   save({ plays: 0 });
                   UI.bridge.interstitial = window.__origInter;
                   return out;
                 }""")
-                check(adz["p4"] == 0 and adz["p5"] == 1 and adz["rm5"] == 0 and adz["sk5"] == 0,
-                      "[%d] 전면 광고 5판마다 1회 · 강제 제거/올인원 패스는 OFF(#8124)" % w, adz)
+                check(adz["p4"] == 0 and adz["p5"] == 0 and adz["p10"] == 0 and adz["rm5"] == 0 and adz["sk5"] == 0
+                      and adz["remote"]["i"] is False and adz["remote"]["iv"] == 0 and adz["remote"]["on"] is False,
+                      "[%d] v1.7.8 강제 전면 광고 완전 제거: 모든 판 수에서 전면 호출 0(#8513)" % w, adz)
                 skp = page.evaluate("""() => {
                   Store.state.skipAllAds = true; Store.state.adSkip = { left: 10, cooldownUntil: 0 };
                   Store.state.adDaily = { date: UI.date.today(), count: 0 }; Store.save();

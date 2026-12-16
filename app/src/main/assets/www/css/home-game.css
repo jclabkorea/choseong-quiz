@@ -7,7 +7,9 @@
    ============================================================ */
 
 /* ---------- 홈 껍데기 ---------- */
-.gscr{ background:linear-gradient(#FFFCF6 0%,#FDF6EA 40%,#FAEEDA 100%) }
+.gscr{ background:linear-gradient(#FFFCF6 0%,#FDF6EA 40%,#FAEEDA 100%); overflow:hidden }
+/* v1.7.8 #8581 — 홈 세로 스크롤 0px 고정(일반 모드). 작은 폰 큰 글씨는 아래 .app.big 예외 규칙에서 스크롤을 허용한다 */
+.gscr .gscroll{ overflow-y:hidden }
 .gscroll{
   position:relative; flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden;
   display:flex; flex-direction:column; justify-content:space-between;
@@ -63,12 +65,16 @@
 }
 .gxpstar{ position:absolute; right:-8px; top:-7px; font-size:13px; color:#D9A64F; text-shadow:0 0 5px #FFF3CE }
 .gxptxt{ display:block; margin-top:2px; font-size:11.5px; font-weight:800; color:var(--ink2); letter-spacing:-.01em }
-.gstreak{
-  display:flex; align-items:center; gap:3px; height:40px; padding:0 8px 0 5px; margin-top:3px;
+/* v1.7.8 #8595 — 상단 출석(불꽃 N일) 버튼을 빼고 그 자리에 상점 버튼(코인 칩 바로 옆) */
+.gshop{
+  display:flex; align-items:center; gap:3px; height:40px; padding:0 9px 0 6px; margin-top:3px; flex:0 0 auto;
   border-radius:11px; background:linear-gradient(#FFFDF8,#FBEFDC); border:2px solid #E0C8A8;
   box-shadow:0 3px 0 #DCC2A0, inset 0 2px 0 #fff;
 }
-.gstreak b{ font-size:12px; font-weight:900; color:var(--ink2); white-space:nowrap }
+.gshop:active{ transform:translateY(3px); box-shadow:0 0 0 #DCC2A0 }
+.gshopic{ display:flex; flex:0 0 17px; color:#8A5F33; line-height:0 }
+.gshopic svg{ width:17px; height:17px }
+.gshop b{ font-size:12px; font-weight:900; color:var(--ink2); white-space:nowrap }
 .gflame{ display:block; width:17px; height:17px; margin-top:-2px; color:#E88B5E; animation:gflick 1.6s ease-in-out infinite; transform-origin:50% 90% }
 @keyframes gflick{ 0%,100%{ transform:scale(1) rotate(-2deg) } 50%{ transform:scale(1.09) rotate(2deg) } }
 .gpurse{
@@ -89,15 +95,12 @@
 /* ---------- 스테이지 맵 ---------- */
 /* v1.7.7 #8433·#8451 — 하단 3칸 타일이 빠진 자리만큼 지도를 키워 보물상자·게임 시작·3칸 줄을 아래로 내린다.
    왼쪽 퀵메뉴는 8줄이고 버튼 크기(48×45)·글씨(12px)는 그대로 유지한다(#8451).
-   화면 높이마다 지도 높이와 버튼 사이 간격만 조절해 퀵메뉴가 보물상자·Lv 배지와 겹치지 않게 한다.
-   v1.7.7 #8475 — touch-action:pan-y 로 실기기 WebView 가로 스와이프를 지도 드래그가 받게 한다. */
-.gmapwrap{ position:relative; flex:0 0 auto; height:414px; min-height:414px; max-height:414px; margin-top:0; z-index:1;
+   화면 높이마다 버튼 사이 간격만 조절해 퀵메뉴가 보물상자·Lv 배지와 겹치지 않게 한다.
+   v1.7.7 #8475 — touch-action:pan-y 로 실기기 WebView 가로 스와이프를 지도 드래그가 받게 한다.
+   v1.7.8 #8581 — 지도 높이를 고정값 대신 flex:1 1 0 으로 남는 세로 공간을 유연하게 채운다.
+   그래서 배너(320×50 · 468×60)로 화면이 줄어도 홈 내용이 넘치지 않고 scrollHeight <= clientHeight 가 된다. */
+.gmapwrap{ position:relative; flex:1 1 0; min-height:300px; margin-top:0; z-index:1;
   touch-action:pan-y; -webkit-user-select:none; user-select:none; }
-@media (max-height:900px){ .gmapwrap{ height:398px; min-height:398px; max-height:398px } }
-@media (max-height:860px){ .gmapwrap{ height:392px; min-height:392px; max-height:392px } }
-@media (max-height:820px){ .gmapwrap{ height:386px; min-height:386px; max-height:386px } }
-@media (max-height:780px){ .gmapwrap{ height:382px; min-height:382px; max-height:382px } }
-@media (max-height:700px){ .gmapwrap{ height:381px; min-height:381px; max-height:381px } }
 .gtrail{ position:absolute; left:0; top:0; width:100%; height:100% }
 
 .gsign{
@@ -145,7 +148,7 @@
    v1.6.1 #6706 — 48×45 카드. v1.6.2 #6796 — 라벨 12px. v1.7.7 #8451 — 이 크기(48×45·12px)는 화면 높이와
    큰 글씨 모드에서도 줄이지 않는다. 대신 화면 높이별로 위 여백(top)과 버튼 사이 간격(gap)만 최소한으로 줄인다. */
 .gquick{
-  position:absolute; left:12px; top:24px; z-index:3;
+  position:absolute; left:12px; top:40px; z-index:3;
   display:flex; flex-direction:column; gap:3px;
 }
 .gqbtn{
@@ -499,7 +502,7 @@
    v1.5.0 — 홈 세 칸(대결 패스 · 전체 랭킹 · 지난 문제)
    v1.5.6 #6249 — 정렬·패딩·글씨·막대 자리를 세 칸 모두 같게 맞춘 미니 카드
    ============================================================ */
-.gduo{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:12px; align-items:stretch }
+.gduo{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:16px; align-items:stretch }
 .gpassrow,.gresrow,.grankrow,.gpastrow{
   min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
   height:50px; min-height:50px; margin:0; padding:4px 7px 6px; border-radius:12px; text-align:center;
@@ -1254,25 +1257,29 @@
    v1.7.7 #8433·#8451·#8475 — 홈 높이별 레이아웃(8줄 퀵메뉴 · 지도 · 압축)
    다른 홈 규칙 뒤에 둬야 같은 선택자의 기본값(.gduo 등)을 덮어쓴다.
    ============================================================ */
-@media (max-height:900px){ .gquick{ top:14px; gap:2px } }
-@media (max-height:860px){ .gquick{ top:12px; gap:2px } }
-@media (max-height:820px){ .gquick{ top:8px; gap:2px } }
-@media (max-height:780px){ .gquick{ top:4px; gap:2px } }
-/* 412×749 처럼 낮은 화면 — 여백(하단·간격)만 줄여 8줄(48×45 그대로)이 지도 안에 들어오게 한다 */
+/* v1.7.8 #8581 — Lv 배지와 편지함 사이 간격을 벌기 위해 top 을 화면 높이별로 14~16px 내렸다.
+   (412×915 40 · 412×800 24 · 360×780 19 · 412×749 16 · 360×680 16 — 실측 Lv 배지 이격 12px 이상) */
+@media (max-height:900px){ .gquick{ top:30px; gap:2px } }
+@media (max-height:860px){ .gquick{ top:28px; gap:2px } }
+@media (max-height:820px){ .gquick{ top:24px; gap:2px } }
+@media (max-height:780px){ .gquick{ top:20px; gap:2px } }
+/* 412×749 처럼 낮은 화면 — 여백(하단·간격)만 줄여 7줄(48×45 그대로)이 지도 안에 들어오게 한다 */
 @media (max-height:760px){
   .gscroll{ padding-bottom:calc(32px + env(safe-area-inset-bottom)) }
+  .gquick{ top:20px; gap:2px }
   .gplayzone{ margin-top:0 }
   .gchesthead{ height:22px }
   .gchestrow{ margin-top:1px }
-  .gduo{ margin-top:8px }
+  .gduo{ margin-top:12px }
 }
-/* 360×680 — 버튼 크기는 그대로 두고, 남는 여백을 최소한으로 줄여 무스크롤·무겹침을 맞춘다 */
-@media (max-height:700px){
+/* 360×680(배너 포함 낮은 화면) — 버튼 크기는 그대로 두고, 남는 여백을 최소한으로 줄여 무스크롤·무겹침을 맞춘다.
+   v1.7.8 #8581 — 360×720~740(360×780 화면에서 배너 50~60px가 줄어든 실기기 높이)도 같은 압축 규칙을 쓴다. */
+@media (max-height:740px){
   .gscroll{ padding-top:0; padding-bottom:0 }
   .gplayzone{ margin-top:0 }
   .gdailybar{ height:18px }
   .gplay{ height:48px }
-  .gduo{ margin-top:4px }
+  .gduo{ margin-top:10px }
   .gresrow, .grankrow, .gpastrow, .gpassrow{ height:46px; min-height:46px }
   .gchesthead{ height:20px }
   .gchestrow{ margin-top:0 }
@@ -1280,18 +1287,17 @@
   .g-slotbtn{ height:54px }
   .g-slotbtn svg{ height:54px }
   .gchestnote{ margin-top:0; height:12px; line-height:12px }
-  .gquick{ top:5px; gap:1px }
+  .gquick{ top:20px; gap:1px }
 }
 /* 큰 글씨(설정 > 글씨 크게, .app.big = zoom 1.12) — 버튼 크기(48×45)·글씨(12px)는 그대로 두고
-   지도 높이와 top·gap 만 맞춘다. */
-.app.big .gmapwrap{ height:400px; min-height:400px; max-height:400px }
-.app.big .gquick{ top:14px; gap:3px }
+   top·gap 만 맞춘다. 지도는 일반 모드와 같이 남는 공간을 flex 로 채운다. */
+.app.big .gquick{ top:30px; gap:3px }
 @media (max-height:900px){
   .app.big .gscroll{ padding-top:0; padding-bottom:0 }
   .app.big .gplayzone{ margin-top:0 }
   .app.big .gdailybar{ height:18px }
   .app.big .gplay{ height:48px }
-  .app.big .gduo{ margin-top:4px }
+  .app.big .gduo{ margin-top:10px }
   .app.big .gresrow, .app.big .grankrow, .app.big .gpastrow, .app.big .gpassrow{ height:46px; min-height:46px }
   .app.big .gchesthead{ height:20px }
   .app.big .gchestrow{ margin-top:0 }
@@ -1299,14 +1305,15 @@
   .app.big .g-slotbtn{ height:54px }
   .app.big .g-slotbtn svg{ height:54px }
   .app.big .gchestnote{ margin-top:0; height:12px; line-height:12px }
-  .app.big .gmapwrap{ height:400px; min-height:400px; max-height:400px }
-  .app.big .gquick{ top:12px; gap:3px }
+  .app.big .gquick{ top:28px; gap:3px }
 }
 @media (max-height:820px){
-  .app.big .gmapwrap{ height:388px; min-height:388px; max-height:388px }
-  .app.big .gquick{ top:6px; gap:2px }
+  .app.big .gquick{ top:22px; gap:2px }
 }
 @media (max-height:780px){
-  .app.big .gmapwrap{ height:372px; min-height:372px; max-height:372px }
-  .app.big .gquick{ top:4px; gap:1px }
+  .app.big .gquick{ top:20px; gap:1px }
+}
+/* 작은 폰 큰 글씨 예외 — 내용이 넘치면 스크롤을 허용한다 */
+@media (max-height:740px){
+  .app.big .gscr .gscroll{ overflow-y:auto }
 }

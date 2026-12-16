@@ -192,7 +192,18 @@ def main():
             page.wait_for_timeout(250)
             lastb = page.evaluate("() => window.__calls.filter(c => c[0] == 'banner').slice(-1)[0]")
             check(bool(lastb) and lastb[1] is True, "광고 제거·올인원 패스 구매자도 배너는 항상 표시(#7951)", lastb)
-            page.evaluate("() => { Store.state.removeAds = false; Store.state.skipAllAds = false; Store.save(); App.go('splash', {replace:true}) }")
+            # v1.7.8 #8513 — 판 종료 후 강제 전면 광고 완전 제거: AndroidBridge.showInterstitial 호출 0
+            page.evaluate("""() => {
+              Store.state.plays = 5; Store.state.removeAds = false; Store.state.skipAllAds = false; Store.save();
+              window.__calls.length = 0;
+              let b = document.getElementById('__nbFakeHome');
+              if (!b) { b = document.createElement('button'); b.id = '__nbFakeHome'; b.setAttribute('data-act', 'result:home'); b.style.display = 'none'; document.body.appendChild(b); }
+              b.click();
+            }""")
+            page.wait_for_timeout(260)
+            calls = page.evaluate("() => window.__calls")
+            check(not any(c[0] == "interstitial" for c in calls), "v1.7.8 판 종료 후 강제 전면 광고 호출 없음(#8513)", calls)
+            page.evaluate("() => { Store.state.plays = 0; Store.save(); Store.state.removeAds = false; Store.state.skipAllAds = false; Store.save(); App.go('splash', {replace:true}) }")
             page.wait_for_timeout(200)
             lastb = page.evaluate("() => window.__calls.filter(c => c[0] == 'banner').slice(-1)[0]")
             check(bool(lastb) and lastb[1] is False, "splash 화면 배너 숨김(#7874)", lastb)

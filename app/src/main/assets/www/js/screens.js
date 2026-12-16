@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.7.7';
+  var APP_VERSION = '1.7.8';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -126,9 +126,9 @@ var Screens = (function () {
 
     var chests = cs.slots.map(function (c) { return ChestUI.slotHTML(c); }).join('');
 
-    /* v1.7.7 #8398·#8433 — 아래 타일 3칸을 없애고 왼쪽 퀵메뉴를 8종으로 합친다.
-       퀴즈패스는 우측 상단 패스 P 버튼이 바로 열므로 왼쪽에서 빼고,
-       오답노트(오답 수) · 단어 도감(단어 수) · 내 등급(등급)을 그 자리에 넣는다.
+    /* v1.7.7 #8398·#8433 — 아래 타일 3칸을 없애고 왼쪽 퀵메뉴를 8종으로 합쳤다.
+       v1.7.8 #8595 — 상단 HUD 의 출석(불꽃 N일) 아이콘을 빼고 그 자리에 '상점' 버튼을 옮겼다.
+       왼쪽 퀵메뉴는 상점을 빼고 7종(편지함·가방·출석보상·오답노트·단어 도감·내 등급·캐릭터)으로 줄인다.
        v1.5.6 #6249 — 왼쪽 위 퀵메뉴를 세로 한 줄로 편다.
        v1.6.0 #6667 — 담백한 크림 카드 + 얇은 테두리 + 짙은 브라운 아이콘·글씨.
        v1.6.1 #6706 — 48×45 · 라벨 12px(CSS). v1.7.7 #8451 — 크기(48×45)·글씨(12px)는 그대로 유지. */
@@ -142,7 +142,6 @@ var Screens = (function () {
       { act: 'nav:wrong', lbl: '오답노트', ic: I('pencil', 17, 2), badge: String(wrongN) },
       { act: 'nav:wordbook', lbl: '단어 도감', ic: I('note', 17, 2), badge: String(wordN) },
       { act: 'nav:rank', lbl: '내 등급', ic: I('medal', 17, 2), badge: rankName },
-      { act: 'shop:open', lbl: '상점', ic: I('coin', 17, 2), badge: '' },
       { act: 'nav:dex', lbl: '캐릭터', ic: I('grid', 17, 2), badge: '' }
     ].map(function (q) {
       var bcls = 'gqbadge' + (q.hot ? ' hot' : '');
@@ -166,9 +165,10 @@ var Screens = (function () {
             '<div class="gxpbar"><i style="width:' + lv.pct + '%"></i><span class="gxpstar">✦</span></div>' +
             '<span class="gxptxt">' + lv.cur + ' / ' + lv.need + ' XP</span>' +
           '</div>' +
-          '<button class="gstreak" data-act="att:open">' +
-            '<span class="gflame">' + I('flame', 18, 1.7) + '</span>' +
-            '<b>' + (streak > 0 ? streak + '일' : '오늘부터') + '</b></button>' +
+          /* v1.7.8 #8595 — 상단 출석(불꽃 N일) 삭제, 그 자리에 상점 버튼(코인 칩 바로 옆) */
+          '<button class="gshop" data-act="shop:open" aria-label="상점">' +
+            '<span class="gshopic">' + I('coin', 17, 2) + '</span>' +
+            '<b>상점</b></button>' +
           '<button class="gpurse" data-act="shop:open" aria-label="코인 상점">' +
             '<span class="gbag">' + coinBag() + '</span>' +
             '<b>' + Store.coins().toLocaleString('ko-KR') + '</b></button>' +
@@ -276,9 +276,10 @@ var Screens = (function () {
        그 노드를 20% → 27% 로 살짝 안쪽으로 옮긴다(v1.6.1 #6706 48px 폭에서 360px 폭도 76px 이격). */
     var POS = [{ l: 27, t: 86 }, { l: 47, t: 66 }, { l: 74, t: 44 }];
     /* v1.7.3 #7964 — 지도는 1단계~현재 도전 단계+1까지 있고, 좌우 드래그로 창을 밀어 과거 단계를 본다.
-       기본은 현재 단계가 가운데(예: 2·3·4). 왼쪽으로 끌면 1·2·3 처럼 이전 단계가 보인다. */
+       기본은 현재 단계가 가운데(예: 2·3·4). v1.7.8 #8567 — 오른쪽으로 끌면 과거 쪽, 1단계까지 지도 가운데(POS[1])로
+       올 수 있게 maxOff를 frontier-1까지 허용한다. n<1 노드는 아래에서 건너뛰어 빈 원이 생기지 않는다. */
     var off = Math.max(0, Math.floor(Number(App.mapOffset) || 0));
-    var maxOff = Math.max(0, frontier - 2);
+    var maxOff = Math.max(0, frontier - 1);
     if (off > maxOff) off = maxOff;
     var plan = [{ n: frontier - 1 - off, p: POS[0] }, { n: frontier - off, p: POS[1] }, { n: frontier + 1 - off, p: POS[2] }];
     var nodes = '';
@@ -1754,7 +1755,7 @@ var Screens = (function () {
   }
 
   /* ---------- 상점 (v1.7.0 #7551 — 3열 네모 카드 타일) ---------- */
-  /* 섹션 배너 아래 3열 타일. 큰 상품(광고 제거·패스)은 가로 와이드 특가 카드로 따로 둔다. */
+  /* 섹션 배너 아래 3열 타일. 큰 상품(올인원 광고 스킵·패스)은 가로 와이드 특가 카드로 따로 둔다. */
   var SHOP_SEC = [
     { key: 'item', title: '힌트 아이템', sub: '문제를 풀 때 바로 써요',
       ids: ['syll1', 'syll5', 'remove5', 'meaning5', 'time5', 'double3', 'shield2', 'chestspeed', 'chestauto7'] },
@@ -1766,7 +1767,7 @@ var Screens = (function () {
     syll1: 'syll', syll5: 'syll', remove5: 'remove', meaning5: 'meaning', time5: 'time',
     double3: 'double', shield2: 'shield', summon_ticket: 'summon', shard10: 'shard', shard30: 'shard',
     char_epic: 'summon', char_legend: 'summon', char_myth: 'summon', 'theme-paper': 'meaning',
-    removeads: 'ads', pass: 'pass', chestspeed: 'chestspeed', chestauto7: 'chestauto', skipallads: 'ads'
+    pass: 'pass', chestspeed: 'chestspeed', chestauto7: 'chestauto', skipallads: 'ads'
   };
   /* v1.7.2 #7750 — 타일은 정사각형에 가깝게, 하단 버튼 한 개(대표 가격)만.
      타일을 누르면 바텀시트에서 결제 수단(코인 · 현금 · 보상형 광고)을 고른다. */
@@ -1826,7 +1827,7 @@ var Screens = (function () {
     var items = Store.shopItems();
     var byId = {};
     items.forEach(function (p) { byId[p.id] = p; });
-    var wide = ['removeads', 'skipallads', 'pass'].map(function (id) {
+    var wide = ['skipallads', 'pass'].map(function (id) {
       var p = byId[id];
       if (!p) return '';
       var krw = p.krw || (p.currency === 'krw' ? p.price : 0) || 0;
@@ -1997,7 +1998,7 @@ var Screens = (function () {
             '<button class="pfc-b" data-act="nav:dex">' + I('grid', 16, 2) + '캐릭터 도감</button>' +
           '</div>' +
         '</div>' +
-        '<div class="pf-foot">' + (p.removeAds ? '강제 광고 제거 사용 중 · ' : '') + (Store.state.skipAllAds ? '올인원 광고 스킵 사용 중 · ' : '') + (p.premium ? '프리미엄 패스 사용 중' : '무료 이용 중') + '</div>' +
+        '<div class="pf-foot">' + (Store.state.skipAllAds ? '올인원 광고 스킵 사용 중 · ' : '') + (p.premium ? '프리미엄 패스 사용 중' : '무료 이용 중') + '</div>' +
         '<div style="height:12px"></div>' +
       '</div>' +
       '</section>';
@@ -2557,7 +2558,6 @@ var Screens = (function () {
           srow('open:privacy', '개인정보처리방침', '앱 전용 방침 · 외부 브라우저로 열기', I('chev', 14, 2.2)) +
           srow('open:report', '문제 오류 신고', 'jclabkorea@gmail.com', I('mail', 17, 1.8)) +
           srow('about:version', '버전', '문제은행 ' + meta.count + '문항 · ' + meta.updatedAt, '<span class="v">v' + APP_VERSION + '</span>') +
-          srow('about:removeads', '강제 광고 제거', Store.state.removeAds ? '사용 중 · 5판마다 나오는 전면 광고가 꺼져 있어요' : (Store.state.skipAllAds ? '올인원 광고 스킵 패스 사용 중' : '상점에서 구매하면 5판마다 나오는 전면 광고가 꺼져요'), '<span class="' + (Store.state.removeAds || Store.state.skipAllAds ? 'v' : 'badge') + '">' + (Store.state.skipAllAds ? '올인원' : (Store.state.removeAds ? '사용 중' : '상점')) + '</span>') +
         '</div>' +
 
         '<div class="grp">기타</div>' +

@@ -544,17 +544,8 @@ var App = (function () {
   }
 
   function goHomeFromResult() {
-    var plays = Store.state.plays;
-    var interval = (window.Remote && Remote.interstitialInterval) ? Remote.interstitialInterval() : 5;
-    var adsOn = !(window.Remote && Remote.adsOn && !Remote.adsOn('interstitial'));
-    /* v1.7.3 #7951 — 강제 광고 제거 패스·올인원 스킵 패스가 있으면 전면 광고를 띄우지 않는다 */
-    var interOff = !!(Store.state.removeAds || Store.state.skipAllAds);
-    if (!interOff && adsOn && interval > 0 && plays > 0 && plays % interval === 0) {
-      if (window.Remote && Remote.stat) Remote.stat('ad_interstitial', {});
-      UI.bridge.interstitial(function () { go('home', { replace: true }); });
-    } else {
-      go('home', { replace: true });
-    }
+    /* v1.7.8 #8513 — 판 종료 후 강제 전면 광고 완전 제거. 결과 화면에서 바로 홈으로 간다. */
+    go('home', { replace: true });
   }
 
   /* ---------- 힌트 ---------- */
@@ -1673,11 +1664,6 @@ var App = (function () {
         UI.sheet('<div class="sh-t">문제은행 정보</div><div class="sh-s">문항 ' + meta.count + '개 · 갱신 ' + meta.updatedAt +
           ' · schema v3</div><div style="margin-top:16px"><button class="btn flat" data-act="sheet:close">닫기</button></div>');
         break;
-      case 'about:removeads':
-        /* v1.7.4 #8124 — 광고 제거는 상점에서 실제로 팔고 있다(₩1,500). '준비 중' 안내 대신 그리로 보낸다 */
-        if (Store.state.removeAds) UI.toast('광고 제거를 이미 쓰고 있어요');
-        else go('shop');
-        break;
       case 'data:reset':
         confirmSheet({
           title: '기록을 모두 지울까요?', body: '오답노트·점수·등급·출석이 사라져요. 되돌릴 수 없어요.', ok: '지우기', danger: true, act: 'data:resetok'
@@ -1946,13 +1932,14 @@ var App = (function () {
       Analytics.screen('splash');
     }
 
-    /* 홈 지도 좌우 드래그(#7964) — 왼쪽으로 끌면 과거 단계, 오른쪽으로 끌면 현재 쪽으로
+    /* 홈 지도 좌우 드래그(#7964) — v1.7.8 #8567: 손가락을 오른쪽으로 밀면(dx>0) 과거 단계 쪽(1단계 방향)으로,
+       왼쪽으로 밀면(dx<0) 현재/최신 단계 쪽으로 이동한다. 1단계까지 지도 가운데(POS[1])로 끌어올 수 있다.
        v1.7.7 #8378·#8475 — 우상단 패스 버튼(.gst) 위에서 시작한 터치는 드래그로 먹지 않고,
        실기기 WebView에서도 끌리도록 touch-action:pan-y(CSS) + 터치 이벤트 폴백을 둔다.
        28px 이상 가로 스와이프면 확실히 단계가 이동한다. */
     var MAP_SWIPE_MIN = 28;
     var drag = { on: false, sx: 0, sy: 0, moved: false, src: '', id: null };
-    function mapMaxOffset() { return Math.max(0, Store.dailyStageLevel() - 2); }
+    function mapMaxOffset() { return Math.max(0, Store.dailyStageLevel() - 1); }
     function dragStart(x, y, src, id) {
       drag.on = true; drag.moved = false; drag.sx = x; drag.sy = y; drag.src = src; drag.id = id;
     }
@@ -1968,7 +1955,8 @@ var App = (function () {
       var dx = x - drag.sx, dy = y - drag.sy;
       if (Math.abs(dx) < MAP_SWIPE_MIN || Math.abs(dx) < Math.abs(dy)) return;
       var before = state.mapOffset;
-      if (dx < 0) state.mapOffset = Math.min(mapMaxOffset(), state.mapOffset + 1);
+      /* v1.7.8 #8567 — 드래그 방향 반전: 오른쪽(dx>0) → 과거 단계(1단계 쪽) · 왼쪽(dx<0) → 현재 단계 쪽 */
+      if (dx > 0) state.mapOffset = Math.min(mapMaxOffset(), state.mapOffset + 1);
       else state.mapOffset = Math.max(0, state.mapOffset - 1);
       if (state.mapOffset !== before) {
         window.__mapSwipedAt = Date.now();

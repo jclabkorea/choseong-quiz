@@ -26,7 +26,7 @@ import {
   query, orderBy, limit, serverTimestamp, Timestamp, writeBatch, onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
 /* v1.7.6 — 기획·히스토리 문서 데이터 (이 파일만 고치면 3개 메뉴 화면이 바뀐다) */
-import { DOCS_DATA } from "./js/docs-data.js?v=1.7.7";
+import { DOCS_DATA } from "./js/docs-data.js?v=1.7.8";
 
 /* ---------- 설정 ---------- */
 const firebaseConfig = {
@@ -136,7 +136,8 @@ function pct(a, b) { return b > 0 ? Math.round(a / b * 100) : 0; }
 function defaultConfig() {
   return {
     ads: {
-      banner: true, interstitial: true, rewarded: true, interstitialInterval: 5,
+      /* v1.7.8 #8513 — 강제 전면 광고 완전 제거(interstitial 항상 false · 간격 0) */
+      banner: true, interstitial: false, rewarded: true, interstitialInterval: 0,
       bannerUnitId: "", interstitialUnitId: "", rewardedUnitId: ""
     },
     hints: { dailyRewardCount: 5, rewardPerAd: 1 },
@@ -529,7 +530,7 @@ function renderDash() {
     <div class="rowline">
       <div class="grow">
         <div style="font-size:13px;font-weight:800">현재 앱 설정</div>
-        <div class="hint">배너 ${state.config.ads.banner ? "ON" : "OFF"} · 전면 ${state.config.ads.interstitial ? "ON" : "OFF"}(${state.config.ads.interstitialInterval}판마다) · 보상형 ${state.config.ads.rewarded ? "ON" : "OFF"} · 일일 광고 힌트 ${state.config.hints.dailyRewardCount}회 · 무한 변형 ${state.config.flags.infiniteVariation ? "ON" : "OFF"}</div>
+        <div class="hint">배너 ${state.config.ads.banner ? "ON" : "OFF"} · 강제 전면 광고 없음 · 보상형 ${state.config.ads.rewarded ? "ON" : "OFF"} · 일일 광고 힌트 ${state.config.hints.dailyRewardCount}회 · 무한 변형 ${state.config.flags.infiniteVariation ? "ON" : "OFF"}</div>
       </div>
       <button class="btn sm" data-act="dash:config">광고·아이템 설정</button>
     </div>
@@ -1380,7 +1381,7 @@ function renderOps() {
     <div class="stat ${mtOn ? "red" : "green"}"><div class="k">점검 모드</div><div class="v">${mtOn ? "ON" : "OFF"}</div><div class="s">${mtOn ? "앱 진입 차단 중" : "정상 운영"}</div></div>
     <div class="stat blue"><div class="k">최소 지원 버전</div><div class="v">${esc(v.min || "—")}</div><div class="s">이 아래는 강제 업데이트</div></div>
     <div class="stat amber"><div class="k">최신 버전</div><div class="v">${esc(v.latest || "—")}</div><div class="s">이 아래는 권장 업데이트</div></div>
-    <div class="stat"><div class="k">전면 광고 A/B</div><div class="v">${ab.everyA} / ${ab.everyB}</div><div class="s">${ab.on ? "테스트 진행 중" : "A/B 꺼짐"}</div></div>
+    <div class="stat"><div class="k">강제 전면 광고</div><div class="v">없음</div><div class="s">v1.7.8부터 완전 제거</div></div>
   </div>
 
   <div class="card">
@@ -1428,32 +1429,22 @@ function renderOps() {
   </div>
 
   <div class="card">
-    <h2>피처 플래그 · A/B 테스트 <span class="chip">config/app.flags</span></h2>
-    <div class="desc">앱을 다시 빌드하지 않고 기능을 켜고 끕니다. 전면 광고 빈도는 설치별 A/B 버킷으로 나뉘어 노출됩니다.</div>
+    <h2>피처 플래그 <span class="chip">config/app.flags</span></h2>
+    <div class="desc">앱을 다시 빌드하지 않고 기능을 켜고 끕니다. 강제 전면 광고와 전면 광고 빈도 A/B는 v1.7.8(#8513)에서 폐지했습니다.</div>
     <div class="wrap" style="margin-top:14px;gap:22px">
       <label class="switch"><input type="checkbox" id="flDirect" ${fl.directInput ? "checked" : ""}><span class="tg"><i></i></span><span class="lb">직접 입력(키보드)</span></label>
       <label class="switch"><input type="checkbox" id="flBig" ${fl.bigText ? "checked" : ""}><span class="tg"><i></i></span><span class="lb">큰 글씨</span></label>
       <label class="switch"><input type="checkbox" id="flVariant" ${fl.infiniteVariation ? "checked" : ""}><span class="tg"><i></i></span><span class="lb">무한 유형 변형</span></label>
     </div>
-    <div class="sep"></div>
-    <div class="rowline">
-      <div class="grow"><div style="font-size:13px;font-weight:800">전면 광고 빈도 A/B</div>
-        <div class="hint">A 그룹은 N판마다, B 그룹은 M판마다 전면 광고를 띄웁니다. 설치 시 무작위로 한 번 배정됩니다.</div></div>
-      <label class="switch"><input type="checkbox" id="abOn" ${ab.on ? "checked" : ""}><span class="tg"><i></i></span><span class="lb">A/B 사용</span></label>
-    </div>
-    <div class="formrow" style="margin-top:8px">
-      <label class="fld"><span>A 그룹 (판마다)</span><input type="number" id="abA" min="0" max="20" value="${num(ab.everyA, 2)}"></label>
-      <label class="fld"><span>B 그룹 (판마다)</span><input type="number" id="abB" min="0" max="20" value="${num(ab.everyB, 4)}"></label>
-    </div>
-    <div class="btns" style="margin-top:12px"><button class="btn primary" data-act="ops:flags">플래그·A/B 저장</button></div>
+    <div class="btns" style="margin-top:12px"><button class="btn primary" data-act="ops:flags">플래그 저장</button></div>
   </div>
 
   <div class="card">
     <h2>광고 단위 ID 원격 교체 <span class="chip">config/app.ads</span></h2>
     <div class="desc">여기에 넣은 ID로 앱이 AdMob을 초기화합니다(MainActivity 가 Firestore 값을 읽어 교체). 비우면 앱에 들어 있는 strings.xml 기본값을 씁니다.</div>
     <label class="fld"><span>배너 광고 단위</span><input type="text" id="adBanner" value="${esc(c.ads.bannerUnitId || "")}" placeholder="ca-app-pub-XXXXXXXX/1111111111"></label>
-    <label class="fld"><span>전면 광고 단위</span><input type="text" id="adInter" value="${esc(c.ads.interstitialUnitId || "")}" placeholder="ca-app-pub-XXXXXXXX/2222222222"></label>
     <label class="fld"><span>보상형 광고 단위</span><input type="text" id="adReward" value="${esc(c.ads.rewardedUnitId || "")}" placeholder="ca-app-pub-XXXXXXXX/3333333333"></label>
+    <div class="hint">강제 전면 광고는 v1.7.8(#8513)에서 완전히 제거해 전면 광고 단위는 쓰지 않습니다.</div>
     <div class="btns" style="margin-top:12px"><button class="btn primary" data-act="ops:ads">광고 단위 저장</button></div>
   </div>`;
 }
@@ -1500,11 +1491,8 @@ async function saveOps(part) {
         directInput: !!view.querySelector("#flDirect").checked,
         bigText: !!view.querySelector("#flBig").checked,
         infiniteVariation: !!view.querySelector("#flVariant").checked,
-        abTest: {
-          on: !!view.querySelector("#abOn").checked,
-          everyA: Math.max(0, num(view.querySelector("#abA").value, 2)),
-          everyB: Math.max(0, num(view.querySelector("#abB").value, 4))
-        }
+        /* v1.7.8 #8513 — 전면 광고 A/B 폐지: 호환용 필드는 꺼진 값으로 저장 */
+        abTest: { on: false, everyA: 0, everyB: 0 }
       }
     };
   } else if (part === "ads") {
@@ -1515,7 +1503,7 @@ async function saveOps(part) {
     patch = {
       ads: {
         bannerUnitId: clean("#adBanner"),
-        interstitialUnitId: clean("#adInter"),
+        interstitialUnitId: "",
         rewardedUnitId: clean("#adReward")
       }
     };
@@ -1526,7 +1514,7 @@ async function saveOps(part) {
     var label = "설정 저장";
     if (part === "maintenance") label = `점검 모드 ${patch.maintenance.enabled ? "ON" : "OFF"}`;
     else if (part === "version") label = `버전 정책 min ${patch.version.min || "—"} / latest ${patch.version.latest || "—"}`;
-    else if (part === "flags") label = `피처 플래그 · A/B (${patch.flags.abTest.everyA}/${patch.flags.abTest.everyB})`;
+    else if (part === "flags") label = "피처 플래그";
     else if (part === "ads") label = "광고 단위 ID 교체";
     await logAudit({ action: "config." + part, target: "config/app", docPath: "config/app", label, before, after: state.config });
     toast("저장했어요 · 앱은 다음 실행 때 반영됩니다", "ok");
@@ -2169,12 +2157,9 @@ function renderConfig() {
     <div class="desc">앱을 다시 켜면(또는 다음 실행 때) 반영됩니다. 꺼 두면 그 자리는 비워집니다. 광고 단위 ID는 <b>배포·점검</b> 메뉴에서 바꿉니다.</div>
     <div class="wrap" style="margin-top:14px;gap:22px">
       ${sw("banner", c.ads.banner, "배너 광고")}
-      ${sw("interstitial", c.ads.interstitial, "전면 광고")}
       ${sw("rewarded", c.ads.rewarded, "보상형 광고(힌트·지난 문제)")}
     </div>
-    <div class="formrow" style="margin-top:14px">
-      <label class="fld"><span>전면 광고 노출 간격 (판 수)</span><input type="number" name="interstitialInterval" min="0" max="20" value="${Number(c.ads.interstitialInterval) || 0}"><div class="hint">A/B 테스트가 켜져 있으면 그룹별 값이 우선합니다. 0이면 띄우지 않아요.</div></label>
-    </div>
+    <div class="hint" style="margin-top:12px">강제 전면 광고는 v1.7.8(#8513)부터 완전히 제거했습니다. 예전 설정값(전면 켜짐 · 노출 간격 · A/B)이 Firestore에 남아 있어도 앱은 항상 끈 상태로 읽습니다.</div>
     <div class="btns" style="margin-top:12px"><button class="btn primary" data-act="config:save">광고 설정 저장</button></div>
   </div>
 
@@ -2318,7 +2303,6 @@ function renderUsers() {
         <button class="btn ghost sm" data-act="users:grant" data-id="${esc(u.uid)}" data-kind="syll">음절+3</button>
         <button class="btn ghost sm" data-act="users:grant" data-id="${esc(u.uid)}" data-kind="remove">오답+3</button>
         <button class="btn ghost sm" data-act="users:grant" data-id="${esc(u.uid)}" data-kind="pass">프리미엄</button>
-        <button class="btn ghost sm" data-act="users:grant" data-id="${esc(u.uid)}" data-kind="ads">광고제거</button>
         <button class="btn ghost sm" data-act="users:gmail" data-id="${esc(u.uid)}">Gmail</button>
         <button class="btn ghost sm" data-act="users:reset" data-id="${esc(u.uid)}">닉네임 초기화</button>
         <button class="btn ghost sm" data-act="users:block" data-id="${esc(u.uid)}" data-blocked="${u.blocked ? "1" : "0"}">${u.blocked ? "차단 해제" : "이용 차단"}</button>
@@ -2346,8 +2330,7 @@ const GRANT_PRESETS = {
   coins: { title: "운영자 선물이 도착했어요", coins: 100, chest: "rare", body: "그동안 초성상식과 함께해 주셔서 고마워요.\n작은 선물을 보냅니다. 편지함에서 상자를 열어 받아 주세요." },
   syll: { title: "음절 공개권 선물", items: { syll: 3 }, chest: "normal", body: "막히는 문제가 있을 때 쓸 수 있도록 음절 공개권 3장을 보냈어요." },
   remove: { title: "오답 제거권 선물", items: { remove: 3 }, chest: "normal", body: "4지선다에서 헷갈릴 때 쓸 수 있도록 오답 절반 제거권 3장을 보냈어요." },
-  pass: { title: "퀴즈 패스 프리미엄 선물", passPremium: true, chest: "legend", body: "퀴즈 패스 프리미엄을 선물로 드려요. 이제 프리미엄 보상도 받을 수 있어요." },
-  ads: { title: "광고 제거 선물", removeAds: true, chest: "epic", body: "광고 없이 더 편하게 플레이하실 수 있도록 광고 제거를 선물로 드려요." }
+  pass: { title: "퀴즈 패스 프리미엄 선물", passPremium: true, chest: "legend", body: "퀴즈 패스 프리미엄을 선물로 드려요. 이제 프리미엄 보상도 받을 수 있어요." }
 };
 
 async function grantUser(uid, kind) {
@@ -2625,7 +2608,8 @@ async function deleteLetter(id) {
    11-d. 상점·가격 실시간 제어
    ============================================================ */
 const SHOP_BASE = [
-  { id: "removeads", name: "강제 광고 제거 패스", desc: "5판마다 나오는 전면 광고를 끕니다", coin: 0, krw: 1500, cashOnly: true, badge: "패스" },
+  /* v1.7.8 #8513 — 강제 전면 광고 제거로 removeads 상품 제외 · 올인원 스킵 패스 설명 정리 */
+  { id: "skipallads", name: "올인원 광고 스킵 패스", desc: "보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)", coin: 0, krw: 25000, cashOnly: true, badge: "올인원" },
   { id: "pass", name: "퀴즈 패스 프리미엄", desc: "프리미엄 보상 10단계 해금", coin: 0, krw: 3500, cashOnly: true, badge: "패스" },
   { id: "syll1", name: "음절 공개권 1개", desc: "정답 한 글자를 공개해요", coin: 250, krw: 900, ad: "syll" },
   { id: "syll5", name: "음절 공개권 5개", desc: "정답 한 글자를 공개해요", coin: 900, krw: 1100, ad: "syll" },
@@ -3103,9 +3087,10 @@ async function saveConfig() {
   const patch = {
     ads: {
       banner: chk("banner"),
-      interstitial: chk("interstitial"),
+      /* v1.7.8 #8513 — 강제 전면 광고 완전 제거: 저장할 때도 항상 꺼짐 */
+      interstitial: false,
       rewarded: chk("rewarded"),
-      interstitialInterval: Math.max(0, numOf("interstitialInterval"))
+      interstitialInterval: 0
     },
     hints: {
       dailyRewardCount: Math.max(0, numOf("dailyRewardCount")),

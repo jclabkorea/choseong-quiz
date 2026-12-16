@@ -158,8 +158,8 @@ def main():
                 all: txt
               };
             }
-            out.planHas = ['1,700문항','240문항','12개 주제','10분','Lv.1~100','40단계','5판마다','₩1,500','₩25,000','1.0.1','1.1.3','#35094337','AdMob','strings.xml','실제 광고 ID'].filter(p => out.plan.all.indexOf(p) >= 0);
-            out.devHas = ['v1.7.7','v1.7.6','v1.0.0','1,700문항','240문항','SDK 37','GA4','지난 문제','5판마다','₩1,500'].filter(p => out.devhist.all.indexOf(p) >= 0);
+            out.planHas = ['1,700문항','240문항','12개 주제','10분','Lv.1~100','40단계','강제 전면 광고 없음','시간당 10회','₩1,500','₩25,000','1.0.1','1.1.3','#35094337','AdMob','strings.xml','실제 광고 ID'].filter(p => out.plan.all.indexOf(p) >= 0);
+            out.devHas = ['v1.7.8','v1.7.7','v1.7.6','v1.0.0','1,700문항','240문항','SDK 37','GA4','지난 문제','5판마다','₩1,500'].filter(p => out.devhist.all.indexOf(p) >= 0);
             out.relHas = ['아직 스토어 정식 배포 전','1.0.1','1.1.3','versionCode','1.0.0'].filter(p => out.relhist.all.indexOf(p) >= 0);
             for (const v of ['plan','devhist','relhist']) delete out[v].all;
             return out;
@@ -170,11 +170,11 @@ def main():
         check(docs["plan"]["tocPos"] == "sticky" and docs["plan"]["cols"] == 2 and docs["plan"]["firstOn"] == 0
               and docs["plan"]["chars"] > 3000,
               "초성상식 기획: 좌측 목차(sticky) + 우측 본문 2단 · 첫 항목 활성", {k: docs["plan"][k] for k in ("tocPos","cols","firstOn","chars")})
-        check(len(docs["planHas"]) == 15, "초성상식 기획 본문에 핵심 기획 15개 키워드", docs["planHas"])
-        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 36 and docs["devhist"]["secs"] == 36
-              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.7.7" and docs["devhist"]["badges"][-1] == "v1.0.0",
-              "개발 히스토리: v1.7.7~v1.0.0 버전 36개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
-        check(len(docs["devHas"]) == 10, "개발 히스토리 본문 키워드", docs["devHas"])
+        check(len(docs["planHas"]) == 16, "초성상식 기획 본문에 핵심 기획 16개 키워드", docs["planHas"])
+        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 37 and docs["devhist"]["secs"] == 37
+              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.7.8" and docs["devhist"]["badges"][-1] == "v1.0.0",
+              "개발 히스토리: v1.7.8~v1.0.0 버전 37개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
+        check(len(docs["devHas"]) == 11, "개발 히스토리 본문 키워드", docs["devHas"])
         check(docs["relhist"]["title"] == "릴리즈 히스토리" and docs["relhist"]["toc"] == 3 and docs["relhist"]["secs"] == 3
               and docs["relhist"]["sameIds"] and len(docs["relHas"]) == 5,
               "릴리즈 히스토리: 출시 대기 안내 + 버전 규칙(1.0.1 / 1.1.3 · versionCode +1)", {k: docs["relhist"][k] for k in ("toc","secs")})
@@ -361,21 +361,23 @@ def main():
         _adminjs = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
         _ui = (ROOT / "app/src/main/assets/www/js/ui.js").read_text(encoding="utf-8")
         _sync = (ROOT / "app/src/main/java/com/jclab/choseongquiz/FirebaseSync.kt").read_text(encoding="utf-8")
-        check("banner: true, interstitial: true, rewarded: true, interstitialInterval: 5" in _remote
-              and "abTest: { on: false, everyA: 2, everyB: 4 }" in _remote,
-              "어드민·앱 기본값: 전면 5판마다 · A/B OFF(#8124)")
-        check("interstitialInterval: 5" in _adminjs, "어드민 기본 설정도 전면 5판마다(#8124)")
-        check("id: 'removeads', name: '강제 광고 제거 패스', desc: '5판마다 나오는 전면 광고를 끕니다', krw: 1500" in _store,
-              "상점: 강제 광고 제거 패스 ₩1,500 · 전면만 제거(#8124)")
-        check('krw: 1500, cashOnly: true, badge: "패스"' in _adminjs,
-              "어드민 상점 기본값도 강제 광고 제거 패스 ₩1,500(#8124)")
+        check("banner: true, interstitial: false, rewarded: true, interstitialInterval: 0" in _remote
+              and "abTest: { on: false, everyA: 2, everyB: 4 }" in _remote
+              and "function interstitialInterval() { return 0; }" in _remote,
+              "v1.7.8 앱 기본값: 강제 전면 광고 OFF(interstitial:false · 간격 0) · 배너/보상형 ON(#8513)")
+        check("banner: true, interstitial: false, rewarded: true, interstitialInterval: 0" in _adminjs,
+              "v1.7.8 어드민 기본 설정도 전면 광고 OFF(#8513)")
+        check("id: 'removeads'" not in _store and "id: 'skipallads', name: '올인원 광고 스킵 패스', desc: '보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)', krw: 25000" in _store,
+              "v1.7.8 상점: 강제 광고 제거 패스 제외 · 올인원 스킵 설명 정리(#8513)")
+        check('id: "removeads"' not in _adminjs and 'id: "skipallads", name: "올인원 광고 스킵 패스", desc: "보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)"' in _adminjs,
+              "v1.7.8 어드민 상점 기본값: removeads 제외 · skipallads 추가(#8513)")
         _docs = (ROOT / "admin/js/docs-data.js").read_text(encoding="utf-8")
-        check("export const DOCS_DATA" in _docs and _docs.count('"id": "plan-0') >= 9 and '"version": "v1.7.7"' in _docs,
-              "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.7)")
+        check("export const DOCS_DATA" in _docs and _docs.count('"id": "plan-0') >= 9 and '"version": "v1.7.8"' in _docs,
+              "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.8)")
         _adminhtml = (ROOT / "admin/index.html").read_text(encoding="utf-8")
         check('data-view="plan"' in _adminhtml and 'data-view="devhist"' in _adminhtml and 'data-view="relhist"' in _adminhtml
-              and "admin.css?v=1.7.7" in _adminhtml and "admin.js?v=1.7.7" in _adminhtml,
-              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.7.7")
+              and "admin.css?v=1.7.8" in _adminhtml and "admin.js?v=1.7.8" in _adminhtml,
+              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.7.8")
         # v1.7.7 — 홈 우상단 패스 버튼 이동/단계·보상 배지 · 왼쪽 퀵메뉴 8종 · 하단 타일 제거 · 지도 드래그 보강
         _screens = (ROOT / "app/src/main/assets/www/js/screens.js").read_text(encoding="utf-8")
         _gamecss = (ROOT / "app/src/main/assets/www/css/home-game.css").read_text(encoding="utf-8")
@@ -394,8 +396,15 @@ def main():
         check("퀵메뉴 8종" in _docs and "pass:pvpopen" in _docs and "pass:normalopen" in _docs and "받을 수 있는 보상 개수" in _docs,
               "v1.7.7: 관리자 기획 02절에 퀵메뉴 8종·우상단 패스 버튼 이동/배지 반영(#8014·#8060)")
         check("id: 'skipallads', name: '올인원 광고 스킵 패스'" in _store and "krw: 25000" in _store
-              and "전면 광고 제거 + 보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)" in _store,
-              "상점: 올인원 광고 스킵 패스 ₩25,000 · 10회/1시간 설명(#7951·#7980)")
+              and "보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)" in _store,
+              "상점: 올인원 광고 스킵 패스 ₩25,000 · 시간당 10회 즉시 스킵 설명(#8513)")
+        check("Remote.stat('ad_interstitial'" not in _appjs and "UI.bridge.interstitial" not in _appjs
+              and "AndroidBridge.showInterstitial" not in _ui
+              and "about:removeads" not in _screens and "강제 광고 제거" not in _screens,
+              "v1.7.8: 결과→홈 전면 광고 호출 제거 · UI.bridge.interstitial no-op · 설정의 강제 광고 제거 줄 제거(#8513)")
+        check("강제 전면 광고 없음" in _docs and "보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)" in _docs
+              and "강제 광고 제거 패스 (removeads)" not in _docs.split('"dev":')[0],
+              "v1.7.8: 관리자 기획 07절 강제 전면 광고·₩1,500 패스 제거 · 배너+보상형+₩25,000 스킵 중심(#8014·#8060)")
         check("AD_DAILY_MAX = 50" in _store and "AD_SKIP_MAX = 10" in _store and "AD_SKIP_COOLDOWN_MS = 3600000" in _store,
               "보상형 하루 50회 상한 · 스킵 10회/3,600초 상수(#7980·#7991)")
         check("오늘의 무료 광고 50회를 모두 사용했어요" in _ui and "Store.state.skipAllAds" in _ui,

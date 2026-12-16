@@ -222,7 +222,7 @@ def audit_js():
 JS = audit_js()
 
 
-HOME_NOSCROLL = [(412, 800), (412, 915), (360, 780), (360, 680)]
+HOME_NOSCROLL = [(412, 800), (412, 915), (360, 780), (360, 680), (412, 749)]
 # v1.6.1 #6706 — 왼쪽 1열 6줄 파스텔 크림 카드 48×45(가로 -10·세로 +5), 버튼 사이 세로 간격 8px.
 # 화면 높이에 따라 높이·top 을 함께 줄여 6줄이 보물상자·Lv 배지에 닿지 않게 한다
 # (412×915 45px·Lv 배지와 67px · 412×800 41 · 360×780 39 · 360×680 28).
@@ -230,8 +230,10 @@ HOME_NOSCROLL = [(412, 800), (412, 915), (360, 780), (360, 680)]
 # 나눠 쓰므로 Lv 배지 간격 허용값을 그만큼 낮춘다(실측 412×915 53 · 412×800 27 · 360×780 24 — 겹침 0).
 # v1.7.7 #8433·#8451 — 왼쪽 퀵메뉴 8줄. 버튼 크기(48×45)·글씨(12px)는 화면 높이와 무관하게 그대로 두고,
 # 화면 높이별로 top·버튼 사이 간격만 최소한으로 줄인다(915 gap 3 · 800 gap 2 · 780 gap 2 · 680 gap 1).
-HOME_QUICK = {(412, 915): {"lvl": 50, "hmin": 45, "gmin": 3}, (412, 800): {"lvl": 12, "hmin": 45, "gmin": 2},
-              (360, 780): {"lvl": 5, "hmin": 45, "gmin": 2}, (360, 680): {"lvl": 2, "hmin": 45, "gmin": 1}}
+# v1.7.8 #8581·#8595 — 상점을 상단 HUD 로 옮겨 퀵메뉴 7줄 · Lv 배지 이격 >= 12px · 배너 포함 실기기 뷰포트(412×749) 무스크롤.
+HOME_QUICK = {(412, 915): {"lvl": 30, "hmin": 45, "gmin": 3}, (412, 800): {"lvl": 18, "hmin": 45, "gmin": 2},
+              (412, 749): {"lvl": 12, "hmin": 45, "gmin": 2},
+              (360, 780): {"lvl": 12, "hmin": 45, "gmin": 2}, (360, 680): {"lvl": 12, "hmin": 45, "gmin": 1}}
 
 
 def check_home_noscroll(page):
@@ -270,8 +272,8 @@ def check_home_noscroll(page):
                                      (e) => (e.scrollWidth - e.clientWidth) + (e.scrollHeight - e.clientHeight)) };
         }""")
         qe = HOME_QUICK[(w, h)]
-        check(bool(q) and q["lvl"] >= qe["lvl"] and q["chest"] >= 4 and q["node"] >= 8 and max(q["clip"]) <= 0,
-              "퀵메뉴 %d×%d — Lv 배지 %d·보물상자 %d·노드 %dpx, 글씨 잘림 없음(#6706)"
+        check(bool(q) and q["lvl"] >= qe["lvl"] and q["lvl"] >= 12 and q["chest"] >= 4 and q["node"] >= 8 and max(q["clip"]) <= 0,
+              "퀵메뉴 %d×%d — Lv 배지 이격 %dpx(>=12)·보물상자 %d·노드 %dpx, 글씨 잘림 없음(#6706·#8581)"
               % (w, h, q["lvl"], q["chest"], q["node"]) if q else "퀵메뉴 없음", q)
         check(bool(q) and not q["overlap"], "퀵메뉴 %d×%d — 지도 노드·보물상자·깃대·캐릭터와 겹침 없음(#6706)"
               % (w, h), q and q["overlap"])
@@ -627,15 +629,16 @@ def main():
                 if w == 412:
                     check_banner_heights(page)
 
-                # v1.7.3 #7964 — 홈 지도 좌우 드래그(과거 단계 보기) + 배너 높이 레이아웃
+                # v1.7.3 #7964 — 홈 지도 좌우 드래그(과거 단계 보기) + 배너 높이 레이아웃 · v1.7.8 #8567 방향 반전
                 page.evaluate("""() => { Store.state.dailyStage = 2; Store.state.dailyStageBest = { '1': 12, '2': 10 };
                   Store.state.days = {}; Store.save(); App.go('home', {replace:true}); }""")
                 page.wait_for_timeout(280)
                 dn0 = page.evaluate("() => [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n)")
                 box = page.locator('.gmapwrap').bounding_box()
-                page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5)
+                # 오른쪽으로 밀면(dx>0) 과거 단계 쪽으로
+                page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5)
                 page.mouse.down()
-                page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5, steps=8)
+                page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5, steps=8)
                 page.mouse.up()
                 page.wait_for_timeout(320)
                 dn1 = page.evaluate("""() => {
@@ -646,36 +649,51 @@ def main():
                 }""")
                 check(dn0 == ["2", "3", "4"], "[%d] 홈 지도 기본 노드 2·3·4(#7964)" % w, dn0)
                 check(dn1["ns"] == ["1", "2", "3"] and not dn1["overlap"],
-                      "[%d] 홈 지도 왼쪽 드래그 → 1·2·3 · 퀵메뉴와 겹침 없음(#7964)" % w, dn1)
+                      "[%d] 홈 지도 오른쪽 드래그(dx>0) → 1·2·3 · 퀵메뉴와 겹침 없음(#7964·#8567)" % w, dn1)
                 # v1.7.7 #8475 — touch-action:pan-y · 28px 기준 · 터치 이벤트 폴백 · .gst 위에서는 드래그 시작 안 함
                 ta = page.evaluate("""() => { const cs = getComputedStyle(document.querySelector('.gmapwrap'));
                   return { ta: cs.touchAction, us: cs.userSelect || cs.webkitUserSelect }; }""")
                 check(ta["ta"] == "pan-y" and ta["us"] == "none",
                       "[%d] 지도 touch-action:pan-y · user-select:none(#8475)" % w, ta)
                 cy = box["y"] + box["height"] * 0.5
-                x0 = box["x"] + box["width"] * 0.25
-                page.mouse.move(x0, cy); page.mouse.down(); page.mouse.move(x0 + 32, cy, steps=6); page.mouse.up()
+                x0 = box["x"] + box["width"] * 0.62
+                # 왼쪽으로 밀면(dx<0) 현재 쪽으로 복귀
+                page.mouse.move(x0, cy); page.mouse.down(); page.mouse.move(x0 - 32, cy, steps=6); page.mouse.up()
                 page.wait_for_timeout(300)
                 back = page.evaluate("() => ({ off: App.mapOffset, ns: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) })")
                 check(back["off"] == 0 and back["ns"] == ["2", "3", "4"],
-                      "[%d] 지도 오른쪽 32px 스와이프(28px 기준) → 2·3·4 복귀(#8475)" % w, back)
+                      "[%d] 지도 왼쪽 32px 스와이프(28px 기준 · dx<0) → 2·3·4 복귀(#8475·#8567)" % w, back)
                 tch = page.evaluate("""() => {
                   const el = document.querySelector('.gmapwrap');
                   const r = el.getBoundingClientRect();
-                  const y = r.top + r.height * 0.5, x0 = r.left + r.width * 0.62;
+                  const y = r.top + r.height * 0.5, x0 = r.left + r.width * 0.25;
                   const fire = (type, x) => {
                     const t = new Touch({ identifier: 91, target: el, clientX: x, clientY: y });
                     const end = type === 'touchend';
                     el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true,
                       touches: end ? [] : [t], targetTouches: end ? [] : [t], changedTouches: [t] }));
                   };
-                  fire('touchstart', x0); fire('touchmove', x0 - 20); fire('touchmove', x0 - 50); fire('touchend', x0 - 50);
+                  fire('touchstart', x0); fire('touchmove', x0 + 20); fire('touchmove', x0 + 50); fire('touchend', x0 + 50);
                   return null;
                 }""")
                 page.wait_for_timeout(280)
                 tch1 = page.evaluate("() => ({ off: App.mapOffset, ns: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) })")
                 check(tch1["off"] == 1 and tch1["ns"] == ["1", "2", "3"],
-                      "[%d] 터치 이벤트 폴백으로 지도 왼쪽 스와이프 → 1·2·3(#8475)" % w, tch1)
+                      "[%d] 터치 이벤트 폴백으로 지도 오른쪽 스와이프 → 1·2·3(#8475·#8567)" % w, tch1)
+                # v1.7.8 #8567 — 오른쪽으로 한 번 더 밀면 1단계가 지도 가운데(POS[1])까지 온다
+                page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5)
+                page.mouse.down()
+                page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5, steps=8)
+                page.mouse.up()
+                page.wait_for_timeout(320)
+                dn1b = page.evaluate("""() => {
+                  const nodes = [].map.call(document.querySelectorAll('.gnode'), (e) => { const r = e.getBoundingClientRect(); return { n: e.dataset.n, l: r.left, r: r.right, t: r.top, b: r.bottom, left: e.style.left }; });
+                  const q = document.querySelector('.gquick').getBoundingClientRect();
+                  const hit = (a, b) => !(a.r <= b.left || a.l >= b.right || a.b <= b.top || a.t >= b.bottom);
+                  return { ns: nodes.map(x => x.n), left1: (nodes.filter(x => x.n === '1')[0] || {}).left || '', overlap: nodes.filter(x => hit(x, q)).map(x => x.n), off: App.mapOffset };
+                }""")
+                check(dn1b["ns"] == ["1", "2"] and dn1b["off"] == 2 and dn1b["left1"] == "47%" and not dn1b["overlap"],
+                      "[%d] 지도 오른쪽 드래그 한 번 더 → 1단계가 지도 가운데(POS[1])까지 · 빈 노드 없음 · 겹침 없음(#8567)" % w, dn1b)
                 review(page, "home-drag", "[%d] 홈·지도 드래그(과거 단계)" % w)
                 page.click('.gnode[data-n="1"]')
                 page.wait_for_timeout(300)

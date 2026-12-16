@@ -26,8 +26,8 @@ var Remote = (function () {
   var state = {
     loaded: false,
     ads: {
-      /* v1.7.4 #8124 — 강제 전면 광고는 5판마다 기본 1회(어드민에서 끌 수 있다) */
-      banner: true, interstitial: true, rewarded: true, interstitialInterval: 5,
+      /* v1.7.8 #8513 — 강제 전면 광고 완전 제거(배너·보상형 유지). 간격 0 = 노출 없음 */
+      banner: true, interstitial: false, rewarded: true, interstitialInterval: 0,
       bannerUnitId: '', interstitialUnitId: '', rewardedUnitId: ''
     },
     hints: { dailyRewardCount: 5, rewardPerAd: 1 },
@@ -59,9 +59,12 @@ var Remote = (function () {
     if (!cfg || typeof cfg !== 'object') return;
     var ads = cfg.ads || {};
     state.ads.banner = bool(ads.banner, state.ads.banner);
-    state.ads.interstitial = bool(ads.interstitial, state.ads.interstitial);
     state.ads.rewarded = bool(ads.rewarded, state.ads.rewarded);
-    state.ads.interstitialInterval = Math.max(0, num(ads.interstitialInterval, state.ads.interstitialInterval));
+    /* v1.7.8 #8513 — 강제 전면 광고 완전 OFF.
+       예전 Firestore 기본값(interstitial:true · interstitialInterval:5, 4, 2 등)이
+       저장된 채로 남아 있어도 항상 꺼진 값으로 읽는다(마이그레이션). */
+    state.ads.interstitial = false;
+    state.ads.interstitialInterval = 0;
     state.ads.bannerUnitId = str(ads.bannerUnitId, state.ads.bannerUnitId);
     state.ads.interstitialUnitId = str(ads.interstitialUnitId, state.ads.interstitialUnitId);
     state.ads.rewardedUnitId = str(ads.rewardedUnitId, state.ads.rewardedUnitId);
@@ -116,19 +119,8 @@ var Remote = (function () {
     state.flags.abTest.on = bool(ab.on, state.flags.abTest.on);
     state.flags.abTest.everyA = Math.max(0, num(ab.everyA, state.flags.abTest.everyA));
     state.flags.abTest.everyB = Math.max(0, num(ab.everyB, state.flags.abTest.everyB));
-    /* v1.7.3 #7951 — 예전 어드민 기본값(전면 2판마다 · A/B 2/4)이 저장된 채로 남아 있으면
-       새 기본값(5판마다 · A/B 끔)으로 읽는다. 어드민에서 다른 값을 저장하면 그대로 따른다. */
-    if (state.ads.interstitial !== false && state.ads.interstitialInterval === 2 &&
-        state.flags.abTest.on && state.flags.abTest.everyA === 2 && state.flags.abTest.everyB === 4) {
-      state.flags.abTest.on = false;
-      state.ads.interstitialInterval = 5;
-    }
-    /* v1.7.4 #8124 — v1.7.3 어드민 기본값(전면 4판마다 · A/B 끔 · A/B 값 2/4)이 저장된 채로 남아 있으면
-       새 기본값(5판마다)으로 읽는다. */
-    if (state.ads.interstitial !== false && state.ads.interstitialInterval === 4 &&
-        !state.flags.abTest.on && state.flags.abTest.everyA === 2 && state.flags.abTest.everyB === 4) {
-      state.ads.interstitialInterval = 5;
-    }
+    /* v1.7.8 #8513 — 전면 광고 A/B는 강제 전면 광고와 함께 폐지. 저장값은 호환용으로만 읽는다. */
+    state.flags.abTest.on = false;
 
     state.loaded = true;
   }
@@ -169,12 +161,8 @@ var Remote = (function () {
     }
     return b;
   }
-  /** 전면 광고 노출 간격 — A/B 테스트가 켜져 있으면 버킷별 값 */
-  function interstitialInterval() {
-    var ab = state.flags.abTest;
-    if (ab && ab.on) return bucket() === 'A' ? ab.everyA : ab.everyB;
-    return state.ads.interstitialInterval;
-  }
+  /** 전면 광고 노출 간격 — v1.7.8 #8513 강제 전면 광고 제거로 항상 0(노출 안 함) */
+  function interstitialInterval() { return 0; }
   function abInfo() {
     return { bucket: bucket(), on: !!state.flags.abTest.on, everyA: state.flags.abTest.everyA, everyB: state.flags.abTest.everyB, interval: interstitialInterval() };
   }
