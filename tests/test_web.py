@@ -413,6 +413,8 @@ def main():
             print("\n[Q02-c] 홈 지도 노드 → 레벨별 게임 (#6262)")
             page.click('.gnode.now', force=True)
             page.wait_for_timeout(450)
+            page.click('[data-act="booster:pick"][data-k="none"]')
+            page.wait_for_timeout(280)
             nodeS = page.evaluate("""() => {
               const s = Session.get();
               if (!s) return null;
@@ -471,6 +473,8 @@ def main():
             # #5877 — 주제를 누르면 바로 그 주제 단계 게임이 시작된다
             page.click('[data-act="mode:catstart"][data-cat="역사"]')
             page.wait_for_timeout(420)
+            page.click('[data-act="booster:pick"][data-k="none"]')
+            page.wait_for_timeout(280)
             started = page.evaluate("""() => { const s = Session.get();
               return s ? { kind: s.kind, cat: s.cat, n: s.items.length } : null; }""")
             check(bool(started) and started["kind"] == "stage" and started["cat"] == "역사" and started["n"] == 12,
@@ -483,6 +487,8 @@ def main():
             print("\n[Q03] 초성 풀이")
             page.click('[data-act="daily:start"]')
             page.wait_for_timeout(300)
+            page.click('[data-act="booster:pick"][data-k="none"]')
+            page.wait_for_timeout(280)
             s = state(page)
             check(s is not None, "세션이 열렸다")
             check(s["modes"][4] == "choice" and s["modes"][8] == "choice", "세트 5·9번 칸은 4지선다", s["modes"])
@@ -538,6 +544,8 @@ def main():
                 page.wait_for_timeout(240)
                 page.click('[data-act="daily:start"]')
                 page.wait_for_timeout(320)
+                page.click('[data-act="booster:pick"][data-k="none"]')
+                page.wait_for_timeout(280)
 
             page.click('[data-act="q:hint"]')
             page.wait_for_timeout(300)
@@ -689,6 +697,8 @@ def main():
                 page.screenshot(path=str(SHOTS / "v14-12-topics.png"))
             page.click('[data-act="stage:play"][data-cat="역사"][data-n="1"]')
             page.wait_for_timeout(300)
+            page.click('[data-act="booster:pick"][data-k="none"]')
+            page.wait_for_timeout(280)
             check(state(page) is not None, "스테이지 세션 시작")
             dfs = page.evaluate("() => Session.get().items.map(q => q.difficulty)")
             check(all(d <= 3 for d in dfs), "Lv.1 은 어려운 문항(4~5)을 내지 않는다", dfs)
@@ -1266,6 +1276,8 @@ def main():
             page.wait_for_timeout(300)
             page.click('[data-act="stage:play"][data-cat="역사"][data-n="1"]')
             page.wait_for_timeout(350)
+            page.click('[data-act="booster:pick"][data-k="none"]')
+            page.wait_for_timeout(280)
             told = state(page)["len"]
             page.click('[data-act="q:hint"]')
             page.wait_for_timeout(300)
@@ -1330,21 +1342,47 @@ def main():
             page.wait_for_timeout(300)
             page.evaluate("() => { Remote.applyConfig({ version: { min: '', latest: '' }, notice: { on: false } }); }")
 
-            print("\n[Q12] 지난 문제·점검 모드")
+            print("\n[Q12] 지난 문제·점검 모드 (v1.7.3 #7827)")
             page.evaluate("""() => {
-              Store.state.first = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -20));
+              UI.closeSheet(true);
+              Store.state.dailyStage = 2;
+              Store.state.dailyStageBest = { '1': 12, '2': 9 };
+              Store.state.stages = { '역사:1': { best: 10, correct: 10, done: true, at: UI.date.today() } };
               Store.save();
+              App.go('home', {replace:true});
             }""")
-            page.evaluate("() => UI.sheet(Screens.archiveSheet())")
             page.wait_for_timeout(300)
+            check("풀었던 단계 다시 풀기" in page.inner_text('.gpastrow'), "홈 지난 문제 부제 '풀었던 단계 다시 풀기'(#7827)", page.inner_text('.gpastrow'))
+            page.click('[data-act="archive:sheet"]')
+            page.wait_for_timeout(350)
             check(page.is_visible(".sheet"), "지난 문제 시트")
-            check(page.locator(".cd").count() >= 28, "달력 날짜 칸", page.locator(".cd").count())
-            check("최근 3일은 무료" in page.inner_text(".sheet"), "무료 구간 안내")
-            free = page.evaluate("""() => {
-              const y = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -1));
-              return !!document.querySelector('.cd[data-date="' + y + '"].free:not([disabled])');
-            }""")
-            check(free, "어제 칸이 무료 구간으로 열린다")
+            check(page.locator(".cd").count() == 0, "지난 문제에 달력 없음(단계 카드 목록)(#7827)", page.locator(".cd").count())
+            cards = page.evaluate("""() => [].map.call(document.querySelectorAll('.pst-card'), (e) => ({
+              n: e.getAttribute('data-n'), act: e.getAttribute('data-act'), cat: e.getAttribute('data-cat'),
+              txt: e.innerText.replace(/\s+/g, ' ').trim(),
+              stars: e.querySelectorAll('.pst-stars b.on').length,
+              off: e.querySelectorAll('.pst-stars b.off').length }))""")
+            check(len(cards) >= 3, "풀었던 단계 카드(단계별 2 + 주제별 1)(#7827)", cards)
+            c1 = [c for c in cards if c["act"] == "stage:replay" and c["n"] == "1"]
+            c2 = [c for c in cards if c["act"] == "stage:replay" and c["n"] == "2"]
+            ct = [c for c in cards if c["act"] == "stage:replaytopic" and c["cat"] == "역사"]
+            check(bool(c1) and "1단계" in c1[0]["txt"] and "12" in c1[0]["txt"] and c1[0]["stars"] == 3 and c1[0]["off"] == 0,
+                  "1단계 카드: 최고 12/12 · 별 3개(#7827)", c1)
+            check(bool(c2) and "2단계" in c2[0]["txt"] and "9" in c2[0]["txt"] and c2[0]["stars"] == 0 and c2[0]["off"] == 3,
+                  "2단계 카드: 최고 9/12 · 별 0개(#7827)", c2)
+            check(bool(ct) and "역사 1단계" in ct[0]["txt"] and ct[0]["stars"] == 1, "주제별 단계 카드(#7827)", ct)
+            page.click('.pst-card[data-act="stage:replay"][data-n="1"]')
+            page.wait_for_timeout(500)
+            rep = page.evaluate("""() => { const s = Session.get(); return s ? { kind: s.kind, stage: s.stage, n: s.items.length, scr: App.screen } : null; }""")
+            check(bool(rep) and rep["kind"] == "daily" and rep["stage"] == 1 and rep["n"] == 12 and rep["scr"] == "quiz",
+                  "단계 카드를 누르면 그 단계를 바로 다시 푼다(#7827)", rep)
+            page.evaluate("() => { Session.clear(); App.state.stack = []; App.go('home', {replace:true}); }")
+            page.wait_for_timeout(260)
+            page.evaluate("""() => { Store.state.dailyStage = 0; Store.state.dailyStageBest = {}; Store.state.stages = {}; Store.save(); UI.sheet(Screens.archiveSheet()); }""")
+            page.wait_for_timeout(300)
+            empty = page.inner_text(".sheet")
+            check("아직 풀었던 단계가 없어요" in empty and page.is_visible('[data-act="stage:replay"][data-n="1"]'),
+                  "푼 단계가 없으면 안내 + 1단계 도전 버튼(#7827)", empty[:120])
             page.evaluate("() => UI.closeSheet(true)")
             page.wait_for_timeout(220)
 
@@ -1430,12 +1468,16 @@ def main():
             }""")
             check(nodes == ["1", "2", "3"], "지도 노드 1·2·3 (완료·현재·다음)", nodes)
             page.evaluate("""() => { document.querySelector('.gnode[data-n="1"]').click(); }""")
+            page.wait_for_timeout(300)
+            page.click('[data-act="booster:pick"][data-k="none"]')
             page.wait_for_timeout(400)
             lv1 = page.evaluate("() => { const s = Session.get(); return s ? { stage: s.stage, kind: s.kind } : null; }")
             check(bool(lv1) and lv1["stage"] == 1 and lv1["kind"] == "daily", "1번 노드 → 1레벨 레벨별 게임", lv1)
             page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
             page.wait_for_timeout(240)
             page.evaluate("""() => { document.querySelector('.gnode[data-n="3"]').click(); }""")
+            page.wait_for_timeout(300)
+            page.click('[data-act="booster:pick"][data-k="none"]')
             page.wait_for_timeout(400)
             lv3 = page.evaluate("() => { const s = Session.get(); return s ? { stage: s.stage } : null; }")
             check(bool(lv3) and lv3["stage"] == 3, "3번 노드 → 3레벨 레벨별 게임", lv3)
@@ -1454,6 +1496,8 @@ def main():
             }""")
             page.wait_for_timeout(340)
             page.evaluate("""() => { document.querySelector('.gnode[data-n="3"]').click(); }""")
+            page.wait_for_timeout(300)
+            page.click('[data-act="booster:pick"][data-k="none"]')
             page.wait_for_timeout(400)
             hd3 = page.evaluate("""() => { const s = Session.get();
               const b = document.querySelector('.qz-me b');
@@ -1465,6 +1509,8 @@ def main():
             page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
             page.wait_for_timeout(320)
             page.evaluate("""() => { document.querySelector('.gnode[data-n="1"]').click(); }""")
+            page.wait_for_timeout(300)
+            page.click('[data-act="booster:pick"][data-k="none"]')
             page.wait_for_timeout(400)
             hd1 = page.evaluate("""() => { const s = Session.get();
               const b = document.querySelector('.qz-me b');
@@ -1654,16 +1700,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.7.2", "APP_VERSION 1.7.2", pv)
-            check(pv["tag"] == "1.7.2", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.7.2", pv)
+            check(pv["ver"] == "1.7.3", "APP_VERSION 1.7.3", pv)
+            check(pv["tag"] == "1.7.3", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.7.3", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.7.2" in html and "APP_VERSION_TAG = '1.7.2'" in html,
-                      "프리페치 자산·태그 쿼리 1.7.2 — %s" % rel)
+                check("prefetch.js?v=1.7.3" in html and "APP_VERSION_TAG = '1.7.3'" in html,
+                      "프리페치 자산·태그 쿼리 1.7.3 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {
@@ -1691,6 +1737,8 @@ def main():
             check("10" in pre["nodes"], "지도에 다음 10단계 노드 표시", pre["nodes"])
             page.wait_for_timeout(120)
             page.evaluate("""() => { const n = document.querySelector('.gnode[data-n="10"]'); if (n) n.click(); }""")
+            page.wait_for_timeout(250)
+            page.click('[data-act="booster:pick"][data-k="none"]')
             page.wait_for_timeout(120)
             at10 = page.evaluate("""async () => {
               const s = Session.get();
@@ -1737,6 +1785,375 @@ def main():
               Session.clear(); UI.closeSheet(true); App.go('home', {replace: true});
             }""")
             page.wait_for_timeout(200)
+
+            # ── v1.7.3 통합 회귀 검사 ────────────────────────────────
+            print("\n[Q17] v1.7.3 지난문제·전화면배너·보상형광고·7917·7951·7964·7980·7991")
+            page.evaluate("""() => {
+              UI.closeSheet(true); Session.clear(); App.state.stack = [];
+              App.go('home', {replace:true});
+            }""")
+            page.wait_for_timeout(260)
+            rd = page.evaluate("() => ({ i: Remote.state.ads.interstitial, iv: Remote.state.ads.interstitialInterval, on: Remote.interstitialInterval(), ab: Remote.state.flags.abTest.on, banner: Remote.adsOn('banner') })")
+            check(rd["i"] is True and rd["iv"] == 4 and rd["on"] == 4 and rd["ab"] is False and rd["banner"] is True,
+                  "전면 광고 기본값: 4판마다 · abTest OFF · 배너 ON(#7951)", rd)
+
+            # 4판마다 전면 광고 · 전면 제거 패스 · 올인원 스킵 패스
+            inter = page.evaluate("""() => {
+              window.__ic = 0;
+              if (!window.__origInter) window.__origInter = UI.bridge.interstitial;
+              UI.bridge.interstitial = function (done) { window.__ic++; if (done) done(); };
+              function fakeHome() {
+                let b = document.getElementById('__fakeHome');
+                if (!b) { b = document.createElement('button'); b.id = '__fakeHome'; b.setAttribute('data-act', 'result:home'); b.style.display = 'none'; document.body.appendChild(b); }
+                b.click();
+              }
+              const out = {};
+              const save = (o) => { Store.state.plays = o.plays; Store.state.removeAds = !!o.rm; Store.state.skipAllAds = !!o.sk; Store.save(); };
+              save({ plays: 3 }); window.__ic = 0; fakeHome(); out.p3 = window.__ic;
+              save({ plays: 4 }); window.__ic = 0; fakeHome(); out.p4 = window.__ic;
+              save({ plays: 8 }); window.__ic = 0; fakeHome(); out.p8 = window.__ic;
+              save({ plays: 4, rm: true }); window.__ic = 0; fakeHome(); out.rm4 = window.__ic;
+              save({ plays: 4, sk: true }); window.__ic = 0; fakeHome(); out.sk4 = window.__ic;
+              save({ plays: 0 });
+              UI.bridge.interstitial = window.__origInter;
+              return out;
+            }""")
+            check(inter["p3"] == 0 and inter["p4"] == 1 and inter["p8"] == 1 and inter["rm4"] == 0 and inter["sk4"] == 0,
+                  "전면 광고 4판마다 1회 · 강제 제거/올인원 패스는 전면 OFF(#7951)", inter)
+
+            # 상점 상품명·가격·설명
+            shop_products = page.evaluate("""() => {
+              const m = {}; Store.shopItems().forEach(p => { m[p.id] = p; });
+              return { rm: m.removeads, sk: m.skipallads, speed: m.chestspeed, auto: m.chestauto7 };
+            }""")
+            check(shop_products["rm"]["name"] == "강제 광고 제거 패스" and shop_products["rm"]["krw"] == 2900
+                  and "4판마다" in shop_products["rm"]["desc"] and shop_products["rm"].get("cashOnly") is True,
+                  "강제 광고 제거 패스 ₩2,900 · '4판마다 나오는 전면 광고를 끕니다'(#7951)", shop_products["rm"])
+            check(shop_products["sk"]["name"] == "올인원 광고 스킵 패스" and shop_products["sk"]["krw"] == 25000
+                  and "10회" in shop_products["sk"]["desc"] and "1시간" in shop_products["sk"]["desc"],
+                  "올인원 광고 스킵 패스 ₩25,000 · 시간당 10회 즉시 스킵 설명(#7980)", shop_products["sk"])
+            check(bool(shop_products["speed"]) and shop_products["speed"]["coin"] == 400 and shop_products["speed"]["item"] == "chestspeed",
+                  "상점 보물상자 시간 가속권(#7917)", shop_products["speed"])
+            check(bool(shop_products["auto"]) and shop_products["auto"]["coin"] == 1200 and shop_products["auto"]["krw"] == 1900,
+                  "상점 보물상자 자동 열기 7일(#7917)", shop_products["auto"])
+            icons = page.evaluate("""() => {
+              const s = ItemIcon.pic('chestspeed', 40), a = ItemIcon.pic('chestauto', 40);
+              return { s: s.indexOf('<svg') >= 0 && s !== ItemIcon.pic('chest', 40), a: a.indexOf('<svg') >= 0 && a !== s,
+                       ts: ItemIcon.tone('chestspeed'), ta: ItemIcon.tone('chestauto') };
+            }""")
+            check(icons["s"] and icons["a"], "상자 가속·자동 열기 전용 SVG 아이콘(#7917)", icons)
+
+            # 구매: removeads → 전면만 OFF, skipallads → skipAllAds
+            buys = page.evaluate("""() => {
+              Store.state.removeAds = false; Store.state.skipAllAds = false; Store.state.coins = 0; Store.save();
+              const r1 = Store.buyProduct('removeads', 'krw');
+              const a = { ok: r1.ok, rm: Store.state.removeAds, sk: Store.state.skipAllAds };
+              const r2 = Store.buyProduct('skipallads', 'krw');
+              const b = { ok: r2.ok, krw: r2.krw, rm: Store.state.removeAds, sk: Store.state.skipAllAds, skip: Store.adSkipState() };
+              return { a: a, b: b };
+            }""")
+            check(buys["a"]["ok"] and buys["a"]["rm"] is True and buys["a"]["sk"] is False,
+                  "강제 광고 제거 패스 구매 → 전면만 OFF(#7951)", buys["a"])
+            check(buys["b"]["ok"] and buys["b"]["krw"] == 25000 and buys["b"]["sk"] is True and buys["b"]["skip"]["left"] == 10,
+                  "올인원 광고 스킵 패스 구매 ₩25,000 → skipAllAds · 스킵 10회 충전(#7951·#7980)", buys["b"])
+
+            # 올인원 스킵: 10회 즉시 스킵 → 1시간 쿨다운 → 일반 보상형 광고 폴백
+            skiprun = page.evaluate("""() => {
+              Store.state.skipAllAds = true; Store.state.adSkip = { left: 10, cooldownUntil: 0 };
+              Store.state.adDaily = { date: UI.date.today(), count: 0 }; Store.save();
+              UI.closeSheet(true);
+              const out = { oks: [], sheets: [] };
+              for (let i = 0; i < 10; i++) {
+                let got = null;
+                UI.bridge.rewarded('skip' + i, (ok) => { got = ok; });
+                out.oks.push(got);
+                out.sheets.push(!!document.querySelector('#layer.on .sheet'));
+              }
+              out.skipAfter10 = Store.adSkipState();
+              out.dailyAfter10 = Store.adDailyState();
+              window.__fb = null;
+              UI.bridge.rewarded('fallback', (ok) => { window.__fb = ok; });
+              out.sheetOnFallback = !!(document.querySelector('#layer.on .sheet'));
+              out.grantBtn = !!document.querySelector('[data-act="ad:grant"]');
+              return out;
+            }""")
+            check(all(x is True for x in skiprun["oks"]) and all(x is False for x in skiprun["sheets"]),
+                  "올인원 스킵: 보상형 10회 광고 없이 즉시 보상(#7980)", skiprun["oks"])
+            check(skiprun["skipAfter10"]["left"] == 0 and skiprun["skipAfter10"]["canSkip"] is False
+                  and 3500 <= skiprun["skipAfter10"]["cooldownLeft"] <= 3600,
+                  "10회 스킵 후 1시간(3,600초) 쿨다운 진입(#7980)", skiprun["skipAfter10"])
+            check(skiprun["dailyAfter10"]["count"] == 10, "무료 스킵도 하루 50회에 합산(#7991)", skiprun["dailyAfter10"])
+            check(skiprun["sheetOnFallback"] and skiprun["grantBtn"], "쿨다운 중에는 일반 보상형 광고로 폴백(#7980)", skiprun)
+            page.click('[data-act="ad:grant"]')
+            page.wait_for_timeout(250)
+            fb = page.evaluate("() => ({ ok: window.__fb, daily: Store.adDailyState(), skip: Store.adSkipState() })")
+            check(fb["ok"] is True and fb["daily"]["count"] == 11 and fb["skip"]["left"] == 0,
+                  "쿨다운 중 일반 광고 시청 성공 → 보상 지급·하루 횟수 증가(#7980)", fb)
+            page.evaluate("() => UI.closeSheet(true)")
+
+            # 하루 50회 상한
+            cap = page.evaluate("""() => {
+              Store.state.adDaily = { date: UI.date.today(), count: 50 }; Store.save();
+              window.__cap = 'unset';
+              UI.bridge.rewarded('cap', (ok) => { window.__cap = ok; });
+              return { sheet: !!document.querySelector('#layer.on .sheet') };
+            }""")
+            page.wait_for_timeout(120)
+            cap_r = page.evaluate("() => ({ r: window.__cap, daily: Store.adDailyState() })")
+            toast_txt = page.inner_text('#toasts') if page.locator('#toasts').count() else ''
+            check(cap_r["r"] is False and cap["sheet"] is False and "50회" in toast_txt and "내일" in toast_txt,
+                  "보상형 광고 하루 50회 상한: 호출 없이 안내(#7991)", {"cap": cap_r, "toast": toast_txt[:80]})
+            page.evaluate("() => { Store.state.adDaily = { date: UI.date.today(), count: 0 }; Store.state.skipAllAds = false; Store.state.removeAds = false; Store.save(); }")
+
+            # 상점 일일 무료 보상 3회
+            page.evaluate("""() => {
+              UI.closeSheet(true); Store.state.coins = 0; Store.state.shopAdDate = ''; Store.state.shopAdUsed = 0;
+              Store.state.chars = {}; Store.state.shards = {}; Store.save(); App.go('shop', {replace:true});
+            }""")
+            page.wait_for_timeout(300)
+            check(page.is_visible('[data-act="shop:adfree"]') and "광고 보고 무료 보상 받기" in page.inner_text('.shop-adfree')
+                  and "0 / 3" in page.inner_text('.shop-adfree'), "상점 맨 위 일일 무료 보상 배너(하루 3회)", page.inner_text('.shop-adfree'))
+            for i in range(3):
+                page.click('[data-act="shop:adfree"]')
+                page.wait_for_timeout(180)
+                page.click('[data-act="ad:grant"]')
+                page.wait_for_timeout(260)
+            sf = page.evaluate("""() => ({ coins: Store.coins(), st: Store.shopAdState(), done: !!document.querySelector('.shop-adfree.done'),
+              btn: !!document.querySelector('[data-act=\"shop:adfree\"]'), txt: document.querySelector('.shop-adfree').innerText })""")
+            check(sf["coins"] == 240 and sf["st"]["used"] == 3 and sf["st"]["left"] == 0 and sf["done"] and not sf["btn"],
+                  "상점 무료 보상 3회: 코인 +80×3 · 랜덤 조각 · 4번째는 완료 표시(#7851)", sf)
+            page.evaluate("() => { Store.state.coins = 0; Store.save(); }")
+            page.evaluate("() => Store.buyProduct('chestspeed', 'coin')") if False else None
+            # 출석 2배 + 연속 출석 복구 + 퀵메뉴 배지
+            page.evaluate("""() => {
+              UI.closeSheet(true);
+              const t = UI.date.today();
+              const y1 = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(t), -1));
+              const y3 = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(t), -3));
+              Store.state.coins = 0; Store.state.attDate = y1; Store.state.attDay = 3; Store.state.attAdDate = '';
+              Store.state.adDaily = { date: t, count: 0 };
+              Store.state.streak = { count: 5, best: 5, last: y3 };
+              Store.state.items.shield = 0; Store.state.items.remove = 0; Store.save();
+              App.go('home', {replace:true});
+            }""")
+            page.wait_for_timeout(280)
+            ab = page.evaluate("() => { const b = document.querySelector('[data-act=\"att:open\"] .gqbadge'); return b ? b.innerText : null; }")
+            check(ab == "1", "홈 출석보상 배지: 오늘 받을 보상 개수 1(#7917)", ab)
+            page.click('[data-act="att:open"]'); page.wait_for_timeout(280)
+            check(page.is_visible('[data-act="att:claimad"]') and page.is_visible('[data-act="att:restore"]'),
+                  "출석 시트: 광고 보고 2배 받기 + 연속 기록 이어가기 버튼(#7917)", page.inner_text('.sheet')[:120])
+            page.click('[data-act="att:claimad"]'); page.wait_for_timeout(180); page.click('[data-act="ad:grant"]'); page.wait_for_timeout(320)
+            att2 = page.evaluate("() => ({ coins: Store.coins(), items: Store.itemCount('remove'), claimed: Store.attendanceState().claimed, adUsed: Store.attendanceAdUsed(), streak: Store.streak() })")
+            check(att2["items"] == 2 and att2["claimed"] is True and att2["adUsed"] is True,
+                  "출석 보상 2배: Day4 오답 절반 제거권 1 → 2개(#7851)", att2)
+            page.evaluate("() => UI.closeSheet(true)"); page.wait_for_timeout(150)
+            page.evaluate("() => App.go('home', {replace:true})"); page.wait_for_timeout(200)
+            ab2 = page.evaluate("() => document.querySelector('[data-act=\"att:open\"] .gqbadge') ? document.querySelector('[data-act=\"att:open\"] .gqbadge').innerText : null")
+            check(ab2 is None, "출석 받은 뒤 홈 배지 사라짐(#7917)", ab2)
+            # 연속 출석 복구
+            page.evaluate("""() => { const t = UI.date.today();
+              Store.state.attDate = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(t), -3)); Store.state.attDay = 5;
+              Store.state.streak = { count: 5, best: 5, last: UI.date.keyOf(UI.date.addDays(UI.date.parseKey(t), -3)) };
+              Store.save(); UI.sheet(Screens.attendanceSheet()); }""")
+            page.wait_for_timeout(250)
+            sb = page.evaluate("() => ({ live: Store.streak(), rs: Store.streakRestoreState() })")
+            check(sb["live"] == 0 and sb["rs"]["available"] is True and sb["rs"]["count"] == 5,
+                  "하루 이상 빠지면 연속 출석 끊김 → 복구 가능(#7917)", sb)
+            page.click('[data-act="att:restore"]'); page.wait_for_timeout(180); page.click('[data-act="ad:grant"]'); page.wait_for_timeout(400)
+            sr = page.evaluate("""() => ({ live: Store.streak(), rs: Store.streakRestoreState(), next: Store.attendanceState().nextDay,
+              sheet: !!document.querySelector('#layer.on .sheet') })""")
+            check(sr["live"] == 5 and sr["rs"]["available"] is False and sr["next"] == 6 and sr["sheet"],
+                  "광고 보고 연속 기록 이어가기: 5일 유지 · 오늘 출석 Day6(#7917)", sr)
+            page.evaluate("() => UI.closeSheet(true)"); page.wait_for_timeout(150)
+
+            # 홈 상단 트로피·패스 포인트
+            page.evaluate("""() => { Store.state.trophies = 7; Store.state.wins = 2; Store.state.stages = { '역사:1': { done: true, best: 12, correct: 12 } };
+              Store.state.passSeason = ''; Store.state.passPts = 0; Store.save(); App.go('home', {replace:true}); }""")
+            page.wait_for_timeout(300)
+            gs = page.evaluate("""() => {
+              const t = document.querySelector('.gstats .gst.tr b'), p = document.querySelector('.gstats .gst.pp b');
+              const map = document.querySelector('.gmapwrap').getBoundingClientRect();
+              const q = document.querySelector('.gquick').getBoundingClientRect();
+              const g = document.querySelector('.gstats').getBoundingClientRect();
+              return { tr: t ? t.innerText : null, pp: p ? p.innerText : null, wantTr: Store.trophyCount(), wantPp: Store.passState().pts,
+                       overlapQuick: !(g.left >= q.right || g.right <= q.left || g.bottom <= q.top || g.top >= q.bottom), inside: g.right <= map.right + 1 };
+            }""")
+            check(gs["tr"] == f'{gs["wantTr"]:,}' and gs["pp"] == f'{gs["wantPp"]:,}' and not gs["overlapQuick"] and gs["inside"],
+                  "홈 상단 트로피·패스 포인트 표시 · 퀵메뉴와 겹침 없음(#7917)", gs)
+
+            # 홈 지도 좌우 드래그(#7964)
+            page.evaluate("""() => { Store.state.dailyStage = 2; Store.state.dailyStageBest = { '1': 12, '2': 10 };
+              Store.state.days = {}; Store.save(); App.go('home', {replace:true}); }""")
+            page.wait_for_timeout(280)
+            nd0 = page.evaluate("() => [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n)")
+            box = page.locator('.gmapwrap').bounding_box()
+            page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5)
+            page.mouse.down()
+            page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5, steps=8)
+            page.mouse.up()
+            page.wait_for_timeout(320)
+            nd1 = page.evaluate("() => ({ nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n), off: App.mapOffset })")
+            page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5)
+            page.mouse.down()
+            page.mouse.move(box["x"] + box["width"] * 0.68, box["y"] + box["height"] * 0.5, steps=8)
+            page.mouse.up()
+            page.wait_for_timeout(320)
+            nd2 = page.evaluate("() => ({ nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n), off: App.mapOffset })")
+            check(nd0 == ["2", "3", "4"], "홈 지도 기본 노드: 현재 도전 단계 가운데(2·3·4)(#7964)", nd0)
+            check(nd1["nodes"] == ["1", "2", "3"] and nd1["off"] == 1, "지도 왼쪽 드래그 → 과거 단계 1·2·3(#7964)", nd1)
+            check(nd2["nodes"] == ["2", "3", "4"] and nd2["off"] == 0, "지도 오른쪽 드래그 → 2·3·4 복귀(#7964)", nd2)
+            # 지도 왼쪽 드래그 후 1단계(클리어) 탭 → 그 단계 시작
+            page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5)
+            page.mouse.down(); page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5, steps=8); page.mouse.up()
+            page.wait_for_timeout(380)
+            page.click('.gnode[data-n="1"]'); page.wait_for_timeout(300)
+            check(page.is_visible('[data-act="booster:pick"]'), "지도 노드 탭 → 부스터 선택(#7964·#7917)")
+            page.click('[data-act="booster:pick"][data-k="none"]'); page.wait_for_timeout(400)
+            nd3 = page.evaluate("() => { const s = Session.get(); return s ? { kind: s.kind, stage: s.stage, n: s.items.length } : null; }")
+            check(bool(nd3) and nd3["kind"] == "daily" and nd3["stage"] == 1 and nd3["n"] == 12,
+                  "지도에서 과거 1단계 노드 탭 → 1단계 다시 풀기(#7964)", nd3)
+            page.evaluate("() => { Session.clear(); App.state.stack = []; App.go('home', {replace:true}); }")
+            page.wait_for_timeout(240)
+
+            # 시작 전 부스터 2종(#7917)
+            page.evaluate("""() => { Store.state.dailyStage = 1; Store.state.dailyStageBest = { '1': 9 }; Store.state.days = {};
+              Store.state.xp = 0; Store.save(); App.go('home', {replace:true}); App.render(); }""")
+            page.wait_for_timeout(260)
+            page.evaluate("() => { document.querySelector('.gnode[data-n=\"2\"]').click(); }"); page.wait_for_timeout(300)
+            bs = page.inner_text('.sheet')
+            check("이번 판 시간 +10초" in bs and "이번 판 음절 힌트 5개" in bs and page.is_visible('[data-act="booster:pick"][data-k="none"]'),
+                  "시작 전 부스터 시트: 시간 +10초 · 음절 힌트 5개 · 부스터 없이 시작(#7917)", bs[:100])
+            page.click('[data-act="booster:pick"][data-k="time"]'); page.wait_for_timeout(180); page.click('[data-act="ad:grant"]'); page.wait_for_timeout(400)
+            bt = page.evaluate("""() => { const s = Session.get(); return s ? { stage: s.stage, base: s.timerBase, total: s.timerTotal, bst: s.booster,
+              want: Store.stageTimeFor(2) } : null; }""")
+            check(bt and bt["stage"] == 2 and bt["base"] == bt["want"] + 10 and bt["total"] >= bt["want"] + 10 and bt["bst"]["time"] == 10,
+                  "광고 보고 이번 판 시간 +10초: 2단계 제한시간 25→35초(#7917)", bt)
+            page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }"); page.wait_for_timeout(250)
+            page.evaluate("() => { document.querySelector('.gnode[data-n=\"2\"]').click(); }"); page.wait_for_timeout(280)
+            page.click('[data-act="booster:pick"][data-k="hint"]'); page.wait_for_timeout(180); page.click('[data-act="ad:grant"]'); page.wait_for_timeout(400)
+            bh = page.evaluate("() => { const s = Session.get(); return s ? { freeHint: s.freeHint, bst: s.booster } : null; }")
+            check(bh and bh["freeHint"] >= 5 and bh["bst"]["hint"] == 5, "광고 보고 이번 판 음절 힌트 5개(#7917)", bh)
+            page.evaluate("() => { Session.clear(); App.state.stack = []; App.go('home', {replace:true}); }"); page.wait_for_timeout(240)
+
+            # 결과 화면: 코인 2배 · 1문제 더 풀기 · 상자 만땅
+            page.evaluate("""() => {
+              UI.closeSheet(true); Store.state.coins = 0; Store.state.skipAllAds = false; Store.state.adDaily = { date: UI.date.today(), count: 0 };
+              Store.save();
+              App.summary = { kind: 'daily', date: UI.date.today(), stage: 1, items: [], results: [], correct: 9, score: 0,
+                total: 12, title: '1단계', chest: null, chestFull: false, shardPieces: 0, xp: 0, coins: 10 };
+              App.go('result', {replace:true});
+            }""")
+            page.wait_for_timeout(350)
+            check(page.is_visible('[data-act="result:coindouble"]') and page.is_visible('[data-act="result:extraad"]'),
+                  "결과 화면: 광고 보고 코인 2배 · 광고 보고 1문제 더 풀기(#7851)", page.inner_text('.rsz')[:160])
+            page.click('[data-act="result:coindouble"]'); page.wait_for_timeout(180); page.click('[data-act="ad:grant"]'); page.wait_for_timeout(300)
+            cd = page.evaluate("() => ({ coins: Store.coins(), doubled: !!App.summary.coinDoubled, btn: !!document.querySelector('[data-act=\"result:coindouble\"]'), txt: (document.querySelector('.rsz-ads')||{}).innerText || '' })")
+            check(cd["coins"] == 10 and cd["doubled"] and not cd["btn"] and "2배" in cd["txt"],
+                  "광고 보고 코인 2배: 이번 판 획득 10코인 추가 지급 · 판당 1회(#7851)", cd)
+            page.click('[data-act="result:extraad"]'); page.wait_for_timeout(180); page.click('[data-act="ad:grant"]'); page.wait_for_timeout(400)
+            eq = page.evaluate("() => { const s = Session.get(); return { scr: App.screen, kind: s ? s.kind : null, n: s ? s.items.length : 0, q: s && s.q ? { mode: s.q.answerMode, ans: s.q.answer, chips: s.q.chips, choices: s.q.choices } : null }; }")
+            check(eq["scr"] == "quiz" and eq["kind"] == "bonus" and eq["n"] == 1, "1문제 더 풀기 → 보너스 문제 1개 시작(#7851)", eq)
+            qq = eq["q"]
+            if qq["mode"] == "choseong":
+                used = [False] * len(qq["chips"])
+                for ch in qq["ans"]:
+                    i = next(k for k, c in enumerate(qq["chips"]) if c == ch and not used[k]); used[i] = True
+                    page.click('[data-act="q:chip"][data-i="%d"]' % i); page.wait_for_timeout(15)
+                page.wait_for_timeout(420)
+            else:
+                page.click('[data-act="q:opt"][data-v="%s"]' % qq["ans"].replace('"', '\\"')); page.wait_for_timeout(380)
+            page.evaluate("() => { const b = document.querySelector('.sheet [data-act=\"q:next\"]'); if (b) b.click(); }")
+            page.wait_for_timeout(450)
+            exr = page.evaluate("() => { const s = App.summary; return { scr: App.screen, correct: s.correct, total: s.total, extraUsed: s.extraUsed, extraResult: s.extraResult, btn: !!document.querySelector('[data-act=\"result:extraad\"]') }; }")
+            check(exr["scr"] == "result" and exr["correct"] == 10 and exr["total"] == 12 and exr["extraUsed"] and exr["extraResult"] and not exr["btn"],
+                  "보너스 문제 정답 → 9/12 → 10/12 통과 · 판당 1회(#7851)", exr)
+            # 결과 화면 오답 다시 풀기 버튼(#7856)은 퀴즈에서 확인 — 여기서는 상자 만땅 결과 버튼
+            page.evaluate("""() => {
+              Store.state.chestSlots = [0,1,2,3].map(() => ({ k: 'normal', at: Date.now(), until: Date.now()+600000, opened: false, rw: null, pieces: 1 }));
+              Store.state.coins = 0; Store.save();
+              App.summary = { kind: 'daily', date: UI.date.today(), stage: 1, items: [], results: [], correct: 8, score: 0,
+                total: 12, title: '1단계', chest: null, chestFull: true, shardPieces: 1, xp: 0, coins: 0, extraUsed: true };
+              App.go('result', {replace:true});
+            }""")
+            page.wait_for_timeout(350)
+            check(page.is_visible('[data-act="result:chestfull"]') and "광고 보고 상자 하나 바로 열기" in page.inner_text('.rsz'),
+                  "상자 4칸 만땅 결과: 광고 보고 상자 하나 바로 열기(#7917)")
+            page.click('[data-act="result:chestfull"]'); page.wait_for_timeout(180); page.click('[data-act="ad:grant"]'); page.wait_for_timeout(400)
+            cf = page.evaluate("() => { const s = App.summary; const c = Store.chests(); return { used: s.chestAdUsed, chest: s.chest, filled: c.filled, btn: !!document.querySelector('[data-act=\"result:chestfull\"]') }; }")
+            check(cf["used"] and cf["chest"] and cf["filled"] == 4 and not cf["btn"],
+                  "광고로 한 칸 열어 비우고 이번 판 상자 새로 받음(#7917)", cf)
+            page.evaluate("() => { Store.state.chestSlots = [null, null, null, null]; Store.save(); App.state.summary = null; App.go('home', {replace:true}); }")
+            page.wait_for_timeout(240)
+
+            # 오답 다시 풀기(#7856) · 상자 시간/가속/자동(#7917)
+            page.evaluate("""() => {
+              UI.closeSheet(true); Session.clear(); App.state.stack = [];
+              Store.state.dailyStage = 1; Store.state.dailyStageBest = {}; Store.state.days = {};
+              Store.state.xp = 0; Store.state.timerSkip = true; Store.save();
+              App.go('modes'); 
+            }""")
+            page.wait_for_timeout(240)
+            page.click('[data-act="daily:start"]'); page.wait_for_timeout(280)
+            page.click('[data-act="booster:pick"][data-k="none"]'); page.wait_for_timeout(360)
+            page.click('[data-act="q:giveup"]'); page.wait_for_timeout(420)
+            rb = page.evaluate("""() => ({
+              sheet: !!document.querySelector('#layer.on [data-act="q:retryad"]'),
+              bar: !!document.querySelector('.gradedbar [data-act="q:retryad"]'),
+              graded: Session.get().graded, res: Session.get().results.length })""")
+            check(rb["sheet"] and rb["bar"], "오답 채점 시 '광고 보고 다시 풀기' 버튼(채점 시트+하단 바)(#7856)", rb)
+            page.click('#layer.on [data-act="q:retryad"]'); page.wait_for_timeout(180); page.click('[data-act="ad:grant"]'); page.wait_for_timeout(420)
+            re1 = page.evaluate("""() => { const s = Session.get(); return { graded: s.graded, retryUsed: s.retryUsed, res: s.results.length,
+              same: s.q.id, i: s.i, sheet: !!document.querySelector('#layer.on .sheet'), bar: !!document.querySelector('.gradedbar [data-act="q:retryad"]') }; }""")
+            check(re1["graded"] is False and re1["retryUsed"] is True and re1["res"] == 0 and not re1["sheet"] and not re1["bar"],
+                  "광고 보고 다시 풀기: 오답 되돌리고 같은 문제 재도전 · 문제당 1회(#7856)", re1)
+            page.click('[data-act="q:giveup"]'); page.wait_for_timeout(420)
+            re2 = page.evaluate("() => ({ sheet: !!document.querySelector('#layer.on [data-act=\"q:retryad\"]'), bar: !!document.querySelector('.gradedbar [data-act=\"q:retryad\"]') })")
+            check(not re2["sheet"] and not re2["bar"], "다시 풀기 기회를 쓴 문제는 버튼이 다시 나오지 않는다(#7856)", re2)
+            page.evaluate("() => { UI.closeSheet(true); Session.clear(); App.state.stack = []; App.go('home', {replace:true}); }")
+            page.wait_for_timeout(240)
+
+            wt = page.evaluate("() => Store.chestTiers().map(t => [t.key, t.wait])")
+            check(wt == [["normal", 600], ["rare", 3600], ["epic", 7200], ["legend", 10800], ["myth", 14400]],
+                  "보물상자 5종 해금 시간: 10분·1시간·2시간·3시간·4시간(#7917·#7933)", wt)
+            spd = page.evaluate("""() => {
+              Store.state.items.chestspeed = 1; Store.state.coins = 0;
+              Store.state.chestSlots = [{ k: 'epic', at: Date.now(), until: Date.now() + 7200000, opened: false, rw: null, pieces: 1 }, null, null, null];
+              Store.save(); App.go('home', {replace:true});
+              return Store.chests().slots[0].left;
+            }""")
+            page.wait_for_timeout(260)
+            page.click('[data-act="chest:tap"][data-i="0"]'); page.wait_for_timeout(280)
+            check(page.is_visible('[data-act="chest:adnow"]') and page.is_visible('[data-act="chest:speed"]')
+                  and "광고 보고 바로 열기" in page.inner_text('.sheet'),
+                  "타이머 도는 상자 시트: 광고 보고 바로 열기 + 시간 가속권 사용(#7851·#7917)")
+            page.click('[data-act="chest:speed"]'); page.wait_for_timeout(350)
+            sp = page.evaluate("() => ({ left: Store.chests().slots[0].left, items: Store.itemCount('chestspeed') })")
+            check(sp["items"] == 0 and sp["left"] <= spd - 3598 and sp["left"] > 0,
+                  "시간 가속권 사용: 남은 시간 1시간 단축(#7917)", {"before": spd, "after": sp})
+            # 광고 보고 바로 열기
+            page.evaluate("""() => { Store.state.chestSlots = [{ k: 'rare', at: Date.now(), until: Date.now() + 1800000, opened: false, rw: null, pieces: 1 }, null, null, null]; Store.save(); App.go('home', {replace:true}); }""")
+            page.wait_for_timeout(260)
+            page.click('[data-act="chest:tap"][data-i="0"]'); page.wait_for_timeout(250)
+            page.click('[data-act="chest:adnow"]'); page.wait_for_timeout(180); page.click('[data-act="ad:grant"]'); page.wait_for_timeout(650)
+            page.evaluate("() => { if (window.ChestUI && ChestUI.isOpen()) ChestUI.close(); UI.closeSheet(true); }")
+            page.wait_for_timeout(200)
+            an = page.evaluate("() => Store.chests().slots[0].status")
+            check(an in ("opened", "ready"), "광고 보고 바로 열기: 타이머 무시하고 즉시 열기(#7851)", an)
+            # 자동 열기
+            page.evaluate("""() => {
+              Store.state.chestAutoUntil = 0; Store.buyProduct('chestauto7', 'krw');
+              Store.state.chestSlots = [
+                { k: 'normal', at: Date.now(), until: Date.now() - 1000, opened: false, rw: null, pieces: 1 },
+                { k: 'normal', at: Date.now(), until: Date.now() + 600000, opened: false, rw: null, pieces: 1 }, null, null];
+              Store.state.coins = 0; Store.save(); App.go('home', {replace:true}); App.render();
+            }""")
+            page.wait_for_timeout(350)
+            au = page.evaluate("() => ({ active: Store.chestAutoActive(), days: Store.chestAutoDaysLeft(), statuses: Store.chests().slots.map(s => s.status), coins: Store.coins() })")
+            check(au["active"] and au["days"] == 7 and au["statuses"][0] == "empty" and au["coins"] > 0,
+                  "보물상자 자동 열기 7일: 홈 진입 시 끝난 상자 자동 개봉·수령(#7917)", au)
+            page.evaluate("""() => { Store.state.chestAutoUntil = 0; Store.state.chestSlots = [null, null, null, null];
+              Store.state.items.chestspeed = 0; Store.state.coins = 0; Store.save(); App.go('home', {replace:true}); }""")
+            page.wait_for_timeout(220)
 
             print("\n[레이아웃·오류]")
             page.wait_for_timeout(200)

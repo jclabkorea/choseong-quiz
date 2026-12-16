@@ -305,6 +305,8 @@ def main():
                 review(page, "modes", "[%d] 게임 모드 선택" % w)
                 page.click('[data-act="daily:start"]')
                 page.wait_for_timeout(350)
+                page.click('[data-act="booster:pick"][data-k="none"]')
+                page.wait_for_timeout(280)
                 review(page, "quiz", "[%d] 초성 퀴즈" % w)
                 if SHOT and w == 378:
                     page.screenshot(path=str(DOWNLOADS / "초성상식-1.4.0-초성퀴즈.png"))

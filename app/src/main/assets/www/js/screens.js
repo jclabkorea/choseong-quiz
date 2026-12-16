@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.7.2';
+  var APP_VERSION = '1.7.3';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -142,7 +142,7 @@ var Screens = (function () {
     var quick = [
       { act: 'nav:mailbox', lbl: '편지함', ic: I('mail', 17, 2), badge: lc.unread ? String(lc.unread) : '' },
       { act: 'nav:bag', lbl: '가방', ic: I('bag', 17, 2), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
-      { act: 'att:open', lbl: '출석보상', ic: I('cal', 17, 2), badge: att.claimed ? '' : ('D' + att.nextDay) },
+      { act: 'att:open', lbl: '출석보상', ic: I('cal', 17, 2), badge: att.claimed ? '' : '1', hot: !att.claimed },
       { act: 'pass:open', lbl: '퀴즈패스', ic: I('ticket', 17, 2), badge: passClaim > 0 ? String(passClaim) : ('Lv.' + Store.passState().level), hot: passClaim > 0 },
       { act: 'shop:open', lbl: '상점', ic: I('coin', 17, 2), badge: '' },
       { act: 'nav:dex', lbl: '캐릭터', ic: I('grid', 17, 2), badge: '' }
@@ -188,7 +188,8 @@ var Screens = (function () {
           '<div class="gchestrow">' + chests + '</div>' +
           '<div class="gchestnote">' + (cs.filled === 0 ? '판을 끝내면 상자가 생겨요'
             : (cs.ready ? '열 준비가 된 상자가 있어요! 상자를 눌러 주세요'
-              : '상자를 누르면 열리는 타이머가 시작돼요')) + '</div>' +
+              : '상자를 누르면 열리는 타이머가 시작돼요')) +
+            (Store.chestAutoActive && Store.chestAutoActive() ? ' · 자동 열기 ' + Store.chestAutoDaysLeft() + '일' : '') + '</div>' +
         '</section>' +
 
         '<section class="gplayzone">' +
@@ -218,7 +219,7 @@ var Screens = (function () {
               '<span class="gprbar mint"><i style="width:' + Leaderboard.myRankPct() + '%"></i></span>' +
             '</button>' +
             '<button class="gpastrow" data-act="archive:sheet">' +
-              '<span class="gdual"><b>지난 문제</b><em>최근 14일 다시 풀기</em></span>' +
+              '<span class="gdual"><b>지난 문제</b><em>풀었던 단계 다시 풀기</em></span>' +
               '<span class="gprbar idle" aria-hidden="true"></span>' +
             '</button>' +
           '</div>' +
@@ -277,12 +278,17 @@ var Screens = (function () {
     /* v1.5.9 #6627 — 왼쪽 1열 퀵메뉴(오른쪽 끝 60px)가 지나간 단계 노드(POS[0])와 겹치지 않게
        그 노드를 20% → 27% 로 살짝 안쪽으로 옮긴다(v1.6.1 #6706 48px 폭에서 360px 폭도 76px 이격). */
     var POS = [{ l: 27, t: 86 }, { l: 47, t: 66 }, { l: 74, t: 44 }];
-    var plan = [{ n: frontier - 1, p: POS[0] }, { n: frontier, p: POS[1] }, { n: frontier + 1, p: POS[2] }];
+    /* v1.7.3 #7964 — 지도는 1단계~현재 도전 단계+1까지 있고, 좌우 드래그로 창을 밀어 과거 단계를 본다.
+       기본은 현재 단계가 가운데(예: 2·3·4). 왼쪽으로 끌면 1·2·3 처럼 이전 단계가 보인다. */
+    var off = Math.max(0, Math.floor(Number(App.mapOffset) || 0));
+    var maxOff = Math.max(0, frontier - 2);
+    if (off > maxOff) off = maxOff;
+    var plan = [{ n: frontier - 1 - off, p: POS[0] }, { n: frontier - off, p: POS[1] }, { n: frontier + 1 - off, p: POS[2] }];
     var nodes = '';
     var heroPos = POS[1];
     plan.forEach(function (it) {
       var n = it.n, p = it.p;
-      if (n < 1) return;
+      if (n < 1 || n > frontier + 1) return;
       var isNow = n === frontier;
       var isDone = n <= clearedLv;
       if (isNow) heroPos = p;
@@ -304,7 +310,13 @@ var Screens = (function () {
         '</button>';
     });
 
+    var trophyN = Store.trophyCount ? Store.trophyCount() : 0;
+    var passPts = Store.passState ? Store.passState().pts : 0;
     return '<section class="gmapwrap" aria-label="스테이지 맵">' +
+      '<div class="gstats" aria-label="내 기록">' +
+        '<span class="gst tr">' + I('medal', 12, 2.2) + '트로피 <b>' + trophyN.toLocaleString('ko-KR') + '</b></span>' +
+        '<span class="gst pp">' + I('ticket', 12, 2.2) + '패스 <b>' + passPts.toLocaleString('ko-KR') + '</b>P</span>' +
+      '</div>' +
       '<svg class="gtrail" viewBox="0 0 412 220" preserveAspectRatio="none" aria-hidden="true">' +
         '<path d="M111 189 C 140 172 166 152 194 145 C 236 140 270 112 305 96" fill="none" stroke="#D8C09E" stroke-width="24" stroke-linecap="round" opacity=".45"/>' +
         '<path d="M111 189 C 140 172 166 152 194 145 C 236 140 270 112 305 96" fill="none" stroke="#F9EEDC" stroke-width="17" stroke-linecap="round"/>' +
@@ -625,6 +637,7 @@ var Screens = (function () {
       '<div class="gsum"><span class="gl">정답</span><b>' + E(q.answer) + '</b>' + mine + '</div>' +
       '<div class="grow">' +
         '<button class="fbtn gray" data-act="q:reopen">' + I('note', 14, 1.9) + '정답·해설 다시 보기</button>' +
+        (!g.ok && !s.retryUsed ? '<button class="fbtn adretry" data-act="q:retryad">광고 보고 다시 풀기</button>' : '') +
         '<button class="cta small" data-act="q:next">' + (last ? '결과 보기' : '다음 문제') + ' ' + I('arrow', 15, 2.4) + '</button>' +
       '</div>' +
       '</div>';
@@ -699,6 +712,7 @@ var Screens = (function () {
       '<div class="sh-foot">' +
         '<span class="sh-combo' + (ok && combo > 1 ? ' pop' : '') + '">' + (ok ? '콤보 ' + combo : E(q.category)) + '</span>' +
         (ok ? '<span class="sh-xp">+' + (g.xp || 0) + ' XP</span>' : '') +
+        (!ok && !s.retryUsed ? '<button class="sh-retry" data-act="q:retryad">광고 보고 다시 풀기</button>' : '') +
         '<button class="sh-next" data-act="q:next">' + lastLabel + ' ' + I('arrow', 14, 2.4) + '</button>' +
       '</div>' +
       '</div>';
@@ -792,6 +806,28 @@ var Screens = (function () {
     if (r.kind === 'stage' && correct >= Store.STAGE_PASS) {
       nextStage = '<button class="sbtn wide" data-act="result:nextstage">' + E(stageName(r.cat, r.stage + 1)) + ' ' + (r.stage + 1) + '단계 도전 ' + I('arrow', 14, 2.2) + '</button>';
     }
+    /* v1.7.3 #7851·#7856 — 보상형 광고 버튼: 코인 2배(판당 1회) · 아쉬운 실패 1문제 더 풀기(판당 1회) */
+    var coinAd = '';
+    if (r.coins > 0) {
+      coinAd = r.coinDoubled
+        ? '<div class="rs-adrow done">' + I('check', 14, 2.4) + '<span>코인 2배 받음</span><b>+' + (r.coinExtra || r.coins) + '</b></div>'
+        : '<button class="rs-adrow" data-act="result:coindouble">' + I('coin', 15, 1.9) +
+          '<span>광고 보고 코인 2배 받기</span><b>+' + r.coins + ' 코인</b></button>';
+    }
+    var extraAd = '';
+    if (passKind && correct < Store.STAGE_PASS && (r.total || 12) >= 12 && !r.extraUsed) {
+      extraAd = '<button class="rs-adrow extra" data-act="result:extraad">' + I('sparkle', 15, 1.9) +
+        '<span>광고 보고 1문제 더 풀기</span><b>통과 도전</b></button>';
+    }
+    var adRows = (extraAd || coinAd)
+      ? '<div class="rsz-ads">' + extraAd + coinAd + '</div>' : '';
+    /* v1.7.3 #7917 — 상자가 4칸 다 찼을 때: 광고로 한 칸을 바로 열어 이번 판 상자를 받는다 */
+    var chestFullAd = '';
+    if (r.chestFull && !r.chestAdUsed) {
+      chestFullAd = '<button class="rs-adrow extra" data-act="result:chestfull">' + I('gift', 15, 1.9) +
+        '<span>광고 보고 상자 하나 바로 열기</span><b>+새 상자</b></button>';
+      adRows = '<div class="rsz-ads">' + extraAd + coinAd + chestFullAd + '</div>';
+    }
 
     return '<section class="scr on rsz-scr">' +
       '<div class="rs rsz">' +
@@ -815,6 +851,7 @@ var Screens = (function () {
           '<div><b>' + bestCombo + '</b><span>최장 콤보</span></div>' +
           '<div><b>' + learned.length + '</b><span>새 단어</span></div>' +
         '</div>' +
+        adRows +
         '<div class="pvlv-card rsz-lv">' +
           '<div class="pvlv-top">' +
             '<b>' + (leveled && r.levelUp ? 'Lv.' + r.levelUp.from + ' → Lv.' + r.levelUp.to : 'Lv.' + lv.level) + '</b>' +
@@ -1297,6 +1334,15 @@ var Screens = (function () {
     }
 
     var grade = st.result === 'win' ? '한 수 위였어요' : (st.result === 'lose' ? '다음엔 이겨요' : '막상막하예요');
+    /* v1.7.3 #7917 — 패배 시 광고로 트로피 하락 막기(판당 1회) */
+    var td = st.trophyDelta || 0;
+    var trophyBtn = '';
+    if (td < 0 && !st.trophySaved) {
+      trophyBtn = '<button class="rs-adrow extra" data-act="pvp:trophydefend">' + I('shield', 15, 1.9) +
+        '<span>광고 보고 트로피 하락 막기</span><b>트로피 ' + td + ' → 0</b></button>';
+    } else if (td < 0 && st.trophySaved) {
+      trophyBtn = '<div class="rs-adrow done">' + I('check', 14, 2.4) + '<span>트로피 방어 완료</span><b>0</b></div>';
+    }
 
     return '<section class="scr on pvp pvres">' +
       '<div class="pvres-top">' +
@@ -1339,8 +1385,10 @@ var Screens = (function () {
         '<div class="pvlv-top"><b>Lv.' + lv.level + '</b><span>다음 레벨까지 ' + lv.left + ' XP</span></div>' +
         '<div class="pvlv-bar"><i style="width:' + lv.pct + '%"></i></div>' +
       '</div>' +
+      (trophyBtn ? '<div class="pvres-trophy">' + trophyBtn + '</div>' : '') +
       '<div class="pvres-notes">' +
-        '<div class="rs-ok">전적 ' + rec.wins + '승 ' + rec.losses + '패 ' + rec.draws + '무 · 레이팅 ' + rec.rating + '</div>' +
+        '<div class="rs-ok">전적 ' + rec.wins + '승 ' + rec.losses + '패 ' + rec.draws + '무 · 레이팅 ' + rec.rating +
+          (td > 0 ? ' · 트로피 +' + td : (td < 0 ? (st.trophySaved ? ' · 트로피 방어' : ' · 트로피 ' + td) : '')) + '</div>' +
         (st.levelUp ? '<div class="rs-ok up">레벨 업 Lv.' + st.levelUp.from + ' → Lv.' + st.levelUp.to + '</div>' : '') +
       '</div>' +
       '<div class="pvres-actions">' +
@@ -1368,14 +1416,24 @@ var Screens = (function () {
     });
     var left = st.msLeft;
     var hh = Math.floor(left / 3600000), mm = Math.floor((left % 3600000) / 60000);
+    var sr = Store.streakRestoreState();
+    var restore = sr.available
+      ? '<div class="att-restore"><b>' + sr.count + '일 연속 기록이 끊겼어요</b>' +
+        '<em>광고를 보고 이어가면 오늘 출석부터 ' + sr.count + '일 연속으로 이어져요</em>' +
+        '<button class="cta ad" data-act="att:restore">광고 보고 연속 기록 이어가기</button></div>'
+      : '';
     return '<div class="sh-t">7일 출석</div>' +
       '<div class="sh-s">매일 한 번씩 받아요. Day 7은 두 배 보상!</div>' +
       '<div class="att-next">' + (st.claimed ? ('다음 보상까지 ' + hh + '시간 ' + mm + '분') : '오늘 보상을 받을 수 있어요') +
         (st.shield > 0 ? ' · 보호권 ' + st.shield + '개' : '') + '</div>' +
       '<div class="att-grid">' + cards + '</div>' +
+      restore +
       (st.claimed
         ? '<div class="att-done">오늘 보상을 받았어요 · 내일 다시 만나요</div>'
-        : '<button class="cta" data-act="att:claim">오늘 보상 받기 · Day ' + st.nextDay + '</button>');
+        : '<button class="cta" data-act="att:claim">오늘 보상 받기 · Day ' + st.nextDay + '</button>' +
+          (Store.attendanceAdUsed()
+            ? '<div class="att-adnote">오늘 2배 보상을 이미 받았어요</div>'
+            : '<button class="cta ad" data-act="att:claimad">광고 보고 2배 받기 · Day ' + st.nextDay + '</button>'));
   }
   function rewardLabel(r) {
     var parts = [];
@@ -1474,7 +1532,7 @@ var Screens = (function () {
   /** 가방 — v1.7.0 #7524·#7566: 5열 네모 슬롯 그리드 + 아이템 그림 */
   var BAG_SHORT = {
     syll: '음절', remove: '오답', meaning: '뜻', time: '시간', double: '2배',
-    shield: '보호', key: '열쇠', summon: '소환', revive: '부활', ticket1: '초월권'
+    shield: '보호', key: '열쇠', summon: '소환', revive: '부활', ticket1: '초월권', chestspeed: '가속'
   };
   function bagSlot(it) {
     return '<button class="bg-slot ' + ItemIcon.tone(it.k) + '" data-act="bag:open" data-k="' + E(it.k) + '"' +
@@ -1515,6 +1573,7 @@ var Screens = (function () {
     if (!it) return '<div class="sh-t">아이템을 찾을 수 없어요</div>';
     var act = '';
     if (it.k === 'summon') act = '<button class="cta" data-act="nav:summon">지금 소환하기</button>';
+    else if (it.k === 'chestspeed') act = '<button class="cta" data-act="bag:usespeed">지금 상자에 쓰기</button>';
     else if (it.k === 'key') act = '<button class="cta" data-act="nav:home">상자에 쓰러 가기</button>';
     else if (it.use) act = '<button class="cta" data-act="nav:home">문제에서 쓰기</button>';
     else act = '<button class="cta" data-act="nav:char">캐릭터에서 쓰기</button>';
@@ -1684,7 +1743,7 @@ var Screens = (function () {
   /* 섹션 배너 아래 3열 타일. 큰 상품(광고 제거·패스)은 가로 와이드 특가 카드로 따로 둔다. */
   var SHOP_SEC = [
     { key: 'item', title: '힌트 아이템', sub: '문제를 풀 때 바로 써요',
-      ids: ['syll1', 'syll5', 'remove5', 'meaning5', 'time5', 'double3', 'shield2'] },
+      ids: ['syll1', 'syll5', 'remove5', 'meaning5', 'time5', 'double3', 'shield2', 'chestspeed', 'chestauto7'] },
     { key: 'char', title: '캐릭터 · 조각', sub: '조각을 모아 레벨업',
       ids: ['summon_ticket', 'shard10', 'shard30', 'char_epic', 'char_legend', 'char_myth'] },
     { key: 'etc', title: '꾸미기', sub: '테마와 스킨', ids: ['theme-paper'] }
@@ -1693,7 +1752,7 @@ var Screens = (function () {
     syll1: 'syll', syll5: 'syll', remove5: 'remove', meaning5: 'meaning', time5: 'time',
     double3: 'double', shield2: 'shield', summon_ticket: 'summon', shard10: 'shard', shard30: 'shard',
     char_epic: 'summon', char_legend: 'summon', char_myth: 'summon', 'theme-paper': 'meaning',
-    removeads: 'ads', pass: 'pass'
+    removeads: 'ads', pass: 'pass', chestspeed: 'chestspeed', chestauto7: 'chestauto', skipallads: 'ads'
   };
   /* v1.7.2 #7750 — 타일은 정사각형에 가깝게, 하단 버튼 한 개(대표 가격)만.
      타일을 누르면 바텀시트에서 결제 수단(코인 · 현금 · 보상형 광고)을 고른다. */
@@ -1738,11 +1797,22 @@ var Screens = (function () {
           I('refresh', 13, 2) + '<b>' + E(btnTxt) + '</b></button></div>' +
       '<div class="of-grid">' + tiles + '</div></div>';
   }
+  /* v1.7.3 #7851 — 상점 맨 위 일일 무료 보상 배너(광고 보고 받기 · 하루 3회) */
+  function shopAdBanner() {
+    var st = Store.shopAdState();
+    return '<div class="shop-adfree' + (st.left ? '' : ' done') + '">' +
+      '<span class="saf-ic">' + I('gift', 20, 1.9) + '</span>' +
+      '<span class="saf-tx"><b>광고 보고 무료 보상 받기</b><em>코인 +' + st.coins + ' & 랜덤 조각 +1 · 오늘 ' + st.used + ' / ' + st.max + '</em></span>' +
+      (st.left
+        ? '<button class="saf-btn" data-act="shop:adfree">보기</button>'
+        : '<span class="saf-done">완료</span>') +
+      '</div>';
+  }
   function shop() {
     var items = Store.shopItems();
     var byId = {};
     items.forEach(function (p) { byId[p.id] = p; });
-    var wide = ['removeads', 'pass'].map(function (id) {
+    var wide = ['removeads', 'skipallads', 'pass'].map(function (id) {
       var p = byId[id];
       if (!p) return '';
       var krw = p.krw || (p.currency === 'krw' ? p.price : 0) || 0;
@@ -1761,6 +1831,7 @@ var Screens = (function () {
     return '<section class="scr on">' +
       nav({ center: '<span class="ttl">상점</span>', right: '코인 ' + Store.coins().toLocaleString('ko-KR') }) +
       '<div class="body shopv2">' +
+        shopAdBanner() +
         '<div class="shop-wallet"><span class="sw-i">' + I('coin', 16, 1.8) + '</span>' +
           '<b>' + Store.coins().toLocaleString('ko-KR') + '</b><span class="sw-l">코인</span>' +
           '<div class="sw-h"><span>음절 ' + Store.itemCount('syll') + '</span><span>오답 ' + Store.itemCount('remove') + '</span>' +
@@ -1912,7 +1983,7 @@ var Screens = (function () {
             '<button class="pfc-b" data-act="nav:dex">' + I('grid', 16, 2) + '캐릭터 도감</button>' +
           '</div>' +
         '</div>' +
-        '<div class="pf-foot">' + (p.removeAds ? '광고 제거 사용 중 · ' : '') + (p.premium ? '프리미엄 패스 사용 중' : '무료 이용 중') + '</div>' +
+        '<div class="pf-foot">' + (p.removeAds ? '강제 광고 제거 사용 중 · ' : '') + (Store.state.skipAllAds ? '올인원 광고 스킵 사용 중 · ' : '') + (p.premium ? '프리미엄 패스 사용 중' : '무료 이용 중') + '</div>' +
         '<div style="height:12px"></div>' +
       '</div>' +
       '</section>';
@@ -2472,7 +2543,7 @@ var Screens = (function () {
           srow('open:privacy', '개인정보처리방침', '앱 전용 방침 · 외부 브라우저로 열기', I('chev', 14, 2.2)) +
           srow('open:report', '문제 오류 신고', 'jclabkorea@gmail.com', I('mail', 17, 1.8)) +
           srow('about:version', '버전', '문제은행 ' + meta.count + '문항 · ' + meta.updatedAt, '<span class="v">v' + APP_VERSION + '</span>') +
-          srow('about:removeads', '광고 제거', Store.state.removeAds ? '사용 중 · 배너·전면 광고가 꺼져 있어요' : '상점에서 구매하면 배너·전면 광고가 꺼져요', '<span class="' + (Store.state.removeAds ? 'v' : 'badge') + '">' + (Store.state.removeAds ? '사용 중' : '상점') + '</span>') +
+          srow('about:removeads', '강제 광고 제거', Store.state.removeAds ? '사용 중 · 4판마다 나오는 전면 광고가 꺼져 있어요' : (Store.state.skipAllAds ? '올인원 광고 스킵 패스 사용 중' : '상점에서 구매하면 4판마다 나오는 전면 광고가 꺼져요'), '<span class="' + (Store.state.removeAds || Store.state.skipAllAds ? 'v' : 'badge') + '">' + (Store.state.skipAllAds ? '올인원' : (Store.state.removeAds ? '사용 중' : '상점')) + '</span>') +
         '</div>' +
 
         '<div class="grp">기타</div>' +
@@ -2485,70 +2556,76 @@ var Screens = (function () {
       '</section>';
   }
 
-  /* ---------- 지난 문제 시트 ---------- */
+  /* ---------- 지난 문제 시트 (v1.7.3 #7827) ----------
+     달력 대신 내가 풀었던 단계(1단계, 2단계, …)를 카드로 보여 주고
+     누르면 그 단계를 바로 다시 푼다. 카드에 최고 정답 수와 별점을 보여 준다. */
+  function stageCardRow(o) {
+    var stars = Store.stageStars(o.best, 12);
+    var starHtml = '';
+    for (var i = 0; i < 3; i++) starHtml += '<b class="' + (i < stars ? 'on' : 'off') + '">★</b>';
+    return '<button class="pst-card" data-act="' + o.act + '" data-n="' + o.n + '"' +
+      (o.cat ? ' data-cat="' + E(o.cat) + '"' : '') + ' aria-label="' + E(o.label + ' 다시 풀기') + '">' +
+      '<span class="pst-no">' + E(o.label) + '</span>' +
+      '<span class="pst-mid"><span class="pst-best">최고 <b>' + o.best + '</b> / 12</span>' +
+      '<span class="pst-stars" aria-label="별 ' + stars + '개">' + starHtml + '</span></span>' +
+      '<span class="pst-go">다시 풀기' + I('chev', 14, 2.4) + '</span></button>';
+  }
   function archiveSheet() {
-    var t = UI.date.today();
-    var base = App.archiveMonth ? UI.date.parseKey(App.archiveMonth) : UI.date.parseKey(t);
-    var y = base.getFullYear(), m = base.getMonth();
-    var first = new Date(y, m, 1);
-    var daysInMonth = new Date(y, m + 1, 0).getDate();
-    var lead = first.getDay();
-
-    var cells = '';
-    for (var i = 0; i < lead; i++) cells += '<div class="cd blank"></div>';
-    for (var d = 1; d <= daysInMonth; d++) {
-      var k = y + '-' + UI.date.pad(m + 1) + '-' + UI.date.pad(d);
-      var back = UI.date.daysBetween(k, t);
-      var future = back < 0;
-      var isToday = k === t;
-      var done = !!(Store.day(k) && Store.day(k).done);
-      var free = back >= 1 && back <= 3;
-      var openable = back >= 1 && back <= 14 && k >= Store.firstDay();
-      var opened = Store.isOpened(k);
-      var cls = 'cd';
-      if (future) cls += ' future';
-      else if (isToday) cls += ' today';
-      else if (back > 14) cls += ' past';
-      else if (free) cls += ' free';
-      if (App.archiveSel === k) cls += ' sel';
-      var dot = done ? '<i></i>' : (openable && !opened && !free ? '<i class="dim"></i>' : (opened ? '<i></i>' : ''));
-      cells += '<button class="' + cls + '" data-act="archive:pick" data-date="' + k + '"' + (openable && !done ? '' : ' disabled') + '>' +
-        '<b>' + d + '</b>' + dot + '</button>';
+    /* 단계별 게임 — 푼 적이 있는 단계만 */
+    var board = Store.state.dailyStageBest || {};
+    var maxN = Store.dailyStageCleared();
+    Object.keys(board).forEach(function (k) { var n = Number(k); if (n > maxN) maxN = n; });
+    maxN = Math.min(maxN, 60);
+    var rows = '';
+    for (var n = 1; n <= maxN; n++) {
+      var bestN = Store.dailyStageBest(n);
+      if (!bestN) continue;
+      rows += stageCardRow({ act: 'stage:replay', n: n, label: n + '단계', best: Math.min(12, bestN) });
     }
-
-    var sel = App.archiveSel || '';
-    var selCard = '';
-    if (sel) {
-      var sday = Store.day(sel);
-      var sopen = Store.isOpened(sel) || (sday && sday.done);
-      selCard = '<div class="card tight" style="margin-top:12px">' +
-        '<div class="selhead"><span style="font-size:14px;font-weight:700">' + UI.date.labelDate(sel) + '</span>' +
-        badge(sopen ? '열림' : '광고 1회', sopen ? 'mint' : 'peach') + '</div>' +
-        '<div class="cap" style="margin-top:5px">' + (sopen ? '이 날의 12문제를 바로 풀 수 있어요' : '보상형 광고를 보면 이 날의 12문제가 열려요') + '</div>' +
-        '</div>';
+    if (!rows) {
+      rows = '<div class="pst-empty"><span class="pst-eic">' + I('medal', 30, 1.8) + '</span>' +
+        '<b>아직 풀었던 단계가 없어요</b><em>1단계부터 도전하고, 푼 단계는 여기서 다시 풀 수 있어요</em>' +
+        '<button class="cta" data-act="stage:replay" data-n="1">1단계 도전</button></div>';
     }
-
-    var btn = '';
-    if (sel) {
-      var d2 = UI.date.daysBetween(sel, t);
-      var opened2 = Store.isOpened(sel) || (Store.day(sel) && Store.day(sel).done);
-      if (opened2) btn = '<button class="cta" data-act="archive:play">이 날 문제 풀기</button>';
-      else if (d2 >= 1 && d2 <= 3) btn = '<button class="cta" data-act="archive:play">무료로 열고 풀기</button>';
-      else btn = '<button class="cta" data-act="archive:ad">광고 보고 열기</button>';
-    }
-
+    /* 주제별 단계 — 주제별 게임에서 통과한 단계가 있으면 함께 */
+    var stRows = '';
+    var stages = Store.state.stages || {};
+    Store.CATS.forEach(function (cat) {
+      Object.keys(stages).filter(function (k) { return k.indexOf(cat + ':') === 0; }).map(function (k) {
+        var x = stages[k] || {};
+        return { n: Number(k.split(':')[1]) || 0, best: x.best || 0, done: !!x.done };
+      }).filter(function (x) { return x.done && x.n > 0; }).sort(function (a, b) { return a.n - b.n; })
+        .forEach(function (x) {
+          stRows += stageCardRow({ act: 'stage:replaytopic', n: x.n, cat: cat, label: cat + ' ' + x.n + '단계', best: Math.min(12, x.best || 0) });
+        });
+    });
     return '<div class="sh-t">지난 문제</div>' +
-      '<div class="sh-s">최근 3일은 무료, 4~14일 전은 광고 1회로 열 수 있어요. 15일이 지난 문제는 제공하지 않아요.</div>' +
-      '<div class="monthbar">' +
-        '<button class="iconbtn plain flip" data-act="archive:month" data-d="-1" aria-label="이전 달">' + I('chev', 15, 2.4) + '</button>' +
-        '<div class="mlabel">' + y + '년 ' + (m + 1) + '월</div>' +
-        '<button class="iconbtn plain" data-act="archive:month" data-d="1" aria-label="다음 달">' + I('chev', 15, 2.4) + '</button>' +
+      '<div class="sh-s">내가 풀었던 단계를 눌러 바로 다시 풀어요</div>' +
+      '<div class="grp">단계별 게임</div>' +
+      '<div class="pst-list">' + rows + '</div>' +
+      (stRows ? '<div class="grp">주제별 단계</div><div class="pst-list">' + stRows + '</div>' : '') +
+      '<div class="cap" style="text-align:center;margin-top:10px">이미 통과한 단계를 다시 풀어도 다음 단계는 그대로예요</div>';
+  }
+
+  /* ---------- v1.7.3 #7917 — 게임 시작 전 부스터 선택 시트 ----------
+     광고 1회로 이번 판에만 적용되는 부스터 2종(시간 +10초 · 음절 힌트 5개) 중 하나를 고른다. */
+  function boosterSheet(kind, info) {
+    info = info || {};
+    var name = kind === 'stage' ? (E(info.cat || '') + ' ' + (info.n || 1) + '단계') : ((info.level || 1) + '단계');
+    return '<div class="sh-t">이번 판 부스터</div>' +
+      '<div class="sh-s">' + name + ' · 광고를 보면 이번 판에만 부스터가 적용돼요</div>' +
+      '<div class="bst-list">' +
+        '<button class="bst-opt" data-act="booster:pick" data-k="time">' +
+          '<span class="bst-ic">' + I('clock', 20, 1.9) + '</span>' +
+          '<span class="bst-tx"><b>광고 보고 이번 판 시간 +10초</b><em>이번 판 제한시간이 문제마다 10초 늘어나요</em></span>' +
+          '<span class="bst-ad">AD</span></button>' +
+        '<button class="bst-opt" data-act="booster:pick" data-k="hint">' +
+          '<span class="bst-ic">' + I('bulb', 20, 1.9) + '</span>' +
+          '<span class="bst-tx"><b>광고 보고 이번 판 음절 힌트 5개</b><em>이번 판에서 무료 힌트를 5번 더 써요</em></span>' +
+          '<span class="bst-ad">AD</span></button>' +
       '</div>' +
-      '<div class="cal-h"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>' +
-      '<div class="cal-g">' + cells + '</div>' +
-      selCard +
-      (btn ? '<div style="margin-top:14px">' + btn + '</div>' : '') +
-      '<div class="cap" style="text-align:center;margin-top:10px">지난 문제를 풀어도 연속 출석은 늘지 않아요</div>';
+      '<button class="btn flat bst-none" data-act="booster:pick" data-k="none">부스터 없이 바로 시작</button>' +
+      '<div class="cap" style="text-align:center;margin-top:8px">부스터는 이번 판이 끝나면 사라져요</div>';
   }
 
   /* ---------- 이용 제한 ---------- */
@@ -2622,7 +2699,7 @@ var Screens = (function () {
     mailbox: mailbox, letterSheet: letterSheet, bag: bag, summon: summon, char: char,
     dex: dex, dexSheet: dexSheet,
     maintenance: maintenance, updateSheet: updateSheet, blocked: blocked,
-    gradeSheet: gradeSheet, archiveSheet: archiveSheet, gradedBar: gradedBar,
+    gradeSheet: gradeSheet, archiveSheet: archiveSheet, gradedBar: gradedBar, boosterSheet: boosterSheet,
     STAGE_NAMES: STAGE_NAMES, stageName: stageName, progressLine: progressLine, APP_VERSION: APP_VERSION,
     rewardLabel: rewardLabel, levelBar: levelBar, charLine: charLine, bagSheet: bagSheet
   };

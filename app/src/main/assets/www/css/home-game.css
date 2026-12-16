@@ -1261,3 +1261,41 @@
 .sp-tx b{ font-size:14px; font-weight:900; color:var(--ink2) }
 .sp-tx em{ font-style:normal; font-size:11px; font-weight:700; color:var(--ink3) }
 .sp-own{ font-size:10.5px; font-weight:800; color:var(--ink4) }
+
+/* ---------- v1.7.3 #7851 — 상점 맨 위 일일 무료 보상 배너 ---------- */
+.shop-adfree{
+  display:flex; align-items:center; gap:9px; margin:2px 0 10px; padding:9px 10px 9px 12px;
+  border-radius:16px; background:linear-gradient(#FFF2F6,#FBE3EB);
+  border:2px solid #EBBCCB; box-shadow:0 3px 0 #E7C3CF, inset 0 2px 0 rgba(255,255,255,.7);
+}
+.shop-adfree.done{ background:linear-gradient(#F3F8F5,#E7F1EC); border-color:#C5DDD2; box-shadow:0 3px 0 #CFDED6 }
+.saf-ic{ flex:0 0 auto; width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+  background:#fff; color:#B0567A; border:1.5px solid #EBBCCB }
+.shop-adfree.done .saf-ic{ color:#3F6C5E; border-color:#C5DDD2 }
+.saf-tx{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.25 }
+.saf-tx b{ font-size:13px; font-weight:900; color:#7E4058; letter-spacing:-.02em }
+.shop-adfree.done .saf-tx b{ color:#355F53 }
+.saf-tx em{ font-style:normal; font-size:10.5px; font-weight:800; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.saf-btn{
+  flex:0 0 auto; min-height:40px; padding:0 14px; border-radius:12px; background:#E98FAE; border:1.5px solid #C96A8C;
+  color:#fff; font-size:12.5px; font-weight:900; box-shadow:0 3px 0 #BC6489;
+}
+.saf-btn:active{ transform:translateY(2px); box-shadow:none }
+.saf-done{ flex:0 0 auto; font-size:12px; font-weight:900; color:#3F6C5E; padding:0 4px }
+
+/* ---------- v1.7.3 #7917 — 홈 상단 트로피 · 패스 포인트 칩 ---------- */
+.gstats{ position:absolute; top:2px; right:12px; z-index:4; display:flex; gap:4px; pointer-events:none }
+.gst{
+  display:inline-flex; align-items:center; gap:2px; height:22px; padding:0 7px; border-radius:11px;
+  background:rgba(255,253,248,.94); border:1.5px solid #E0C8A8; box-shadow:0 2px 0 #DCC2A0;
+  font-size:10.5px; font-weight:900; color:#7A5A25; white-space:nowrap; letter-spacing:-.02em;
+}
+.gst svg{ width:12px; height:12px; flex:0 0 12px }
+.gst b{ color:var(--ink); font-variant-numeric:tabular-nums; font-size:11px }
+.gst.tr b{ color:#B8862B }
+.gst.pp b{ color:#3F6C5E }
+@media (max-width:370px){ .gstats{ right:8px } .gst{ padding:0 5px; font-size:10px } }
+
+/* v1.7.3 — 지난 문제 부제(풀었던 단계 다시 풀기)가 좁은 폭·큰 글씨에서도 한 줄에 들어간다 */
+.gpastrow .gdual em{ letter-spacing:-.06em }
+.app.big .gpastrow .gdual em{ font-size:10px; letter-spacing:-.08em }

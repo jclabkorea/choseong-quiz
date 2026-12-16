@@ -151,8 +151,10 @@ def main():
             page.wait_for_timeout(280)
             page.click('[data-act="daily:start"]')
             page.wait_for_timeout(320)
-            calls = page.evaluate("() => window.__calls")
-            check(any(c[0] == "banner" and c[1] is False for c in calls), "풀이 화면에서 배너 숨김")
+            page.click('[data-act="booster:pick"][data-k="none"]')
+            page.wait_for_timeout(280)
+            lastb = page.evaluate("() => window.__calls.filter(c => c[0] == 'banner').slice(-1)[0]")
+            check(bool(lastb) and lastb[1] is True, "풀이 화면에서도 네이티브 배너 표시(#7874)", lastb)
             s = state(page)
             ans, chips = s["answer"], s["chips"]
             used = [False] * len(chips)
@@ -175,24 +177,26 @@ def main():
             r3 = page.evaluate("() => window.AndroidBack()")
             check(r3 is False, "홈에서는 false를 돌려 앱이 종료되게 한다")
 
-            print("\n[앱 모드] 보상형 광고")
-            page.evaluate("""() => {
-              Store.state.first = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -20));
-              Store.save();
-            }""")
-            page.evaluate("() => UI.sheet(Screens.archiveSheet())")
-            page.wait_for_timeout(280)
-            page.evaluate("""() => {
-              const d = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -6));
-              document.querySelector('.cd[data-date="' + d + '"]').click();
-            }""")
-            page.wait_for_timeout(280)
-            page.click('[data-act="archive:ad"]')
-            page.wait_for_timeout(700)
+            print("\n[앱 모드] 보상형 광고 · 전 화면 배너(v1.7.3)")
+            page.evaluate("""() => { window.__calls.length = 0; Store.state.coins = 100; Store.state.shopAdDate = ''; Store.state.shopAdUsed = 0; Store.save(); App.go('shop', {replace:true}); }""")
+            page.wait_for_timeout(300)
+            page.click('[data-act="shop:adfree"]')
+            page.wait_for_timeout(600)
             calls = page.evaluate("() => window.__calls")
-            check(any(c[0] == "rewarded" for c in calls), "보상형 광고 요청")
-            check(page.evaluate("() => App.screen") == "quiz", "보상을 받으면 그 날짜 세트가 열린다")
-            check(page.evaluate("() => Session.get().kind") == "archive", "kind=archive 세션")
+            check(any(c[0] == "rewarded" and c[1] == "shop_free" for c in calls), "보상형 광고 요청(상점 무료 보상)", [c for c in calls if c[0] == 'rewarded'])
+            check(page.evaluate("() => Store.coins()") == 180, "상점 무료 보상 코인 +80(#7851)", page.evaluate("() => Store.coins()"))
+            lastb = page.evaluate("() => window.__calls.filter(c => c[0] == 'banner').slice(-1)[0]")
+            check(bool(lastb) and lastb[1] is True, "상점 화면에도 네이티브 배너 표시(#7874)", lastb)
+            page.evaluate("() => { Store.state.removeAds = true; Store.state.skipAllAds = true; Store.save(); App.go('home', {replace:true}); }")
+            page.wait_for_timeout(250)
+            lastb = page.evaluate("() => window.__calls.filter(c => c[0] == 'banner').slice(-1)[0]")
+            check(bool(lastb) and lastb[1] is True, "광고 제거·올인원 패스 구매자도 배너는 항상 표시(#7951)", lastb)
+            page.evaluate("() => { Store.state.removeAds = false; Store.state.skipAllAds = false; Store.save(); App.go('splash', {replace:true}) }")
+            page.wait_for_timeout(200)
+            lastb = page.evaluate("() => window.__calls.filter(c => c[0] == 'banner').slice(-1)[0]")
+            check(bool(lastb) and lastb[1] is False, "splash 화면 배너 숨김(#7874)", lastb)
+            page.evaluate("() => App.go('home', {replace:true})")
+            page.wait_for_timeout(250)
 
             print("\n[앱 모드] 1:1 대결 브리지")
             page.evaluate("() => { Session.clear(); App.go('modes', {replace:true}); Pvp.ghostWaitMs = 30000; }")

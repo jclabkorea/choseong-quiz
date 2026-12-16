@@ -377,7 +377,9 @@ object FirebaseSync {
         "time5", "double3", "shield2", "theme-paper", "summon_ticket",
         "char_epic", "char_legend", "char_myth",
         /* v1.5.4 — 초월권 5종 · 현금 레벨업 */
-        "ticket1", "ticket2", "ticket3", "ticket4", "ticket5", "char_levelup"
+        "ticket1", "ticket2", "ticket3", "ticket4", "ticket5", "char_levelup",
+        /* v1.7.3 #7951 — 올인원 광고 스킵 패스 */
+        "skipallads"
     )
 
     private fun dayKey(): String =

@@ -58,12 +58,15 @@ var Store = (function () {
     guest: false,
     coins: 0,
     items: { syll: 0, remove: 0, meaning: 0, time: 0, double: 0, shield: 0, key: 0, summon: 0, revive: 0,
-             ticket1: 0, ticket2: 0, ticket3: 0, ticket4: 0, ticket5: 0 },
+             ticket1: 0, ticket2: 0, ticket3: 0, ticket4: 0, ticket5: 0, chestspeed: 0 },
     letters: {},             /* v1.5.1 편지함 — 편지별 {read, claimed, at} */
     summonPity: 0,           /* v1.5.1 소환 천장 카운터 */
     summonCount: 0,
     theme: 'pastel',
     removeAds: false,
+    skipAllAds: false,       /* v1.7.3 #7951 — 올인원 광고 스킵 패스(전면 OFF + 보상형 즉시 보상) */
+    adSkip: { left: 10, cooldownUntil: 0 },   /* v1.7.3 #7980 — 스킵 잔여 10회 · 10회 쓰면 1시간 쿨다운 */
+    adDaily: { date: '', count: 0 },          /* v1.7.3 #7991 — 하루 보상형 광고+스킵 합산 50회 상한 */
     passPremium: false,
     passFree: [],
     passPaid: [],
@@ -71,6 +74,10 @@ var Store = (function () {
     passPts: 0,              /* v1.7.2 #7777 — 이번 시즌 패스 포인트 */
     attDate: '',
     attDay: 0,
+    attAdDate: '',            /* v1.7.3 — 출석 보상 2배 광고를 쓴 날(하루 1회) */
+    shopAdDate: '',           /* v1.7.3 — 상점 일일 무료 보상 광고를 쓴 날 */
+    shopAdUsed: 0,            /* v1.7.3 — 오늘 상점 무료 보상 횟수(최대 3) */
+    chestAutoUntil: 0,        /* v1.7.3 — 보물상자 자동 열기 이용 만료 시각(ms) */
     chestDate: '',
     chests: [],
     chestSlots: [null, null, null, null],   /* v1.5.0 4칸 타이머 보물상자 */
@@ -139,9 +146,16 @@ var Store = (function () {
     if (typeof S.coins !== 'number') S.coins = 0;
     if (!S.items || typeof S.items !== 'object' || Array.isArray(S.items)) S.items = {};
     ['syll', 'remove', 'meaning', 'time', 'double', 'shield', 'key', 'summon', 'revive',
-     'ticket1', 'ticket2', 'ticket3', 'ticket4', 'ticket5'].forEach(function (k) { if (typeof S.items[k] !== 'number') S.items[k] = 0; });
+     'ticket1', 'ticket2', 'ticket3', 'ticket4', 'ticket5', 'chestspeed'].forEach(function (k) { if (typeof S.items[k] !== 'number') S.items[k] = 0; });
     if (typeof S.theme !== 'string') S.theme = 'pastel';
     if (typeof S.removeAds !== 'boolean') S.removeAds = false;
+    if (typeof S.skipAllAds !== 'boolean') S.skipAllAds = false;
+    if (!S.adSkip || typeof S.adSkip !== 'object' || Array.isArray(S.adSkip)) S.adSkip = { left: 10, cooldownUntil: 0 };
+    if (typeof S.adSkip.left !== 'number') S.adSkip.left = 10;
+    if (typeof S.adSkip.cooldownUntil !== 'number') S.adSkip.cooldownUntil = 0;
+    if (!S.adDaily || typeof S.adDaily !== 'object' || Array.isArray(S.adDaily)) S.adDaily = { date: '', count: 0 };
+    if (typeof S.adDaily.date !== 'string') S.adDaily.date = '';
+    if (typeof S.adDaily.count !== 'number') S.adDaily.count = 0;
     if (typeof S.passPremium !== 'boolean') S.passPremium = false;
     if (!Array.isArray(S.passFree)) S.passFree = [];
     if (!Array.isArray(S.passPaid)) S.passPaid = [];
@@ -189,6 +203,10 @@ var Store = (function () {
     if (typeof S.shopOffer.date !== 'string') S.shopOffer.date = '';
     if (typeof S.shopOffer.refreshes !== 'number') S.shopOffer.refreshes = 0;
     if (typeof S.shopOffer.cooldownUntil !== 'number') S.shopOffer.cooldownUntil = 0;
+    if (typeof S.shopAdDate !== 'string') S.shopAdDate = '';
+    if (typeof S.shopAdUsed !== 'number') S.shopAdUsed = 0;
+    if (typeof S.attAdDate !== 'string') S.attAdDate = '';
+    if (typeof S.chestAutoUntil !== 'number') S.chestAutoUntil = 0;
     /* v1.5.4 — XP 곡선이 완만해지면서 기존 사용자의 레벨이 내려가지 않게 한 번만 보정한다.
        (업데이트 전 곡선의 레벨을 기억하고, 그 레벨의 시작 XP 까지만 딱 맞춰 준다) */
     if (typeof S.levelFloor !== 'number') {
@@ -470,8 +488,19 @@ var Store = (function () {
     else if (result === 'lose') S.losses = (S.losses || 0) + 1;
     else S.draws = (S.draws || 0) + 1;
     S.pvpPlays = (S.pvpPlays || 0) + 1;
+    /* v1.7.3 #7917 — 1:1 대결 트로피: 승리 +3 · 무승부 +1 · 패배 -2 (패배는 광고로 되돌릴 수 있다) */
+    var trophyDelta = result === 'win' ? 3 : (result === 'lose' ? -2 : 1);
+    var beforeTrophy = S.trophies || 0;
+    S.trophies = Math.max(0, beforeTrophy + trophyDelta);
+    var appliedTrophy = S.trophies - beforeTrophy;
     save();
-    return { delta: delta, rating: S.rating, before: my };
+    return { delta: delta, rating: S.rating, before: my, trophy: appliedTrophy };
+  }
+  /** v1.7.3 — 홈 상단 표시용 트로피 개수(프로필의 트로피와 같은 기준) */
+  function trophyCount() {
+    var st = 0;
+    CATS.forEach(function (c) { st += topicDone(c); });
+    return (S.trophies || 0) + (S.wins || 0) + st;
   }
 
   /** 문항을 원하는 유형으로 실체화한다. ref = {id, m} */
@@ -1000,7 +1029,7 @@ var Store = (function () {
       msLeft: Math.max(0, tomorrow - Date.now())
     };
   }
-  function claimAttendance() {
+  function claimAttendance(adDouble) {
     var t = UI.date.today();
     if (S.attDate === t) return { ok: false, reason: 'done' };
     var y = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(t), -1));
@@ -1015,9 +1044,148 @@ var Store = (function () {
     var reward = ATT_REWARDS[day - 1];
     S.attDate = t;
     S.attDay = day;
+    var doubled = !!adDouble;
+    if (doubled) S.attAdDate = t;
     save();
     var got = grant(reward);
-    return { ok: true, day: day, reward: reward, got: got, shielded: shielded };
+    /* v1.7.3 #7851 — 광고 보고 2배 받기: 당일 보상을 한 번 더 지급(아이템·코인 모두 2배) */
+    if (doubled) {
+      var extra = grant(reward);
+      got.coins = (got.coins || 0) + (extra.coins || 0);
+      Object.keys(extra.items || {}).forEach(function (k) { got.items[k] = (got.items[k] || 0) + extra.items[k]; });
+    }
+    return { ok: true, day: day, reward: reward, got: got, shielded: shielded, doubled: doubled };
+  }
+  /** v1.7.3 #7917 — 연속 출석이 끊겼을 때(하루 이상 빠짐) 복구 가능 여부와 직전 연속 일수 */
+  function streakRestoreState() {
+    var t = UI.date.today();
+    var last = S.streak && S.streak.last;
+    var count = (S.streak && S.streak.count) || 0;
+    if (!last || count <= 0) return { available: false, count: count, gap: 0, last: last || '' };
+    var gap = UI.date.daysBetween(last, t);
+    return { available: gap >= 2, count: count, gap: gap, last: last };
+  }
+  function restoreStreak() {
+    var st = streakRestoreState();
+    if (!st.available) return { ok: false, reason: st.gap <= 1 ? 'live' : 'none' };
+    var t = UI.date.today();
+    var y = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(t), -1));
+    S.streak.last = y;
+    /* 출석 7일 트랙은 S.attDate 를 본다. 어제 받은 것으로 이어 주어야 오늘 출석이 다음 날로 쌓인다 */
+    if (S.attDate !== t) S.attDate = y;
+    save();
+    return { ok: true, count: S.streak.count, last: y };
+  }
+  /** v1.7.3 #7851 — 오늘 출석 2배 광고를 이미 썼는지 */
+  function attendanceAdUsed() { return S.attAdDate === UI.date.today(); }
+
+  /* ---------- v1.7.3 #7851 — 상점 일일 무료 보상(광고 보고 받기 · 하루 3회) ---------- */
+  var SHOP_AD_MAX = 3;
+  var SHOP_AD_COINS = 80;
+  function shopAdState() {
+    var t = UI.date.today();
+    var used = (S.shopAdDate === t) ? Math.max(0, Math.floor(S.shopAdUsed || 0)) : 0;
+    return { used: used, left: Math.max(0, SHOP_AD_MAX - used), max: SHOP_AD_MAX, coins: SHOP_AD_COINS, done: used >= SHOP_AD_MAX };
+  }
+  /** 광고 보상 — 코인 +80 & 보유 캐릭터 중 랜덤 조각 +1. 하루 3회. */
+  function shopAdReward() {    var st = shopAdState();
+    if (st.left <= 0) return { ok: false, reason: 'done' };
+    var t = UI.date.today();
+    if (S.shopAdDate !== t) { S.shopAdDate = t; S.shopAdUsed = 0; }
+    S.shopAdUsed = Math.max(0, Math.floor(S.shopAdUsed || 0)) + 1;
+    addCoins(SHOP_AD_COINS);
+    var shard = null;
+    var chars = charList().filter(function (c) { return isMascotUnlocked(c.id); });
+    if (chars.length) {
+      var pick = chars[Math.floor(Math.random() * chars.length)];
+      var got = addShards(pick.id, 1);
+      shard = { id: pick.id, name: (got && got.name) || pick.name, n: 1, completed: !!(got && got.completed) };
+    }
+    save();
+    return { ok: true, coins: SHOP_AD_COINS, shard: shard, left: shopAdState().left };
+  }
+  /* ---------- v1.7.3 #7980·#7991 — 올인원 스킵 패스 10회/1시간 쿨다운 · 보상형 하루 50회 상한 ---------- */
+  var AD_DAILY_MAX = 50;
+  var AD_SKIP_MAX = 10;
+  var AD_SKIP_COOLDOWN_MS = 3600000;
+  function adDailyNorm() {
+    var t = today();
+    if (!S.adDaily || typeof S.adDaily !== 'object') S.adDaily = { date: t, count: 0 };
+    if (S.adDaily.date !== t) { S.adDaily = { date: t, count: 0 }; save(); }
+    return S.adDaily;
+  }
+  function adDailyState() {
+    var o = adDailyNorm();
+    var c = Math.max(0, Math.floor(o.count || 0));
+    return { date: o.date, count: c, left: Math.max(0, AD_DAILY_MAX - c), max: AD_DAILY_MAX, reached: c >= AD_DAILY_MAX };
+  }
+  function adDailyUse() {
+    var o = adDailyNorm();
+    if ((o.count || 0) >= AD_DAILY_MAX) return { ok: false, count: o.count, left: 0 };
+    o.count = (o.count || 0) + 1;
+    save();
+    return { ok: true, count: o.count, left: Math.max(0, AD_DAILY_MAX - o.count) };
+  }
+  function adSkipNorm() {
+    if (!S.adSkip || typeof S.adSkip !== 'object' || Array.isArray(S.adSkip)) S.adSkip = { left: AD_SKIP_MAX, cooldownUntil: 0 };
+    if (typeof S.adSkip.left !== 'number') S.adSkip.left = AD_SKIP_MAX;
+    if (typeof S.adSkip.cooldownUntil !== 'number') S.adSkip.cooldownUntil = 0;
+    if (S.adSkip.cooldownUntil && Date.now() >= S.adSkip.cooldownUntil) {
+      S.adSkip.left = AD_SKIP_MAX; S.adSkip.cooldownUntil = 0; save();
+    }
+    return S.adSkip;
+  }
+  function adSkipState() {
+    if (!S.skipAllAds) return { on: false, left: 0, cooldownUntil: 0, cooldownLeft: 0, canSkip: false, max: AD_SKIP_MAX };
+    var o = adSkipNorm();
+    var cd = o.cooldownUntil ? Math.max(0, Math.ceil((o.cooldownUntil - Date.now()) / 1000)) : 0;
+    var left = Math.max(0, Math.floor(o.left || 0));
+    return { on: true, left: left, cooldownUntil: o.cooldownUntil || 0, cooldownLeft: cd, canSkip: left > 0 && cd <= 0, max: AD_SKIP_MAX };
+  }
+  function adSkipUse() {
+    if (!S.skipAllAds) return { ok: false, reason: 'off' };
+    var o = adSkipNorm();
+    if ((o.left || 0) <= 0) {
+      return { ok: false, reason: 'cooldown', cooldownLeft: Math.max(0, Math.ceil(((o.cooldownUntil || 0) - Date.now()) / 1000)) };
+    }
+    o.left = Math.max(0, o.left - 1);
+    if (o.left <= 0) o.cooldownUntil = Date.now() + AD_SKIP_COOLDOWN_MS;
+    save();
+    return { ok: true, left: o.left, cooldownUntil: o.cooldownUntil || 0 };
+  }
+  function adSkipResetDebug() { S.adSkip = { left: AD_SKIP_MAX, cooldownUntil: 0 }; save(); return adSkipState(); }
+
+  /** v1.7.3 — 오답 되돌리기(광고 다시 풀기). 이번 오답으로 늘어난 기록만 되돌린다. */
+  function undoAnswer(item, opts) {
+    if (!item) return;
+    opts = opts || {};
+    if (S.stats && S.stats.a > 0) S.stats.a -= 1;
+    var c = S.stats && S.stats.cats ? S.stats.cats[item.category] : null;
+    if (c && c.a > 0) c.a -= 1;
+    var h = S.hist[item.id];
+    if (h) {
+      h.n = Math.max(0, (h.n || 0) - 1);
+      if (opts.how === 'giveup') h.giveup = Math.max(0, (h.giveup || 0) - 1);
+      else h.wrong = Math.max(0, (h.wrong || 0) - 1);
+    }
+    if (opts.wrongAdded) removeWrong(item.id);
+    save();
+  }
+  /** v1.7.3 — 통과 못한 판에 1문제 더 풀기: 같은 단계·같은 종류의 새 문항 하나 */
+  function extraQuestion(sum) {
+    if (!sum) return null;
+    var used = {};
+    (sum.items || []).forEach(function (x) { if (x && x.id) used[x.id] = 1; });
+    (sum.results || []).forEach(function (x) { if (x && x.id) used[x.id] = 1; });
+    var isStage = sum.kind === 'stage' || (sum.kind === 'again' && sum.srcKind === 'stage');
+    var pool = isStage
+      ? poolForLevel(itemsOf(sum.cat), Math.max(levelInfo().level, stageLevelFor(sum.stage || 1)))
+      : poolForLevel(BANK.items, sum.stage || dailyStageLevel());
+    var fresh = pool.filter(function (it) { return !used[it.id]; });
+    var arr = fresh.length ? fresh : pool;
+    if (!arr.length) return null;
+    var it = arr[Math.floor(Math.random() * arr.length)];
+    return materialize({ id: it.id, m: it.answerMode });
   }
 
   /* ============================================================
@@ -1031,12 +1199,13 @@ var Store = (function () {
      · 시간은 절대 시각(Date.now)으로 저장해 앱을 껐다 켜도 이어진다.
      ============================================================ */
   var CHEST_SLOTS = 4;
+  /* v1.7.3 #7917·#7933 — 해금 시간 상향: 노멀 10분 · 희귀 1시간 · 에픽 2시간 · 전설 3시간 · 초월 4시간 */
   var CHEST_TIERS = [
-    { key: 'normal', name: '노멀', weight: 42, wait: 30,   coins: 60,  items: {},                    xp: 10,  skip: 30,  color: '#C9A87C', edge: '#B4883C' },
-    { key: 'rare',   name: '희귀', weight: 28, wait: 120,  coins: 120, items: { syll: 1 },             xp: 20,  skip: 70,  color: '#7FC8B4', edge: '#4E9E88' },
-    { key: 'epic',   name: '에픽', weight: 17, wait: 300,  coins: 220, items: { remove: 1, meaning: 1 }, xp: 35,  skip: 140, color: '#A99AD8', edge: '#7E6CB8' },
-    { key: 'legend', name: '전설', weight: 9,  wait: 600,  coins: 420, items: { syll: 2, time: 1 },     xp: 60,  skip: 260, color: '#E8B45C', edge: '#C08E3A', trophy: 1 },
-    { key: 'myth',   name: '초월', weight: 4,  wait: 900,  coins: 800, items: { syll: 3, remove: 2, time: 2 }, xp: 120, skip: 420, color: '#E08FAE', edge: '#BC6489', trophy: 2 }
+    { key: 'normal', name: '노멀', weight: 42, wait: 600,   coins: 60,  items: {},                    xp: 10,  skip: 30,  color: '#C9A87C', edge: '#B4883C' },
+    { key: 'rare',   name: '희귀', weight: 28, wait: 3600,  coins: 120, items: { syll: 1 },             xp: 20,  skip: 70,  color: '#7FC8B4', edge: '#4E9E88' },
+    { key: 'epic',   name: '에픽', weight: 17, wait: 7200,  coins: 220, items: { remove: 1, meaning: 1 }, xp: 35,  skip: 140, color: '#A99AD8', edge: '#7E6CB8' },
+    { key: 'legend', name: '전설', weight: 9,  wait: 10800, coins: 420, items: { syll: 2, time: 1 },     xp: 60,  skip: 260, color: '#E8B45C', edge: '#C08E3A', trophy: 1 },
+    { key: 'myth',   name: '초월', weight: 4,  wait: 14400, coins: 800, items: { syll: 3, remove: 2, time: 2 }, xp: 120, skip: 420, color: '#E08FAE', edge: '#BC6489', trophy: 2 }
   ];
   /* v1.7.2 #7732·#7737 — 보물상자별 캐릭터 조각 드랍표
      한 상자당 조각 개수(최소~최대, 양 끝 포함)와 캐릭터 등급 확률(%).
@@ -1139,6 +1308,12 @@ var Store = (function () {
       save();
       return { ok: true, tier: t, cost: t.skip, left: 0 };
     }
+    /* coin: 남은 시간을 0으로 · ad: 절반으로 · v1.7.3 adnow: 광고 보고 바로 열기 */
+    if (how === 'adnow') {
+      slot.until = Date.now();
+      save();
+      return { ok: true, tier: t, left: 0 };
+    }
     /* 광고: 남은 시간을 절반으로(최소 15초) */
     var left = chestLeft(slot);
     var next = Math.max(15, Math.ceil(left / 2));
@@ -1196,6 +1371,85 @@ var Store = (function () {
     var m = Math.floor(s / 60);
     var r = s % 60;
     return (m < 10 ? '0' + m : m) + ':' + (r < 10 ? '0' + r : r);
+  }
+  /** v1.7.3 — 1시간 이상은 '2시간' 처럼 짧은 칩용 표기 */
+  function shortLeft(sec) {
+    var s = Math.max(0, Math.floor(sec || 0));
+    if (s >= 3600) return Math.ceil(s / 3600) + '시간';
+    return mmss(s);
+  }
+  /** v1.7.3 — 시트용 긴 표기('2시간 30분') */
+  function timeLeft(sec) {
+    var s = Math.max(0, Math.floor(sec || 0));
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    if (h > 0) return h + '시간 ' + (m < 10 ? '0' : '') + m + '분';
+    return mmss(s);
+  }
+  /* ---------- v1.7.3 #7917 — 보물상자 시간 가속권 · 자동 열기 · 만땅 시 광고로 한 칸 비우기 ---------- */
+  var CHEST_SPEED_SEC = 3600;
+  /** 상자 타이머 1시간 가속 — i 를 주면 그 상자, 없으면 남은 시간이 가장 많은 상자 */
+  function chestSpeedUse(i) {
+    if (itemCount('chestspeed') <= 0) return { ok: false, reason: 'items' };
+    var slots = chests().slots;
+    var pick = null;
+    if (i !== undefined && i !== null) {
+      var s0 = slots[Math.floor(Number(i))];
+      if (s0 && s0.status === 'charging') pick = s0;
+    }
+    if (!pick) slots.forEach(function (x) { if (x.status === 'charging' && (!pick || x.left > pick.left)) pick = x; });
+    if (!pick) return { ok: false, reason: 'none' };
+    useItem('chestspeed');
+    var slot = S.chestSlots[pick.i];
+    slot.until = Math.max(Date.now(), (slot.until || Date.now()) - CHEST_SPEED_SEC * 1000);
+    save();
+    return { ok: true, i: pick.i, tier: chestTier(slot.k), left: chestLeft(slot), name: chestTier(slot.k).name };
+  }
+  function chestAutoActive() { return (S.chestAutoUntil || 0) > Date.now(); }
+  function chestAutoDaysLeft() { return chestAutoActive() ? Math.ceil((S.chestAutoUntil - Date.now()) / 86400000) : 0; }
+  function activateChestAuto(days) {
+    var d = Math.max(1, Math.floor(Number(days) || 7));
+    S.chestAutoUntil = Math.max(Date.now(), S.chestAutoUntil || 0) + d * 86400000;
+    save();
+    return chestAutoDaysLeft();
+  }
+  /** 홈에 들어올 때 — 자동 열기 사용 중이면 타이머가 끝난(또는 열린) 상자를 자동으로 열어 받는다 */
+  function chestAutoCollect() {
+    if (!chestAutoActive()) return [];
+    var out = [];
+    var list = chests().slots;
+    list.forEach(function (c) {
+      if (c.status !== 'ready' && c.status !== 'opened') return;
+      var op = chestOpen(c.i);
+      if (!op.ok) return;
+      var cl = chestClaim(c.i);
+      if (cl.ok) out.push({ i: c.i, tier: cl.tier, reward: cl.reward });
+    });
+    if (out.length && window.Analytics) Analytics.event('chest_auto', { n: out.length });
+    return out;
+  }
+  /** v1.7.3 #7917 — 상자 4칸이 꽉 찼을 때 광고로 가장 빨리 열릴 한 칸을 열어 받고, 이번 판 상자를 새로 받는다 */
+  function chestAdOpenDrop(pieces) {
+    var list = chests().slots;
+    var best = -1, bestLeft = Infinity;
+    list.forEach(function (x) {
+      if (x.status === 'empty') return;
+      var l = (x.status === 'ready' || x.status === 'opened') ? 0 : x.left;
+      if (l < bestLeft) { bestLeft = l; best = x.i; }
+    });
+    if (best < 0) return { ok: false, reason: 'empty' };
+    var slot = S.chestSlots[best];
+    slot.until = Date.now() - 1;
+    save();
+    var op = chestOpen(best);
+    if (!op.ok) return op;
+    var cl = chestClaim(best);
+    if (!cl.ok) return cl;
+    var drop = dropChest(null, pieces || 0);
+    return {
+      ok: true, i: best, tier: cl.tier, reward: cl.reward,
+      drop: drop.ok ? { i: drop.i, tier: drop.tier.name, key: drop.tier.key, pieces: pieces || 0 } : null
+    };
   }
   /* 옛 5칸 상자 호출 호환 */
   function chestState() { return chests(); }
@@ -1429,7 +1683,9 @@ var Store = (function () {
 
   /* ---------- 상점 ---------- */
   var SHOP = [
-    { id: 'removeads', name: '광고 제거 패스', desc: '모든 배너·전면 광고를 끕니다', krw: 2900, cashOnly: true, badge: '패스' },
+    /* v1.7.3 #7951 — 강제 광고 제거 패스(전면만) · 올인원 광고 스킵 패스(전면 + 보상형 즉시 보상) */
+    { id: 'removeads', name: '강제 광고 제거 패스', desc: '4판마다 나오는 전면 광고를 끕니다', krw: 2900, cashOnly: true, badge: '패스' },
+    { id: 'skipallads', name: '올인원 광고 스킵 패스', desc: '전면 광고 제거 + 보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)', krw: 25000, cashOnly: true, badge: '올인원' },
     { id: 'pass', name: '퀴즈 패스 프리미엄', desc: '프리미엄 보상 40단계 해금 · 월간 시즌', krw: 3500, cashOnly: true, badge: '패스' },
     { id: 'syll1', name: '음절 공개권 1개', desc: '정답 한 글자를 공개해요', coin: 250, krw: 900, item: 'syll', n: 1, ad: 'syll' },
     { id: 'syll5', name: '음절 공개권 5개', desc: '정답 한 글자를 공개해요', coin: 900, krw: 1100, item: 'syll', n: 5, ad: 'syll' },
@@ -1439,6 +1695,9 @@ var Store = (function () {
     { id: 'double3', name: '점수 2배 3개', desc: '1:1 대결 한 판 점수를 2배로', coin: 900, krw: 1000, item: 'double', n: 3 },
     { id: 'shield2', name: '연속 출석 보호권 2개', desc: '하루 걸러도 출석이 이어져요', coin: 650, krw: 900, item: 'shield', n: 2 },
     { id: 'theme-paper', name: '테마 · 종이와 먹', desc: '담백한 종이 질감 스킨', coin: 3000, krw: 1500, theme: 'paper' },
+    /* v1.7.3 #7917 — 보물상자 가속·자동 열기 */
+    { id: 'chestspeed', name: '보물상자 시간 가속권', desc: '상자 타이머를 1시간 줄여요', coin: 400, krw: 700, item: 'chestspeed', n: 1, badge: '가속' },
+    { id: 'chestauto7', name: '보물상자 자동 열기 7일', desc: '7일 동안 타이머가 끝난 상자를 홈에서 자동으로 열고 받아요', coin: 1200, krw: 1900, badge: '7일', chestauto: 7 },
     { id: 'summon_ticket', name: '희귀 이상 소환권 1개', desc: '희귀·에픽·전설·초월 캐릭터 소환', coin: 300, krw: 1900, item: 'summon', n: 1, badge: '소환' },
     /* v1.7.0 #7551 — 성급·초월이 없어져 초월권 대신 '조각 꾸러미'를 판다(장착 캐릭터의 조각). */
     { id: 'shard10', name: '캐릭터 조각 10개', desc: '장착한 캐릭터의 조각 10개', coin: 600, krw: 1200, shard: 10, badge: '조각' },
@@ -1838,6 +2097,7 @@ var Store = (function () {
     { k: 'key', name: '상자 열쇠', desc: '기다리지 않고 바로 열어요', icon: 'key', use: false },
     { k: 'summon', name: '캐릭터 소환권', desc: '희귀 이상 캐릭터를 소환해요', icon: 'ticket', use: false },
     { k: 'revive', name: '부활권', desc: '한 판을 이어서 풀어요', icon: 'flame', use: false },
+    { k: 'chestspeed', name: '보물상자 시간 가속권', desc: '상자 타이머를 1시간 줄여요', icon: 'clock', use: true },
     { k: 'ticket1', name: '옛 초월권', desc: 'v1.7.0에서 폐지 — 코인으로 바뀌었어요', icon: 'token', use: false }
   ];
   function bagItems() {
@@ -1974,14 +2234,17 @@ var Store = (function () {
     if (p.shard) { addShards(mascotId(), p.shard); gotShard = { id: mascotId(), n: p.shard, shards: shardCount(mascotId()) }; }
     if (p.theme) S.theme = p.theme;
     if (id === 'removeads') S.removeAds = true;
+    if (id === 'skipallads') { S.skipAllAds = true; S.adSkip = { left: 10, cooldownUntil: 0 }; }
     if (id === 'pass') S.passPremium = true;
+    var autoDays = 0;
+    if (p.chestauto) autoDays = activateChestAuto(p.chestauto);
     var got = null, gotShard = null;
     if (p.character) got = grantCharacter(p.character);
     save();
     return {
       ok: true, product: p, method: useCoin ? 'coin' : 'krw',
       coin: useCoin ? p.coin : 0, krw: useCoin ? 0 : (p.krw || 0),
-      simulated: !useCoin, character: got, shard: gotShard
+      simulated: !useCoin, character: got, shard: gotShard, autoDays: autoDays
     };
   }
 
@@ -2552,11 +2815,18 @@ var Store = (function () {
     markOpened: markOpened, isOpened: isOpened,
     setSetting: setSetting, bumpPlay: bumpPlay, resetData: resetData,
     addCoins: addCoins, coins: coins, addItem: addItem, itemCount: itemCount, useItem: useItem,
-    attendanceState: attendanceState, claimAttendance: claimAttendance,
+    attendanceState: attendanceState, claimAttendance: claimAttendance, attendanceAdUsed: attendanceAdUsed,
+    shopAdState: shopAdState, shopAdReward: shopAdReward, undoAnswer: undoAnswer, extraQuestion: extraQuestion,
+    adDailyState: adDailyState, adDailyUse: adDailyUse, AD_DAILY_MAX: AD_DAILY_MAX,
+    adSkipState: adSkipState, adSkipUse: adSkipUse, adSkipResetDebug: adSkipResetDebug, AD_SKIP_MAX: AD_SKIP_MAX, AD_SKIP_COOLDOWN_MS: AD_SKIP_COOLDOWN_MS,
     chestState: chestState, claimChest: claimChest,
     chests: chests, chestTiers: function () { return CHEST_TIERS.slice(); }, chestTier: chestTier,
     dropChest: dropChest, rewardPlay: rewardPlay, chestStart: chestStart, chestSkip: chestSkip,
     chestOpen: chestOpen, chestClaim: chestClaim, chestDebugReady: chestDebugReady, mmss: mmss,
+    shortLeft: shortLeft, timeLeft: timeLeft, chestSpeedUse: chestSpeedUse,
+    chestAutoActive: chestAutoActive, chestAutoDaysLeft: chestAutoDaysLeft, activateChestAuto: activateChestAuto,
+    chestAutoCollect: chestAutoCollect, chestAdOpenDrop: chestAdOpenDrop,
+    streakRestoreState: streakRestoreState, restoreStreak: restoreStreak, trophyCount: trophyCount,
     CHEST_SLOTS: CHEST_SLOTS,
     passState: passState, claimPass: claimPass, setPremium: setPremium,
     passClaimable: passClaimable, claimAllPass: claimAllPass,

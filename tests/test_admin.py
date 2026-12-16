@@ -221,6 +221,26 @@ def main():
         check("매출" in views["analytics"] and "eCPM" in views["analytics"], "결제 매출·광고 수익 카드")
         check("상점·가격" in views["shopcfg"] and "현금(₩)" in views["shopcfg"], "상점·가격 제어 화면")
         check("현금 전용" in views["shopcfg"], "코인·현금 이중 가격 편집")
+        # v1.7.3 #7951·#7980·#7991 — 광고 정책 기본값·상품·문구가 앱/어드민 소스에 반영
+        _remote = (ROOT / "app/src/main/assets/www/js/remote.js").read_text(encoding="utf-8")
+        _store = (ROOT / "app/src/main/assets/www/js/store.js").read_text(encoding="utf-8")
+        _adminjs = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
+        _ui = (ROOT / "app/src/main/assets/www/js/ui.js").read_text(encoding="utf-8")
+        _sync = (ROOT / "app/src/main/java/com/jclab/choseongquiz/FirebaseSync.kt").read_text(encoding="utf-8")
+        check("banner: true, interstitial: true, rewarded: true, interstitialInterval: 4" in _remote
+              and "abTest: { on: false, everyA: 2, everyB: 4 }" in _remote,
+              "어드민·앱 기본값: 전면 4판마다 · A/B OFF(#7951)")
+        check("interstitialInterval: 4" in _adminjs, "어드민 기본 설정도 전면 4판마다(#7951)")
+        check("id: 'removeads', name: '강제 광고 제거 패스', desc: '4판마다 나오는 전면 광고를 끕니다', krw: 2900" in _store,
+              "상점: 강제 광고 제거 패스 ₩2,900 · 전면만 제거(#7951)")
+        check("id: 'skipallads', name: '올인원 광고 스킵 패스'" in _store and "krw: 25000" in _store
+              and "전면 광고 제거 + 보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)" in _store,
+              "상점: 올인원 광고 스킵 패스 ₩25,000 · 10회/1시간 설명(#7951·#7980)")
+        check("AD_DAILY_MAX = 50" in _store and "AD_SKIP_MAX = 10" in _store and "AD_SKIP_COOLDOWN_MS = 3600000" in _store,
+              "보상형 하루 50회 상한 · 스킵 10회/3,600초 상수(#7980·#7991)")
+        check("오늘의 무료 광고 50회를 모두 사용했어요" in _ui and "Store.state.skipAllAds" in _ui,
+              "보상형 광고 50회 안내 · 올인원 스킵 분기(#7980·#7991)")
+        check('"skipallads"' in _sync, "FirebaseSync IAP_PRODUCTS에 skipallads(#7951)")
 
         print("[v1.5.4] 이탈·수익화 — 기간·단위(일별·월별·연도별) · 전환율 · 리텐션 · 스테이지 · 성장 · 앱 삭제")
         an = page.evaluate("""() => {

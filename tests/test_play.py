@@ -343,6 +343,44 @@ def check_home_chest_state(page):
     page.wait_for_timeout(200)
 
 
+
+def check_banner_heights(page):
+    """v1.7.3 #7874·#7917 — 배너가 켜진 낮은 높이(360×680 · 412×749)에서 퀴즈·결과·상점 버튼이 잘리거나 겹치지 않는다."""
+    vp = page.viewport_size
+    for (w, h) in ((360, 680), (412, 749)):
+        page.set_viewport_size({"width": w, "height": h})
+        page.wait_for_timeout(160)
+        page.evaluate("() => { UI.closeSheet(true); Session.clear(); App.state.stack = []; App.go('home', {replace:true}); }")
+        page.wait_for_timeout(240)
+        review(page, "bh-home-%dx%d" % (w, h), "[%d×%d 배너 높이] 홈" % (w, h))
+        page.evaluate("() => App.go('modes')")
+        page.wait_for_timeout(220)
+        page.click('[data-act="daily:start"]')
+        page.wait_for_timeout(280)
+        review(page, "bh-booster-%dx%d" % (w, h), "[%d×%d 배너 높이] 부스터 시트" % (w, h))
+        page.click('[data-act="booster:pick"][data-k="none"]')
+        page.wait_for_timeout(360)
+        review(page, "bh-quiz-%dx%d" % (w, h), "[%d×%d 배너 높이] 퀴즈" % (w, h))
+        page.click('[data-act="q:giveup"]')
+        page.wait_for_timeout(360)
+        review(page, "bh-grade-%dx%d" % (w, h), "[%d×%d 배너 높이] 오답 채점(다시 풀기 버튼)" % (w, h))
+        page.evaluate("() => UI.closeSheet(true)")
+        page.wait_for_timeout(220)
+        review(page, "bh-quizgraded-%dx%d" % (w, h), "[%d×%d 배너 높이] 오답 하단 바" % (w, h))
+        page.evaluate("""() => { Session.clear(); App.state.stack = [];
+          App.summary = { kind: 'daily', date: UI.date.today(), stage: 1, items: [], results: [], correct: 8, score: 0,
+            total: 12, title: '1단계', chest: null, chestFull: true, shardPieces: 1, xp: 0, coins: 10, extraUsed: false };
+          App.go('result', {replace:true}); }""")
+        page.wait_for_timeout(320)
+        review(page, "bh-result-%dx%d" % (w, h), "[%d×%d 배너 높이] 결과+광고버튼" % (w, h))
+        page.evaluate("() => { App.summary = null; App.go('shop', {replace:true}); }")
+        page.wait_for_timeout(300)
+        review(page, "bh-shop-%dx%d" % (w, h), "[%d×%d 배너 높이] 상점" % (w, h))
+        page.evaluate("() => { Session.clear(); App.state.stack = []; App.go('home', {replace:true}); }")
+        page.wait_for_timeout(220)
+    page.set_viewport_size(vp)
+    page.wait_for_timeout(200)
+
 def review(page, key, label_kr):
     screens_seen.add(key)
     res = page.evaluate(JS)
@@ -508,6 +546,8 @@ def audit_pc():
             review(page, "pc-modes", "[PC] 게임 모드 선택")
             page.click('[data-act="daily:start"]')
             page.wait_for_timeout(420)
+            page.click('[data-act="booster:pick"][data-k="none"]')
+            page.wait_for_timeout(280)
             review(page, "pc-quiz", "[PC] 초성 퀴즈")
             shot(page, "웹루트-PC", 1280)
             check(not console, "[PC] 콘솔 오류 0건", "; ".join(console[:3]))
@@ -558,6 +598,36 @@ def main():
                 shot(page, "홈", w)
                 check_home_noscroll(page)
                 check_home_chest_state(page)
+                if w == 412:
+                    check_banner_heights(page)
+
+                # v1.7.3 #7964 — 홈 지도 좌우 드래그(과거 단계 보기) + 배너 높이 레이아웃
+                page.evaluate("""() => { Store.state.dailyStage = 2; Store.state.dailyStageBest = { '1': 12, '2': 10 };
+                  Store.state.days = {}; Store.save(); App.go('home', {replace:true}); }""")
+                page.wait_for_timeout(280)
+                dn0 = page.evaluate("() => [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n)")
+                box = page.locator('.gmapwrap').bounding_box()
+                page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5)
+                page.mouse.down()
+                page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5, steps=8)
+                page.mouse.up()
+                page.wait_for_timeout(320)
+                dn1 = page.evaluate("""() => {
+                  const nodes = [].map.call(document.querySelectorAll('.gnode'), (e) => { const r = e.getBoundingClientRect(); return { n: e.dataset.n, l: r.left, r: r.right, t: r.top, b: r.bottom }; });
+                  const q = document.querySelector('.gquick').getBoundingClientRect();
+                  const hit = (a, b) => !(a.r <= b.left || a.l >= b.right || a.b <= b.top || a.t >= b.bottom);
+                  return { ns: nodes.map(x => x.n), overlap: nodes.filter(x => hit(x, q)).map(x => x.n) };
+                }""")
+                check(dn0 == ["2", "3", "4"], "[%d] 홈 지도 기본 노드 2·3·4(#7964)" % w, dn0)
+                check(dn1["ns"] == ["1", "2", "3"] and not dn1["overlap"],
+                      "[%d] 홈 지도 왼쪽 드래그 → 1·2·3 · 퀵메뉴와 겹침 없음(#7964)" % w, dn1)
+                review(page, "home-drag", "[%d] 홈·지도 드래그(과거 단계)" % w)
+                page.click('.gnode[data-n="1"]')
+                page.wait_for_timeout(300)
+                check(page.evaluate("() => App.state.screen") == "home" and page.is_visible('[data-act="booster:pick"]'),
+                      "[%d] 지도에서 과거 1단계 노드 탭 → 부스터 시트(#7964)" % w)
+                page.evaluate("() => { UI.closeSheet(true); Store.state.dailyStage = 0; Store.state.dailyStageBest = {}; Store.save(); App.go('home', {replace:true}); }")
+                page.wait_for_timeout(240)
 
                 # ── 게임 모드 선택 (v1.5.3) ──
                 page.click('[data-act="nav:modes"]')
@@ -566,6 +636,8 @@ def main():
                 shot(page, "모드선택", w)
                 page.click('[data-act="mode:catstart"][data-cat="역사"]')
                 page.wait_for_timeout(360)
+                page.click('[data-act="booster:pick"][data-k="none"]')
+                page.wait_for_timeout(280)
                 check(page.evaluate("() => App.state.screen") == "quiz",
                       "[%d] 주제를 누르면 바로 그 주제 게임이 시작" % w)
                 page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
@@ -731,6 +803,8 @@ def main():
                 page.wait_for_timeout(280)
                 page.click('[data-act="daily:start"]')
                 page.wait_for_timeout(360)
+                page.click('[data-act="booster:pick"][data-k="none"]')
+                page.wait_for_timeout(280)
                 review(page, "quiz", "[%d] 초성 퀴즈" % w)
                 shot(page, "초성퀴즈", w)
 

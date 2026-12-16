@@ -18,6 +18,7 @@ var Session = (function () {
     s.locked = {};
     s.hinted = false;
     s.graded = false;
+    s.retryUsed = false;       /* v1.7.3 #7856 — 문제당 1회 '광고 보고 다시 풀기' */
     s.chosen = null;
     s.outOptions = [];
     s.lastGrade = null;
@@ -59,6 +60,12 @@ var Session = (function () {
     var lim = (Store.quizTimeLimit && playLevel)
       ? Store.quizTimeLimit(playLevel)
       : { base: 0, char: 0, total: 0, level: playLevel };
+    /* v1.7.3 #7917 — 시작 전 광고 부스터: 이번 판에만 시간 +10초 / 음절 힌트 +5개 */
+    var bst = opts.booster || null;
+    var bstTime = (bst && bst.time) ? Math.max(0, Math.round(bst.time)) : 0;
+    var bstHint = (bst && bst.hint) ? Math.max(0, Math.round(bst.hint)) : 0;
+    var limTotal = lim.total ? (lim.total + bstTime) : 0;
+    var limBase = lim.base ? (lim.base + bstTime) : 0;
     s = {
       kind: opts.kind,
       date: opts.date || null,
@@ -70,12 +77,13 @@ var Session = (function () {
       i: opts.start || 0,
       results: opts.results ? opts.results.slice() : [],
       freeHint: (opts.freeHint === undefined) ? 1 : opts.freeHint,
+      booster: bst,             /* v1.7.3 — 이번 판 전용 부스터(판이 끝나면 사라짐) */
       mode: Store.state.settings.input === 'keyboard' ? 'keyboard' : 'chips',
       playLevel: playLevel,
-      timerBase: lim.base,       /* 스테이지 기본 제한시간 */
+      timerBase: limBase,        /* 스테이지 기본 제한시간 */
       timerChar: lim.char,       /* 장착 캐릭터 +시간 */
       timerItem: 0,              /* 시간 +5초 아이템으로 더한 초 */
-      timerTotal: lim.total,
+      timerTotal: limTotal,
       timerBonus: 0,
       hintsUsed: 0,
       xpGain: 0,                 /* 이 세트에서 얻은 XP — 결과 화면 레벨 카드에 쓴다 */
@@ -84,6 +92,7 @@ var Session = (function () {
       startedAt: Date.now()
     };
     loadQuestion();
+    if (bstHint > 0) s.freeHint = (s.freeHint || 0) + bstHint;
     if (window.Analytics) Analytics.event('quiz_start', {
       kind: s.kind, total: s.items.length, timer: s.timerTotal ? 1 : 0,
       level: playLevel, time: s.timerTotal
@@ -225,7 +234,9 @@ var Session = (function () {
     s.pending = null;
     s.lastGrade = { ok: ok, how: how || 'submit', value: value, bonus: bonus, hint: s.hinted };
 
-    s.results.push({ id: it.id, ok: ok, hint: s.hinted, bonus: bonus, mode: it.answerMode });
+    var hadWrong = !ok ? Store.hasWrong(it.id) : true;
+    s.results.push({ id: it.id, ok: ok, hint: s.hinted, bonus: bonus, mode: it.answerMode,
+      wrongAdded: !ok ? !hadWrong : false });
 
     /* XP — 정답일 때만. 난이도·콤보가 높을수록 더 준다. 레벨이 오르면 lastGrade.levelUp 에 담긴다 */
     var run = 0;
@@ -254,6 +265,20 @@ var Session = (function () {
     if (s.kind === 'daily') Store.saveDayProgress(s.date, s.i, s.results);
 
     return s.lastGrade;
+  }
+
+  /** v1.7.3 #7856 — 오답 되돌리기: 방금 오답 채점을 취소하고 같은 문제를 바로 다시 푼다(문제당 1회). */
+  function undoWrong() {
+    if (!s || !s.graded || !s.lastGrade || s.lastGrade.ok || s.retryUsed) return false;
+    var g = s.lastGrade;
+    var last = s.results[s.results.length - 1];
+    if (last && last.id === s.q.id) s.results.pop();
+    Store.undoAnswer(s.q, { how: g.how, wrongAdded: !!(last && last.wrongAdded) });
+    stopTimer();
+    loadQuestion();
+    s.retryUsed = true;
+    if (s.kind === 'daily') Store.saveDayProgress(s.date, s.i, s.results);
+    return true;
   }
 
   function choose(optValue) {
@@ -352,6 +377,8 @@ var Session = (function () {
       total: s.items.length, title: s.title,
       srcKind: s.src ? s.src.kind : null, srcDate: s.src ? s.src.date : null,
       chest: (drop && drop.ok) ? { i: drop.i, tier: drop.tier.name, key: drop.tier.key, pieces: pieces } : null,
+      chestFull: !!(drop && !drop.ok && drop.reason === 'full'),
+      booster: s.booster ? (s.booster.time ? 'time' : (s.booster.hint ? 'hint' : '')) : '',
       shardPieces: pieces,
       xp: s.xpGain || 0, coins: s.coinsGain || 0,
       xpBefore: { level: before.level, cur: before.cur, need: before.need, pct: before.pct },
@@ -402,7 +429,7 @@ var Session = (function () {
     mode: mode, word: word, filled: filled, fillChip: fillChip, clearTile: clearTile, erase: erase,
     typeText: typeText, backspace: backspace, setMode: setMode, canHint: canHint, applyHint: applyHint,
     removeTwo: removeTwo, setMeaning: setMeaning,
-    grade: grade, choose: choose, next: next, correctCount: correctCount, combo: combo, bestCombo: bestCombo, score: score, finish: finish,
+    grade: grade, choose: choose, undoWrong: undoWrong, next: next, correctCount: correctCount, combo: combo, bestCombo: bestCombo, score: score, finish: finish,
     startTimer: startTimer, stopTimer: stopTimer, pauseTimer: pauseTimer, addTime: addTime, clear: clear
   };
 })();

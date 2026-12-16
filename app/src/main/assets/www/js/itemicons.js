@@ -102,6 +102,20 @@ var ItemIcon = (function () {
     },
     xp: function () {
       return '<path d="M12 3.6 14.5 9l5.9.8-4.3 4.1 1 5.9-5.1-2.8-5.1 2.8 1-5.9L3.6 9.8 9.5 9z" fill="' + C.butterL + '" stroke="' + C.butterD + '" stroke-width="1.7" stroke-linejoin="round"/>';
+    },
+    /* v1.7.3 #7917 — 보물상자 시간 가속권(번개 단 구름 상자) */
+    chestspeed: function () {
+      return '<rect x="3.4" y="10.4" width="17.2" height="8.8" rx="2.4" fill="' + C.mintL + '" stroke="' + C.mintD + '" stroke-width="1.8"/>' +
+        '<path d="M3.6 11.2c0-3.4 3.8-5.6 8.4-5.6s8.4 2.2 8.4 5.6" fill="' + C.cream + '" stroke="' + C.mintD + '" stroke-width="1.8"/>' +
+        '<path d="M12.6 6.6l-2.8 4.2h2.6l-1 4.2 4.2-5h-2.8z" fill="' + C.butter + '" stroke="' + C.butterD + '" stroke-width="1.2" stroke-linejoin="round"/>';
+    },
+    /* v1.7.3 #7917 — 보물상자 자동 열기(돌아가는 화살표 상자) */
+    chestauto: function () {
+      return '<rect x="3.6" y="11" width="16.8" height="8.4" rx="2.4" fill="' + C.lilacL + '" stroke="' + C.lilacD + '" stroke-width="1.8"/>' +
+        '<path d="M3.8 11.8c0-3.2 3.7-5.4 8.2-5.4s8.2 2.2 8.2 5.4" fill="' + C.cream + '" stroke="' + C.lilacD + '" stroke-width="1.8"/>' +
+        '<path d="M8 19.4a7.4 7.4 0 0 1 12-5.6" fill="none" stroke="' + C.lilacD + '" stroke-width="1.7" stroke-linecap="round"/>' +
+        '<path d="M20.6 10.2v3.8h-3.8" fill="none" stroke="' + C.lilacD + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M10.4 14.2l1.6 3.2 1.6-3.2" fill="none" stroke="' + C.roseD + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
     }
   };
 
@@ -114,7 +128,8 @@ var ItemIcon = (function () {
   var TONE = {
     syll: 'mint', remove: 'peach', meaning: 'butter', time: 'mint', double: 'peach',
     shield: 'mint', key: 'butter', summon: 'lilac', revive: 'rose', coin: 'butter',
-    shard: 'mint', pass: 'peach', ads: 'rose', token: 'plain', chest: 'butter', xp: 'butter'
+    shard: 'mint', pass: 'peach', ads: 'rose', token: 'plain', chest: 'butter', xp: 'butter',
+    chestspeed: 'mint', chestauto: 'lilac'
   };
   function tone(kind) { return TONE[kind] || 'plain'; }
 

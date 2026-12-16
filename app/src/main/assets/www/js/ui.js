@@ -208,6 +208,8 @@ var UI = (function () {
     },
     /* 전면 광고: 닫히면 done() */
     interstitial: function (done) {
+      /* v1.7.3 #7951 — 강제 광고 제거 패스·올인원 스킵 패스면 띄우지 않는다 */
+      if (window.Store && (Store.state.removeAds || Store.state.skipAllAds)) { if (done) done(); return; }
       if (window.Analytics) Analytics.event('ad_watch', { type: 'interstitial', format: 'interstitial' });
       if (bridge.native) {
         window.__onInterstitialClosed = function () { window.__onInterstitialClosed = null; if (done) done(); };
@@ -218,11 +220,38 @@ var UI = (function () {
     },
     /* 보상형 광고: 보상을 받았으면 done(true) */
     rewarded: function (type, done) {
+      var AD_LIMIT_MSG = '오늘의 무료 광고 50회를 모두 사용했어요 · 내일 다시 이용할 수 있어요';
+      /* v1.7.3 #7991 — 하루 보상형 광고 + 무료 스킵 합산 50회 상한 */
+      if (window.Store && Store.adDailyState) {
+        var dd = Store.adDailyState();
+        if (dd.reached) {
+          /* 핸들러가 자기 안내 토스트를 건 뒤에 상한 안내가 남도록 한 박자 뒤에 */
+          setTimeout(function () { if (window.UI && UI.toast) UI.toast(AD_LIMIT_MSG, 2800); }, 0);
+          if (done) done(false);
+          return;
+        }
+        /* v1.7.3 #7980 — 올인원 광고 스킵 패스: 잔여 10회 안이면 광고 없이 즉시 보상 */
+        if (Store.state.skipAllAds && Store.adSkipState) {
+          var sk = Store.adSkipState();
+          if (sk.canSkip) {
+            Store.adSkipUse();
+            Store.adDailyUse();
+            if (window.Analytics) Analytics.event('ad_watch', { type: String(type || ''), format: 'rewarded', skipped: 1 });
+            if (done) done(true);
+            return;
+          }
+          /* 쿨다운 중에는 일반 보상형 광고를 그대로 시청할 수 있다 */
+        }
+      }
       if (window.Analytics) Analytics.event('ad_watch', { type: String(type || ''), format: 'rewarded' });
       var settled = false;
       function once(v) { if (settled) return; settled = true; done(v); }
+      function granted() {
+        if (window.Store && Store.adDailyUse) Store.adDailyUse();
+        once(true);
+      }
       if (bridge.native) {
-        window.__onRewarded = function () { window.__onRewarded = null; once(true); };
+        window.__onRewarded = function () { window.__onRewarded = null; granted(); };
         window.__onAdClosed = function (kind) {
           window.__onAdClosed = null;
           if (kind === 'rewarded') once(false);
@@ -238,7 +267,7 @@ var UI = (function () {
         '<div style="margin-top:14px"><button class="btn" data-act="ad:grant">확인하고 열기</button></div>',
         { onClose: function () { once(false); } }
       );
-      window.__adGrant = function () { closeSheet(true); once(true); };
+      window.__adGrant = function () { closeSheet(true); granted(); };
     }
   };
 

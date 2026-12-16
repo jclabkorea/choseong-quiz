@@ -131,6 +131,8 @@ def open_level_game(page):
     page.wait_for_timeout(260)
     page.click('[data-act="daily:start"]')
     page.wait_for_timeout(340)
+    page.click('[data-act="booster:pick"][data-k="none"]')
+    page.wait_for_timeout(280)
 
 
 BAG_KEYS = ['syll', 'remove', 'meaning', 'time', 'double', 'shield', 'key', 'summon']
@@ -360,6 +362,8 @@ def main():
                 # ① 레벨별 게임 — 누르면 바로 5주제 10문제
                 page.click('[data-act="daily:start"]')
                 page.wait_for_timeout(380)
+                page.click('[data-act="booster:pick"][data-k="none"]')
+                page.wait_for_timeout(280)
                 LVL_JS = """() => {
                   const s = Session.get(); if (!s) return null;
                   const c = {}; s.items.forEach(q => c[q.category] = (c[q.category] || 0) + 1);
@@ -374,6 +378,8 @@ def main():
                 page.wait_for_timeout(300)
                 page.click('[data-act="mode:catstart"][data-cat="과학·자연"]')
                 page.wait_for_timeout(420)
+                page.click('[data-act="booster:pick"][data-k="none"]')
+                page.wait_for_timeout(280)
                 tp = page.evaluate("() => { const s = Session.get(); return s ? { kind: s.kind, cat: s.cat, n: s.items.length } : null; }")
                 check(bool(tp) and tp["kind"] == "stage" and tp["cat"] == "과학·자연",
                       "[%d] ② 주제별 게임 → 그 주제 단계 시작" % w, tp)
@@ -629,6 +635,10 @@ def main():
                   await new Promise((r) => setTimeout(r, 80));
                   const node = document.querySelector('.gnode[data-n="10"]');
                   if (node) node.click();
+                  await new Promise((r) => setTimeout(r, 40));
+                  const bp = document.querySelector('[data-act="booster:pick"][data-k="none"]');
+                  if (bp) bp.click();
+                  await new Promise((r) => setTimeout(r, 40));
                   const s = Session.get();
                   const t0 = Date.now();
                   while (!Prefetch.status().loaded.length && Date.now() - t0 < 4000) await new Promise((r) => setTimeout(r, 30));
@@ -925,6 +935,8 @@ def main():
                 page.wait_for_timeout(320)
                 page.evaluate("""() => { document.querySelector('.gnode[data-n="1"]').click(); }""")
                 page.wait_for_timeout(360)
+                page.click('[data-act="booster:pick"][data-k="none"]')
+                page.wait_for_timeout(280)
                 lv1 = page.evaluate("""() => { const s = Session.get();
                   return s ? { lv: s.playLevel, stage: s.stage, base: s.timerBase, total: s.timerTotal,
                                prof: Store.levelInfo().level } : null; }""")
@@ -935,6 +947,8 @@ def main():
                 page.wait_for_timeout(300)
                 page.evaluate("""() => { document.querySelector('.gnode[data-n="2"]').click(); }""")
                 page.wait_for_timeout(360)
+                page.click('[data-act="booster:pick"][data-k="none"]')
+                page.wait_for_timeout(280)
                 lv2 = page.evaluate("""() => { const s = Session.get();
                   return s ? { lv: s.playLevel, stage: s.stage, base: s.timerBase,
                                want: Store.stageTimeFor(2) } : null; }""")
@@ -954,6 +968,8 @@ def main():
                 page.wait_for_timeout(320)
                 page.evaluate("""() => { document.querySelector('.gnode[data-n="3"]').click(); }""")
                 page.wait_for_timeout(360)
+                page.click('[data-act="booster:pick"][data-k="none"]')
+                page.wait_for_timeout(280)
                 h3 = page.evaluate("""() => { const s = Session.get();
                   const b = document.querySelector('.qz-me b');
                   return s ? { prof: Store.levelInfo().level, stage: s.stage, kind: s.kind,
@@ -967,6 +983,8 @@ def main():
                 page.wait_for_timeout(320)
                 page.evaluate("""() => { document.querySelector('.gnode[data-n="1"]').click(); }""")
                 page.wait_for_timeout(360)
+                page.click('[data-act="booster:pick"][data-k="none"]')
+                page.wait_for_timeout(280)
                 h1 = page.evaluate("""() => { const s = Session.get();
                   const b = document.querySelector('.qz-me b');
                   return s ? { stage: s.stage, badge: b ? b.textContent : '',
@@ -1195,6 +1213,57 @@ def main():
                 }""")
                 check(mig["legacy"] == 6 and mig["newAt1100"] == 3, "[%d] 새 곡선은 같은 XP에서 레벨이 낮다" % w, mig)
                 check(mig["level"] == mig["legacy"], "[%d] 업데이트 때 기존 레벨은 그대로 보존" % w, mig)
+
+                # ── v1.7.3 #7951·#7980·#7991 — 전면 4판마다 · 올인원 스킵 10회/1시간 쿨다운 · 보상형 하루 50회 ──
+                adz = page.evaluate("""() => {
+                  UI.closeSheet(true);
+                  if (!window.__origInter) window.__origInter = UI.bridge.interstitial;
+                  UI.bridge.interstitial = function (done) { window.__ic = (window.__ic || 0) + 1; if (done) done(); };
+                  function fakeHome() {
+                    let b = document.getElementById('__fakeHome2');
+                    if (!b) { b = document.createElement('button'); b.id = '__fakeHome2'; b.setAttribute('data-act', 'result:home'); b.style.display = 'none'; document.body.appendChild(b); }
+                    b.click();
+                  }
+                  const out = {};
+                  const save = (o) => { Store.state.plays = o.plays; Store.state.removeAds = !!o.rm; Store.state.skipAllAds = !!o.sk; Store.save(); };
+                  save({ plays: 3 }); window.__ic = 0; fakeHome(); out.p3 = window.__ic;
+                  save({ plays: 4 }); window.__ic = 0; fakeHome(); out.p4 = window.__ic;
+                  save({ plays: 4, rm: true }); window.__ic = 0; fakeHome(); out.rm4 = window.__ic;
+                  save({ plays: 4, sk: true }); window.__ic = 0; fakeHome(); out.sk4 = window.__ic;
+                  save({ plays: 0 });
+                  UI.bridge.interstitial = window.__origInter;
+                  return out;
+                }""")
+                check(adz["p3"] == 0 and adz["p4"] == 1 and adz["rm4"] == 0 and adz["sk4"] == 0,
+                      "[%d] 전면 광고 4판마다 1회 · 강제 제거/올인원 패스는 OFF(#7951)" % w, adz)
+                skp = page.evaluate("""() => {
+                  Store.state.skipAllAds = true; Store.state.adSkip = { left: 10, cooldownUntil: 0 };
+                  Store.state.adDaily = { date: UI.date.today(), count: 0 }; Store.save();
+                  UI.closeSheet(true);
+                  let oks = 0;
+                  for (let i = 0; i < 10; i++) UI.bridge.rewarded('g' + i, (ok) => { if (ok) oks++; });
+                  const a = { oks: oks, st: Store.adSkipState(), daily: Store.adDailyState(), sheet: !!document.querySelector('#layer.on .sheet') };
+                  window.__gfb = 'unset';
+                  UI.bridge.rewarded('gfb', (ok) => { window.__gfb = ok; });
+                  a.fallbackSheet = !!document.querySelector('#layer.on .sheet');
+                  return a;
+                }""")
+                check(skp["oks"] == 10 and skp["sheet"] is False and skp["st"]["left"] == 0 and skp["st"]["canSkip"] is False
+                      and 3500 <= skp["st"]["cooldownLeft"] <= 3600 and skp["daily"]["count"] == 10,
+                      "[%d] 올인원 스킵 10회 즉시 보상 → 1시간 쿨다운(#7980)" % w, skp)
+                check(skp["fallbackSheet"] is True, "[%d] 쿨다운 중 일반 보상형 광고 폴백(#7980)" % w)
+                page.click('[data-act="ad:grant"]')
+                page.wait_for_timeout(220)
+                check(page.evaluate("() => window.__gfb") is True and page.evaluate("() => Store.adDailyState().count") == 11,
+                      "[%d] 쿨다운 중 일반 광고 시청 성공 → 보상·하루 횟수 증가(#7980)" % w)
+                page.evaluate("""() => { UI.closeSheet(true); Store.state.skipAllAds = false;
+                  Store.state.adDaily = { date: UI.date.today(), count: 50 }; Store.save();
+                  window.__gcap = 'unset'; UI.bridge.rewarded('gcap', (ok) => { window.__gcap = ok; }); }""")
+                page.wait_for_timeout(100)
+                gt = page.inner_text('#toasts') if page.locator('#toasts').count() else ''
+                check(page.evaluate("() => window.__gcap") is False and "50회" in gt and page.locator('[data-act="ad:grant"]').count() == 0,
+                      "[%d] 보상형 광고 하루 50회 상한 안내(#7991)" % w, gt[:60])
+                page.evaluate("() => { UI.closeSheet(true); Store.state.adDaily = { date: UI.date.today(), count: 0 }; Store.save(); }")
 
                 check(not console, "[%d] 콘솔 오류 0건" % w, "; ".join(console[:3]))
                 ctx.close()

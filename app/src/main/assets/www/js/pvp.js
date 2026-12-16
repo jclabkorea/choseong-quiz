@@ -551,6 +551,9 @@ var Pvp = (function () {
     s.result = res;
     s.delta = r.delta;
     s.ratingAfter = r.rating;
+    /* v1.7.3 #7917 — 트로피 변동과 '광고 보고 하락 막기' 가능 여부 */
+    s.trophyDelta = r.trophy || 0;
+    s.trophySaved = false;
     s.xpGain = xp;
     s.levelUp = xpInfo.up ? { from: xpInfo.from, to: xpInfo.to } : null;
     s.phase = 'result';

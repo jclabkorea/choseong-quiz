@@ -17,6 +17,8 @@ var App = (function () {
     openWord: null,
     archiveMonth: null,
     archiveSel: null,
+    mapOffset: 0,            /* v1.7.3 #7964 — 홈 지도 가로 드래그로 과거 단계 보기(0=현재 기본) */
+    pendingBooster: null,
     summary: null,
     fullOpen: false,
     pendingBuy: null,
@@ -47,6 +49,11 @@ var App = (function () {
       return;
     }
     if (maintenance()) state.screen = 'maintenance';
+    /* v1.7.3 #7917 — 보물상자 자동 열기: 홈에 들어올 때 타이머가 끝난 상자를 자동으로 열어 받는다 */
+    if (state.screen === 'home' && Store.chestAutoActive && Store.chestAutoActive()) {
+      var autoGot = Store.chestAutoCollect();
+      if (autoGot && autoGot.length) setTimeout(function () { UI.toast('자동 열기로 상자 ' + autoGot.length + '개를 받았어요', 2200); }, 350);
+    }
     if (state.screen === 'splash') html = Screens.splash();
     else if (state.screen === 'login') html = Screens.login();
     else if (state.screen === 'pvp') html = pvpScreen();
@@ -87,8 +94,9 @@ var App = (function () {
     app.classList.toggle('big', !!Store.state.settings.big);
     app.classList.toggle('nativebanner', UI.bridge.native);
     app.classList.toggle('theme-paper', Store.state.theme === 'paper');
-    var adsBanner = !Store.state.removeAds && !(window.Remote && Remote.adsOn && !Remote.adsOn('banner'));
-    var withAds = ['home', 'modes', 'topics', 'wrong', 'rank', 'wordbook'].indexOf(state.screen) >= 0 && adsBanner;
+    /* v1.7.3 #7951 — 배너는 제거 상품이 없어졌다: splash·maintenance를 뺀 모든 화면에 항상 표시 */
+    var adsBanner = !(window.Remote && Remote.adsOn && !Remote.adsOn('banner'));
+    var withAds = ['splash', 'maintenance'].indexOf(state.screen) < 0 && adsBanner;
     UI.bridge.showBanner(withAds);
   }
 
@@ -192,6 +200,7 @@ var App = (function () {
   /* ---------- 이동 ---------- */
   function go(name, opts) {
     opts = opts || {};
+    if (name === 'home') state.mapOffset = 0;
     if (maintenance() && name !== 'maintenance') { name = 'maintenance'; opts = { replace: true }; }
     /* v1.5.1(#5311) — 화면을 옮길 때 열려 있던 바텀시트는 닫고 들어간다.
        (퀴즈 힌트 시트 → 상점으로 갈 때 시트가 남아 있으면 뒤로가기가 시트만 닫힌다) */
@@ -235,7 +244,7 @@ var App = (function () {
   /* v1.6.3 — level 을 주면 그 레벨의 단계별 게임을 시작한다.
      홈 지도 노드(라벨 "단계별 게임 시작 · n단계")가 data-n 을 넘기는데,
      전에는 받는 곳이 없어 어떤 노드를 눌러도 지금 진행 레벨이 시작됐다. */
-  function startDaily(dateKey, level) {
+  function startDaily(dateKey, level, booster) {
     if (maintenance()) { go('maintenance', { replace: true }); return; }
     var day = Store.day(dateKey);
     /* v1.6.4 — level 이 없으면(모드 선택의 '단계별 게임') 지금 도전할 단계(dailyStageLevel)로 간다.
@@ -274,12 +283,12 @@ var App = (function () {
     if (window.Remote && Remote.stat) Remote.stat('quiz_start', { kind: 'daily', stage: stageLv });
     Session.start({
       kind: 'daily', date: dateKey, stage: stageLv, items: Store.dailySet(dateKey, run, stageLv),
-      start: start, results: results, freeHint: results.length ? 0 : 1,
+      start: start, results: results, freeHint: results.length ? 0 : 1, booster: booster || null,
       title: UI.date.shortDate(dateKey) + ' 문제'
     });
     go('quiz', { replace: true });
   }
-  function startStage(cat, n) {
+  function startStage(cat, n, booster) {
     if (maintenance()) { go('maintenance', { replace: true }); return; }
     var st = Store.stageState(cat, n);
     if (!st.unlocked) { UI.toast('앞 단계를 8문제 이상 맞히면 열려요'); return; }
@@ -288,8 +297,29 @@ var App = (function () {
     if (window.Prefetch) Prefetch.maybe();
     UI.bridge.logEvent('stage_start', { category: cat, stage: n });
     if (window.Remote && Remote.stat) Remote.stat('quiz_start', { kind: 'stage', category: cat, stage: n });
-    Session.start({ kind: 'stage', cat: cat, stage: n, items: Store.stageSet(cat, n, Store.nextRun()), freeHint: 1 + (Store.mascotBonus().freeHint || 0), title: cat + ' ' + n + '단계' });
+    Session.start({ kind: 'stage', cat: cat, stage: n, items: Store.stageSet(cat, n, Store.nextRun()), freeHint: 1 + (Store.mascotBonus().freeHint || 0), booster: booster || null, title: cat + ' ' + n + '단계' });
     go('quiz', { replace: true });
+  }
+  /* ---------- v1.7.3 #7917 — 시작 전 부스터 선택 ---------- */
+  function requestBooster(kind, payload) {
+    if (maintenance()) { go('maintenance', { replace: true }); return; }
+    if (kind === 'stage') {
+      var st = Store.stageState(payload.cat, payload.n);
+      if (!st.unlocked) { UI.toast('앞 단계를 8문제 이상 맞히면 열려요'); return; }
+    }
+    state.pendingBooster = { kind: kind, payload: payload || {} };
+    var info = kind === 'daily'
+      ? { level: (payload && payload.level) || Store.dailyStageLevel() }
+      : { cat: payload.cat, n: payload.n };
+    UI.sheet(Screens.boosterSheet(kind, info));
+  }
+  function beginFromBooster(booster) {
+    var pb = state.pendingBooster;
+    state.pendingBooster = null;
+    if (!pb) return;
+    UI.closeSheet(true);
+    if (pb.kind === 'daily') startDaily(pb.payload.date, pb.payload.level, booster);
+    else startStage(pb.payload.cat, pb.payload.n, booster);
   }
   function startWrong(ids) {
     var items = ids.map(function (id) { return Store.q(id); }).filter(Boolean).slice(0, 10);
@@ -395,6 +425,8 @@ var App = (function () {
 
   function finishSet() {
     Session.stopTimer();
+    var sf = Session.get();
+    if (sf && sf.kind === 'bonus') { finishBonus(sf); return; }
     state.summary = Session.finish();
     var sum = state.summary;
     Session.clear();
@@ -404,7 +436,7 @@ var App = (function () {
       UI.bridge.logEvent('set_complete', {
         kind: sum.kind, correct: sum.correct, total: sum.total, score: sum.score
       });
-      if (window.Remote && Remote.stat) Remote.stat('set_complete', { kind: sum.kind, correct: sum.correct, total: sum.total });
+      if (window.Remote && Remote.stat) Remote.stat('set_complete', { kind: sum.kind, correct: sum.correct, total: sum.total, booster: sum.booster || '' });
       /* v1.5.4 — 스테이지 클리어 기록(8문제 이상, v1.6.6 #7414) */
       if (sum.correct >= Store.STAGE_PASS && window.Remote && Remote.stat) {
         var clLevel = sum.kind === 'stage' ? (sum.stage || 0) : (sum.srcKind === 'stage' ? (sum.stage || 0) : 0);
@@ -413,6 +445,57 @@ var App = (function () {
     }
     /* 홈에 돌아가면 상태가 바뀌어 있어야 하므로 결과 화면으로 */
     go('result', { replace: true });
+  }
+
+  /* v1.7.3 #7851 — 실패한 판에 '광고 보고 1문제 더 풀기'을 받은 뒤의 보너스 문제 1개 */
+  function finishBonus(s) {
+    var sum = state.summary;
+    var ok = !!(s.lastGrade && s.lastGrade.ok);
+    var res = s.results.slice();
+    var bonusCoins = ok ? (s.coinsGain || 0) : 0;
+    Session.clear();
+    state.stack = [];
+    if (ok) Sound.correct(); else Sound.wrong();
+    if (!sum) { go('home', { replace: true }); return; }
+    sum.extraUsed = true;
+    sum.extraResult = ok;
+    sum.results = (sum.results || []).concat(res);
+    if (ok) {
+      sum.correct = Math.min(sum.total || 12, (sum.correct || 0) + 1);
+      sum.score = (sum.score || 0) + Store.SCORE_PER;
+    }
+    if (bonusCoins > 0) sum.coins = (sum.coins || 0) + bonusCoins;
+    var total0 = sum.total || 12;
+    var baseResults = (sum.results || []).slice(0, total0);
+    if (sum.kind === 'daily') {
+      Store.saveDayProgress(sum.date, total0, baseResults);
+      Store.finishDay(sum.date, sum.correct, sum.score || 0);
+      if (Store.finishDailyStage) Store.finishDailyStage(sum.stage, sum.correct);
+    } else if (sum.kind === 'stage') {
+      Store.finishStage(sum.cat, sum.stage, sum.correct, sum.correct);
+    } else if (sum.kind === 'again') {
+      if (sum.srcKind === 'daily' && sum.srcDate) {
+        Store.saveDayProgress(sum.srcDate, total0, baseResults);
+        Store.finishDay(sum.srcDate, sum.correct, sum.score || 0);
+        if (Store.finishDailyStage) Store.finishDailyStage(sum.stage, sum.correct);
+      } else if (sum.srcKind === 'stage') {
+        Store.finishStage(sum.cat, sum.stage, sum.correct, sum.correct);
+      }
+    }
+    if (window.Remote && Remote.stat) Remote.stat('extra_q_result', { ok: ok ? 1 : 0, correct: sum.correct, passed: sum.correct >= Store.STAGE_PASS ? 1 : 0 });
+    if (window.Sync && Sync.pushUser) Sync.pushUser();
+    UI.toast(ok ? '정답! 한 문제 더 맞혔어요' : '아쉽게도 통과하지 못했어요');
+    go('result', { replace: true });
+  }
+
+  /* v1.7.3 — 보상형 광고 공통 처리: 성공 시 ad_rewarded 기록 + Analytics */
+  function rewardedAd(type, where, item, onGrant) {
+    UI.bridge.rewarded(type, function (ok) {
+      if (!ok) { UI.toast('광고를 끝까지 봐야 받을 수 있어요'); return; }
+      if (window.Remote && Remote.stat) Remote.stat('ad_rewarded', { where: where, item: item || type });
+      if (window.Analytics) Analytics.event('ad_watch', { type: String(type || ''), format: 'rewarded', where: where });
+      onGrant();
+    });
   }
 
   function openResultFor(dateKey) {
@@ -462,9 +545,11 @@ var App = (function () {
 
   function goHomeFromResult() {
     var plays = Store.state.plays;
-    var interval = (window.Remote && Remote.interstitialInterval) ? Remote.interstitialInterval() : 2;
+    var interval = (window.Remote && Remote.interstitialInterval) ? Remote.interstitialInterval() : 4;
     var adsOn = !(window.Remote && Remote.adsOn && !Remote.adsOn('interstitial'));
-    if (adsOn && interval > 0 && plays > 0 && plays % interval === 0) {
+    /* v1.7.3 #7951 — 강제 광고 제거 패스·올인원 스킵 패스가 있으면 전면 광고를 띄우지 않는다 */
+    var interOff = !!(Store.state.removeAds || Store.state.skipAllAds);
+    if (!interOff && adsOn && interval > 0 && plays > 0 && plays % interval === 0) {
       if (window.Remote && Remote.stat) Remote.stat('ad_interstitial', {});
       UI.bridge.interstitial(function () { go('home', { replace: true }); });
     } else {
@@ -568,18 +653,26 @@ var App = (function () {
     if (window.Remote && Remote.stat) Remote.stat('chest_open', { tier: c.slot ? c.slot.k : '' });
   }
 
-  /* 열리는 중인 상자를 누르면 — 코인으로 바로 열기 / 광고로 남은 시간 절반 */
+  /* 남은 시간 줄이기 — 'coin'(코인 지불) 또는 'ad'(광고 보고 절반) · v1.7.3 'adnow' 광고 보고 바로 열기 */
   function chestSkipSheet(i) {
     var c = Store.chests().slots[i];
     if (!c || !c.tier) return;
-    var left = Store.mmss(c.left);
+    var left = Store.timeLeft ? Store.timeLeft(c.left) : Store.mmss(c.left);
+    var speedN = Store.itemCount('chestspeed');
     UI.sheet(
       '<div class="sh-t">' + c.tier.name + ' 상자</div>' +
       '<div class="sh-s">남은 시간 <b>' + left + '</b> · 기다리면 무료로 열려요</div>' +
       '<div class="ck-time"><span class="ck-clock">' + UI.icon('clock', 18, 2) + '</span><b id="ckLeft">' + left + '</b></div>' +
+      /* v1.7.3 #7851 — 광고 보고 바로 열기 */
+      '<button class="itemuse ad" data-act="chest:adnow" data-i="' + i + '">' +
+        '<span class="iu-t">광고 보고 바로 열기</span><span class="iu-d">기다리지 않고 지금 열어요</span>' +
+        '<span class="iu-n">AD</span></button>' +
       '<button class="itemuse" data-act="chest:coin" data-i="' + i + '">' +
         '<span class="iu-t">코인으로 바로 열기</span><span class="iu-d">기다리지 않고 지금 열어요</span>' +
         '<span class="iu-n">' + c.skipCost + '</span></button>' +
+      (speedN > 0 ? '<button class="itemuse" data-act="chest:speed" data-i="' + i + '">' +
+        '<span class="iu-t">시간 가속권 사용</span><span class="iu-d">남은 시간을 1시간 줄여요</span>' +
+        '<span class="iu-n">' + speedN + '</span></button>' : '') +
       '<button class="itemuse" data-act="chest:ad" data-i="' + i + '">' +
         '<span class="iu-t">광고 보고 시간 줄이기</span><span class="iu-d">남은 시간이 절반으로 줄어요</span>' +
         '<span class="iu-n">AD</span></button>' +
@@ -699,7 +792,7 @@ var App = (function () {
         state.modeCat = mcat;
         state.homeCat = mcat;
         if (window.Analytics) Analytics.event('mode_pick', { mode: 'topic', category: mcat });
-        startStage(mcat, Store.frontier(mcat));
+        requestBooster('stage', { cat: mcat, n: Store.frontier(mcat) });
         break;
       }
       case 'nav:topics': go('topics'); break;
@@ -965,6 +1058,20 @@ var App = (function () {
           if (window.Sync && Sync.pushUser) Sync.pushUser();
         } else UI.toast('오늘은 이미 받았어요');
         break;
+      case 'att:claimad': {
+        if (Store.attendanceState().claimed || Store.attendanceAdUsed()) { UI.toast('오늘은 이미 받았어요'); break; }
+        rewardedAd('att_double', 'attendance', 'double', function () {
+          var ar = Store.claimAttendance(true);
+          if (ar.ok) {
+            Sound.correct();
+            UI.closeSheet(true);
+            UI.toast('Day ' + ar.day + ' 보상 2배 받았어요' + (ar.shielded ? ' · 보호권 사용' : ''));
+            render();
+            if (window.Sync && Sync.pushUser) Sync.pushUser();
+          } else UI.toast('오늘은 이미 받았어요');
+        });
+        break;
+      }
       case 'chest:claim':
         var cr = Store.claimChest(+d.i);
         if (cr.ok) { Sound.pop(); UI.toast('상자를 열었어요'); render(); if (window.Sync && Sync.pushUser) Sync.pushUser(); }
@@ -1007,6 +1114,83 @@ var App = (function () {
           if (r.ok) UI.toast('남은 시간 ' + Store.mmss(r.left));
         });
         break;
+      case 'chest:adnow':
+        rewardedAd('chest_now', 'chest', 'instant', function () {
+          var r = Store.chestSkip(+d.i, 'adnow');
+          UI.closeSheet(true);
+          render();
+          if (r.ok) { Sound.pop(); UI.toast('상자를 바로 열었어요'); openChestModal(+d.i); }
+        });
+        break;
+      /* v1.7.3 #7917 — 시간 가속권(1시간) */
+      case 'chest:speed': {
+        var sp = Store.chestSpeedUse(+d.i);
+        if (!sp.ok) { UI.toast(sp.reason === 'items' ? '시간 가속권이 없어요' : '가속할 수 있는 상자가 없어요'); break; }
+        Sound.pop();
+        UI.closeSheet(true);
+        render();
+        UI.toast(sp.name + ' 상자 남은 시간 ' + Store.timeLeft(sp.left));
+        if (window.Sync && Sync.pushUser) Sync.pushUser();
+        break;
+      }
+      case 'bag:usespeed': {
+        var sp2 = Store.chestSpeedUse();
+        UI.closeSheet(true);
+        if (!sp2.ok) { UI.toast(sp2.reason === 'items' ? '시간 가속권이 없어요' : '가속할 수 있는 상자가 없어요'); break; }
+        Sound.pop(); render();
+        UI.toast(sp2.name + ' 상자 남은 시간 ' + Store.timeLeft(sp2.left));
+        if (window.Sync && Sync.pushUser) Sync.pushUser();
+        break;
+      }
+      /* v1.7.3 #7917 — 연속 출석 복구(광고 1회) */
+      case 'att:restore': {
+        if (!Store.streakRestoreState().available) break;
+        rewardedAd('streak_restore', 'attendance', 'streak', function () {
+          var sr = Store.restoreStreak();
+          if (sr.ok) {
+            Sound.correct();
+            UI.closeSheet(true);
+            render();
+            UI.sheet(Screens.attendanceSheet());
+            UI.toast(sr.count + '일 연속 기록을 이어 갔어요');
+            if (window.Sync && Sync.pushUser) Sync.pushUser();
+          }
+        });
+        break;
+      }
+      case 'pvp:trophydefend': {
+        var pst = window.Pvp ? Pvp.state : null;
+        if (!pst || pst.phase !== 'result' || !(pst.trophyDelta < 0) || pst.trophySaved) break;
+        rewardedAd('trophy_defend', 'pvp', 'trophy', function () {
+          var st2 = window.Pvp ? Pvp.state : null;
+          if (!st2 || st2.trophySaved || !(st2.trophyDelta < 0)) return;
+          Store.bumpTrophy(-st2.trophyDelta);
+          st2.trophySaved = true;
+          Sound.correct();
+          render();
+          UI.toast('트로피 하락을 막았어요');
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        });
+        break;
+      }
+      /* v1.7.3 #7917 — 상자가 4칸 다 찼을 때 광고로 한 칸 열고 이번 판 상자를 받는다 */
+      case 'result:chestfull': {
+        var scf = state.summary;
+        if (!scf || !scf.chestFull || scf.chestAdUsed) break;
+        rewardedAd('chest_full', 'result', 'chest_slot', function () {
+          if (!state.summary || state.summary !== scf || scf.chestAdUsed) return;
+          var rr = Store.chestAdOpenDrop(scf.shardPieces || 1);
+          if (!rr.ok) { UI.toast('열 수 있는 상자가 없어요'); return; }
+          scf.chestAdUsed = true;
+          scf.chestFull = false;
+          if (rr.drop) scf.chest = rr.drop;
+          Sound.pop();
+          render();
+          UI.toast(rr.tier.name + ' 상자를 열고 ' + (rr.drop ? (rr.drop.tier + ' 상자를 받았어요') : '새 상자를 받았어요'));
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        });
+        break;
+      }
       case 'chest:take':
         var take = Store.chestClaim(+d.i);
         if (take.ok) {
@@ -1168,6 +1352,20 @@ var App = (function () {
         });
         break;
       }
+      /* v1.7.3 #7851 — 상점 일일 무료 보상(광고 보고 받기 · 하루 3회) */
+      case 'shop:adfree': {
+        if (Store.shopAdState().left <= 0) { UI.toast('오늘은 모두 받았어요 · 내일 다시 와요'); break; }
+        rewardedAd('shop_free', 'shop', 'daily_free', function () {
+          var sr = Store.shopAdReward();
+          if (sr.ok) {
+            Sound.pop();
+            render();
+            UI.toast('코인 +' + sr.coins + (sr.shard ? (' · ' + sr.shard.name + ' 조각 +1') : ''));
+            if (window.Sync && Sync.pushUser) Sync.pushUser();
+          } else UI.toast('오늘은 모두 받았어요 · 내일 다시 와요');
+        });
+        break;
+      }
       case 'profile:nick':
         UI.sheet('<div class="sh-t">닉네임 바꾸기</div>' +
           '<div class="sh-s">12자까지 쓸 수 있어요</div>' +
@@ -1285,8 +1483,19 @@ var App = (function () {
       case 'pvp:next': Pvp.next(); break;
 
       /* 홈 */
+      case 'case:bot': break;
       case 'home:cat': state.homeCat = d.cat; render(); break;
-      case 'daily:start': startDaily(UI.date.today(), d.n); break;
+      case 'daily:start': requestBooster('daily', { date: UI.date.today(), level: d.n ? Math.max(1, Math.floor(Number(d.n) || 0)) : 0 }); break;
+      case 'booster:pick': {
+        var bk = d.k === 'time' ? 'time' : (d.k === 'hint' ? 'hint' : 'none');
+        if (bk === 'none') { beginFromBooster(null); break; }
+        rewardedAd(bk === 'time' ? 'booster_time' : 'booster_hint', 'booster', bk, function () {
+          var b = {};
+          if (bk === 'time') b.time = 10; else b.hint = 5;
+          beginFromBooster(b);
+        });
+        break;
+      }
       case 'result:today': openResultFor(UI.date.today()); break;
 
       /* 단어 도감 */
@@ -1358,9 +1567,42 @@ var App = (function () {
       case 'result:again': playAgain(); break;
       case 'result:retry': retryWrong(); break;
       case 'result:share': shareResult(); break;
+      /* v1.7.3 #7851 — 결과 화면 코인 2배(판당 1회) */
+      case 'result:coindouble': {
+        var scd = state.summary;
+        if (!scd || !(scd.coins > 0) || scd.coinDoubled) break;
+        rewardedAd('coin2x', 'result', 'coin2x', function () {
+          if (!state.summary || state.summary !== scd || scd.coinDoubled) return;
+          var cn = Math.max(0, Math.round(scd.coins || 0));
+          if (cn > 0) Store.addCoins(cn);
+          scd.coinDoubled = true;
+          scd.coinExtra = cn;
+          Sound.pop();
+          render();
+          UI.toast('코인 ' + cn + '개를 2배로 받았어요');
+          if (window.Sync && Sync.pushUser) Sync.pushUser();
+        });
+        break;
+      }
+      /* v1.7.3 #7851 — 통과 못한 판: 광고 보고 1문제 더 풀기(판당 1회) */
+      case 'result:extraad': {
+        var sex = state.summary;
+        if (!sex || sex.extraUsed || !(sex.correct < Store.STAGE_PASS) || (sex.total || 12) < 12) break;
+        rewardedAd('extra_q', 'result', 'extra_question', function () {
+          if (!state.summary || state.summary !== sex || sex.extraUsed) return;
+          var ex = Store.extraQuestion(sex);
+          if (!ex) { UI.toast('문제를 불러오지 못했어요'); return; }
+          sex.extraUsed = true;
+          Session.start({ kind: 'bonus', items: [ex], freeHint: 0, title: sex.title || '보너스 문제' });
+          state.stack = [];
+          go('quiz', { replace: true });
+          UI.toast('마지막 한 문제! 맞히면 통과예요');
+        });
+        break;
+      }
       case 'result:nextstage':
         var sm = state.summary;
-        if (sm && sm.kind === 'stage') startStage(sm.cat, sm.stage + 1);
+        if (sm && sm.kind === 'stage') requestBooster('stage', { cat: sm.cat, n: sm.stage + 1 });
         break;
 
       /* 점검·업데이트 */
@@ -1379,7 +1621,7 @@ var App = (function () {
 
       /* 주제 */
       case 'topic:tab': state.topic = d.cat; render(); break;
-      case 'stage:play': startStage(d.cat, +d.n); break;
+      case 'stage:play': requestBooster('stage', { cat: d.cat, n: +d.n }); break;
 
       /* 오답노트 */
       case 'wrong:filter': state.wrongFilter = d.cat; render(); break;
@@ -1436,8 +1678,38 @@ var App = (function () {
       case 'data:resetok':
         Store.resetData(); UI.closeSheet(true); state.summary = null; go('home', { replace: true }); UI.toast('기록을 지웠어요'); break;
 
-      /* 지난 문제 */
-      case 'archive:sheet': openArchive(null); break;
+      /* 지난 문제 (v1.7.3 #7827 — 풀었던 단계 목록) */
+      case 'archive:sheet': UI.sheet(Screens.archiveSheet()); break;
+      case 'stage:replay': {
+        var rl = Math.max(1, Math.floor(Number(d.n) || 1));
+        UI.closeSheet(true);
+        startDaily(UI.date.today(), rl);
+        break;
+      }
+      case 'stage:replaytopic': {
+        var rcat = d.cat || '';
+        var rtn = Math.max(1, Math.floor(Number(d.n) || 1));
+        UI.closeSheet(true);
+        if (Store.CATS.indexOf(rcat) < 0) break;
+        startStage(rcat, rtn);
+        break;
+      }
+      /* v1.7.3 #7856 — 오답 채점 직후 광고 보고 다시 풀기(문제당 1회) */
+      case 'q:retryad': {
+        var srs = Session.get();
+        if (!srs || !srs.graded || !srs.lastGrade || srs.lastGrade.ok || srs.retryUsed) break;
+        rewardedAd('retry_wrong', 'quiz', 'retry', function () {
+          var cur = Session.get();
+          if (!cur || !cur.graded || !cur.lastGrade || cur.lastGrade.ok || cur.retryUsed) return;
+          var undone = Session.undoWrong();
+          UI.closeSheet(true);
+          if (undone) {
+            render();
+            UI.toast('다시 풀어 보세요 · 이번 문제는 마지막 기회예요');
+          }
+        });
+        break;
+      }
       case 'archive:open': startArchive(d.date); break;
       case 'archive:pick':
         state.archiveSel = d.date;
@@ -1666,6 +1938,42 @@ var App = (function () {
       Analytics.screen('splash');
     }
 
+    /* 홈 지도 좌우 드래그(#7964) — 왼쪽으로 끌면 과거 단계, 오른쪽으로 끌면 현재 쪽으로 */
+    var drag = { on: false, sx: 0, sy: 0, moved: false };
+    function mapMaxOffset() { return Math.max(0, Store.dailyStageLevel() - 2); }
+    document.addEventListener('pointerdown', function (e) {
+      if (state.screen !== 'home') return;
+      var wrap = e.target && e.target.closest ? e.target.closest('.gmapwrap') : null;
+      if (!wrap) return;
+      drag.on = true; drag.moved = false; drag.sx = e.clientX; drag.sy = e.clientY;
+    });
+    document.addEventListener('pointermove', function (e) {
+      if (!drag.on) return;
+      var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) drag.moved = true;
+    });
+    function endDrag(e, cancelled) {
+      if (!drag.on) return;
+      drag.on = false;
+      if (cancelled || !drag.moved) return;
+      var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy)) return;
+      var before = state.mapOffset;
+      if (dx < 0) state.mapOffset = Math.min(mapMaxOffset(), state.mapOffset + 1);
+      else state.mapOffset = Math.max(0, state.mapOffset - 1);
+      if (state.mapOffset !== before) {
+        window.__mapSwipedAt = Date.now();
+        render();
+      }
+    }
+    document.addEventListener('pointerup', function (e) { endDrag(e, false); }, true);
+    document.addEventListener('pointercancel', function (e) { endDrag(e, true); }, true);
+    document.addEventListener('click', function (e) {
+      if (window.__mapSwipedAt && Date.now() - window.__mapSwipedAt < 250) {
+        e.stopPropagation(); e.preventDefault();
+      }
+    }, true);
+
     /* 앱이 백그라운드로 가면 타이머를 멈추고, 돌아오면 남은 시간에서 다시 센다 */
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) { Session.pauseTimer(); return; }
@@ -1725,6 +2033,7 @@ var App = (function () {
     get charSel() { return state.charSel; },
     set charSel(v) { state.charSel = v; },
     get archiveSel() { return state.archiveSel; },
+    get mapOffset() { return state.mapOffset; },
     get passTab() { return state.passTab; },
     backToPrev: backToPrev,
     get summonResult() { return state.summonResult; },

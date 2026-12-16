@@ -416,7 +416,7 @@ var ChestUI = (function () {
         '<span class="g-chip' + (c.status === 'charging' ? ' live' : (c.status === 'ready' || c.status === 'opened' ? ' on' : '')) + '"' +
           (c.status === 'charging' ? ' data-chest-timer="' + c.i + '"' : '') + '>' +
           (c.status === 'locked' ? '탭해서 시작' :
-            c.status === 'charging' ? Store.mmss(c.left) :
+            c.status === 'charging' ? (Store.shortLeft ? Store.shortLeft(c.left) : Store.mmss(c.left)) :
             c.status === 'ready' ? '열기 가능!' : '받기') +
         '</span>';
     }
@@ -438,7 +438,7 @@ var ChestUI = (function () {
       var sig = '';
       list.forEach(function (c) {
         var el = document.querySelector('[data-chest-timer="' + c.i + '"]');
-        if (el && c.status === 'charging') el.textContent = Store.mmss(c.left);
+        if (el && c.status === 'charging') el.textContent = (Store.shortLeft ? Store.shortLeft(c.left) : Store.mmss(c.left));
         sig += c.status + ':' + (c.tier ? c.tier.key : '') + '|';
       });
       if (!lastSig) { lastSig = sig; return; }

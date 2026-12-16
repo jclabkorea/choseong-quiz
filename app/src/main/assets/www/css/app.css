@@ -1966,3 +1966,107 @@ button.chip{ padding:0 12px }
   .qz-slots{ --sw:80px; --sar:80 / 92 }
   .qz-slots.len5{ --sw:64px; --sar:64 / 84 }
 }
+
+/* ============================================================
+   v1.7.3 — 지난 문제(풀었던 단계 카드) · 보상형 광고 버튼 · 오답 다시 풀기
+   ============================================================ */
+/* 지난 문제 시트 — 달력 대신 풀었던 단계 카드 목록(#7827) */
+.pst-list{ display:flex; flex-direction:column; gap:7px }
+.pst-card{
+  display:flex; align-items:center; gap:10px; width:100%; min-height:58px; padding:8px 12px;
+  border-radius:15px; background:var(--card); border:1.5px solid var(--line);
+  box-shadow:0 2px 0 #F0E3D4; text-align:left;
+}
+.pst-card:active{ transform:translateY(2px); box-shadow:none }
+.pst-no{ flex:0 0 auto; max-width:46%; font-size:15px; font-weight:900; color:var(--ink); letter-spacing:-.02em; line-height:1.2 }
+.pst-mid{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px }
+.pst-best{ font-size:12px; font-weight:800; color:var(--ink3); white-space:nowrap }
+.pst-best b{ font-size:14px; font-weight:900; color:var(--mint-d) }
+.pst-stars{ display:inline-flex; gap:1px; font-size:13px; line-height:1 }
+.pst-stars b{ font-weight:900 }
+.pst-stars b.on{ color:var(--butter-d) }
+.pst-stars b.off{ color:#E7D6BE }
+.pst-go{ flex:0 0 auto; display:inline-flex; align-items:center; gap:2px; font-size:12px; font-weight:900; color:var(--mint-d); white-space:nowrap }
+.pst-empty{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:14px 8px 6px; gap:4px }
+.pst-empty .pst-eic{ color:var(--ink4); display:inline-flex }
+.pst-empty b{ font-size:15px; font-weight:900; color:var(--ink) }
+.pst-empty em{ font-style:normal; font-size:12.5px; font-weight:600; color:var(--ink3); line-height:1.5 }
+.pst-empty .cta{ margin-top:10px; width:100% }
+
+/* 채점 완료 바 · 채점 시트의 '광고 보고 다시 풀기'(#7856) */
+.gradedbar .grow .fbtn.adretry{
+  flex:.86 1 0; min-width:0; padding:0 4px; background:#FBE9EE; border-color:#EBBCCB; color:#7E4058;
+  font-size:11.5px; line-height:1.15; text-align:center; white-space:normal; word-break:keep-all;
+}
+.gradedbar .grow .fbtn.gray{ min-width:0; padding:0 5px; font-size:12px; line-height:1.15; white-space:normal; word-break:keep-all; text-align:center }
+.gradedbar .grow .fbtn.gray svg{ flex:0 0 auto }
+.gradedbar .grow .cta{ min-width:0; padding:0 6px; font-size:14px }
+.sh-retry{
+  min-height:44px; padding:0 10px; border-radius:12px; background:#FBE9EE; border:1.5px solid #EBBCCB;
+  color:#7E4058; font-size:11.5px; font-weight:900; line-height:1.15; white-space:normal; word-break:keep-all;
+  text-align:center; box-shadow:0 2px 0 #EDD2DB; flex:0 1 auto;
+}
+.sh-foot .sh-next{ flex:0 0 auto }
+
+/* 결과 화면 보상형 광고 줄(코인 2배 · 1문제 더 풀기) */
+.rsz-ads{ display:flex; flex-direction:column; gap:5px }
+.rs-adrow{
+  display:flex; align-items:center; gap:6px; width:100%; min-height:42px; padding:0 12px;
+  border-radius:13px; background:#FBE9EE; border:1.5px solid #EBBCCB; color:#7E4058;
+  font-size:12.5px; font-weight:900; text-align:left; box-shadow:0 2px 0 #EDD2DB;
+}
+.rs-adrow:active{ transform:translateY(2px); box-shadow:none }
+.rs-adrow span{ flex:1 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.rs-adrow b{ flex:0 0 auto; font-size:12px; font-weight:900; color:#9C4A69; white-space:nowrap }
+.rs-adrow.extra{ background:#FDF6E4; border-color:#E0C25E; color:#7A5B15; box-shadow:0 2px 0 #EAD9B4 }
+.rs-adrow.extra b{ color:#8A6A20 }
+.rs-adrow.done{ background:#E7F4EF; border-color:#B8D8CB; color:#3F6C5E; box-shadow:none; min-height:34px }
+
+/* 출석 2배 버튼 */
+.cta.ad{ background:#FBE9EE; color:#7E4058; border:1.5px solid #EBBCCB; box-shadow:0 3px 0 #EDD2DB }
+.att-adnote{ margin-top:8px; text-align:center; font-size:12px; font-weight:800; color:#3F6C5E }
+
+/* 보물상자 광고 버튼 */
+.itemuse.ad{ background:#FBE9EE; border-color:#EBBCCB; color:#7E4058 }
+.itemuse.ad .iu-t{ color:#7E4058 }
+
+/* 결과 화면 짧은 높이 보정 — 광고 줄이 생겨도 버튼이 잘리지 않게 */
+@media (max-height:780px){
+  .rsz{ gap:4px }
+  .rs-adrow{ min-height:40px }
+  .rsz .rsz-words{ display:none }
+}
+@media (max-height:700px){
+  .rsz .rs-stats{ display:none }
+  .rsz .rsz-wrong{ display:none }
+}
+
+/* ---------- v1.7.3 #7917 — 부스터 선택 · 연속 출석 복구 · PvP 트로피 방어 ---------- */
+.bst-list{ display:flex; flex-direction:column; gap:8px; margin-top:12px }
+.bst-opt{
+  display:flex; align-items:center; gap:10px; width:100%; min-height:60px; padding:8px 10px;
+  border-radius:16px; background:#FDF6E4; border:2px solid #E0C25E; box-shadow:0 3px 0 #EAD9B4;
+  text-align:left;
+}
+.bst-opt:active{ transform:translateY(2px); box-shadow:none }
+.bst-ic{ flex:0 0 38px; width:38px; height:38px; border-radius:12px; background:#fff; border:1.5px solid #EAD9B4;
+  display:flex; align-items:center; justify-content:center; color:#8A6A20 }
+.bst-tx{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.3 }
+.bst-tx b{ font-size:13px; font-weight:900; color:#6E5212; letter-spacing:-.02em }
+.bst-tx em{ font-style:normal; font-size:11px; font-weight:700; color:var(--ink3) }
+.bst-ad{ flex:0 0 auto; font-size:10.5px; font-weight:900; letter-spacing:.04em; color:#7E4058;
+  background:#FBE9EE; border:1.5px solid #EBBCCB; border-radius:8px; padding:2px 6px }
+.bst-none{ width:100%; margin-top:12px; height:48px; border-radius:14px }
+
+.att-restore{ margin-top:10px; padding:10px 12px; border-radius:15px; background:#FDF6E4; border:1.5px solid #E0C25E;
+  display:flex; flex-direction:column; gap:3px }
+.att-restore b{ font-size:13px; font-weight:900; color:#7A5B15 }
+.att-restore em{ font-style:normal; font-size:11.5px; font-weight:700; color:var(--ink3); line-height:1.45 }
+.att-restore .cta{ margin-top:7px }
+
+.pvres-trophy{ flex:0 0 auto }
+.pvres-trophy .rs-adrow{ min-height:40px }
+@media (max-height:820px){
+  .pvres{ gap:4px }
+  .pvres-trophy .rs-adrow{ min-height:36px }
+}

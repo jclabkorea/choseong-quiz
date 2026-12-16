@@ -127,7 +127,7 @@ function pct(a, b) { return b > 0 ? Math.round(a / b * 100) : 0; }
 function defaultConfig() {
   return {
     ads: {
-      banner: true, interstitial: true, rewarded: true, interstitialInterval: 2,
+      banner: true, interstitial: true, rewarded: true, interstitialInterval: 4,
       bannerUnitId: "", interstitialUnitId: "", rewardedUnitId: ""
     },
     hints: { dailyRewardCount: 5, rewardPerAd: 1 },
