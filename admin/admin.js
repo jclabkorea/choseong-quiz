@@ -1962,6 +1962,14 @@ function renderAnalytics() {
     <div class="stat green"><div class="k">누적 설치(첫 실행)</div><div class="v">${installs.toLocaleString()}명</div><div class="s">stats_daily.first_install 합산(전체 기간) · <a href="${PLAY_CONSOLE}" target="_blank" rel="noopener">Play Console 바로가기 ↗</a></div></div>
   </div>
 
+  <div class="card">
+    <h2>미접속 사용자 14개 구간 <span class="chip">users.lastSeen · 기준일 ${esc(dormant.date)}</span></h2>
+    <div class="desc">마지막 접속일(lastSeen)이 오늘(${esc(dormant.date)})보다 <b>10일 이상</b> 지난 로그인 사용자를 14개 구간으로 셉니다. 10일 미만은 빠지고, 10일 이상 미접속은 모두 <b>${dormant.total.toLocaleString()}명</b>입니다. (날짜 기록 있는 사용자 ${dormant.known.toLocaleString()}명 중${dormant.noSeen ? " · 기록 없음 " + dormant.noSeen + "명" : ""})</div>
+    <div class="grid c4" style="margin-top:12px">
+      ${dormant.buckets.map((b) => `<div class="stat${b.count > 0 ? " amber" : ""}"><div class="k">${esc(b.label)}</div><div class="v">${b.count.toLocaleString()}명</div><div class="s">${esc(b.sub)}</div></div>`).join("")}
+    </div>
+  </div>
+
   <div class="grid c3" style="margin-top:12px">
     <div class="stat green"><div class="k">결제 매출</div><div class="v">₩${rev.iapKrw.toLocaleString()}</div><div class="s">${esc(period.label)} · ${rev.iapCount}건</div></div>
     <div class="stat blue"><div class="k">광고 예상 수익</div><div class="v">₩${rev.adKrw.toLocaleString()}</div><div class="s">배너 ${rev.ads.banner} · 전면 ${rev.ads.interstitial} · 보상형 ${rev.ads.rewarded}</div></div>
@@ -1982,14 +1990,6 @@ function renderAnalytics() {
   <div class="card" style="margin-top:12px">
     <h2>재방문율 기준 <span class="chip">users.firstSeen · lastSeen · activeDays</span></h2>
     <div class="desc">로그인 사용자 ${ret.users}명 중 방문 기록이 있는 ${ret.known}명을 기준으로 계산합니다. 첫 방문일(firstSeen)과 마지막 방문일(lastSeen)의 차이가 1일·7일 이상이면 재방문으로 봅니다. 기록이 없는 사용자 ${ret.noSeen}명은 분모에서 빠집니다.</div>
-  </div>
-
-  <div class="card">
-    <h2>미접속 사용자 14개 구간 <span class="chip">users.lastSeen · 기준일 ${esc(dormant.date)}</span></h2>
-    <div class="desc">마지막 접속일(lastSeen)이 오늘(${esc(dormant.date)})보다 <b>10일 이상</b> 지난 로그인 사용자를 14개 구간으로 셉니다. 10일 미만은 빠지고, 10일 이상 미접속은 모두 <b>${dormant.total.toLocaleString()}명</b>입니다. (날짜 기록 있는 사용자 ${dormant.known.toLocaleString()}명 중${dormant.noSeen ? " · 기록 없음 " + dormant.noSeen + "명" : ""})</div>
-    <div class="grid c4" style="margin-top:12px">
-      ${dormant.buckets.map((b) => `<div class="stat${b.count > 0 ? " amber" : ""}"><div class="k">${esc(b.label)}</div><div class="v">${b.count.toLocaleString()}명</div><div class="s">${esc(b.sub)}</div></div>`).join("")}
-    </div>
   </div>
 
   <div class="card">
