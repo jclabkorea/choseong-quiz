@@ -2077,7 +2077,17 @@ var App = (function () {
 
     state.screen = 'splash';
     render();
-    setTimeout(function () {
+    // 마지막 프레임이 그려진 후에도 완성된 막대를 잠시 유지한다.
+    var splashStart = performance.now();
+    requestAnimationFrame(function fillSplash(now) {
+      var bar = els.screens.querySelector('.splash .ld .bar i');
+      var progress = Math.min(1, Math.max(0, (now - splashStart) / 1000));
+      if (bar) bar.style.width = (progress * 100) + '%';
+      if (progress < 1) requestAnimationFrame(fillSplash);
+      else setTimeout(finishSplash, 200);
+    });
+
+    function finishSplash() {
       /* v1.7.6 — 누적 설치(첫 실행) 통계: 기기당 최초 1회만 stats_daily.first_install 을 올린다 */
       if (!Store.state.installedTracked) {
         Store.state.installedTracked = true;
@@ -2096,7 +2106,7 @@ var App = (function () {
           if (state.screen === 'home' || state.screen === 'mailbox') render();
         });
       }, 900);
-    }, 1200);
+    }
   }
 
   return {

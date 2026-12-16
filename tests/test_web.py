@@ -175,16 +175,22 @@ def main():
             console = []
             page.on("console", lambda m: console.append(m.text) if m.type == "error" else None)
             page.on("pageerror", lambda e: console.append(str(e)))
-            page.goto(url)
+            page.add_init_script("""
+              // 새로고침으로 WebAuth가 다시 생성될 때도 실서비스 쓰기를 차단한다.
+              document.addEventListener('DOMContentLoaded', () => {
+                if (!window.WebAuth) return;
+                WebAuth.refreshLetters = cb => { if (cb) cb(null); return true; };
+                WebAuth.startPresence = WebAuth.trackFirstInstall = () => false;
+              });
+              window.splashWidths = [];
+              requestAnimationFrame(function sample() {
+                const bar = document.querySelector('.splash .ld .bar i');
+                if (bar) splashWidths.push(bar.offsetWidth / bar.parentNode.offsetWidth);
+                if (bar || !splashWidths.length) requestAnimationFrame(sample);
+              });
+            """)
+            page.goto(url, wait_until="domcontentloaded")
             page.wait_for_timeout(300)
-            page.evaluate("""() => {
-              /* 테스트 격리 — 실제 Firebase(config/app)의 편지·상점 설정이 검사에 섞이지 않게 */
-              if (window.WebAuth && WebAuth.refreshLetters) {
-                WebAuth.refreshLetters = function (cb) { if (cb) cb(null); return true; };
-              }
-              if (window.WebAuth && WebAuth.startPresence) WebAuth.startPresence = function () { return false; }; if (window.WebAuth && WebAuth.trackFirstInstall) WebAuth.trackFirstInstall = function () { return false; };
-            }""")
-
             print("\n[Q01] 스플래시 → 구글 로그인")
             check(page.is_visible(".splash"), "스플래시가 보인다")
             check(page.locator(".logo .lt").count() == 2, "ㅊ·ㅅ 두 타일 로고")
@@ -192,6 +198,9 @@ def main():
                 SHOTS.mkdir(parents=True, exist_ok=True)
                 page.screenshot(path=str(SHOTS / "v14-01-splash.png"))
             page.wait_for_timeout(1400)
+            widths = page.evaluate("splashWidths")
+            check(any(0 < x < 1 for x in widths) and widths[-1] == 1,
+                  "인트로 진행 바가 중간 단계를 거쳐 100%까지 채워진다")
             check(page.is_visible(".lg"), "로그인 화면이 뜬다")
             check(page.locator('[data-act="auth:google"]').count() == 1, "Google로 시작하기 버튼")
             check(page.is_visible('[data-act="auth:guest"]'), "둘러보기 링크")
@@ -657,7 +666,7 @@ def main():
             page.wait_for_timeout(250)
 
             print("\n[Q07] 1:1 대결 (고스트 매칭)")
-            page.evaluate("() => { Pvp.ghostWaitMs = 80; Pvp.ghostSpeed = 0.2; App.go('modes'); }")
+            page.evaluate("() => { Pvp.ghostWaitMs = 300; Pvp.ghostSpeed = 0.2; App.go('modes'); }")
             page.wait_for_timeout(280)
             page.click('[data-act="pvp:start"][data-v="online"]')
             page.wait_for_timeout(60)
@@ -1870,16 +1879,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.7.9", "APP_VERSION 1.7.9", pv)
-            check(pv["tag"] == "1.7.9", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.7.9", pv)
+            check(pv["ver"] == "1.8.0", "APP_VERSION 1.8.0", pv)
+            check(pv["tag"] == "1.8.0", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.0", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.7.9" in html and "APP_VERSION_TAG = '1.7.9'" in html,
-                      "프리페치 자산·태그 쿼리 1.7.9 — %s" % rel)
+                check("prefetch.js?v=1.8.0" in html and "APP_VERSION_TAG = '1.8.0'" in html,
+                      "프리페치 자산·태그 쿼리 1.8.0 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {

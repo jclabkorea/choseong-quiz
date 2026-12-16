@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.7.9';
+  var APP_VERSION = '1.8.0';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -94,7 +94,7 @@ var Screens = (function () {
         '<div class="nm">초성상식</div>' +
         '<div class="sb">초성으로 푸는 오늘의 상식</div>' +
       '</div>' +
-      '<div class="ld"><div class="bar thin"><i style="width:38%"></i></div><div class="lb">문제를 불러오는 중</div></div>' +
+      '<div class="ld"><div class="bar thin"><i style="width:0;transition:none"></i></div><div class="lb">문제를 불러오는 중</div></div>' +
       '<div class="ver">v' + APP_VERSION + ' · JC Lab</div>' +
       '</section>';
   }
