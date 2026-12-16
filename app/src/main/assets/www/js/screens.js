@@ -1990,7 +1990,8 @@ var Screens = (function () {
 
     var shardCard = '<div class="ch2-shard">' +
       '<div class="c2s-top"><b>' + (atCap ? '최고 레벨' : '레벨업 조각') + '</b>' +
-        '<em>' + (atCap ? 'Lv.' + sel.cap + ' 완료' : have + ' / ' + need) + '</em></div>' +
+        '<em>' + (atCap ? 'Lv.' + sel.cap + ' 완료'
+          : (have >= need ? '조각 ' + have + '개 · 레벨업 가능' : have + ' / ' + need)) + '</em></div>' +
       '<div class="c2s-bar"><i style="width:' + (atCap ? 100 : pct) + '%"></i></div>' +
       (atCap
         ? '<div class="ch2-cap">' + I('check', 15, 2.4) + '<span>Lv.' + sel.cap + ' · 최고 레벨이에요</span></div>'

@@ -1172,9 +1172,8 @@
   padding:7px 4px 6px; border-radius:15px; background:var(--cbg); border:2px solid var(--cedge);
   box-shadow:0 3px 0 var(--cedge), inset 0 2px 0 rgba(255,255,255,.8); min-height:112px;
 }
-.c2-card.on{ outline:3px solid #F0A987; outline-offset:1px }
-.c2-card.eq::after{ content:'장착'; position:absolute; bottom:4px; right:5px; font-size:8.5px; font-weight:900; color:#3F6C5E }
-.c2-card.lock{ opacity:.5; filter:grayscale(.35) }
+.c2-card.on{ border-color:#F0A987; box-shadow:0 0 0 3px #F7D3BF, 0 3px 0 #E3CEB4, inset 0 2px 0 rgba(255,255,255,.8) }
+.c2-card.lock{ opacity:.42 }
 .c2-t{ font-size:9px; font-weight:900; color:var(--cink); background:rgba(255,255,255,.75); border-radius:7px; padding:0 5px; line-height:13px }
 .c2-up{ position:absolute; top:4px; right:5px; font-size:11px; font-weight:900; color:#fff; background:#5FB98E; border-radius:8px; padding:0 5px; line-height:15px }
 .c2-art{ display:flex; align-items:center; justify-content:center; flex:1 1 auto }
@@ -1200,7 +1199,8 @@
 /* v1.7.0 보정 — 상점 타일 배지가 이름을 가리지 않게, 캐릭터 카드 '장착' 자리 조정 */
 .st-badge{ top:4px; right:4px; left:auto }
 .st-tile .st-name{ margin-top:11px }
-.c2-card.eq::after{ content:'장착'; position:absolute; top:4px; left:5px; font-size:8.5px; font-weight:900; color:#3F6C5E;
+.c2-card.eq::after{ content:'장착'; position:absolute; top:4px; left:5px; width:max-content; height:auto;
+  font-size:8.5px; font-weight:900; color:#3F6C5E;
   background:#E7F4EF; border:1px solid #B8D8CB; border-radius:6px; padding:0 4px; line-height:13px }
 .c2-card .c2-t{ margin-top:0 }
 
