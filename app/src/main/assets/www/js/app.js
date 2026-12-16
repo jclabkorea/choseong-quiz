@@ -709,7 +709,7 @@ var App = (function () {
     UI.sheet(
       '<div class="sh-t">문제 오류 신고</div>' + head +
       '<div class="rep-label">어떤 점이 잘못됐나요?</div>' +
-      '<textarea class="rep-ta" id="repMsg" rows="4" maxlength="1000" placeholder="예: 정답이 ‘훈민정음’인데 ‘훈민정음’이 보기에 없어요"></textarea>' +
+      '<textarea class="rep-ta" id="repMsg" rows="4" maxlength="1000" placeholder="예: 문제에 오타가 있어요 / 다른 정답도 맞을 것 같아요"></textarea>' +
       '<div class="rep-label">연락처(선택)</div>' +
       '<input class="rep-in" id="repContact" type="text" maxlength="60" placeholder="이메일이나 전화번호">' +
       '<div class="btnrow" style="margin-top:14px">' +
@@ -1424,6 +1424,13 @@ var App = (function () {
       case 'auth:signout': Auth.signOut(); break;
 
       /* 1:1 대결 */
+      /* v1.7.5 #8181 — 홈 우상단 트로피 칩: 모드를 고르지 않고 1:1 대결 화면(대결 모드 선택)을 연다 */
+      case 'pvp:open':
+        if (window.Analytics) Analytics.event('mode_pick', { mode: 'select', from: 'home_trophy' });
+        Pvp.begin('select');
+        state.stack = [];
+        go('pvp', { replace: true });
+        break;
       case 'pvp:start':
         if (d.v) state.pvpMode = d.v;
         if (window.Analytics) Analytics.event('mode_pick', { mode: state.pvpMode || 'select' });

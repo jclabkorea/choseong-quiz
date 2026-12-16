@@ -158,7 +158,7 @@ def main():
               };
             }
             out.planHas = ['1,700문항','240문항','12개 주제','10분','Lv.1~100','40단계','5판마다','₩1,500','₩25,000','1.0.1','1.1.3','#35094337','AdMob','strings.xml','실제 광고 ID'].filter(p => out.plan.all.indexOf(p) >= 0);
-            out.devHas = ['v1.7.4','v1.0.0','1,700문항','240문항','SDK 37','GA4','지난 문제','5판마다','₩1,500'].filter(p => out.devhist.all.indexOf(p) >= 0);
+            out.devHas = ['v1.7.5','v1.0.0','1,700문항','240문항','SDK 37','GA4','지난 문제','5판마다','₩1,500'].filter(p => out.devhist.all.indexOf(p) >= 0);
             out.relHas = ['아직 스토어 정식 배포 전','1.0.1','1.1.3','versionCode','1.0.0'].filter(p => out.relhist.all.indexOf(p) >= 0);
             for (const v of ['plan','devhist','relhist']) delete out[v].all;
             return out;
@@ -170,9 +170,9 @@ def main():
               and docs["plan"]["chars"] > 3000,
               "초성상식 기획: 좌측 목차(sticky) + 우측 본문 2단 · 첫 항목 활성", {k: docs["plan"][k] for k in ("tocPos","cols","firstOn","chars")})
         check(len(docs["planHas"]) == 15, "초성상식 기획 본문에 핵심 기획 15개 키워드", docs["planHas"])
-        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 33 and docs["devhist"]["secs"] == 33
-              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.7.4" and docs["devhist"]["badges"][-1] == "v1.0.0",
-              "개발 히스토리: v1.7.4~v1.0.0 버전 33개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
+        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 34 and docs["devhist"]["secs"] == 34
+              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.7.5" and docs["devhist"]["badges"][-1] == "v1.0.0",
+              "개발 히스토리: v1.7.5~v1.0.0 버전 34개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
         check(len(docs["devHas"]) == 9, "개발 히스토리 본문 키워드", docs["devHas"])
         check(docs["relhist"]["title"] == "릴리즈 히스토리" and docs["relhist"]["toc"] == 3 and docs["relhist"]["secs"] == 3
               and docs["relhist"]["sameIds"] and len(docs["relHas"]) == 5,
@@ -362,12 +362,12 @@ def main():
         check('krw: 1500, cashOnly: true, badge: "패스"' in _adminjs,
               "어드민 상점 기본값도 강제 광고 제거 패스 ₩1,500(#8124)")
         _docs = (ROOT / "admin/js/docs-data.js").read_text(encoding="utf-8")
-        check("export const DOCS_DATA" in _docs and _docs.count('"id": "plan-0') >= 9 and '"version": "v1.7.4"' in _docs,
-              "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.4)")
+        check("export const DOCS_DATA" in _docs and _docs.count('"id": "plan-0') >= 9 and '"version": "v1.7.5"' in _docs,
+              "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.5)")
         _adminhtml = (ROOT / "admin/index.html").read_text(encoding="utf-8")
         check('data-view="plan"' in _adminhtml and 'data-view="devhist"' in _adminhtml and 'data-view="relhist"' in _adminhtml
-              and "admin.css?v=1.7.4" in _adminhtml and "admin.js?v=1.7.4" in _adminhtml,
-              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.7.4")
+              and "admin.css?v=1.7.5" in _adminhtml and "admin.js?v=1.7.5" in _adminhtml,
+              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.7.5")
         check("id: 'skipallads', name: '올인원 광고 스킵 패스'" in _store and "krw: 25000" in _store
               and "전면 광고 제거 + 보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)" in _store,
               "상점: 올인원 광고 스킵 패스 ₩25,000 · 10회/1시간 설명(#7951·#7980)")

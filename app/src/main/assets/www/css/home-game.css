@@ -1283,18 +1283,41 @@
 .saf-btn:active{ transform:translateY(2px); box-shadow:none }
 .saf-done{ flex:0 0 auto; font-size:12px; font-weight:900; color:#3F6C5E; padding:0 4px }
 
-/* ---------- v1.7.3 #7917 — 홈 상단 트로피 · 패스 포인트 칩 ---------- */
-.gstats{ position:absolute; top:2px; right:12px; z-index:4; display:flex; gap:4px; pointer-events:none }
+/* ---------- v1.7.3 #7917 · v1.7.5 #8181 — 홈 상단 트로피 · 패스 포인트 칩 ----------
+   v1.7.5(#8181): 22px 읽기용 알약 → 40px 터치 버튼. 누르면 트로피는 1:1 대결(pvp:open),
+   패스 P 는 퀴즈 패스(pass:open)로 간다. 오른쪽 위에 붙여 지도 노드(row 44% 아래)와 겹치지 않고,
+   칩 사이 여백은 pointer-events:none 이라 지도 드래그가 그대로 지나간다. */
+.gstats{ position:absolute; top:4px; right:12px; z-index:4; display:flex; align-items:center; pointer-events:none }
 .gst{
-  display:inline-flex; align-items:center; gap:2px; height:22px; padding:0 7px; border-radius:11px;
-  background:rgba(255,253,248,.94); border:1.5px solid #E0C8A8; box-shadow:0 2px 0 #DCC2A0;
-  font-size:10.5px; font-weight:900; color:#7A5A25; white-space:nowrap; letter-spacing:-.02em;
+  pointer-events:auto; display:inline-flex; align-items:center;
+  height:40px; min-height:40px; padding:0 11px 0 9px; border-radius:14px;
+  background:linear-gradient(#FFFDF8,#FBF1E4); border:1.5px solid #E0C8A8;
+  box-shadow:0 3px 0 #DCC2A0, inset 0 1.5px 0 #fff;
+  font-size:12px; font-weight:900; color:#7A5A25; white-space:nowrap; letter-spacing:-.02em;
+  -webkit-tap-highlight-color:transparent;
 }
-.gst svg{ width:12px; height:12px; flex:0 0 12px }
-.gst b{ color:var(--ink); font-variant-numeric:tabular-nums; font-size:11px }
+.gst + .gst{ margin-left:6px }
+.gst:active{ transform:translateY(2px); box-shadow:0 1px 0 #DCC2A0 }
+.gst svg{ width:15px; height:15px; flex:0 0 15px; margin-right:4px }
+.gst .lbl{ margin-right:3px }
+.gst b{ color:var(--ink); font-variant-numeric:tabular-nums; font-size:13px }
+.gst.tr svg{ color:#C79A3E }
 .gst.tr b{ color:#B8862B }
+.gst.pp svg{ color:#4E8778 }
 .gst.pp b{ color:#3F6C5E }
-@media (max-width:370px){ .gstats{ right:8px } .gst{ padding:0 5px; font-size:10px } }
+@media (max-width:370px){
+  .gstats{ right:8px }
+  .gst{ padding:0 9px 0 8px }
+  .gst + .gst{ margin-left:5px }
+}
+/* 낮은 화면 + 큰 글씨(zoom 1.12)에서는 지도 높이가 150px까지 줄어 오른쪽 위 노드(44%)가
+   칩 바로 밑까지 올라온다. 이때만 칩을 34px로 낮춰 노드와 겹치지 않게 한다(높이 여유 6px). */
+@media (max-height:700px){
+  .app.big .gstats{ top:2px }
+  .app.big .gst{ height:34px; min-height:34px; padding:0 9px 0 8px; font-size:11px }
+  .app.big .gst b{ font-size:12px }
+  .app.big .gst svg{ width:13px; height:13px; flex:0 0 13px; margin-right:3px }
+}
 
 /* v1.7.3 — 지난 문제 부제(풀었던 단계 다시 풀기)가 좁은 폭·큰 글씨에서도 한 줄에 들어간다 */
 .gpastrow .gdual em{ letter-spacing:-.06em }

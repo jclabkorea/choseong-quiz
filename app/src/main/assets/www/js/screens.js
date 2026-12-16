@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.7.4';
+  var APP_VERSION = '1.7.5';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -312,10 +312,16 @@ var Screens = (function () {
 
     var trophyN = Store.trophyCount ? Store.trophyCount() : 0;
     var passPts = Store.passState ? Store.passState().pts : 0;
+    /* v1.7.5 #8181 — 트로피·패스 P 칩을 누를 수 있는 버튼으로 키운다(40px 터치 높이).
+       트로피 → 1:1 대결 화면(pvp:open) · 패스 P → 퀴즈 패스 화면(pass:open). */
     return '<section class="gmapwrap" aria-label="스테이지 맵">' +
-      '<div class="gstats" aria-label="내 기록">' +
-        '<span class="gst tr">' + I('medal', 12, 2.2) + '트로피 <b>' + trophyN.toLocaleString('ko-KR') + '</b></span>' +
-        '<span class="gst pp">' + I('ticket', 12, 2.2) + '패스 <b>' + passPts.toLocaleString('ko-KR') + '</b>P</span>' +
+      '<div class="gstats" aria-label="내 기록 바로가기">' +
+        '<button class="gst tr" data-act="pvp:open" aria-label="' +
+          E('1:1 대결 열기 · 트로피 ' + trophyN.toLocaleString('ko-KR')) + '">' +
+          I('medal', 15, 2.2) + '<span class="lbl">트로피</span><b>' + trophyN.toLocaleString('ko-KR') + '</b></button>' +
+        '<button class="gst pp" data-act="pass:open" aria-label="' +
+          E('퀴즈 패스 열기 · 패스 포인트 ' + passPts.toLocaleString('ko-KR')) + '">' +
+          I('ticket', 15, 2.2) + '<span class="lbl">패스</span><b>' + passPts.toLocaleString('ko-KR') + '</b>P</button>' +
       '</div>' +
       '<svg class="gtrail" viewBox="0 0 412 220" preserveAspectRatio="none" aria-hidden="true">' +
         '<path d="M111 189 C 140 172 166 152 194 145 C 236 140 270 112 305 96" fill="none" stroke="#D8C09E" stroke-width="24" stroke-linecap="round" opacity=".45"/>' +

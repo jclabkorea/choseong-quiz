@@ -275,6 +275,27 @@ def check_home_noscroll(page):
               % (w, h), q and q["overlap"])
         check(bool(q) and q["h"] >= qe["hmin"] and 46 <= q["w"] <= 50 and q["gap"] >= qe["gmin"],
               "퀵메뉴 %d×%d — %d×%d 카드·세로 간격 %dpx(#6706)" % (w, h, q["w"], q["h"], q["gap"]) if q else "퀵메뉴 없음", q)
+        # v1.7.5 #8181 — 홈 우상단 트로피·패스 P 칩: 40px 터치 높이 · 퀵메뉴·지도 노드와 겹침 없음
+        c = page.evaluate("""() => {
+          const tr = document.querySelector('.gstats .gst.tr'), pp = document.querySelector('.gstats .gst.pp');
+          if (!tr || !pp) return null;
+          const R = (e) => e.getBoundingClientRect();
+          const hit = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+          const a = R(tr), b = R(pp), q = R(document.querySelector('.gquick'));
+          const map = R(document.querySelector('.gmapwrap'));
+          const nodes = [].map.call(document.querySelectorAll('.gnode'), R);
+          return { tag: tr.tagName + '/' + pp.tagName, act: (tr.dataset.act || '') + '/' + (pp.dataset.act || ''),
+                   h: Math.round(a.height), h2: Math.round(b.height), w: Math.round(a.width), w2: Math.round(b.width),
+                   fs: parseFloat(getComputedStyle(tr).fontSize), fsB: parseFloat(getComputedStyle(tr.querySelector('b')).fontSize),
+                   overlap: hit(a, q) || hit(b, q) || nodes.some((n) => hit(a, n) || hit(b, n)),
+                   inside: a.right <= map.right + 1 && b.right <= map.right + 1 };
+        }""")
+        check(bool(c) and c["tag"] == "BUTTON/BUTTON" and c["act"] == "pvp:open/pass:open"
+              and c["h"] >= 40 and c["h2"] >= 40 and c["w"] >= 76 and c["w2"] >= 74 and c["fs"] >= 12 and c["fsB"] >= 13,
+              "트로피·패스 P 칩 %d×%d — 40px 버튼(%d×%d · %d×%d)(#8181)" % (w, h, c["w"] if c else 0, c["h"] if c else 0, c["w2"] if c else 0, c["h2"] if c else 0),
+              c)
+        check(bool(c) and not c["overlap"] and c["inside"],
+              "트로피·패스 P 칩 %d×%d — 퀵메뉴·지도 노드와 겹침 없음(#8181)" % (w, h), c)
     page.set_viewport_size(vp)
     page.wait_for_timeout(240)
 
@@ -876,6 +897,25 @@ def main():
                 page.evaluate("() => App.go('home', {replace:true})")
                 page.wait_for_timeout(280)
 
+                # v1.7.5 #8181 — 홈 우상단 트로피·패스 P 칩: 트로피 → 1:1 대결, 패스 P → 퀴즈 패스
+                if page.is_visible(".gstats .gst.tr"):
+                    page.click(".gstats .gst.tr")
+                    page.wait_for_timeout(420)
+                    tro = page.evaluate("() => ({ screen: App.state.screen, modes: !!document.querySelector('.pvpmodes') })")
+                    check(tro["screen"] == "pvp" and tro["modes"],
+                          "[%d] 홈 트로피 칩 탭 → 1:1 대결 화면(#8181)" % w, tro)
+                    page.click(".pl-back")
+                    page.wait_for_timeout(380)
+                    page.click(".gstats .gst.pp")
+                    page.wait_for_timeout(420)
+                    pas = page.evaluate("() => ({ screen: App.state.screen, tabs: !!document.querySelector('[data-act=\"pass:tab\"]') })")
+                    check(pas["screen"] == "pass" and pas["tabs"],
+                          "[%d] 홈 패스 P 칩 탭 → 퀴즈 패스 화면(#8181)" % w, pas)
+                    page.evaluate("() => App.go('home', {replace:true})")
+                    page.wait_for_timeout(280)
+                else:
+                    screens_seen.add("chips-nav")
+
                 # 큰 글씨 홈 · 단어 도감 필터
                 page.evaluate("() => { Store.setSetting('big', true); App.go('home', {replace:true}); }")
                 page.wait_for_timeout(320)
@@ -918,6 +958,10 @@ def main():
                 page.wait_for_timeout(340)
                 if page.is_visible(".sheet"):
                     review(page, "report", "[%d] 문제 오류 신고 시트" % w)
+                    # v1.7.5 #8212 — 신고 시트 안내 문구(placeholder)가 자연스러운 예시인지
+                    ph = page.evaluate("() => { const t = document.getElementById('repMsg'); return t ? t.getAttribute('placeholder') : ''; }")
+                    check("오타" in ph and "정답" in ph and "훈민정음" not in ph,
+                          "[%d] 문제 오류 신고 placeholder 예시 문구(#8212)" % w, ph)
                     page.evaluate("() => UI.closeSheet(true)")
                     page.wait_for_timeout(220)
 

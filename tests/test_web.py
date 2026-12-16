@@ -1702,16 +1702,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.7.4", "APP_VERSION 1.7.4", pv)
-            check(pv["tag"] == "1.7.4", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.7.4", pv)
+            check(pv["ver"] == "1.7.5", "APP_VERSION 1.7.5", pv)
+            check(pv["tag"] == "1.7.5", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.7.5", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.7.4" in html and "APP_VERSION_TAG = '1.7.4'" in html,
-                      "프리페치 자산·태그 쿼리 1.7.4 — %s" % rel)
+                check("prefetch.js?v=1.7.5" in html and "APP_VERSION_TAG = '1.7.5'" in html,
+                      "프리페치 자산·태그 쿼리 1.7.5 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {
@@ -1998,6 +1998,46 @@ def main():
             }""")
             check(gs["tr"] == f'{gs["wantTr"]:,}' and gs["pp"] == f'{gs["wantPp"]:,}' and not gs["overlapQuick"] and gs["inside"],
                   "홈 상단 트로피·패스 포인트 표시 · 퀵메뉴와 겹침 없음(#7917)", gs)
+
+            # v1.7.5 #8181 — 두 칩을 40px 버튼으로 키우고 1:1 대결(pvp)·퀴즈 패스(pass)로 잇는다
+            chips = page.evaluate("""() => {
+              const tr = document.querySelector('.gstats .gst.tr'), pp = document.querySelector('.gstats .gst.pp');
+              if (!tr || !pp) return null;
+              const R = (e) => e.getBoundingClientRect();
+              const hit = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+              const q = R(document.querySelector('.gquick'));
+              const map = R(document.querySelector('.gmapwrap'));
+              const nodes = [].map.call(document.querySelectorAll('.gnode'), R);
+              const a = R(tr), b = R(pp);
+              return { trTag: tr.tagName, ppTag: pp.tagName, trAct: tr.dataset.act || '', ppAct: pp.dataset.act || '',
+                       trH: +a.height.toFixed(1), ppH: +b.height.toFixed(1), trW: +a.width.toFixed(1), ppW: +b.width.toFixed(1),
+                       trTxt: tr.innerText, ppTxt: pp.innerText,
+                       trAria: tr.getAttribute('aria-label') || '', ppAria: pp.getAttribute('aria-label') || '',
+                       overlapQuick: hit(a, q) || hit(b, q), overlapNodes: nodes.filter((n) => hit(a, n) || hit(b, n)).length,
+                       inside: a.right <= map.right + 1 && b.right <= map.right + 1 && a.left >= map.left - 1,
+                       sameRow: Math.abs(a.top - b.top) < 2 };
+            }""")
+            check(bool(chips) and chips["trTag"] == "BUTTON" and chips["ppTag"] == "BUTTON"
+                  and chips["trAct"] == "pvp:open" and chips["ppAct"] == "pass:open" and chips["sameRow"],
+                  "홈 트로피·패스 P 칩이 버튼 — 트로피→pvp:open · 패스→pass:open(#8181)", chips)
+            check(bool(chips) and chips["trH"] >= 40 and chips["ppH"] >= 40 and chips["trW"] >= 88 and chips["ppW"] >= 72,
+                  "홈 트로피·패스 P 칩 40px 터치 높이로 확대(#8181)", chips)
+            check(bool(chips) and not chips["overlapQuick"] and chips["overlapNodes"] == 0 and chips["inside"],
+                  "홈 트로피·패스 P 칩 — 퀵메뉴·지도 노드와 겹침 없음·지도 안(#8181)", chips)
+            check(bool(chips) and "트로피" in chips["trTxt"] and "패스" in chips["ppTxt"]
+                  and "1:1 대결" in chips["trAria"] and "퀴즈 패스" in chips["ppAria"],
+                  "홈 트로피·패스 P 칩 — 화면 낭독기 이름(1:1 대결 열기 · 퀴즈 패스 열기)(#8181)", chips)
+            page.click(".gstats .gst.tr"); page.wait_for_timeout(420)
+            tro = page.evaluate("() => ({ screen: App.state.screen, modes: !!document.querySelector('.pvpmodes'), pill: (document.querySelector('.pl-pill') || {}).innerText || '' })")
+            check(tro["screen"] == "pvp" and tro["modes"] and "1 : 1 대결" in tro["pill"],
+                  "홈 트로피 칩 탭 → 1:1 대결 화면(#8181)", tro)
+            page.click(".pl-back"); page.wait_for_timeout(420)
+            check(page.evaluate("() => App.state.screen") == "home", "1:1 대결 화면에서 닫기 → 홈(#8181)", page.evaluate("() => App.state.screen"))
+            page.click(".gstats .gst.pp"); page.wait_for_timeout(420)
+            pas = page.evaluate("() => ({ screen: App.state.screen, tabs: !!document.querySelector('[data-act=\"pass:tab\"]'), ttl: (document.querySelector('.nav .ttl') || {}).innerText || '' })")
+            check(pas["screen"] == "pass" and pas["tabs"] and "퀴즈 패스" in pas["ttl"],
+                  "홈 패스 P 칩 탭 → 퀴즈 패스 화면(#8181)", pas)
+            page.evaluate("() => App.go('home', {replace:true})"); page.wait_for_timeout(300)
 
             # 홈 지도 좌우 드래그(#7964)
             page.evaluate("""() => { Store.state.dailyStage = 2; Store.state.dailyStageBest = { '1': 12, '2': 10 };
