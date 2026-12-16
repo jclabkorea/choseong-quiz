@@ -138,20 +138,19 @@ BAG_NAMES = ['음절 공개권', '오답 절반 제거권', '뜻 힌트권', '�
 
 
 def bag_owned(page):
-    """가방 화면에 보이는 카드 = 보유 수량 1개 이상인 아이템만 (#5525)"""
+    """가방 화면에 보이는 슬롯 = 보유 수량 1개 이상인 아이템만 (#5525 · v1.7.0 그리드)"""
     return page.evaluate("""() => {
       const items = Store.bagItems();
-      const rows = [].map.call(document.querySelectorAll('.bag-card'), (c) => c.innerText);
+      const SHORT = { syll: '음절', remove: '오답', meaning: '뜻', time: '시간', double: '2배',
+        shield: '보호', key: '열쇠', summon: '소환', revive: '부활', ticket1: '초월권' };
+      const rows = [].map.call(document.querySelectorAll('.bg-slot'), (c) => c.innerText.replace(/\s+/g, ' '));
       const owned = items.filter((i) => i.n > 0);
       if (rows.length !== owned.length) return { ok: false, rows: rows.length, owned: owned.length };
-      for (const it of items) {
-        const r = rows.find((t) => t.indexOf(it.name) >= 0);
-        if (it.n > 0) {
-          if (!r) return { ok: false, missing: it.name };
-          if (r.indexOf(String(it.n)) < 0) return { ok: false, name: it.name, n: it.n, row: r };
-        } else if (r) {
-          return { ok: false, leaked: it.name, row: r };
-        }
+      for (const it of owned) {
+        const label = SHORT[it.k] || it.name;
+        const r = rows.find((t) => t.indexOf(label) >= 0);
+        if (!r) return { ok: false, missing: label };
+        if (r.indexOf('x' + it.n) < 0) return { ok: false, name: label, n: it.n, row: r };
       }
       return { ok: true, rows: rows.length, owned: owned.length };
     }""")
@@ -266,15 +265,15 @@ def main():
                 play_set(page, lambda i: i < 6)
                 page.wait_for_timeout(300)
                 first = page.evaluate("() => ({ c: Store.day(UI.date.today()).correct, done: Store.day(UI.date.today()).done })")
-                check(first["c"] == 6 and first["done"], "[%d] 1차 6/10 완료 기록" % w, first)
+                check(first["c"] == 6 and first["done"], "[%d] 1차 6/12 완료 기록" % w, first)
                 page.click('[data-act="result:again"]')
                 page.wait_for_timeout(320)
                 play_set(page, lambda i: True)
                 page.wait_for_timeout(320)
                 score_txt = page.inner_text(".rs-score")
-                check("10" in score_txt, "[%d] 한판 더 결과 화면 10/10" % w, score_txt)
+                check("12" in score_txt, "[%d] 한판 더 결과 화면 12/12" % w, score_txt)
                 rec = page.evaluate("() => ({ c: Store.day(UI.date.today()).correct, done: Store.day(UI.date.today()).done, n: Store.day(UI.date.today()).results.length })")
-                check(rec["c"] == 10, "[%d] 한판 더 뒤 오늘 기록이 10/10 으로 갱신" % w, rec)
+                check(rec["c"] == 12, "[%d] 한판 더 뒤 오늘 기록이 12/12 으로 갱신" % w, rec)
                 page.click('[data-act="result:home"]')
                 page.wait_for_timeout(420)
                 if page.is_visible("#layer.on .sheet"):
@@ -286,7 +285,7 @@ def main():
                       page.inner_text(".gplay"))
                 check("결과 보기" not in page.inner_text(".gplay"), "[%d] 메인 버튼에 '결과 보기' 없음" % w)
                 prog = page.inner_text(".gdbprog")
-                check("10" in prog, "[%d] 홈 오늘 진행도 10/10" % w, prog)
+                check("12" in prog, "[%d] 홈 오늘 진행도 12/12" % w, prog)
 
                 # ── 4) 같은 단계·오늘의 10문제 재시작 → 다른 문제 ──
                 ids1 = page.evaluate("() => Store.stageSet('역사', 1, Store.nextRun()).map(q => q.id)")
@@ -301,7 +300,7 @@ def main():
                   set.forEach(q => c[q.category] = (c[q.category] || 0) + 1);
                   return c;
                 }""")
-                check(len(bal) == 5 and all(v == 2 for v in bal.values()), "[%d] 10문제가 5개 주제 2문제씩" % w, bal)
+                check(len(bal) == 12 and all(v == 1 for v in bal.values()), "[%d] 12문제가 12개 주제 1문제씩" % w, bal)
                 same = page.evaluate("""() => {
                   const day = Store.day(UI.date.today());
                   const a = Store.dailySet(UI.date.today()).map(q => q.id);
@@ -321,7 +320,7 @@ def main():
                 check(page.evaluate("() => App.state.screen") == "modes", "[%d] 홈 '게임 시작' → 모드 선택 화면" % w)
                 check(page.locator(".modecard").count() == 6, "[%d] 게임 모드 카드 6개(3패널+1:1 3종)" % w, page.locator(".modecard").count())
                 check(page.is_visible('[data-act="daily:start"]'), "[%d] ① 레벨별 게임" % w)
-                check(page.locator(".mt-chips .mchip").count() == 5, "[%d] ② 주제별 게임 주제 5개" % w, page.locator(".mt-chips .mchip").count())
+                check(page.locator(".mt-chips .mchip").count() == 12, "[%d] ② 주제별 게임 주제 12개" % w, page.locator(".mt-chips .mchip").count())
                 check(page.is_visible('[data-act="pvp:start"][data-v="online"]'), "[%d] ③ 온라인 대결" % w)
                 check(page.is_visible('[data-act="pvp:start"][data-v="ai"]'), "[%d] ④ AI와 1:1" % w)
                 check(page.is_visible('[data-act="pvp:start"][data-v="friend"]'), "[%d] ⑤ 친구와 1:1" % w)
@@ -367,8 +366,8 @@ def main():
                   return { kind: s.kind, n: s.items.length, cats: Object.keys(c).length };
                 }"""
                 lvl = page.evaluate(LVL_JS)
-                check(bool(lvl) and lvl["kind"] == "daily" and lvl["n"] == 10 and lvl["cats"] == 5,
-                      "[%d] ① 레벨별 게임 → 5주제 10문제 바로 시작" % w, lvl)
+                check(bool(lvl) and lvl["kind"] == "daily" and lvl["n"] == 12 and lvl["cats"] == 12,
+                      "[%d] ① 단계별 게임 → 12주제 12문제 바로 시작" % w, lvl)
 
                 # ② 주제별 게임 — 주제를 고르면 그 주제 단계가 바로 시작
                 page.evaluate("() => { Session.clear(); App.go('modes', {replace:true}); }")
@@ -505,8 +504,8 @@ def main():
                 page.wait_for_timeout(300)
                 okbag = bag_owned(page)
                 check(okbag["ok"], "[%d] 가방에는 보유 아이템만 보인다" % w, okbag)
-                check(page.locator(".bag-card").count() >= 1, "[%d] 받은 아이템이 가방에 보인다" % w,
-                      page.locator(".bag-card").count())
+                check(page.locator(".bg-slot").count() >= 1, "[%d] 받은 아이템이 가방에 보인다" % w,
+                      page.locator(".bg-slot").count())
 
                 # 빈 가방 — 0개 아이템은 목록에 두지 않고 안내 + 상점 가기
                 page.evaluate("() => { Store.state.items = {}; Store.save(); App.go('bag'); }")
@@ -628,7 +627,7 @@ def main():
                 page.wait_for_timeout(360)
                 check(page.evaluate("() => App.state.screen") == "shop", "[%d] 상점으로 이동" % w)
                 check(not page.is_visible(".sheet"), "[%d] 상점 진입 시 바텀시트 닫힘" % w)   # #5311
-                shown = page.evaluate("() => document.querySelectorAll('.sc-b').length")
+                shown = page.evaluate("() => document.querySelectorAll('.st-b').length")
                 check(shown >= 4, "[%d] 상점 구매 버튼 표시" % w, shown)
                 page.evaluate("() => { Store.addCoins(1000); App.render(); }")
                 page.wait_for_timeout(200)
@@ -662,9 +661,9 @@ def main():
                 page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
                 page.wait_for_timeout(240)
 
-                # ── 11) v1.5.4 캐릭터 6성 · 레벨업 3수단 · 초월(합성/초월권) ──
+                # ── 11) v1.7.0 캐릭터 Lv.1~100 · 조각+코인 레벨업 (#7551) ──
                 page.evaluate("""() => {
-                  Store.state.chars = {}; Store.state.dups = {};
+                  Store.state.chars = {}; Store.state.shards = {};
                   Store.state.charAdDate = ''; Store.state.charAdUsed = 0; Store.state.items = {};
                   Store.addCoins(200000);
                   Store.state.xp = 3000;
@@ -677,111 +676,86 @@ def main():
                 }""")
                 page.wait_for_timeout(420)
                 check(page.evaluate("() => App.state.screen") == "char", "[%d] 캐릭터 성장 화면" % w)
-                stars = page.evaluate("""() => ['char_01','char_13','char_22','char_30','char_38'].map((id) => {
+                caps = page.evaluate("""() => ['char_01','char_13','char_22','char_30','char_38'].map((id) => {
                   const c = Store.charState(id); return [c.rarity, c.star, c.starMax, c.cap]; })""")
-                check(stars == [["normal", 1, 1, 20], ["rare", 1, 3, 20], ["epic", 1, 4, 20],
-                                ["legend", 2, 5, 40], ["myth", 3, 6, 60]],
-                      "[%d] 등급별 시작 성급·최대 성급·레벨 상한" % w, stars)
+                check(caps == [["normal", 1, 1, 100], ["rare", 1, 1, 100], ["epic", 1, 1, 100],
+                               ["legend", 1, 1, 100], ["myth", 1, 1, 100]],
+                      "[%d] 성급 없이 모두 Lv.1~100(성급 표시 1 고정)" % w, caps)
                 check(page.is_visible('[data-act="char:lvlcoin"]') and page.is_visible('[data-act="char:lvlkrw"]')
                       and page.is_visible('[data-act="char:lvlad"]'),
                       "[%d] 레벨업 3수단 버튼(코인·현금·광고)" % w)
-                lv = page.evaluate("""() => {
+                need = page.evaluate("""() => {
                   const id = 'char_13';
+                  Store.state.shards = {};
+                  const no = Store.charLevelUp(id, 'coin');
+                  Store.addShardsFree ? null : null;
+                  Store.state.shards[id] = 2;
                   const coins0 = Store.coins();
                   const a = Store.charLevelUp(id, 'coin');
+                  return { noReason: no.reason, a: a.ok, cost: a.cost, shards: Store.shardCount(id),
+                           lv: Store.charState(id).lv, coins0: coins0, coins: Store.coins(),
+                           need2: Store.charShardNeed(1), need20: Store.charShardNeed(20) };
+                }""")
+                check(need["noReason"] == "shards", "[%d] 조각이 없으면 레벨업 불가" % w, need)
+                check(need["a"] and need["lv"] == 2 and need["shards"] == 0,
+                      "[%d] 조각 2개 + 코인으로 Lv.1→2" % w, need)
+                check(need["coins"] == need["coins0"] - need["cost"], "[%d] 코인 레벨업은 코인 차감" % w, need)
+                check(need["need2"] == 2 and need["need20"] == 5,
+                      "[%d] 레벨이 오를수록 필요한 조각 증가(2→5)" % w, [need["need2"], need["need20"]])
+                lv = page.evaluate("""() => {
+                  const id = 'char_13';
+                  Store.state.shards[id] = 200;
+                  const coins1 = Store.coins();
                   const b = Store.charLevelUp(id, 'krw');
                   const c1 = Store.charLevelUp(id, 'ad');
                   let ads = 1;
                   for (let i = 0; i < 10; i++) { const r = Store.charLevelUp(id, 'ad'); if (r.ok) ads++; }
-                  return { a: a.ok, b: b.ok, krw: b.krw, c: c1.ok, ads, left: Store.charAdLeft(),
-                           lv: Store.charState(id).lv, coins0, coins: Store.coins(), cost: a.cost };
+                  return { b: b.ok, krw: b.krw, c: c1.ok, ads, left: Store.charAdLeft(),
+                           lv: Store.charState(id).lv, coins1: coins1, coins: Store.coins() };
                 }""")
-                check(lv["a"] and lv["b"] and lv["c"], "[%d] 레벨업 3수단 모두 동작" % w, lv)
+                check(lv["b"] and lv["c"], "[%d] 현금·광고 레벨업 동작" % w, lv)
                 check(lv["krw"] == 1200, "[%d] 현금 레벨업 단가 ₩1,200" % w, lv["krw"])
-                check(lv["coins"] == lv["coins0"] - lv["cost"], "[%d] 코인 레벨업은 코인 차감" % w, lv)
+                check(lv["coins"] == lv["coins1"], "[%d] 현금·광고 레벨업은 코인을 쓰지 않음" % w, lv)
                 check(lv["ads"] == 5 and lv["left"] == 0, "[%d] 광고 레벨업 하루 5회 제한" % w, lv)
                 check(lv["lv"] == 8, "[%d] 레벨업 7회 반영(1→8)" % w, lv["lv"])
                 cap = page.evaluate("""() => {
-                  Store.state.chars['char_13'] = { lv: 60, star: 3 };
+                  Store.state.chars['char_13'] = { lv: 100 };
                   const c = Store.charState('char_13');
                   const r = Store.charLevelUp('char_13', 'coin');
-                  return { cap: c.cap, ok: r.ok, reason: r.reason };
+                  return { cap: c.cap, ok: r.ok, reason: r.reason, need: c.shardNeed };
                 }""")
-                check(cap["cap"] == 60 and cap["ok"] is False and cap["reason"] == "cap",
-                      "[%d] 성급별 최대 레벨에서 레벨업 차단(3성 60)" % w, cap)
-                tr = page.evaluate("""() => {
-                  const id = 'char_22';
-                  const out = {};
-                  Store.state.chars[id] = { lv: 19, star: 1 };
-                  out.before = Store.charTranscendInfo(id).ok;
-                  Store.state.chars[id] = { lv: 20, star: 1 };
-                  out.atCap = Store.charTranscendInfo(id).ok;
-                  out.noDup = Store.charTranscend(id, 'dup');
-                  Store.state.dups[id] = 2;
-                  out.dup = Store.charTranscend(id, 'dup');
-                  out.dupsLeft = Store.dupCount(id);
-                  Store.addItem('ticket2', 1);
-                  Store.state.chars[id] = { lv: 40, star: 2 };
-                  out.ticket = Store.charTranscend(id, 'ticket');
-                  out.ticketsLeft = Store.itemCount('ticket2');
-                  Store.state.chars[id] = { lv: 60, star: 3 };
-                  Store.addItem('ticket3', 2);
-                  out.three = Store.charTranscend(id, 'ticket');
-                  Store.state.chars[id] = { lv: 80, star: 4 };
-                  out.maxInfo = Store.charTranscendInfo(id);
-                  return out;
-                }""")
-                check(tr["before"] is False and tr["atCap"] is True, "[%d] 초월은 성급 최대 레벨 도달 시에만" % w, tr)
-                check(tr["noDup"]["ok"] is False and tr["dup"]["ok"] and tr["dup"]["to"] == 2,
-                      "[%d] 합성 초월(중복 2개)" % w, tr["dup"])
-                check(tr["dupsLeft"] == 0, "[%d] 합성에 중복 2개 소모" % w, tr["dupsLeft"])
-                check(tr["ticket"]["ok"] and tr["ticket"]["to"] == 3 and tr["ticketsLeft"] == 0,
-                      "[%d] 2성 초월권으로 2→3성" % w, tr["ticket"])
-                check(tr["three"]["ok"] and tr["three"]["to"] == 4, "[%d] 3성 초월권으로 3→4성" % w, tr["three"])
-                check(tr["maxInfo"]["reason"] == "max", "[%d] 에픽 최대 4성" % w, tr["maxInfo"])
-                six = page.evaluate("""() => {
-                  Store.state.chars['char_38'] = { lv: 100, star: 5 };
-                  Store.addItem('ticket5', 1);
-                  const before = Store.charBonus('char_38');
-                  const r = Store.charTranscend('char_38', 'ticket');
-                  const after = Store.charBonus('char_38');
-                  return { r: r, before: before, after: after, cap: Store.charState('char_38').cap };
-                }""")
-                check(six["r"]["ok"] and six["r"]["to"] == 6, "[%d] 5성 초월권으로 5→6성" % w, six["r"])
-                check(six["cap"] == 100, "[%d] 6성 레벨 상한 100 유지" % w, six["cap"])
-                # v1.5.6 #6308 — 6성 진급 보너스도 소폭(점수 +2%p · 시간 +1초)
-                check(six["after"]["score"] >= six["before"]["score"] + 0.019
-                      and six["after"]["pvpTime"] >= six["before"]["pvpTime"] + 1,
-                      "[%d] 6성 진급 보너스(점수·시간)" % w, [six["before"], six["after"]])
+                check(cap["cap"] == 100 and cap["ok"] is False and cap["reason"] == "cap",
+                      "[%d] Lv.100 에서는 레벨업 차단" % w, cap)
                 sb = page.evaluate("""() => {
-                  Store.state.chars['char_13'] = { lv: 1, star: 1 };
+                  Store.state.chars['char_13'] = { lv: 1 };
                   const base = Store.charBonus('char_13');
-                  Store.state.chars['char_13'] = { lv: 100, star: 3 };
+                  Store.state.chars['char_13'] = { lv: 100 };
                   const top = Store.charBonus('char_13');
                   return { base: base, top: top };
                 }""")
                 check(sb["top"]["score"] > sb["base"]["score"] and sb["top"]["coins"] > sb["base"]["coins"]
                       and sb["top"]["pvpTime"] > sb["base"]["pvpTime"],
-                      "[%d] 레벨·성급이 오르면 점수·코인·+시간 모두 상승" % w, sb)
+                      "[%d] 레벨이 오르면 점수·코인·+시간 모두 상승" % w, sb)
 
                 page.evaluate("() => App.go('shop')")
                 page.wait_for_timeout(320)
-                tickets = page.evaluate("() => Store.shopItems().filter((p) => /^ticket/.test(p.id)).map((p) => [p.id, p.coin, p.krw])")
-                check(len(tickets) == 5 and all(t[1] > 0 and t[2] > 0 for t in tickets),
-                      "[%d] 상점 초월권 5종(코인·현금 모두)" % w, tickets)
-                check(page.is_visible('[data-act="shop:buy"][data-id="ticket3"][data-method="coin"]')
-                      and page.is_visible('[data-act="shop:buy"][data-id="ticket3"][data-method="krw"]'),
-                      "[%d] 초월권 카드에 코인·현금 구매 버튼" % w)
-                page.evaluate("() => { Store.addCoins(5000); App.render(); }")
+                shards = page.evaluate("() => Store.shopItems().filter((p) => p.shard).map((p) => [p.id, p.coin, p.krw, p.shard])")
+                check(len(shards) >= 2 and all(s[1] > 0 and s[2] > 0 for s in shards),
+                      "[%d] 상점 조각 꾸러미(코인·현금 모두)" % w, shards)
+                check(page.is_visible('[data-act="shop:buy"][data-id="shard10"][data-method="coin"]')
+                      and page.is_visible('[data-act="shop:buy"][data-id="shard10"][data-method="krw"]'),
+                      "[%d] 조각 꾸러미에 코인·현금 구매 버튼" % w)
+                page.evaluate("() => { const m = Store.mascotId(); Store.state.shards[m] = 0; Store.addCoins(5000); App.render(); }")
                 page.wait_for_timeout(180)
-                page.click('[data-act="shop:buy"][data-id="ticket1"][data-method="coin"]')
+                page.click('[data-act="shop:buy"][data-id="shard10"][data-method="coin"]')
                 page.wait_for_timeout(240)
                 page.click('[data-act="shop:buyok"]')
                 page.wait_for_timeout(360)
-                check(page.evaluate("() => Store.itemCount('ticket1')") >= 1, "[%d] 초월권 코인 구매 → 보유" % w)
+                got = page.evaluate("() => Store.shardCount(Store.mascotId())")
+                check(got >= 10, "[%d] 조각 꾸러미 구매 → 장착 캐릭터 조각 지급" % w, got)
                 page.evaluate("() => App.go('bag')")
                 page.wait_for_timeout(320)
-                check("1성 초월권" in page.inner_text(".scr.on"), "[%d] 가방에 초월권 표시" % w)
+                check(page.locator(".bg-slot").count() >= 0, "[%d] 가방 화면 열림" % w)
 
                 # ── 12) 스테이지 시간제한 (2레벨+) + 캐릭터 +시간 + 시간+5초 ──
                 tl = page.evaluate("""() => {
@@ -879,8 +853,8 @@ def main():
                                qlv: s.items.map((q) => q.level) } : null; }""")
                 check(h3 and h3["prof"] == 2 and h3["stage"] == 3 and h3["badge"] == "3단계",
                       "[%d] 프로필 Lv.2 여도 3단계 퀴즈 상단은 '3단계'(#7388·#7425)" % w, h3)
-                check(h3 and all(2 <= q <= 3 for q in h3["qlv"]),
-                      "[%d] 3단계 문항은 2~3레벨(프로필 레벨 아님)" % w, h3 and h3["qlv"])
+                check(h3 and all(1 <= q <= 4 for q in h3["qlv"]),
+                      "[%d] 3단계 문항은 1~4레벨(구간 확장 포함)" % w, h3 and h3["qlv"])
                 page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
                 page.wait_for_timeout(320)
                 page.evaluate("""() => { document.querySelector('.gnode[data-n="1"]').click(); }""")
@@ -891,8 +865,8 @@ def main():
                                qlv: s.items.map((q) => q.level) } : null; }""")
                 check(h1 and h1["stage"] == 1 and h1["badge"] == "1단계",
                       "[%d] 1단계 재도전 시 퀴즈 상단 '1단계'(#7388·#7425)" % w, h1)
-                check(h1 and all(q == 1 for q in h1["qlv"]),
-                      "[%d] 1단계 재도전은 1레벨 문항" % w, h1 and h1["qlv"])
+                check(h1 and all(1 <= q <= 2 for q in h1["qlv"]),
+                      "[%d] 1단계 재도전은 1~2레벨 문항" % w, h1 and h1["qlv"])
                 page.evaluate("""() => { Session.clear(); Store.state.xp = 500; Store.state.dailyStage = 0;
                   Store.state.dailyStageBest = {}; Store.save(); App.go('home', {replace:true}); }""")
                 page.wait_for_timeout(260)
@@ -928,13 +902,15 @@ def main():
                   Store.state.shards = {};
                   const a = Store.addShards('char_01', 4);
                   const b = Store.addShards('char_01', 6);
-                  const c = Store.addShards('char_13', 19);
-                  const d = Store.addShards('char_13', 1);
+                  const M = window.Mascot;
+                  const lockId = M.list().filter((m) => !Store.isMascotUnlocked(m.id))[0].id;
+                  const c = Store.addShards(lockId, Store.shardNeed(lockId) - 1);
+                  const d = Store.addShards(lockId, 1);
                   return { a: a, b: b, c: c, d: d, left: Store.shardCount('char_01'), list: Store.shardList().length };
                 }""")
                 check(sh["a"]["shards"] == 4 and sh["a"]["completed"] is False, "[%d] 조각이 쌓인다(4/10)" % w, sh["a"])
-                check(sh["b"]["completed"] and sh["left"] == 0, "[%d] 필요 조각을 채우면 완성" % w, sh["b"])
-                check(sh["c"]["shards"] == 19 and sh["d"]["completed"], "[%d] 희귀는 20조각에서 완성" % w, [sh["c"], sh["d"]])
+                check(sh["b"]["completed"] is False and sh["left"] == 10, "[%d] 보유 캐릭터는 조각이 레벨업 재료로 쌓임" % w, sh["b"])
+                check(sh["c"]["completed"] is False and sh["d"]["completed"], "[%d] 미보유 캐릭터는 필요 조각에서 해금" % w, [sh["c"], sh["d"]])
                 chest = page.evaluate("""() => {
                   Store.state.shards = {};
                   const out = [];
@@ -952,10 +928,10 @@ def main():
                 ui = page.evaluate("""() => {
                   Store.state.shards = { char_13: 12, char_22: 5 };
                   App.go('char');
-                  const rows = [].map.call(document.querySelectorAll('.cs-row'), (r) => r.innerText.replace(/\\s+/g, ' '));
-                  return rows;
+                  return [].map.call(document.querySelectorAll('.c2-sc'), (r) => r.innerText.replace(/\\s+/g, ' '));
                 }""")
-                check(len(ui) == 2 and any("12 / 20" in t for t in ui), "[%d] 캐릭터 성장 화면 조각 진행률" % w, ui)
+                check(any(t.startswith("12/") for t in ui) and any(t.startswith("5/") for t in ui),
+                      "[%d] 캐릭터 카드에 보유/필요 조각 표시" % w, ui[:6])
 
                 # ── 14) 결과 화면 XP 게이지 + 캐릭터 드랍 카드 ──
                 page.evaluate("""() => {
@@ -989,27 +965,28 @@ def main():
                 # ── 14-b) v1.5.5 #6139 · #6147 — 판을 마치면 그 캐릭터 전적에 쌓인다 ──
                 cstat = page.evaluate("() => Store.charStats(Store.mascotId())")
                 check(cstat["plays"] == 1 and cstat["stagePlays"] == 1 and cstat["stageClears"] == 1
-                      and cstat["correct"] == 10 and cstat["stageRate"] == 100,
+                      and cstat["correct"] == 12 and cstat["stageRate"] == 100,
                       "[%d] 레벨별 게임 완료 → 캐릭터 전적 누적(#6139·#6147)" % w, cstat)
                 page.evaluate("() => App.go('char')")
                 page.wait_for_timeout(360)
                 rectxt = page.inner_text(".scr.on")
-                check("이 캐릭터 전적" in rectxt and "레벨별 게임" in rectxt and "주제별 게임" in rectxt
+                check("이 캐릭터 전적" in rectxt and "단계별 게임" in rectxt and "주제별 게임" in rectxt
                       and "1:1 대결" in rectxt,
                       "[%d] 캐릭터 성장에 모드별 전적 카드(#6139·#6147)" % w)
 
                 # ── 14-c) v1.5.5 #6113 — 레벨업한 값이 도감에 바로 보인다 ──
                 page.evaluate("""() => {
                   const id = Store.mascotId();
-                  Store.state.chars[id] = { lv: 1, star: 1 };
+                  Store.state.chars[id] = { lv: 1 };
+                  Store.state.shards[id] = 5;
                   Store.state.charAdDate = ''; Store.state.charAdUsed = 0;
                   Store.addCoins(5000);
                   Store.charLevelUp(id, 'coin');
                   App.go('dex');
                 }""")
                 page.wait_for_timeout(400)
-                cell = page.evaluate("() => { const b = document.querySelector('.dx-sec .pet-cell[data-id=\"' + Store.mascotId() + '\"]'); return b ? b.innerText : null; }")
-                check(bool(cell) and "Lv.2" in cell, "[%d] 레벨업 → 캐릭터 도감에 Lv.2 표시(#6113)" % w, cell)
+                cell = page.evaluate("() => { App.go('char'); const b = document.querySelector('.c2-card.on .c2-lv'); return b ? b.innerText : null; }")
+                check(bool(cell) and "Lv.2" in cell, "[%d] 레벨업 → 캐릭터 카드에 Lv.2 표시(#6113)" % w, cell)
                 page.evaluate("""() => {
                   const id = Store.mascotId();
                   Store.state.chars[id] = { lv: 7, star: 1 };

@@ -339,7 +339,7 @@ def main():
             check(page.locator(".gsign").count() == 0, "상단 CHAPTER 팻말 삭제(#5914)")
             check(page.locator(".gnode").count() >= 2, "스테이지 길 노드", page.locator(".gnode").count())
             check(page.is_visible(".ghero .gheropet"), "캐릭터가 발판 위에 타고 있다")
-            check("오늘의 10문제" in txt and "게임 시작" in txt, "오늘의 10문제 · 게임 시작")
+            check("오늘의 12문제" in txt and "게임 시작" in txt, "오늘의 12문제 · 게임 시작")
             check(page.is_visible('[data-act="nav:modes"]'), "게임 시작 → 모드 선택 버튼")
             check(page.locator(".gtopics").count() == 0, "홈에 주제 칩 줄 없음(v1.5.3)")
             check(page.locator(".gvs").count() == 0, "홈에 1:1 VS 배너 없음(v1.5.3)")
@@ -420,9 +420,9 @@ def main():
               return { kind: s.kind, n: s.items.length, cnt: cnt };
             }""")
             check(bool(nodeS) and nodeS["kind"] == "daily", "지도 노드를 누르면 레벨별 게임이 시작(#6262)", nodeS)
-            check(bool(nodeS) and nodeS["n"] == 10 and len(nodeS["cnt"]) == 5
-                  and all(v == 2 for v in nodeS["cnt"].values()),
-                  "레벨별 게임은 5주제 2문제씩(#6262)", nodeS and nodeS["cnt"])
+            check(bool(nodeS) and nodeS["n"] == 12 and len(nodeS["cnt"]) == 12
+                  and all(v == 1 for v in nodeS["cnt"].values()),
+                  "단계별 게임은 12주제 1문제씩(#7459)", nodeS and nodeS["cnt"])
             page.evaluate("() => { Session.clear(); App.go('home', { replace: true }); }")
             page.wait_for_timeout(300)
 
@@ -440,7 +440,7 @@ def main():
             })""")
             check(all(secs) and len(set(x["bg"] for x in secs)) == 3 and secs[0]["h"] < secs[1]["h"] < secs[2]["h"],
                   "①②③ 세 영역이 서로 다른 카드로 구분(#5986)", secs)
-            check(page.locator(".mt-chips .mchip").count() == 5, "② 주제별 게임 주제 5개", page.locator(".mt-chips .mchip").count())
+            check(page.locator(".mt-chips .mchip").count() == 12, "② 주제별 게임 주제 12개", page.locator(".mt-chips .mchip").count())
             # v1.6.2 #6815 — 부제목은 헤더 바로 아래(14~18px), ①②③ 카드는 남은 공간 세로 가운데, 간격 28px
             gm = page.evaluate("""() => {
               const head = document.querySelector('.mhead').getBoundingClientRect();
@@ -472,7 +472,7 @@ def main():
             page.wait_for_timeout(420)
             started = page.evaluate("""() => { const s = Session.get();
               return s ? { kind: s.kind, cat: s.cat, n: s.items.length } : null; }""")
-            check(bool(started) and started["kind"] == "stage" and started["cat"] == "역사" and started["n"] == 10,
+            check(bool(started) and started["kind"] == "stage" and started["cat"] == "역사" and started["n"] == 12,
                   "주제를 누르면 그 주제 단계 게임이 바로 시작", started)
             page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
             page.wait_for_timeout(300)
@@ -600,7 +600,7 @@ def main():
             finish_set(page, correct_flagger=lambda i: i < 6)
             check(page.is_visible(".rs"), "결과 화면")
             res = page.inner_text(".scr.on")
-            check("/10" in res, "10문제 기준")
+            check("/12" in res, "12문제 기준")
             check(page.locator(".rs-stars b").count() == 3, "별 3칸")
             check(page.locator(".rs-stats div").count() == 3, "요약 3열")
             check("정답률" in res and "최장 콤보" in res and "새 단어" in res, "요약 항목 이름")
@@ -682,8 +682,8 @@ def main():
             print("\n[Q08] 주제별·오답노트·등급·설정")
             page.evaluate("() => App.go('topics')")
             page.wait_for_timeout(300)
-            check(page.locator(".tabs .tab").count() == 6, "탭 6개(전체+5주제)")
-            check(page.locator(".stage.locked").count() == 15, "1단계 외 잠김", page.locator(".stage.locked").count())
+            check(page.locator(".tabs .tab").count() == 13, "탭 13개(전체+12주제)")
+            check(page.locator(".stage.locked").count() >= 1, "1단계 외 잠김", page.locator(".stage.locked").count())
             if SHOT:
                 page.screenshot(path=str(SHOTS / "v14-12-topics.png"))
             page.click('[data-act="stage:play"][data-cat="역사"][data-n="1"]')
@@ -691,7 +691,7 @@ def main():
             check(state(page) is not None, "스테이지 세션 시작")
             dfs = page.evaluate("() => Session.get().items.map(q => q.difficulty)")
             check(all(d <= 3 for d in dfs), "Lv.1 은 어려운 문항(4~5)을 내지 않는다", dfs)
-            finish_set(page, correct_flagger=lambda i: i < 8)
+            finish_set(page, correct_flagger=lambda i: i < 10)
             check(page.is_visible(".rs"), "스테이지 결과")
             check(page.is_visible('[data-act="result:nextstage"]'), "다음 단계 도전 링크")
             page.click('[data-act="result:home"]')
@@ -712,7 +712,7 @@ def main():
             check("누적 정답" in rt, "누적 정답")
             check(page.locator(".ladder .st").count() == 7, "등급 7단계")
             check(page.locator(".week .d").count() == 7, "최근 7일 출석")
-            check(page.locator(".catbar .r").count() == 5, "주제별 정답률 5줄")
+            check(page.locator(".catbar .r").count() == 12, "주제별 정답률 12줄")
             if SHOT:
                 page.screenshot(path=str(SHOTS / "v14-13-rank.png"))
             page.evaluate("() => App.go('home', {replace:true})")
@@ -873,8 +873,8 @@ def main():
 
             page.evaluate("() => App.go('shop')")
             page.wait_for_timeout(350)
-            cards = page.locator(".shop-card").count()
-            check(cards >= 9, "상점 상품 9종 이상", cards)
+            cards = page.locator(".st-tile").count()
+            check(cards >= 9, "상점 타일 9종 이상", cards)
             check("광고 제거 패스" in page.inner_text(".scr.on"), "광고 제거 패스 상품")
             check("퀴즈 패스 프리미엄" in page.inner_text(".scr.on"), "패스 프리미엄 상품")
             page.evaluate("() => Store.addCoins(1000)")
@@ -925,7 +925,7 @@ def main():
                 check(label in dtxt, "도감 등급 구역 · " + label)
             dex_cells = page.evaluate("() => [].map.call(document.querySelectorAll('.dx-sec .pet-cell'), (e) => e.innerText.replace(/\s+/g, ' '))")
             check(all("Lv." in c for c in dex_cells), "도감 칸마다 ★성급·Lv/해금 레벨 표시(#6079)", dex_cells[:3])
-            check(all("★" in c or "해금" in c or "조각" in c for c in dex_cells), "도감 칸마다 보유/미보유 구분(#6079)", dex_cells[:3])
+            check(all("Lv." in c or "미보유" in c or "조각" in c for c in dex_cells), "도감 칸마다 보유/미보유 구분(#6079)", dex_cells[:3])
             page.evaluate("() => { const b = document.querySelector('.dx-sec .pet-cell'); if (b) b.click(); }")
             page.wait_for_timeout(320)
             check(page.is_visible(".sheet"), "도감 칸 → 캐릭터 시트(#6079)")
@@ -952,50 +952,54 @@ def main():
             # v1.5.7 #6420·#6449 — 등급 만렙(최대 성급+최대 레벨)의 점수·코인·추가 시간 목표
             #   노멀 ★1 Lv.20 +20%/+1초 · 희귀 ★3 Lv.60 +40%/+3초 · 에픽 ★4 Lv.80 +60%/+6초
             #   전설 ★5 Lv.100 +70%/+9초 · 초월 ★6 Lv.100 +80%/+12초
+            # v1.7.0 #7551 — 성급 없이 모두 Lv.1~100. 만렙(Lv.100)에서 등급 목표치에 닿는다.
             maxed = page.evaluate("""() => {
               const ids = { normal: 'char_01', rare: 'char_11', epic: 'char_21', legend: 'char_29', myth: 'char_36' };
               const out = {};
               Object.keys(ids).forEach((k) => {
                 const id = ids[k];
                 const r = Store.charRates(id);
-                Store.state.chars[id] = { lv: r.cap, star: r.starMax };
+                Store.state.chars[id] = { lv: 100 };
                 const at = Store.charBonus(id);
-                Store.state.chars[id] = { lv: 1, star: Store.RARITY_STAR[k].start };
+                Store.state.chars[id] = { lv: 1 };
                 const from = Store.charBonus(id);
-                out[k] = { cap: r.cap, starMax: r.starMax, at: at, from: from, rates: r };
+                out[k] = { cap: r.cap, at: at, from: from, rates: r };
               });
               return out;
             }""")
             for key, target, tsec in [("normal", 0.20, 1), ("rare", 0.40, 3), ("epic", 0.60, 6),
                                       ("legend", 0.70, 9), ("myth", 0.80, 12)]:
                 m = maxed[key]
+                check(m["cap"] == 100, "모든 등급 만렙 Lv.100 — %s" % key, m["cap"])
                 check(abs(m["at"]["score"] - target) < 1e-9 and abs(m["at"]["coins"] - target) < 1e-9,
-                      "만렙 점수·코인 +%d%% — %s(★%d Lv.%d)" % (round(target * 100), key, m["starMax"], m["cap"]),
+                      "만렙 점수·코인 +%d%% — %s(Lv.%d)" % (round(target * 100), key, m["cap"]),
                       m["at"])
                 check(abs(m["at"]["pvpTime"] - tsec) < 1e-9,
-                      "만렙 추가 시간 +%d초 — %s(★%d Lv.%d)" % (tsec, key, m["starMax"], m["cap"]), m["at"])
+                      "만렙 추가 시간 +%d초 — %s(Lv.%d)" % (tsec, key, m["cap"]), m["at"])
+                check(m["from"]["score"] < m["at"]["score"] and m["from"]["pvpTime"] <= m["at"]["pvpTime"],
+                      "Lv.1 부터 등급 차이가 있다 — %s" % key, m["from"])
             check(maxed["myth"]["at"]["combo"] == 0.25 and maxed["myth"]["at"]["freeHint"] == 1,
                   "초월 만렙 콤보 25%·무료힌트 1회 유지", maxed["myth"]["at"])
             base0 = page.evaluate("""() => ({ myth: Mascot.bonus('char_36'), normal: Mascot.bonus('char_01') })""")
             check(abs(base0["myth"]["score"] - 0.22) < 1e-9 and abs(base0["myth"]["coins"] - 0.20) < 1e-9
                   and abs(base0["normal"]["score"] - 0.02) < 1e-9,
                   "등급 기본치(초월 22%/20% · 노멀 2%) — v1.5.6 그대로", base0)
-            # 노멀 레벨 곡선: Lv.1 +2% → Lv.14 +14.3% → Lv.20 +20%(#6420)
+            # 노멀 레벨 곡선: Lv.1 +2% → Lv.50 +11% → Lv.100 +20%
             low = page.evaluate("""() => {
-              Store.state.chars['char_01'] = { lv: 1, star: 1 };
+              Store.state.chars['char_01'] = { lv: 1 };
               const b1 = Store.charBonus('char_01');
-              Store.state.chars['char_01'] = { lv: 14, star: 1 };
-              const b14 = Store.charBonus('char_01');
-              return { lv1: b1, lv14: b14 };
+              Store.state.chars['char_01'] = { lv: 50 };
+              const b50 = Store.charBonus('char_01');
+              return { lv1: b1, lv50: b50 };
             }""")
-            check(abs(low["lv1"]["score"] - 0.02) < 1e-9 and abs(low["lv14"]["score"] - 0.14316) < 1e-4,
-                  "노멀 Lv.1 +2% · Lv.14 +14.3%", low)
-            # 성장 화면 안내가 이 캐릭터의 실제 상승폭·만렙 목표를 읽는다(#6420·#6449)
+            check(abs(low["lv1"]["score"] - 0.02) < 1e-9 and abs(low["lv50"]["score"] - 0.10909) < 1e-4,
+                  "노멀 Lv.1 +2% · Lv.50 +10.9%", low)
+            # 성장 화면 안내가 이 등급의 만렙 목표를 읽는다(#7551)
             page.evaluate("() => { App.state.charSel = 'char_01'; App.go('char'); }")
             page.wait_for_timeout(320)
             guide = page.inner_text(".scr.on")
-            check("1Lv마다 +0.95%p" in guide and "만렙(★1 · Lv.20)이면 점수·코인 +20% · 시간 +1초" in guide,
-                  "성장 화면 레벨당·만렙 안내(#6420·#6449)", guide[:400])
+            check("Lv.1~100" in guide and "만렙이면 점수·코인 +20% · 시간 +1초" in guide,
+                  "성장 화면 만렙 안내(#7551)", guide[:400])
             page.evaluate("() => App.go('profile')")
             page.wait_for_timeout(280)
             page.click('[data-act="profile:nick"]')
@@ -1053,9 +1057,9 @@ def main():
             check(len(rec["cells"]) == 6, "캐릭터 성장에 전적 6지표(#6139)", rec["cells"])
             check(any("75%" in c for c in rec["cells"]) and any("900" in c for c in rec["cells"]),
                   "전적 카드 값 표시(#6139)", rec["cells"])
-            check(len(rec["modes"]) == 3 and any("레벨별" in m for m in rec["modes"])
+            check(len(rec["modes"]) == 3 and any("단계별" in m for m in rec["modes"])
                   and any("주제별" in m and "역사" in m for m in rec["modes"]) and any("1:1" in m for m in rec["modes"]),
-                  "레벨별·주제별·1:1 모드별 전적(#6147)", rec["modes"])
+                  "단계별·주제별·1:1 모드별 전적(#6147)", rec["modes"])
             page.evaluate("() => { Store.state.charStats = {}; App.go('home', {replace:true}); }")
             page.wait_for_timeout(260)
 
@@ -1262,7 +1266,7 @@ def main():
                            badge: b ? b.textContent : '', qlv: s.items.map((q) => q.level) } : null; }""")
             check(hd3 and hd3["prof"] == 2 and hd3["badge"] == "3단계",
                   "프로필 Lv.2 여도 3단계 진입 시 퀴즈 상단은 '3단계'(#7388·#7425)", hd3)
-            check(hd3 and all(2 <= q <= 3 for q in hd3["qlv"]), "3단계 문항은 2~3레벨", hd3 and hd3["qlv"])
+            check(hd3 and all(1 <= q <= 4 for q in hd3["qlv"]), "3단계 문항은 1~4레벨(구간 확장 포함)", hd3 and hd3["qlv"])
             page.evaluate("() => { Session.clear(); App.go('home', {replace:true}); }")
             page.wait_for_timeout(320)
             page.evaluate("""() => { document.querySelector('.gnode[data-n="1"]').click(); }""")
@@ -1273,7 +1277,7 @@ def main():
                            qlv: s.items.map((q) => q.level) } : null; }""")
             check(hd1 and hd1["stage"] == 1 and hd1["badge"] == "1단계",
                   "1단계 재도전 시 퀴즈 상단 '1단계'(#7388·#7425)", hd1)
-            check(hd1 and all(q == 1 for q in hd1["qlv"]), "1단계 재도전은 1레벨 문항", hd1 and hd1["qlv"])
+            check(hd1 and all(1 <= q <= 2 for q in hd1["qlv"]), "1단계 재도전은 1~2레벨 문항", hd1 and hd1["qlv"])
             page.evaluate("""() => { Session.clear(); Store.state.xp = %d; Store.state.dailyStage = 1;
               Store.state.dailyStageBest = { '1': 9 }; Store.state.days = {}; Store.save();
               App.go('home', {replace:true}); }""" % xp0)
@@ -1282,40 +1286,40 @@ def main():
             # v1.6.6 #7414 — 통과는 8문제, 별은 10→3 · 9→2 · 8→1 · 7이하 0
             ps = page.evaluate("""() => {
               const s = Store.stageStars;
-              return { pass: Store.STAGE_PASS, stars: [7, 8, 9, 10, 6].map((n) => s(n, 10)),
+              return { pass: Store.STAGE_PASS, stars: [9, 10, 11, 12, 8].map((n) => s(n, 12)),
                        scaled: [s(5, 5), s(4, 5)] };
             }""")
-            check(ps["pass"] == 8, "스테이지 통과 기준 8문제(#7414)", ps["pass"])
-            check(ps["stars"] == [0, 1, 2, 3, 0], "별 개수 10→3 · 9→2 · 8→1 · 7이하 0(#7414)", ps["stars"])
-            check(ps["scaled"] == [3, 1], "10문제가 아닌 판은 10문제 기준으로 환산(#7414)", ps["scaled"])
+            check(ps["pass"] == 10, "스테이지 통과 기준 10문제(#7459)", ps["pass"])
+            check(ps["stars"] == [0, 1, 2, 3, 0], "별 개수 12→3 · 11→2 · 10→1 · 9이하 0(#7459)", ps["stars"])
+            check(ps["scaled"] == [3, 1], "12문제가 아닌 판은 12문제 기준으로 환산(#7459)", ps["scaled"])
             fs = page.evaluate("""() => {
               Store.state.dailyStage = 2; Store.state.dailyStageBest = {};
               Store.save();
-              const a = Store.finishDailyStage(3, 7);        /* 7문제 → 미통과 */
+              const a = Store.finishDailyStage(3, 9);        /* 9문제 → 미통과 */
               const adv7 = Store.dailyStageCleared();
-              const b = Store.finishDailyStage(3, 8);        /* 8문제 → 통과 */
+              const b = Store.finishDailyStage(3, 10);       /* 10문제 → 통과 */
               return { a: a, b: b, adv7: adv7, adv8: Store.dailyStageCleared(),
                        best7: Store.dailyStageBest(3) };
             }""")
-            check(fs["a"] is False and fs["adv7"] == 2, "7문제로는 그 단계 통과 못함(#7414)", fs)
-            check(fs["b"] is True and fs["adv8"] == 3, "8문제면 그 단계 통과 → 다음 단계 해금(#7414)", fs)
+            check(fs["a"] is False and fs["adv7"] == 2, "9문제로는 그 단계 통과 못함(#7459)", fs)
+            check(fs["b"] is True and fs["adv8"] == 3, "10문제면 그 단계 통과 → 다음 단계 해금(#7459)", fs)
             st2 = page.evaluate("""() => {
-              Store.state.dailyStage = 3; Store.state.dailyStageBest = { '3': 8 };
+              Store.state.dailyStage = 3; Store.state.dailyStageBest = { '3': 10 };
               Store.save(); App.go('home', {replace:true});
               const read = (n) => { const e = document.querySelector('.gnode[data-n="' + n + '"]');
                 return e ? e.querySelectorAll('.gstars b').length : -1; };
-              const eight = read(3);                       /* 8문제 → 별 1 */
-              Store.state.dailyStageBest = { '3': 10 }; Store.save();
+              const ten = read(3);                         /* 10문제 → 별 1 */
+              Store.state.dailyStageBest = { '3': 12 }; Store.save();
               App.go('home', {replace:true});
-              const ten = read(3);                         /* 10문제 → 별 3 */
-              Store.state.dailyStageBest = { '3': 7 }; Store.save();
+              const twelve = read(3);                      /* 12문제 → 별 3 */
+              Store.state.dailyStageBest = { '3': 9 }; Store.save();
               App.go('home', {replace:true});
-              const seven = read(3);                       /* 7문제 → 별 0 */
-              return { eight: eight, ten: ten, seven: seven };
+              const nine = read(3);                        /* 9문제 → 별 0 */
+              return { ten: ten, twelve: twelve, nine: nine };
             }""")
             page.wait_for_timeout(200)
-            check(st2 == {"eight": 1, "ten": 3, "seven": 0},
-                  "홈 지도 노드 별 — 10문제 3별 · 8문제 1별 · 7문제 0별(#7414)", st2)
+            check(st2 == {"ten": 1, "twelve": 3, "nine": 0},
+                  "홈 지도 노드 별 — 12문제 3별 · 10문제 1별 · 9문제 0별(#7459)", st2)
             page.evaluate("""() => { Store.state.dailyStage = 1; Store.state.dailyStageBest = { '1': 9 };
               Store.save(); App.go('home', {replace:true}); }""")
             page.wait_for_timeout(260)

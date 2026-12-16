@@ -1029,3 +1029,185 @@
 .gcharline b{ font-size:11px; font-weight:900; color:var(--butter-d) }
 .gcharline i{ font-style:normal; font-size:10.5px; font-weight:900; color:var(--mint-d) }
 .gcharline:active .gcl-in{ transform:translateY(1px); box-shadow:none }
+
+/* ============================================================
+   v1.7.0 #7551 · #7524 · #7566 — 상점 3열 타일 · 가방 5열 그리드 ·
+   캐릭터 Lv.1~100 쇼케이스 · 게임 모드 주제 칩 12개
+   ============================================================ */
+
+/* ---------- 아이템 그림 배지(파스텔) ---------- */
+.itic{ display:block }
+.mint{ }
+.bg-slot.mint,.st-tile.mint,.sw-art.mint,.bsh-art.mint{ background:linear-gradient(#EAF6F2,#D9EDE7) }
+.bg-slot.peach,.st-tile.peach,.sw-art.peach,.bsh-art.peach{ background:linear-gradient(#FDEFE7,#FBE2D4) }
+.bg-slot.butter,.st-tile.butter,.sw-art.butter,.bsh-art.butter{ background:linear-gradient(#FDF6E4,#FBEFD2) }
+.bg-slot.lilac,.st-tile.lilac,.sw-art.lilac,.bsh-art.lilac{ background:linear-gradient(#F1ECFA,#EAE2F7) }
+.bg-slot.rose,.st-tile.rose,.sw-art.rose,.bsh-art.rose{ background:linear-gradient(#FDEEF3,#FBDDE5) }
+.bg-slot.plain,.st-tile.plain,.sw-art.plain,.bsh-art.plain{ background:linear-gradient(#FAF6EF,#F3EDE3) }
+
+/* ---------- 가방 — 5열 네모 슬롯 ---------- */
+.bagv2{ padding-top:4px }
+.bg-grid{
+  display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:7px;
+  padding:10px 0 4px;
+}
+.bg-slot{
+  position:relative; aspect-ratio:1 / 1; min-height:56px; padding:5px 3px 3px;
+  display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+  border-radius:14px; border:2px solid #E4D2BC; box-shadow:0 2px 0 #E3CEB4, inset 0 2px 0 rgba(255,255,255,.85);
+  overflow:hidden;
+}
+.bg-slot:active{ transform:translateY(2px); box-shadow:0 0 0 #E3CEB4 }
+.bs-art{ display:flex; align-items:center; justify-content:center; flex:1 1 auto; width:100% }
+.bs-n{
+  position:absolute; top:3px; right:4px; font-size:10.5px; font-weight:900; color:#7A4A32;
+  background:#FFFCF6; border:1.4px solid #E0C25E; border-radius:8px; padding:0 4px; line-height:15px;
+}
+.bs-lb{
+  flex:0 0 auto; font-size:10.5px; font-weight:900; color:#5E5348; letter-spacing:-.04em;
+  max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.bsh{ display:flex; flex-direction:column; align-items:center; gap:8px; padding:4px 2px 2px }
+.bsh-art{ width:104px; height:104px; border-radius:22px; display:flex; align-items:center; justify-content:center; border:2px solid rgba(120,100,80,.14) }
+.bsh-n{ font-size:13px; font-weight:800; color:#6B6156 }
+.bsh-n b{ color:#C97A57; font-size:16px }
+.bsh .cta{ width:100% }
+
+/* ---------- 상점 — 섹션 배너 + 3열 타일 ---------- */
+.shopv2{ padding-top:4px }
+.st-sec{ margin-top:12px }
+.st-head{ display:flex; align-items:baseline; gap:7px; margin:0 2px 7px }
+.st-head b{ font-size:15px; font-weight:900; color:var(--ink); letter-spacing:-.04em }
+.st-head em{ font-style:normal; font-size:11.5px; font-weight:800; color:var(--ink3); margin-left:auto }
+.st-wides{ display:flex; flex-direction:column; gap:7px }
+.st-wide{
+  display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:16px;
+  border:2px solid #E4D2BC; box-shadow:0 3px 0 #E3CEB4, inset 0 2px 0 rgba(255,255,255,.9);
+  text-align:left;
+}
+.st-wide:active{ transform:translateY(2px); box-shadow:0 0 0 #E3CEB4 }
+.sw-art{ flex:0 0 auto; width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; border:1.5px solid rgba(120,100,80,.14) }
+.sw-tx{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px }
+.sw-tx b{ font-size:14px; font-weight:900; color:var(--ink2); letter-spacing:-.04em }
+.sw-tx em{ font-style:normal; font-size:11px; font-weight:800; color:var(--ink3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.sw-p{ flex:0 0 auto; font-size:13px; font-weight:900; color:#8C4526; background:#FFF6EC; border:1.5px solid #F0C9B2; border-radius:11px; padding:5px 9px }
+.st-grid{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:7px }
+.st-tile{
+  position:relative; display:flex; flex-direction:column; align-items:center; gap:2px;
+  padding:8px 5px 6px; border-radius:15px; border:2px solid #E4D2BC;
+  box-shadow:0 3px 0 #E3CEB4, inset 0 2px 0 rgba(255,255,255,.9); min-height:118px;
+}
+.st-tile:active{ transform:translateY(2px); box-shadow:0 0 0 #E3CEB4 }
+.st-badge{
+  position:absolute; top:5px; left:5px; font-size:9.5px; font-weight:900; color:#8C4526;
+  background:#FFE9D8; border:1.3px solid #F0C9B2; border-radius:7px; padding:0 4px; line-height:14px;
+}
+.st-name{
+  font-size:11px; font-weight:900; color:#5E5348; letter-spacing:-.05em; text-align:center; line-height:1.22;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:27px;
+}
+.st-art{ flex:1 1 auto; display:flex; align-items:center; justify-content:center; width:100% }
+.st-own{ font-size:9.5px; font-weight:800; color:var(--ink3) }
+.st-bs{ display:flex; flex-wrap:wrap; gap:3px; justify-content:center; width:100% }
+.st-b{
+  flex:1 1 auto; min-width:0; display:inline-flex; align-items:center; justify-content:center; gap:2px;
+  min-height:24px; padding:2px 5px; border-radius:9px; font-size:10.5px; font-weight:900;
+  background:#FFFDF8; border:1.5px solid #E0CDB8; color:#6B6156; white-space:nowrap;
+}
+.st-b.coin{ background:#FDF6E4; border-color:#E0C25E; color:#8A6A20 }
+.st-b.krw{ background:#EDF6F2; border-color:#B8D8CB; color:#3F6C5E }
+.st-b.ad{ background:#FBE9EE; border-color:#EBBCCB; color:#8E4B63 }
+
+/* ---------- 캐릭터 Lv.1~100 ---------- */
+.ch2v{ padding-top:4px }
+.ch2-hero{
+  position:relative; display:flex; flex-direction:column; align-items:center; gap:4px;
+  padding:10px 12px 12px; border-radius:20px; background:var(--cbg);
+  border:2px solid var(--cedge); box-shadow:0 3px 0 var(--cedge), inset 0 2px 0 rgba(255,255,255,.8);
+}
+.ch2-toprow{ display:flex; align-items:center; gap:6px; width:100% }
+.ch2-tier{ font-size:11px; font-weight:900; color:var(--cink); background:rgba(255,255,255,.72); border:1.5px solid var(--cedge); border-radius:9px; padding:1px 7px }
+.ch2-eq{ margin-left:auto; font-size:10.5px; font-weight:900; color:#3F6C5E; background:#E7F4EF; border:1.5px solid #B8D8CB; border-radius:9px; padding:1px 7px }
+.ch2-eqb{ margin-left:auto; font-size:10.5px; font-weight:900; color:#8C4526; background:#FFF6EC; border:1.5px solid #F0C9B2; border-radius:9px; padding:2px 9px; min-height:24px }
+.ch2-art{ display:flex; align-items:center; justify-content:center; min-height:96px }
+.ch2-name{ display:flex; align-items:center; gap:4px; font-size:17px; font-weight:900; color:var(--ink); letter-spacing:-.04em }
+.ch2-ren{ width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; border:1.4px solid rgba(120,100,80,.2); background:rgba(255,255,255,.7); color:var(--ink3) }
+.ch2-stats{ display:flex; gap:6px; width:100%; margin-top:2px }
+.c2s{ flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:0; border-radius:12px; padding:5px 4px; border:1.6px solid rgba(120,100,80,.14); background:rgba(255,255,255,.78) }
+.c2s b{ font-size:13px; font-weight:900; color:#4A4038 }
+.c2s em{ font-style:normal; font-size:9.5px; font-weight:800; color:var(--ink3) }
+.c2s.mint{ background:#EAF6F2 } .c2s.butter{ background:#FDF6E4 } .c2s.peach{ background:#FDEFE7 }
+.ch2-lvrow{ display:flex; align-items:baseline; gap:3px; margin-top:2px }
+.ch2-lvrow b{ font-size:20px; font-weight:900; color:var(--ink); letter-spacing:-.05em }
+.ch2-lvrow em{ font-style:normal; font-size:11.5px; font-weight:800; color:var(--ink3) }
+.ch2-shard{ margin-top:9px; padding:10px 12px 11px; border-radius:18px; background:linear-gradient(#FFFDF8,#FBF2E5); border:2px solid #E4D2BC; box-shadow:0 3px 0 #E3CEB4, inset 0 2px 0 #fff }
+.c2s-top{ display:flex; align-items:baseline; gap:6px; margin-bottom:5px }
+.c2s-top b{ font-size:13px; font-weight:900; color:var(--ink2) }
+.c2s-top em{ margin-left:auto; font-style:normal; font-size:12px; font-weight:900; color:var(--peach-d) }
+.c2s-bar{ display:block; height:10px; border-radius:6px; background:#F0E5D6; overflow:hidden; border:1.4px solid #E4D2BC }
+.c2s-bar i{ display:block; height:100%; background:linear-gradient(#A9D6C6,#8FC3B4); border-radius:6px }
+.ch2-up{
+  width:100%; min-height:48px; margin-top:9px; border-radius:14px; display:flex; align-items:center; justify-content:center; gap:8px;
+  background:linear-gradient(#F9CDB6,#F0A987); border:2px solid #E0926E; box-shadow:0 4px 0 #C97A57, inset 0 2px 0 rgba(255,255,255,.7);
+  color:#fff; font-weight:900;
+}
+.ch2-up.off{ background:linear-gradient(#EFE9E0,#E3DACD); border-color:#D6CABB; box-shadow:0 4px 0 #C9BCAC; color:#7A7268 }
+.ch2-up .cu-l{ font-size:15px }
+.ch2-up .cu-p{ font-size:12px; opacity:.95 }
+.ch2-subs{ display:flex; gap:6px; margin-top:6px }
+.ch2-sub{ flex:1 1 0; min-height:40px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:12px; border:1.6px solid #E0CDB8; background:#FFFDF8; gap:0 }
+.ch2-sub b{ font-size:11.5px; font-weight:900; color:#5E5348 }
+.ch2-sub em{ font-style:normal; font-size:10px; font-weight:800; color:var(--ink3) }
+.ch2-sub.ad{ background:#FBE9EE; border-color:#EBBCCB }
+.ch2-sub.cash{ background:#EDF6F2; border-color:#B8D8CB }
+.ch2-sub.off{ opacity:.55 }
+.ch2-cap{ display:flex; align-items:center; gap:6px; margin-top:9px; font-size:12px; font-weight:900; color:#3F6C5E; justify-content:center }
+.ch2-note{ display:flex; gap:6px; margin:9px 2px 2px; font-size:10.5px; font-weight:700; color:var(--ink3); line-height:1.4 }
+.c2-head{ display:flex; align-items:baseline; gap:7px; margin:12px 2px 6px }
+.c2-head b{ font-size:14.5px; font-weight:900; color:var(--ink) }
+.c2-head em{ margin-left:auto; font-style:normal; font-size:11px; font-weight:800; color:var(--ink3) }
+.c2-grid{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:7px }
+.c2-card{
+  position:relative; display:flex; flex-direction:column; align-items:center; gap:2px;
+  padding:7px 4px 6px; border-radius:15px; background:var(--cbg); border:2px solid var(--cedge);
+  box-shadow:0 3px 0 var(--cedge), inset 0 2px 0 rgba(255,255,255,.8); min-height:112px;
+}
+.c2-card.on{ outline:3px solid #F0A987; outline-offset:1px }
+.c2-card.eq::after{ content:'장착'; position:absolute; bottom:4px; right:5px; font-size:8.5px; font-weight:900; color:#3F6C5E }
+.c2-card.lock{ opacity:.5; filter:grayscale(.35) }
+.c2-t{ font-size:9px; font-weight:900; color:var(--cink); background:rgba(255,255,255,.75); border-radius:7px; padding:0 5px; line-height:13px }
+.c2-up{ position:absolute; top:4px; right:5px; font-size:11px; font-weight:900; color:#fff; background:#5FB98E; border-radius:8px; padding:0 5px; line-height:15px }
+.c2-art{ display:flex; align-items:center; justify-content:center; flex:1 1 auto }
+.c2-lv{ font-size:11.5px; font-weight:900; color:var(--ink2) }
+.c2-bar{ display:block; width:86%; height:6px; border-radius:4px; background:rgba(255,255,255,.72); overflow:hidden; border:1px solid rgba(120,100,80,.18) }
+.c2-bar i{ display:block; height:100%; background:#8FC3B4 }
+.c2-sc{ font-size:8.5px; font-weight:800; color:var(--ink3) }
+
+/* 홈 지도 캐릭터 레벨 배지(성급 없음) */
+.gcl-in{ display:inline-flex; align-items:center; gap:2px }
+.gcl-in b{ font-size:10px }
+
+/* ---------- 게임 모드 ② 주제 칩 12개 — 3열 × 4줄 ---------- */
+.mt-chips{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:5px }
+.mchip{ flex:none; width:auto; min-height:48px; padding:3px 2px }
+.mchip span{ font-size:12px }
+.mchip em{ font-size:10px }
+@media (min-width:480px){
+  .mt-chips{ grid-template-columns:repeat(4, minmax(0,1fr)) }
+  .mchip{ min-height:52px }
+}
+
+/* v1.7.0 보정 — 상점 타일 배지가 이름을 가리지 않게, 캐릭터 카드 '장착' 자리 조정 */
+.st-badge{ top:4px; right:4px; left:auto }
+.st-tile .st-name{ margin-top:11px }
+.c2-card.eq::after{ content:'장착'; position:absolute; top:4px; left:5px; font-size:8.5px; font-weight:900; color:#3F6C5E;
+  background:#E7F4EF; border:1px solid #B8D8CB; border-radius:6px; padding:0 4px; line-height:13px }
+.c2-card .c2-t{ margin-top:0 }
+
+/* v1.7.0 보정 — 터치 높이 48px: 상점 가격·광고 버튼, 캐릭터 이름 바꾸기 버튼 */
+.st-b{ min-height:48px; font-size:11px }
+.st-tile{ min-height:auto; padding-bottom:8px }
+.st-bs{ flex-direction:column }
+.st-b.ad{ min-height:40px }
+.ch2-ren{ width:40px; height:40px; border-radius:12px }
+.ch2-name{ gap:6px }

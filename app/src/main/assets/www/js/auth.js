@@ -132,7 +132,7 @@ var Sync = (function () {
       trophies: (Store.state.trophies || 0) + Store.pvpRecord().wins,
       /* 네이티브 FirebaseSync.upsertLeaderboard 가 이 값으로 leaderboard/{uid}.score 를 갱신한다 */
       score: Store.score(),
-      /* v1.6.3 — 레벨별 게임 진행도도 기기·웹을 이어서 유지한다 */
+      /* v1.6.3 — 단계별 게임 진행도도 기기·웹을 이어서 유지한다 */
       dailyStage: (Store.dailyStageCleared ? Store.dailyStageCleared() : 0),
       dailyStageBest: Store.state.dailyStageBest || {}
     };

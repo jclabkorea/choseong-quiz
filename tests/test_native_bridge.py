@@ -282,8 +282,8 @@ def main():
               shard: Store.shardCount('char_13'), name: Store.charName('char_03') })""")
             check(restored["stage"] == 4 and restored["best1"] == 10 and restored["best3"] == 8,
                   "onUserState → 레벨별 게임 진행도·기록 복원", restored)
-            check(restored["lv"] == 9 and restored["star"] == 2 and restored["shard"] == 12 and restored["name"] == "곰돌이",
-                  "onUserState → 캐릭터 성장·조각·이름 복원", restored)
+            check(restored["lv"] == 9 and restored["shard"] == 12 and restored["name"] == "곰돌이",
+                  "onUserState → 캐릭터 레벨·조각·이름 복원", restored)
 
             # v1.6.4 #7040-1 — 편지 읽음·수령·삭제도 계정 값으로 이어진다
             print("\n[앱 모드] 편지 수령·삭제 계정 동기화")

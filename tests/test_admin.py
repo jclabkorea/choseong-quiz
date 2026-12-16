@@ -115,7 +115,7 @@ def main():
             const j = await r.json();
             return {ok:true, count:j.items.length, v:j.version};
         }""")
-        check(bundle.get("ok") and bundle.get("count") == 1000, "문제은행 1,000문항", bundle)
+        check(bundle.get("ok") and bundle.get("count") == 1700, "문제은행 1,700문항", bundle)
 
         print("[v1.4.0] 15개 메뉴·RBAC")
         nav = page.evaluate("() => Array.from(document.querySelectorAll('#nav button')).map(b => b.dataset.view)")

@@ -1,5 +1,5 @@
 /* ============================================================
-   quiz.js — 풀이 세션(한 세트 10문제)의 상태와 규칙
+   quiz.js — 풀이 세션(한 세트 12문제)의 상태와 규칙
    Q03 초성 풀이 · Q03-b 채점 · Q04 4지선다가 모두 이 세션을 쓴다.
    ============================================================ */
 var Session = (function () {
@@ -35,7 +35,7 @@ var Session = (function () {
   }
 
   /** 이 판의 스테이지 레벨 — 1:1·오답·지난 문제는 0(시간제한 없음)
-      v1.6.4 — 레벨별 게임은 '프로필 XP 레벨'이 아니라 이번에 도전하는 그 단계(stage)가 기준이다.
+      v1.6.4 — 단계별 게임은 '프로필 XP 레벨'이 아니라 이번에 도전하는 그 단계(stage)가 기준이다.
       (프로필이 Lv.5여도 1단계를 다시 풀면 1단계 시간제한, 2단계는 2단계 시간제한) */
   function playLevelOf(opts) {
     if (!opts) return 0;
@@ -308,7 +308,7 @@ var Session = (function () {
     if (s.kind === 'stage') Store.finishStage(s.cat, s.stage, correct, correct);
     if (s.kind === 'archive') Store.markOpened(s.date);
     /* v1.5.0 — '한판 더'는 이전 기록을 덮어쓰지 않는다.
-       같은 판(오늘의 10문제·단계)을 다시 풀었으면 최신 결과로 갱신해야
+       같은 판(오늘의 12문제·단계)을 다시 풀었으면 최신 결과로 갱신해야
        홈이 예전 6/10 에 머무르지 않는다. */
     if (s.kind === 'again' && s.src) {
       if (s.src.kind === 'daily' && s.src.date) {
@@ -320,7 +320,7 @@ var Session = (function () {
     }
     Store.bumpPlay();
     /* v1.5.5 #6139·#6147 — 이번 판을 함께한 캐릭터(장착 중)의 전적에 누적.
-       레벨별 게임(오늘의 10문제)·주제별 게임(단계)를 나눠서 센다 */
+       단계별 게임(오늘의 12문제)·주제별 게임(단계)를 나눠서 센다 */
     if (Store.bumpCharStats) {
       var rec = { plays: 1, correct: correct, total: s.items.length,
         bestCombo: bestCombo(), coins: s.coinsGain || 0, bestScore: sc };

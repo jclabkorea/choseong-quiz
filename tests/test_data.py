@@ -47,7 +47,7 @@ def main():
         check(res["stats"]["total"] >= 150, "문항 150개 이상", res["stats"]["total"])
         check(0.75 <= res["stats"]["ratio"] <= 0.85, "초성형 비중 75~85%",
               round(res["stats"]["ratio"] * 100, 1))
-        check(len(res["stats"]["byCategory"]) == 5, "카테고리 5종", res["stats"]["byCategory"])
+        check(len(res["stats"]["byCategory"]) == 12, "카테고리 12종", res["stats"]["byCategory"])
         check(res["stats"]["chipsChecked"] == res["stats"]["choseong"], "칩 검사 건수 = 초성형 수")
         check(not res["warnings"], "경고 0건", res["warnings"])
 

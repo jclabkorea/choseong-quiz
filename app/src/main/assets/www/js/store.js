@@ -15,7 +15,9 @@ var Store = (function () {
   'use strict';
 
   var KEY = 'choseong.v1';
-  var CATS = ['역사', '과학·자연', '사회·상식', '사자성어', '속담'];
+  /* v1.7.0 — 주제 12개(기존 5 + 신규 7). 한 판은 12개 주제에서 하나씩 나온다. */
+  var CATS = ['역사', '과학·자연', '사회·상식', '사자성어', '속담',
+    '맞춤법·우리말', '지리·세계', '경제·금융', '문화·예술', 'IT·기술', '스포츠', '나라의 수도'];
   var RANKS = [
     { name: '새싹', mono: '새', min: 0 },
     { name: '견습', mono: '견', min: 20 },
@@ -25,12 +27,12 @@ var Store = (function () {
     { name: '고수', mono: '고', min: 450 },
     { name: '전설', mono: '전', min: 700 }
   ];
-  /* v1.6.6 #7414 — 박종철 님 "9개 맞추면 별두개 8개 맞추면 별 한개 1개~7개 맞추면
-     해당 단계는 통과 못하는걸로". 10문제 중 8문제 이상이면 통과, 별은 10→3·9→2·8→1·7이하 0. */
-  var STAGE_PASS = 8;         // 10문제 중 8문제 이상이면 통과
+  /* v1.7.0 #7459 — 박종철 님 "12문제 중 10개 이상 맞히면 통과, 12개 ★★★ 11개 ★★ 10개 ★".
+     한 판은 12문제이고 12문제 이상 맞혀야 통과(다음 단계 해금)다. */
+  var STAGE_PASS = 10;        // 12문제 중 12문제 이상이면 통과
   var SCORE_PER = 160;        // 문제당 기본 점수
   var WRONG_CAP = 200;
-  var SET_SIZE = 10;
+  var SET_SIZE = 12;          // v1.7.0 — 한 판 12문제(12개 주제 각 1문제)
   var XP_BASE = 7;            // 정답 1개 기본 XP (v1.5.6 #6284 — 10 → 7로 절제)
   var RATING_START = 1000;    // PvP 레이팅 시작값
 
@@ -75,7 +77,7 @@ var Store = (function () {
     pvpPassFree: [],
     pvpPassPaid: [],
     playsByDay: {},
-    runSeq: 0,               /* v1.5.0 회차 — 같은 단계·오늘의 10문제도 매번 새로 뽑는다 */
+    runSeq: 0,               /* v1.5.0 회차 — 같은 단계·오늘의 12문제도 매번 새로 뽑는다 */
     recent: [],              /* 최근에 낸 문항(뒤로 밀기) */
     trophies: 0,
     mascot: 'char_03',
@@ -111,6 +113,16 @@ var Store = (function () {
     if (!S.stats) S.stats = clone(DEFAULTS.stats);
     if (!S.stats.cats) S.stats.cats = {};
     ['attendance', 'days', 'stages', 'opened', 'hist'].forEach(function (k) { if (!S[k]) S[k] = {}; });
+    /* v1.7.0 #7551 — 성급·초월이 없어져 옛 초월권(ticket1~5)은 코인으로 돌려준다(1장 = 5,000코인) */
+    if (S.items && !S.ticketRefunded) {
+      var tkN = 0;
+      ['ticket1', 'ticket2', 'ticket3', 'ticket4', 'ticket5'].forEach(function (k) {
+        tkN += Math.max(0, Number(S.items[k]) || 0);
+        S.items[k] = 0;
+      });
+      if (tkN > 0) S.coins = (S.coins || 0) + tkN * 5000;
+      S.ticketRefunded = 1;
+    }
     if (!Array.isArray(S.wrong)) S.wrong = [];
     if (typeof S.plays !== 'number') S.plays = 0;
     if (typeof S.xp !== 'number') S.xp = 0;
@@ -138,7 +150,7 @@ var Store = (function () {
     if (!Array.isArray(S.pvpPassPaid)) S.pvpPassPaid = [];
     if (!S.playsByDay || typeof S.playsByDay !== 'object') S.playsByDay = {};
     if (typeof S.runSeq !== 'number') S.runSeq = 0;
-    /* v1.6.2 #6908 — 레벨별 게임(스테이지) 진행도. 이미 '오늘의 10문제'를 통과 기준
+    /* v1.6.2 #6908 — 단계별 게임(스테이지) 진행도. 이미 '오늘의 12문제'를 통과 기준
        (STAGE_PASS) 이상 맞힌 기록이 있으면 1레벨은 클리어한 것으로 본다(기존 사용자 이관). */
     if (typeof S.dailyStage !== 'number') {
       var dsMig = 0;
@@ -368,7 +380,7 @@ var Store = (function () {
     return out;
   }
 
-  /** 이 레벨 문항을 몇 개 풀었는지 — 레벨별 정복 진행(레벨당 100문항) */
+  /** 이 레벨 문항을 몇 개 풀었는지 — 단계별 정복 진행(레벨당 100문항) */
   function levelProgress(level) {
     var lv = Math.max(1, level || levelInfo().level);
     var total = 0, solved = 0;
@@ -465,7 +477,8 @@ var Store = (function () {
     }
     return a;
   }
-  var MODE_SLOTS = ['c', 'c', 'c', 'c', 'm', 'c', 'c', 'c', 'm', 'c'];
+  /* v1.7.0 — 12칸 가운데 5·9번째만 4지선다(한 판에 4지선다 2문제) */
+  var MODE_SLOTS = ['c', 'c', 'c', 'c', 'm', 'c', 'c', 'c', 'm', 'c', 'c', 'c'];
 
   /* 이미 푼 문항의 다음 유형: 마지막으로 푼 유형의 반대 (변형이 불가능하면 그대로) */
   function nextModeFor(item) {
@@ -562,10 +575,10 @@ var Store = (function () {
 
   var setCache = {};
 
-  /* v1.5.0 — 하루 10문제를 5개 주제에서 2문제씩 고르게. 주제 안에서 신규 → 안 푼 지 오래된 순.
+  /* v1.7.0 — 한 판 12문제를 12개 주제에서 1문제씩 고르게. 주제 안에서 신규 → 안 푼 지 오래된 순.
      주제가 모자라면(문항 수 부족) 남는 자리는 전체 풀에서 채운다. */
   function balancedRefs(seedStr, per, level) {
-    per = per || 2;
+    per = per || 1;
     var lvPlay = level || levelInfo().level;
     var out = [], used = {};
     var r = rng(seedOf(String(seedStr) + '|bal'));
@@ -622,13 +635,13 @@ var Store = (function () {
       });
     }
     if (refs.length < SET_SIZE) {
-      /* v1.5.0 — 5개 주제에서 고르고 고르게 2문제씩 */
-      balancedRefs('daily|' + dateKey + '|r' + (nonce || 0), 2, lvPlay).forEach(function (ref) {
+      /* v1.7.0 — 12개 주제에서 1문제씩(총 12문제) */
+      balancedRefs('daily|' + dateKey + '|r' + (nonce || 0), 1, lvPlay).forEach(function (ref) {
         if (refs.length < SET_SIZE && !used[ref.id]) { used[ref.id] = 1; refs.push(ref); }
       });
     }
     if (refs.length < SET_SIZE) {
-      /* v1.6.2 #6908 — 레벨별 게임은 도전 중인 단계(레벨)의 문제로 낸다 */
+      /* v1.6.2 #6908 — 단계별 게임은 도전 중인 단계(레벨)의 문제로 낸다 */
       composeRefs(poolForLevel(BANK.items, lvPlay), 'daily|' + dateKey + '|r' + (nonce || 0), SET_SIZE).forEach(function (ref) {
         if (refs.length < SET_SIZE && !used[ref.id]) { used[ref.id] = 1; refs.push(ref); }
       });
@@ -718,7 +731,7 @@ var Store = (function () {
     if (S.recent.length > 40) S.recent = S.recent.slice(-40);
   }
   function isRecent(id) { return (S.recent || []).indexOf(id) >= 0; }
-  /** 새 판 회차 — 같은 레벨/오늘의 10문제도 이 값이 달라져 매번 다른 문제가 나온다 */
+  /** 새 판 회차 — 같은 레벨/오늘의 12문제도 이 값이 달라져 매번 다른 문제가 나온다 */
   function nextRun() { S.runSeq = (S.runSeq || 0) + 1; save(); return S.runSeq; }
   function recordAnswer(item, ok, how) {
     noteShown(item && item.id);
@@ -830,18 +843,18 @@ var Store = (function () {
     return n;
   }
 
-  /* ---------- 레벨별 게임(스테이지) 진행도 — v1.6.2 #6908 ----------
+  /* ---------- 단계별 게임(스테이지) 진행도 — v1.6.2 #6908 ----------
      박종철 님 "스테이지 1레벨 10개 다 맞추고 홈으로 왔는데 모두다 아직 1레벨이야".
-     프로필 XP 레벨(levelInfo) 과 별개로, 레벨별 게임에서 STAGE_PASS 이상 맞힌 단계를
+     프로필 XP 레벨(levelInfo) 과 별개로, 단계별 게임에서 STAGE_PASS 이상 맞힌 단계를
      하나씩 올려 간다. 홈 지도의 '지금 여기'와 게임 모드 ① 표시가 이 값을 따른다. */
   function dailyStageCleared() { return Math.max(0, S.dailyStage || 0); }
-  /** 지금 도전할 레벨별 게임 레벨(= 클리어한 마지막 레벨 + 1) */
+  /** 지금 도전할 단계별 게임 레벨(= 클리어한 마지막 레벨 + 1) */
   function dailyStageLevel() { return dailyStageCleared() + 1; }
   function dailyStageBest(n) {
     var b = (S.dailyStageBest || {})[String(n)];
     return typeof b === 'number' ? b : (n <= dailyStageCleared() ? STAGE_PASS : 0);
   }
-  /** 레벨별 게임 한 판 결과 반영 — STAGE_PASS 이상이면 그 단계 클리어(다음 단계 해금) */
+  /** 단계별 게임 한 판 결과 반영 — STAGE_PASS 이상이면 그 단계 클리어(다음 단계 해금) */
   function finishDailyStage(level, correct) {
     var lv = Math.max(1, Math.floor(level || 0) || dailyStageLevel());
     var c = Math.max(0, correct || 0);
@@ -852,13 +865,13 @@ var Store = (function () {
     return c >= STAGE_PASS;
   }
 
-  /** 스테이지 별 개수 — v1.6.6 #7414: 10문제 만점 3 · 9문제 2 · 8문제 1 · 7문제 이하 0(미통과).
-      total 이 10이 아니면(오답 다시 풀기 등) 10문제 기준으로 환산해 같은 기준을 쓴다. */
+  /** 스테이지 별 개수 — v1.7.0 #7459: 12문제 만점 3 · 11문제 2 · 12문제 1 · 9문제 이하 0(미통과).
+      total 이 12가 아니면(오답 다시 풀기 등) 12문제 기준으로 환산해 같은 기준을 쓴다. */
   function stageStars(correct, total) {
-    var t = Math.max(1, Math.floor(Number(total) || 10));
+    var t = Math.max(1, Math.floor(Number(total) || 12));
     var c = Math.max(0, Math.floor(Number(correct) || 0));
-    var n = (t === 10) ? c : Math.round(c / t * 10);
-    return n >= 10 ? 3 : (n >= 9 ? 2 : (n >= STAGE_PASS ? 1 : 0));
+    var n = (t === 12) ? c : Math.round(c / t * 12);
+    return n >= 12 ? 3 : (n >= 11 ? 2 : (n >= STAGE_PASS ? 1 : 0));
   }
 
   /* ---------- 지난 문제 ---------- */
@@ -962,7 +975,7 @@ var Store = (function () {
      v1.5.0 — 4칸 타이머 보물상자
      ------------------------------------------------------------
      · 처음에는 4칸 모두 비어 있다.
-     · 일반 퀴즈(오늘의 10문제·주제별·오답·지난 문제·한판 더)나 1:1 대결을
+     · 일반 퀴즈(오늘의 12문제·주제별·오답·지난 문제·한판 더)나 1:1 대결을
        끝낼 때 빈 칸이 있으면 등급(노멀·희귀·에픽·전설·초월)을 뽑아 1개 생긴다.
      · 탭 → 해제 타이머 시작(등급별 30초~15분) → 0초가 되면 '열기 가능'
      · 탭 → 풀스크린 개봉 연출 → '받기' 를 눌러야 코인·아이템·XP 지급 + 칸 비움.
@@ -1248,11 +1261,9 @@ var Store = (function () {
     { id: 'shield2', name: '연속 출석 보호권 2개', desc: '하루 걸러도 출석이 이어져요', coin: 650, krw: 900, item: 'shield', n: 2 },
     { id: 'theme-paper', name: '테마 · 종이와 먹', desc: '담백한 종이 질감 스킨', coin: 3000, krw: 1500, theme: 'paper' },
     { id: 'summon_ticket', name: '희귀 이상 소환권 1개', desc: '희귀·에픽·전설·초월 캐릭터 소환', coin: 300, krw: 1900, item: 'summon', n: 1, badge: '소환' },
-    { id: 'ticket1', name: '1성 초월권', desc: '1성 → 2성 초월 (Lv.20 도달 시)', coin: 800, krw: 2900, item: 'ticket1', n: 1, badge: '초월' },
-    { id: 'ticket2', name: '2성 초월권', desc: '2성 → 3성 초월 (Lv.40 도달 시)', coin: 1200, krw: 3900, item: 'ticket2', n: 1, badge: '초월' },
-    { id: 'ticket3', name: '3성 초월권', desc: '3성 → 4성 초월 (Lv.60 도달 시)', coin: 1700, krw: 4900, item: 'ticket3', n: 1, badge: '초월' },
-    { id: 'ticket4', name: '4성 초월권', desc: '4성 → 5성 초월 (Lv.80 도달 시)', coin: 2300, krw: 5900, item: 'ticket4', n: 1, badge: '초월' },
-    { id: 'ticket5', name: '5성 초월권', desc: '5성 → 6성 초월 (Lv.100 도달 시)', coin: 3000, krw: 7900, item: 'ticket5', n: 1, badge: '초월' },
+    /* v1.7.0 #7551 — 성급·초월이 없어져 초월권 대신 '조각 꾸러미'를 판다(장착 캐릭터의 조각). */
+    { id: 'shard10', name: '캐릭터 조각 10개', desc: '장착한 캐릭터의 조각 10개', coin: 600, krw: 1200, shard: 10, badge: '조각' },
+    { id: 'shard30', name: '캐릭터 조각 30개', desc: '장착한 캐릭터의 조각 30개', coin: 1500, krw: 2900, shard: 30, badge: '특가' },
     { id: 'char_epic', name: '에픽 캐릭터 소환', desc: '에픽 등급 캐릭터 1종 즉시 해금', krw: 2900, cashOnly: true, character: 'epic' },
     { id: 'char_legend', name: '전설 캐릭터 소환', desc: '전설 등급 캐릭터 1종 즉시 해금', krw: 5900, cashOnly: true, character: 'legend' },
     { id: 'char_myth', name: '초월 캐릭터 소환', desc: '초월 등급 캐릭터 1종 즉시 해금', krw: 9900, cashOnly: true, character: 'myth' }
@@ -1267,12 +1278,12 @@ var Store = (function () {
       var all = M.list().filter(function (m) { return M.tier(m.id).key === tierKey; });
       if (!all.length) return null;
       var dupM = all[Math.floor(Math.random() * all.length)];
-      gainCharacter(dupM.id, charState(dupM.id).star);
+      gainCharacter(dupM.id);
       return { id: dupM.id, name: dupM.name, num: dupM.num, dup: true };
     }
     S.extraUnlocks = S.extraUnlocks || [];
     S.extraUnlocks.push(pool[0].id);
-    writeChar(pool[0].id, { lv: 1, star: starRangeOf(pool[0].id).start });
+    writeChar(pool[0].id, { lv: 1 });
     save();
     return pool[0];
   }
@@ -1288,7 +1299,7 @@ var Store = (function () {
   var SEED_LETTERS = [
     {
       id: 'welcome-1', title: '초성상식에 오신 걸 환영해요', from: '제이씨랩',
-      body: '매일 10문제씩, 초성으로 상식을 채워 보세요.\n첫 선물로 보물상자 하나를 드려요. 편지 아래 받기 버튼을 눌러 주세요.',
+      body: '매일 12문제씩, 초성으로 상식을 채워 보세요.\n첫 선물로 보물상자 하나를 드려요. 편지 아래 받기 버튼을 눌러 주세요.',
       target: { type: 'all' }, reward: { chest: 'rare', coins: 100, items: { syll: 1 } }, at: 0
     }
   ];
@@ -1526,11 +1537,7 @@ var Store = (function () {
     { k: 'key', name: '상자 열쇠', desc: '기다리지 않고 바로 열어요', icon: 'key', use: false },
     { k: 'summon', name: '캐릭터 소환권', desc: '희귀 이상 캐릭터를 소환해요', icon: 'ticket', use: false },
     { k: 'revive', name: '부활권', desc: '한 판을 이어서 풀어요', icon: 'flame', use: false },
-    { k: 'ticket1', name: '1성 초월권', desc: '1성 캐릭터를 2성으로 초월', icon: 'xp', use: false },
-    { k: 'ticket2', name: '2성 초월권', desc: '2성 캐릭터를 3성으로 초월', icon: 'xp', use: false },
-    { k: 'ticket3', name: '3성 초월권', desc: '3성 캐릭터를 4성으로 초월', icon: 'xp', use: false },
-    { k: 'ticket4', name: '4성 초월권', desc: '4성 캐릭터를 5성으로 초월', icon: 'xp', use: false },
-    { k: 'ticket5', name: '5성 초월권', desc: '5성 캐릭터를 6성으로 초월', icon: 'xp', use: false }
+    { k: 'ticket1', name: '옛 초월권', desc: 'v1.7.0에서 폐지 — 코인으로 바뀌었어요', icon: 'token', use: false }
   ];
   function bagItems() {
     return BAG_KINDS.map(function (b) {
@@ -1579,16 +1586,15 @@ var Store = (function () {
       got = fresh[Math.floor(Math.random() * fresh.length)];
       S.extraUnlocks = S.extraUnlocks || [];
       S.extraUnlocks.push(got.id);
-      writeChar(got.id, { lv: 1, star: starRangeOf(got.id).start });
+      writeChar(got.id, { lv: 1 });
     } else if (pool.length) {
       dup = true;
       got = pool[Math.floor(Math.random() * pool.length)];
-      /* v1.5.4 — 중복은 바로 코인으로 바꾸지 않고 합성 재료(중복 수량)로 쌓는다.
-         이미 최대 성급까지 뚫린 캐릭터만 코인으로 돌려준다. */
+      /* v1.7.0 — 성급·합성이 없어져 중복은 그 캐릭터의 '조각 3개'로 바뀐다. */
       var cs = charState(got.id);
-      if (cs && cs.star < cs.starMax) {
-        gainCharacter(got.id, cs.star);      /* 같은 성급 → 중복 +1 */
-        dupsGot = dupCount(got.id);
+      if (cs) {
+        gainCharacter(got.id);               /* 이미 보유 → 조각 +3 */
+        dupsGot = shardCount(got.id);
       } else {
         refund = tier.refund;
         addCoins(refund);
@@ -1663,16 +1669,17 @@ var Store = (function () {
       S.coins -= p.coin;
     }
     if (p.item) addItem(p.item, p.n);
+    if (p.shard) { addShards(mascotId(), p.shard); gotShard = { id: mascotId(), n: p.shard, shards: shardCount(mascotId()) }; }
     if (p.theme) S.theme = p.theme;
     if (id === 'removeads') S.removeAds = true;
     if (id === 'pass') S.passPremium = true;
-    var got = null;
+    var got = null, gotShard = null;
     if (p.character) got = grantCharacter(p.character);
     save();
     return {
       ok: true, product: p, method: useCoin ? 'coin' : 'krw',
       coin: useCoin ? p.coin : 0, krw: useCoin ? 0 : (p.krw || 0),
-      simulated: !useCoin, character: got
+      simulated: !useCoin, character: got, shard: gotShard
     };
   }
 
@@ -1737,51 +1744,35 @@ var Store = (function () {
      · 레벨업: 포인트(코인) · 현금(₩, 테스트 결제) · 보상형 광고(하루 5회)
      · 초월: 같은 캐릭터 중복 2개 합성 또는 N성 초월권
      ============================================================ */
-  var STAR_CAP = { 1: 20, 2: 40, 3: 60, 4: 80, 5: 100, 6: 100 };
-  var RARITY_STAR = {
-    normal: { start: 1, max: 1 },
-    rare:   { start: 1, max: 3 },
-    epic:   { start: 1, max: 4 },
-    legend: { start: 2, max: 5 },
-    myth:   { start: 3, max: 6 }
-  };
-  /* 레벨·성급 1당 오르는 양 — 화면에 그대로 적어 두는 투명한 수치
-     v1.5.7 #6420 — 등급별 '만렙 목표'에서 역산한다.
-     기본치는 v1.5.6 그대로 절반 이하(점수 2/5/9/15/22% · 코인 2/4/8/12/20%)이고,
-     만렙(최대 성급 + 최대 레벨)에서 점수·코인이 목표치에 딱 맞는다.
-       노멀 ★1 Lv.20 +20% · 희귀 ★3 Lv.60 +40% · 에픽 ★4 Lv.80 +60%
-       전설 ★5 Lv.100 +70% · 초월 ★6 Lv.100 +80%
-     레벨 몫 = (목표 − 기본치 − 성급 몫 − 6성 몫) ÷ (최대레벨 − 1)  ← 만렙에서 정확히 목표치가 된다. */
+  /* v1.7.0 #7551 — 성급(1~6성)과 합성(중복 합성)을 없앴다.
+     모든 등급이 Lv.1 ~ Lv.100까지 자라고, 레벨업에는 '그 캐릭터의 조각'과 코인이 함께 든다.
+     · 레벨업 필요 조각: Lv.1→2 는 2개, 5레벨마다 1개씩 늘어 Lv.96→100 은 21개
+     · 레벨업 코인: 240 + 150L + 12L² (기존 밸런스 유지)
+     · 등급 차이는 Lv.1 부터 벌어지고 Lv.100 에서 노멀 20% / 희귀 40% / 에픽 60% / 전설 70% / 초월 80%,
+       추가 시간은 +1 / +3 / +6 / +9 / +12초가 된다. */
+  var CHAR_MAX_LV = 100;
   var TIER_MAX = { normal: 0.20, rare: 0.40, epic: 0.60, legend: 0.70, myth: 0.80 };
-  /* 만렙(최대 성급+최대 레벨) 도달 시 붙는 추가 시간(초) — v1.5.7 #6449 */
   var TIER_MAX_TIME = { normal: 1, rare: 3, epic: 6, legend: 9, myth: 12 };
-  /* 성급 1 오를 때마다 붙는 점수·코인 %p (등급별) */
-  var STAR_GAIN = { normal: 0, rare: 0.05, epic: 0.06, legend: 0.07, myth: 0.08 };
   var GROWTH = {
-    timeStar: 0.5,       /* 성급 1 오를 때마다 +0.5초 */
-    sixStar: { score: 0.06, coin: 0.06, time: 2 },
     adPerDay: 5,
     levelCashKrw: 1200,
-    dupNeed: 2
+    dupNeed: 2            /* 옛 합성 재료 수(더 이상 쓰지 않음 — 저장값 호환용) */
   };
   var rateCache = {};
-  /** 등급별 1레벨·1성급 상승폭 — 만렙에서 TIER_MAX 에 딱 맞도록 역산한다 */
+  /** 등급별 1레벨당 상승폭 — Lv.1 기본치에서 Lv.100 목표치까지 직선으로 오른다 */
   function tierRates(rarity) {
-    var key = RARITY_STAR[rarity] ? rarity : 'normal';
+    var key = TIER_MAX[rarity] ? rarity : 'normal';
     if (rateCache[key]) return rateCache[key];
-    var r = RARITY_STAR[key];
-    var base = (window.MASCOT_TIERS && window.MASCOT_TIERS[key]) || { score: 0, coins: 0 };
-    var cap = STAR_CAP[r.max] || 20, extra = r.max - 1;
-    var six = r.max >= 6 ? GROWTH.sixStar : { score: 0, coin: 0 };
-    var target = (TIER_MAX[key] === undefined) ? TIER_MAX.normal : TIER_MAX[key];
-    var targetTime = (TIER_MAX_TIME[key] === undefined) ? TIER_MAX_TIME.normal : TIER_MAX_TIME[key];
-    var stars = STAR_GAIN[key] || 0;
-    var steps = Math.max(1, cap - 1);
+    var base = (window.MASCOT_TIERS && window.MASCOT_TIERS[key]) || { score: 0, coins: 0, pvpTime: 0 };
+    var steps = CHAR_MAX_LV - 1;
     rateCache[key] = {
-      rarity: key, max: target, maxTime: targetTime, cap: cap, starMax: r.max, star: stars,
-      score: (target - base.score - extra * stars - six.score) / steps,
-      coin: (target - base.coins - extra * stars - six.coin) / steps,
-      time: (targetTime - base.pvpTime - extra * GROWTH.timeStar - (six.time || 0)) / steps
+      rarity: key,
+      max: TIER_MAX[key],
+      maxTime: TIER_MAX_TIME[key],
+      cap: CHAR_MAX_LV,
+      score: (TIER_MAX[key] - (base.score || 0)) / steps,
+      coin: (TIER_MAX[key] - (base.coins || 0)) / steps,
+      time: (TIER_MAX_TIME[key] - (base.pvpTime || 0)) / steps
     };
     return rateCache[key];
   }
@@ -1792,12 +1783,7 @@ var Store = (function () {
     var M = cat(); if (!M) return 'normal';
     return (M.tier(id) || {}).key || 'normal';
   }
-  function starRangeOf(id) {
-    var r = RARITY_STAR[rarityOf(id)] || RARITY_STAR.normal;
-    return { start: r.start, max: r.max };
-  }
   function dupCount(id) { return (S.dups && S.dups[id]) || 0; }
-
   /* ---------- v1.5.5 #6128 캐릭터 이름 ---------- */
   /** 내가 지은 이름 — 없으면 기본 이름. 화면은 모두 이 값을 쓴다 */
   function charName(id) {
@@ -1829,7 +1815,6 @@ var Store = (function () {
     out.pvpRate = out.pvpPlays ? Math.round(out.pvpWins / out.pvpPlays * 100) : 0;
     out.stageRate = out.stageTotal ? Math.round(out.stageCorrect / out.stageTotal * 100) : 0;
     out.catRate = out.catTotal ? Math.round(out.catCorrect / out.catTotal * 100) : 0;
-    /* 주력 주제 — 가장 많이 뛰은 주제 */
     out.catMain = '';
     Object.keys(out.catCounts).forEach(function (k) {
       if (!out.catMain || out.catCounts[k] > out.catCounts[out.catMain]) out.catMain = k;
@@ -1837,8 +1822,6 @@ var Store = (function () {
     out.id = id;
     return out;
   }
-  /** 전적 누적 — 세트·대결이 끝날 때 장착 중인 캐릭터에 쌓는다.
-      bestCombo·bestScore 는 최고값, catCounts 는 주제별로 합산, 나머지는 누적 합계 */
   function bumpCharStats(patch, id) {
     var cid = id || mascotId();
     if (!cid || !(window.Mascot && Mascot.get(cid))) return null;
@@ -1863,46 +1846,49 @@ var Store = (function () {
     save();
     return charStats(cid);
   }
-  /** 캐릭터 한 마리의 성장 상태 — 저장값이 없으면 등급 시작 성급 · Lv.1 */
+
+  /** 레벨업에 드는 조각 — Lv.1→2 는 2개, 5레벨마다 1개씩 는다 */
+  function charShardNeed(lv) {
+    var n = Math.max(1, Math.floor(Number(lv) || 1));
+    return 2 + Math.floor((n - 1) / 5);
+  }
+
+  /** 캐릭터 한 마리의 성장 상태 — 성급 없이 Lv.1~100 */
   function charState(id) {
     var M = cat(); if (!M) return null;
     var m = M.get(id); if (!m) return null;
-    var range = starRangeOf(id);
     var st = (S.chars && S.chars[id]) || null;
-    var star = st ? Math.max(range.start, Math.min(range.max, Number(st.star) || range.start)) : range.start;
-    var cap = STAR_CAP[star] || 20;
-    var lv = st ? Math.max(1, Math.min(cap, Number(st.lv) || 1)) : 1;
+    var lv = st ? Math.max(1, Math.min(CHAR_MAX_LV, Number(st.lv) || 1)) : 1;
     var tier = M.tier(id);
     return {
       id: id, name: charName(id), num: m.num, unlockLevel: m.unlockLevel,
       rarity: rarityOf(id), tier: tier, tierName: tier.name,
-      star: star, starStart: range.start, starMax: range.max, cap: cap, lv: lv,
-      maxed: star >= range.max && lv >= cap,
+      star: 1, starStart: 1, starMax: 1, cap: CHAR_MAX_LV, lv: lv,
+      maxed: lv >= CHAR_MAX_LV,
       dups: dupCount(id),
-      nextStar: star < range.max ? star + 1 : 0,
-      ticket: star < range.max ? ('ticket' + star) : ''
+      shards: shardCount(id),
+      shardNeed: lv >= CHAR_MAX_LV ? 0 : charShardNeed(lv),
+      canLevel: lv < CHAR_MAX_LV && shardCount(id) >= charShardNeed(lv),
+      nextStar: 0, ticket: ''
     };
   }
-  /** 성장 반영 능력치 — 등급 기본값 + 등급별 레벨·성급 성장(+6성 진급 보너스) */
+  /** 성장 반영 능력치 — 등급 기본값(Lv.1) + 레벨 성장 */
   function charBonus(id) {
     var M = cat();
     var base = M ? M.bonus(id) : { score: 0, coins: 0, xp: 0, combo: 0, pvpTime: 0, freeHint: 0 };
     var c = charState(id);
     if (!c) return base;
     var rates = tierRates(rarityOf(id));
-    var lv = c.lv - 1, extra = c.star - 1;
-    var six = c.star >= 6 ? GROWTH.sixStar : { score: 0, coin: 0, time: 0 };
+    var lv = c.lv - 1;
     return {
-      score: base.score + rates.score * lv + rates.star * extra + six.score,
-      coins: base.coins + rates.coin * lv + rates.star * extra + six.coin,
+      score: base.score + rates.score * lv,
+      coins: base.coins + rates.coin * lv,
       xp: base.xp, combo: base.combo, freeHint: base.freeHint,
-      pvpTime: base.pvpTime + rates.time * lv + GROWTH.timeStar * extra + six.time,
-      lv: c.lv, star: c.star, cap: c.cap
+      pvpTime: base.pvpTime + rates.time * lv,
+      lv: c.lv, cap: c.cap
     };
   }
-  /** 다음 레벨까지 필요한 코인 — v1.5.6 #6284 한 단계 더 높인 밸런스: 240 + 150L + 12L²
-      (Lv.1→402 · Lv.10 2,940 · Lv.20 8,040 · Lv.80 89,040 — 전 100 + 50L + 3L² 의 약 2.5~4배)
-      고레벨일수록 코인 부담이 커져 ₩1,200 현금 레벨업과 하루 5회 광고의 값어치가 살아난다. */
+  /** 다음 레벨까지 필요한 코인 — 240 + 150L + 12L² */
   function charLevelCost(id) {
     var c = charState(id);
     if (!c) return 0;
@@ -1920,65 +1906,45 @@ var Store = (function () {
   }
   function writeChar(id, patch) {
     S.chars = S.chars || {};
-    var cur = S.chars[id] || { lv: 1, star: starRangeOf(id).start };
+    var cur = S.chars[id] || { lv: 1 };
     Object.keys(patch || {}).forEach(function (k) { cur[k] = patch[k]; });
     S.chars[id] = cur;
     save();
     return charState(id);
   }
-  /** 레벨업 — how: 'coin' | 'krw' | 'ad' */
+  /** 레벨업 — how: 'coin' | 'krw' | 'ad'. 조각은 어떤 방법이든 똑같이 든다. */
   function charLevelUp(id, how) {
     var c = charState(id);
     if (!c) return { ok: false, reason: 'none' };
     if (!isMascotUnlocked(id)) return { ok: false, reason: 'locked' };
-    if (c.lv >= c.cap) return { ok: false, reason: 'cap', cap: c.cap, star: c.star };
+    if (c.lv >= CHAR_MAX_LV) return { ok: false, reason: 'cap', cap: CHAR_MAX_LV };
+    var need = charShardNeed(c.lv), have = shardCount(id);
+    if (have < need) return { ok: false, reason: 'shards', need: need, have: have };
     var cost = charLevelCost(id), krw = 0;
     if (how === 'coin') {
       if ((S.coins || 0) < cost) return { ok: false, reason: 'coins', need: cost, coins: S.coins || 0 };
-      S.coins -= cost;
     } else if (how === 'ad') {
       if (charAdLeft() <= 0) return { ok: false, reason: 'ad', left: 0 };
-      bumpCharAd();
     } else if (how === 'krw') {
       krw = GROWTH.levelCashKrw;
     } else {
       return { ok: false, reason: 'how' };
     }
+    /* 조각을 먼저 쓰고, 코인은 방법에 따라 낸다 */
+    S.shards = S.shards || {};
+    S.shards[id] = have - need;
+    if (how === 'coin') S.coins = (S.coins || 0) - cost;
+    if (how === 'ad') bumpCharAd();
     var next = writeChar(id, { lv: c.lv + 1 });
-    if (window.Analytics) Analytics.event('char_levelup', { id: id, how: how, lv: next.lv, star: next.star });
-    return { ok: true, how: how, cost: cost, krw: krw, char: next, adLeft: charAdLeft() };
+    if (window.Analytics) Analytics.event('char_levelup', { id: id, how: how, lv: next.lv });
+    return { ok: true, how: how, cost: cost, krw: krw, shards: need, char: next, adLeft: charAdLeft() };
   }
-  /** 초월 가능한지 — 현재 성급의 최대 레벨에 닿았고 아직 최대 성급이 아닐 때 */
+  /** 성급·합성은 v1.7.0 에서 없앴다 — 남은 호출이 있어도 아무 일도 하지 않는다 */
   function charTranscendInfo(id) {
     var c = charState(id);
-    if (!c) return { ok: false, reason: 'none' };
-    if (c.star >= c.starMax) return { ok: false, reason: 'max', char: c };
-    var ticketKey = 'ticket' + c.star;
-    return {
-      ok: c.lv >= c.cap, reason: c.lv >= c.cap ? '' : 'level',
-      char: c, from: c.star, to: c.star + 1, needLv: c.cap, lv: c.lv,
-      dupNeed: GROWTH.dupNeed, dups: dupCount(id),
-      ticket: ticketKey, tickets: itemCount(ticketKey),
-      ticketName: (c.star) + '성 초월권'
-    };
+    return { ok: false, reason: 'removed', char: c, from: 0, to: 0, needLv: 0, lv: c ? c.lv : 0, dupNeed: 0, dups: 0, tickets: 0, ticket: '', ticketName: '' };
   }
-  /** 초월 — how: 'dup'(같은 캐릭터 중복 2개) | 'ticket'(N성 초월권) */
-  function charTranscend(id, how) {
-    var info = charTranscendInfo(id);
-    if (!info.ok) return { ok: false, reason: info.reason || 'no', info: info };
-    var c = info.char;
-    if (how === 'dup') {
-      if (dupCount(id) < GROWTH.dupNeed) return { ok: false, reason: 'dups', need: GROWTH.dupNeed, have: dupCount(id) };
-      S.dups[id] = dupCount(id) - GROWTH.dupNeed;
-    } else if (how === 'ticket') {
-      if (!useItem(info.ticket)) return { ok: false, reason: 'ticket', need: info.ticket };
-    } else {
-      return { ok: false, reason: 'how' };
-    }
-    var next = writeChar(id, { star: c.star + 1, lv: Math.min(c.lv, STAR_CAP[c.star + 1] || 100) });
-    if (window.Analytics) Analytics.event('char_transcend', { id: id, how: how, star: next.star });
-    return { ok: true, how: how, from: c.star, to: next.star, char: next };
-  }
+  function charTranscend() { return { ok: false, reason: 'removed' }; }
 
   /* ---------- 스테이지 시간제한 ----------
      Lv.1 은 시간제한 없음. Lv.2 부터 문제당 제한시간이 붙고 레벨이 오를수록 짧아진다.
@@ -2030,55 +1996,52 @@ var Store = (function () {
     }
     return 0;
   }
+  /* v1.7.0 — 등급 확률표의 '단계'(1~5)를 등급으로 옮긴다. 성급 개념이 없어져
+     단계는 '얼마나 좋은 등급이 나왔는지'만 뜻한다. */
   function dropPoolForStar(star) {
     var M = cat(); if (!M) return [];
-    return M.list().filter(function (m) {
-      var r = RARITY_STAR[M.tier(m.id).key];
-      return !!r && star >= r.start && star <= r.max;
-    });
+    var tierKey = ['normal', 'normal', 'rare', 'epic', 'legend', 'myth'][Math.max(0, Math.min(5, star || 1))];
+    return M.list().filter(function (m) { return M.tier(m.id).key === tierKey; });
   }
-  /** 캐릭터 한 마리 획득 — 처음이면 해금, 더 높은 성급이면 진급, 아니면 중복 +1 */
-  function gainCharacter(id, star) {
+  /** 캐릭터 한 마리 획득 — 처음이면 해금, 이미 있으면 조각을 준다(성급 없음) */
+  function gainCharacter(id) {
     var c = charState(id);
     if (!c) return null;
-    var s = Math.max(1, Math.min(6, Math.floor(star || 1)));
     if (!isMascotUnlocked(id)) {
       S.extraUnlocks = S.extraUnlocks || [];
       if (S.extraUnlocks.indexOf(id) < 0) S.extraUnlocks.push(id);
-      writeChar(id, { lv: 1, star: Math.max(c.starStart, s) });
-      return { id: id, name: c.name, num: c.num, star: Math.max(c.starStart, s), kind: 'new' };
+      writeChar(id, { lv: 1 });
+      return { id: id, name: c.name, num: c.num, star: 1, kind: 'new' };
     }
-    if (s > c.star) {
-      var next = writeChar(id, { star: s, lv: Math.min(c.lv, STAR_CAP[s] || 100) });
-      return { id: id, name: c.name, num: c.num, star: next.star, from: c.star, kind: 'up' };
-    }
-    S.dups = S.dups || {};
-    S.dups[id] = dupCount(id) + 1;
+    S.shards = S.shards || {};
+    S.shards[id] = shardCount(id) + 3;
     save();
-    return { id: id, name: c.name, num: c.num, star: c.star, kind: 'dup', dups: S.dups[id] };
+    return { id: id, name: c.name, num: c.num, star: 1, kind: 'pieces', pieces: 3, shards: S.shards[id] };
   }
   /* v1.5.4 #6017 — 캐릭터 조각: 상자에서는 완성본이 아니라 조각이 나온다.
      등급별로 모아야 하는 조각 수가 다르고, 다 채우면 캐릭터가 완성된다. */
   var SHARD_NEED = { normal: 10, rare: 20, epic: 30, legend: 40, myth: 50 };
   function shardNeed(id) { return SHARD_NEED[rarityOf(id)] || 10; }
   function shardCount(id) { return Math.max(0, Math.round((S.shards && S.shards[id]) || 0)); }
-  /** 조각 n개 추가 — 필요 조각을 채우면 캐릭터 완성(보유 중이면 중복 +1) */
+  /** 조각 n개 추가 — 아직 없는 캐릭터면 필요 조각을 채울 때 해금되고,
+      이미 가진 캐릭터면 그대로 쌓여 레벨업 재료가 된다(v1.7.0). */
   function addShards(id, n) {
     var c = charState(id);
     if (!c) return null;
     var need = shardNeed(id);
     S.shards = S.shards || {};
     var have = shardCount(id) + Math.max(0, Math.round(n || 0));
-    var out = { id: id, name: c.name, num: c.num, need: need, pieces: Math.max(0, Math.round(n || 0)), completed: false };
-    if (have >= need) {
+    var unlocked = isMascotUnlocked(id);
+    var out = { id: id, name: c.name, num: c.num, need: need, pieces: Math.max(0, Math.round(n || 0)), completed: false, unlocked: unlocked };
+    if (!unlocked && have >= need) {
       S.shards[id] = have - need;
-      var got = gainCharacter(id, c.star);
+      S.extraUnlocks = S.extraUnlocks || [];
+      if (S.extraUnlocks.indexOf(id) < 0) S.extraUnlocks.push(id);
+      writeChar(id, { lv: 1 });
       out.completed = true;
-      out.kind = got ? got.kind : 'new';
-      out.star = got ? got.star : c.star;
-      out.dups = got && got.dups ? got.dups : 0;
+      out.kind = 'new';
       out.shards = S.shards[id];
-      if (window.Analytics) Analytics.event('char_complete', { id: id, kind: out.kind });
+      if (window.Analytics) Analytics.event('char_complete', { id: id, kind: 'new' });
       return out;
     }
     S.shards[id] = have;
@@ -2229,7 +2192,7 @@ var Store = (function () {
     learnedWords: learnedWords, learnedCount: learnedCount,
     rankOf: rankOf, rankInfo: rankInfo,
     stageState: stageState, finishStage: finishStage, topicDone: topicDone, topicPct: topicPct, frontier: frontier,
-    /* v1.6.2 #6908 — 레벨별 게임 진행도 */
+    /* v1.6.2 #6908 — 단계별 게임 진행도 */
     dailyStageCleared: dailyStageCleared, dailyStageLevel: dailyStageLevel, dailyStageBest: dailyStageBest,
     stageStars: stageStars,
     finishDailyStage: finishDailyStage,
@@ -2263,8 +2226,8 @@ var Store = (function () {
     bagItems: bagItems, bagCount: bagCount,
     summonRates: summonRates, summonPrice: summonPrice, summon: summon, summonOne: summonOne,
     /* v1.5.4 — 캐릭터 성장(1~6성) · 스테이지 시간제한 · 드랍 */
-    STAR_CAP: STAR_CAP, RARITY_STAR: RARITY_STAR, GROWTH: GROWTH,
-    TIER_MAX: TIER_MAX, TIER_MAX_TIME: TIER_MAX_TIME, STAR_GAIN: STAR_GAIN, tierRates: tierRates, charRates: charRates,
+    CHAR_MAX_LV: CHAR_MAX_LV, GROWTH: GROWTH, charShardNeed: charShardNeed,
+    TIER_MAX: TIER_MAX, TIER_MAX_TIME: TIER_MAX_TIME, tierRates: tierRates, charRates: charRates,
     charState: charState, charBonus: charBonus, charList: charList,
     charLevelUp: charLevelUp, charLevelCost: charLevelCost, charLevelKrw: charLevelKrw,
     charAdLeft: charAdLeft, charAdUsed: function () { return S.charAdDate === today() ? (S.charAdUsed || 0) : 0; },

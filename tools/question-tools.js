@@ -251,12 +251,20 @@
   }
 
   /* ── 5. 검증 ──────────────────────────────────────────────── */
+  /* v1.7.0 — 주제 12개(기존 5 + 신규 7). 주제가 늘어도 id 접두·레벨 편성 규칙은 그대로다. */
   var PREFIX_BY_CATEGORY = {
     '역사': 'HIS',
     '과학·자연': 'SCI',
     '사회·상식': 'SOC',
     '사자성어': 'IDM',
-    '속담': 'PRV'
+    '속담': 'PRV',
+    '맞춤법·우리말': 'KOR',
+    '지리·세계': 'GEO',
+    '경제·금융': 'ECO',
+    '문화·예술': 'ART',
+    'IT·기술': 'TEC',
+    '스포츠': 'SPT',
+    '나라의 수도': 'CAP'
   };
   var MODES = { choseong: 1, choice: 1 };
   var MIN_CHOESONG_RATIO = 0.75;
@@ -402,20 +410,23 @@
       if (!byCategory[cat]) errors.push('카테고리 누락: ' + cat);
     });
 
-    /* 레벨 편성 검사 — 레벨 × 주제 칸이 모두 같은 수로 채워져야 한다(기본 20). */
+    /* 레벨 편성 검사 — 주제마다 레벨 1~maxLevel 칸이 같은 수로 채워져야 한다.
+       v1.7.0: 주제마다 편성 규모가 다를 수 있다(기존 5주제 Lv당 20 · 신규 7주제 Lv당 10).
+       그래서 '전체 칸이 모두 같은 수'가 아니라 '같은 주제 안에서 레벨마다 같은 수'를 본다. */
     var perCell = 0;
     if (fullBank) {
       var cats = Object.keys(PREFIX_BY_CATEGORY);
-      var cells = maxLevel * cats.length;
-      var expect = Math.round(total / cells);
-      perCell = expect;
-      for (var lv = 1; lv <= maxLevel; lv++) {
-        if ((byLevel[lv] || 0) !== expect * cats.length)
-          errors.push('Lv.' + lv + ' 문항 수 ' + (byLevel[lv] || 0) + ' — 기대 ' + (expect * cats.length));
-        cats.forEach(function (cat) {
+      cats.forEach(function (cat) {
+        var first = byLevelCat[cat + '|1'] || 0;
+        if (!first) errors.push(cat + ' Lv.1 문항이 없음');
+        if (first && !perCell) perCell = first;
+        for (var lv = 1; lv <= maxLevel; lv++) {
           var n = byLevelCat[cat + '|' + lv] || 0;
-          if (n !== expect) errors.push('Lv.' + lv + ' ' + cat + ' ' + n + '문항 — 기대 ' + expect);
-        });
+          if (n !== first) errors.push('Lv.' + lv + ' ' + cat + ' ' + n + '문항 — 이 주제 기대 ' + first);
+        }
+      });
+      for (var lvAll = 1; lvAll <= maxLevel; lvAll++) {
+        if (!(byLevel[lvAll] || 0)) errors.push('Lv.' + lvAll + ' 문항이 하나도 없음');
       }
     }
 

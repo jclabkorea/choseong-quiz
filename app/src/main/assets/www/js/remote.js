@@ -33,7 +33,7 @@ var Remote = (function () {
     notice: { on: false, title: '', body: '', version: '' },
     pvp: {
       busyTitle: '현재 접속자가 많아 온라인 대결이 잠시 대기 중이에요',
-      busyBody: '혼자 푸는 스테이지·오늘의 10문제는 바로 이용하실 수 있어요',
+      busyBody: '혼자 푸는 스테이지·오늘의 12문제는 바로 이용하실 수 있어요',
       waitMs: 5000, aiSpeed: 1, aiAccuracy: 55, levelRange: 2
     },
     shop: [],

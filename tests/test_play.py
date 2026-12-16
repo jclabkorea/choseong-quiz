@@ -691,7 +691,7 @@ def main():
                 # #5525 — 가방에는 보유 아이템만 (0개는 목록에 없다)
                 bagm = page.evaluate("""() => {
                   const items = Store.bagItems();
-                  return { rows: document.querySelectorAll('.bag-card').length,
+                  return { rows: document.querySelectorAll('.bg-slot').length,
                            owned: items.filter((i) => i.n > 0).length };
                 }""")
                 check(bagm["rows"] == bagm["owned"], "[%d] 가방에는 보유 아이템만" % w, bagm)

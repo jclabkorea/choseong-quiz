@@ -231,13 +231,13 @@ var App = (function () {
   }
 
   /* ---------- 세트 시작 ---------- */
-  /* v1.6.3 — level 을 주면 그 레벨의 레벨별 게임을 시작한다.
-     홈 지도 노드(라벨 "레벨별 게임 시작 · n단계")가 data-n 을 넘기는데,
+  /* v1.6.3 — level 을 주면 그 레벨의 단계별 게임을 시작한다.
+     홈 지도 노드(라벨 "단계별 게임 시작 · n단계")가 data-n 을 넘기는데,
      전에는 받는 곳이 없어 어떤 노드를 눌러도 지금 진행 레벨이 시작됐다. */
   function startDaily(dateKey, level) {
     if (maintenance()) { go('maintenance', { replace: true }); return; }
     var day = Store.day(dateKey);
-    /* v1.6.4 — level 이 없으면(모드 선택의 '레벨별 게임') 지금 도전할 단계(dailyStageLevel)로 간다.
+    /* v1.6.4 — level 이 없으면(모드 선택의 '단계별 게임') 지금 도전할 단계(dailyStageLevel)로 간다.
        전에는 Math.max(1, …) 때문에 항상 1단계가 열려, 진행도와 무관하게 1단계만 반복됐다. */
     var wantLv = Math.floor(Number(level) || 0);
     if (!(wantLv > 0)) wantLv = Store.dailyStageLevel();
@@ -410,7 +410,7 @@ var App = (function () {
 
   function openResultFor(dateKey) {
     var d = Store.day(dateKey);
-    if (!d || !d.results || !d.results.length) { UI.toast('오늘의 10문제를 먼저 풀어 주세요'); return; }
+    if (!d || !d.results || !d.results.length) { UI.toast('오늘의 12문제를 먼저 풀어 주세요'); return; }
     state.summary = {
       kind: 'daily', date: dateKey, items: Store.dailySet(dateKey),
       results: d.results.slice(), correct: d.correct, score: d.score, total: 10
@@ -759,11 +759,13 @@ var App = (function () {
         var lcId = d.id || (state.charSel || Store.mascotId());
         var lc = Store.charState(lcId);
         if (!lc) break;
-        if (lc.lv >= lc.cap) { UI.toast('최대 레벨이에요 · 초월하면 더 올릴 수 있어요'); break; }
+        if (lc.lv >= lc.cap) { UI.toast('Lv.' + lc.cap + ' · 최고 레벨이에요'); break; }
+        var needS = Store.charShardNeed(lc.lv), haveS = Store.shardCount(lcId);
+        if (haveS < needS) { UI.toast(lc.name + ' 조각이 ' + (needS - haveS) + '개 더 필요해요'); break; }
         confirmSheet({
           title: lc.name + ' Lv.' + (lc.lv + 1),
-          body: '코인 ' + Number(Store.charLevelCost(lcId)).toLocaleString('ko-KR') + '을 쓰고 레벨을 올려요.\n점수 · 코인 · +시간이 함께 올라요.',
-          ok: '코인으로 레벨업', act: 'char:lvlcoinok'
+          body: '조각 ' + needS + '개와 코인 ' + Number(Store.charLevelCost(lcId)).toLocaleString('ko-KR') + '을 쓰고 레벨을 올려요.\n점수 · 코인 · +시간이 함께 올라요.',
+          ok: '레벨업', act: 'char:lvlcoinok'
         });
         state.pendingBuy = { kind: 'charcoin', id: lcId };
         break;
@@ -778,7 +780,8 @@ var App = (function () {
           if (window.Remote && Remote.stat) Remote.stat('char_level_coin', { id: String(pc.id || ''), lv: r1.char.lv });
           if (window.Sync && Sync.pushUser) Sync.pushUser();
         } else if (r1.reason === 'coins') UI.toast('코인이 모자라요 · ' + Number(r1.need || 0).toLocaleString('ko-KR') + '코인 필요');
-        else if (r1.reason === 'cap') UI.toast('최대 레벨이에요 · 초월하면 더 올릴 수 있어요');
+        else if (r1.reason === 'shards') UI.toast('조각이 모자라요 · ' + (r1.need || 0) + '개 필요');
+        else if (r1.reason === 'cap') UI.toast('최고 레벨이에요');
         else UI.toast('레벨업하지 못했어요');
         break;
       }
@@ -786,7 +789,8 @@ var App = (function () {
         var lkId = d.id || (state.charSel || Store.mascotId());
         var lk = Store.charState(lkId);
         if (!lk) break;
-        if (lk.lv >= lk.cap) { UI.toast('최대 레벨이에요 · 초월하면 더 올릴 수 있어요'); break; }
+        if (lk.lv >= lk.cap) { UI.toast('Lv.' + lk.cap + ' · 최고 레벨이에요'); break; }
+        if (Store.shardCount(lkId) < Store.charShardNeed(lk.lv)) { UI.toast('조각이 모자라요'); break; }
         confirmSheet({
           title: lk.name + ' Lv.' + (lk.lv + 1),
           body: '₩' + Number(Store.charLevelKrw()).toLocaleString('ko-KR') + ' · 바로 레벨이 올라가요.\n스토어 등록 전이라 테스트 결제로 동작해요.',
@@ -818,7 +822,8 @@ var App = (function () {
         var laId = d.id || (state.charSel || Store.mascotId());
         var la = Store.charState(laId);
         if (!la) break;
-        if (la.lv >= la.cap) { UI.toast('최대 레벨이에요 · 초월하면 더 올릴 수 있어요'); break; }
+        if (la.lv >= la.cap) { UI.toast('Lv.' + la.cap + ' · 최고 레벨이에요'); break; }
+        if (Store.shardCount(laId) < Store.charShardNeed(la.lv)) { UI.toast('조각이 모자라요'); break; }
         if (Store.charAdLeft() <= 0) { UI.toast('광고 레벨업은 하루 5회까지예요 · 내일 다시 와요'); break; }
         UI.bridge.rewarded('charlevel', function (ok) {
           if (!ok) { UI.toast('광고를 끝까지 봐야 받을 수 있어요'); return; }
@@ -836,64 +841,27 @@ var App = (function () {
         });
         break;
       }
-      case 'char:dup': {
-        var ddId = d.id || (state.charSel || Store.mascotId());
-        var di = Store.charTranscendInfo(ddId);
-        if (!di.ok) { UI.toast(di.reason === 'max' ? '이미 최대 성급이에요' : ('Lv.' + (di.needLv || 0) + ' 까지 올려야 초월할 수 있어요')); break; }
-        confirmSheet({
-          title: di.char.name + ' ' + di.from + '성 → ' + di.to + '성',
-          body: '같은 캐릭터 중복 ' + di.dupNeed + '개를 합성 재료로 써요(보유 ' + di.dups + '개).\n초월하면 점수 · 코인 · +시간이 크게 올라요.',
-          ok: '합성해서 초월', act: 'char:dupok'
-        });
-        state.pendingBuy = { kind: 'chardup', id: ddId };
+      /* v1.7.0 #7551 — 성급·합성을 없앴다. 옛 화면의 합성·초월권 버튼은 안내만 남긴다. */
+      case 'char:dup':
+      case 'char:dupok':
+      case 'char:ticket':
+      case 'char:ticketok':
+        UI.toast('성급·합성은 없어졌어요 · 조각과 코인으로 레벨업해요');
         break;
-      }
-      case 'char:dupok': {
-        var pd = state.pendingBuy || {};
-        var tr1 = Store.charTranscend(pd.id, 'dup');
-        UI.closeSheet(true);
-        if (tr1.ok) {
-          Sound.correct(); render();
-          UI.toast('초월 성공! ' + tr1.char.name + ' ' + tr1.to + '성');
-          if (window.Remote && Remote.stat) Remote.stat('char_transcend_dup', { id: String(pd.id || ''), star: tr1.to });
-          if (window.Sync && Sync.pushUser) Sync.pushUser();
-        } else UI.toast(tr1.reason === 'dups' ? '중복이 모자라요 · ' + (tr1.need || 2) + '개 필요' : '초월하지 못했어요');
-        break;
-      }
       case 'char:sharddone': {
         var sres = Store.completeShard(d.id);
         if (sres.ok && sres.result) {
           Sound.pop();
-          UI.toast(sres.result.kind === 'new' ? (sres.result.name + ' 완성!') : (sres.result.name + ' 완성 · 중복 +1'));
+          UI.toast(sres.result.name + ' 완성!');
           render();
           refreshDexSheet();
           if (window.Sync && Sync.pushUser) Sync.pushUser();
         } else UI.toast('조각이 아직 모자라요');
         break;
       }
-      case 'char:ticket': {
-        var tkId = d.id || (state.charSel || Store.mascotId());
-        var ti = Store.charTranscendInfo(tkId);
-        if (!ti.ok) { UI.toast(ti.reason === 'max' ? '이미 최대 성급이에요' : ('Lv.' + (ti.needLv || 0) + ' 까지 올려야 초월할 수 있어요')); break; }
-        if (ti.tickets <= 0) { UI.toast(ti.ticketName + '이 없어요 · 상점에서 살 수 있어요'); go('shop'); break; }
-        confirmSheet({
-          title: ti.ticketName + ' 사용',
-          body: ti.ticketName + ' 1장을 써서 ' + ti.from + '성 → ' + ti.to + '성으로 초월해요(보유 ' + ti.tickets + '장).',
-          ok: '초월권 사용', act: 'char:ticketok'
-        });
-        state.pendingBuy = { kind: 'charticket', id: tkId };
-        break;
-      }
-      case 'char:ticketok': {
-        var pt = state.pendingBuy || {};
-        var tr2 = Store.charTranscend(pt.id, 'ticket');
-        UI.closeSheet(true);
-        if (tr2.ok) {
-          Sound.correct(); render();
-          UI.toast('초월 성공! ' + tr2.char.name + ' ' + tr2.to + '성');
-          if (window.Remote && Remote.stat) Remote.stat('char_transcend_ticket', { id: String(pt.id || ''), star: tr2.to });
-          if (window.Sync && Sync.pushUser) Sync.pushUser();
-        } else UI.toast(tr2.reason === 'ticket' ? '초월권이 없어요 · 상점에서 살 수 있어요' : '초월하지 못했어요');
+      case 'bag:open': {
+        var bk = d.k;
+        UI.sheet(Screens.bagSheet(bk));
         break;
       }
 
@@ -1562,7 +1530,7 @@ var App = (function () {
         }
         if (o.passPremium === true) Store.state.passPremium = true;
         if (o.removeAds === true) Store.state.removeAds = true;
-        /* v1.6.3 — 기기를 바꿔도 이어지게: 레벨별 게임 진행도·기록, 캐릭터 성장·조각.
+        /* v1.6.3 — 기기를 바꿔도 이어지게: 단계별 게임 진행도·기록, 캐릭터 성장·조각.
            모두 '더 큰 값만' 받아 로컬 기록을 거슬러 올리지 않는다. */
         if (typeof o.dailyStage === 'number' && o.dailyStage > Store.dailyStageCleared()) {
           Store.state.dailyStage = o.dailyStage;
