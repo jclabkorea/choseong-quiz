@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.7.3';
+  var APP_VERSION = '1.7.4';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -2543,7 +2543,7 @@ var Screens = (function () {
           srow('open:privacy', '개인정보처리방침', '앱 전용 방침 · 외부 브라우저로 열기', I('chev', 14, 2.2)) +
           srow('open:report', '문제 오류 신고', 'jclabkorea@gmail.com', I('mail', 17, 1.8)) +
           srow('about:version', '버전', '문제은행 ' + meta.count + '문항 · ' + meta.updatedAt, '<span class="v">v' + APP_VERSION + '</span>') +
-          srow('about:removeads', '강제 광고 제거', Store.state.removeAds ? '사용 중 · 4판마다 나오는 전면 광고가 꺼져 있어요' : (Store.state.skipAllAds ? '올인원 광고 스킵 패스 사용 중' : '상점에서 구매하면 4판마다 나오는 전면 광고가 꺼져요'), '<span class="' + (Store.state.removeAds || Store.state.skipAllAds ? 'v' : 'badge') + '">' + (Store.state.skipAllAds ? '올인원' : (Store.state.removeAds ? '사용 중' : '상점')) + '</span>') +
+          srow('about:removeads', '강제 광고 제거', Store.state.removeAds ? '사용 중 · 5판마다 나오는 전면 광고가 꺼져 있어요' : (Store.state.skipAllAds ? '올인원 광고 스킵 패스 사용 중' : '상점에서 구매하면 5판마다 나오는 전면 광고가 꺼져요'), '<span class="' + (Store.state.removeAds || Store.state.skipAllAds ? 'v' : 'badge') + '">' + (Store.state.skipAllAds ? '올인원' : (Store.state.removeAds ? '사용 중' : '상점')) + '</span>') +
         '</div>' +
 
         '<div class="grp">기타</div>' +

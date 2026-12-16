@@ -982,7 +982,7 @@ def main():
                   "조각 수량(5/10조각)·1회 구매·갱신 버튼 표시", of0)
             page.evaluate("() => { const c = Store.coins(); if (c < 3000) Store.addCoins(3000); Store.save(); App.render(); }")
             page.wait_for_timeout(200)
-            oid = page.evaluate("() => { const o = Store.shopOfferList()[0]; const sh = Store.shardCount(o.id); const coins = Store.coins(); return { i: o.i, id: o.id, n: o.n, coin: o.coin, sh: sh, coins: coins }; }")
+            oid = page.evaluate("() => { const o = Store.shopOfferList()[0]; const sh = Store.shardCount(o.id); const coins = Store.coins(); return { i: o.i, id: o.id, n: o.n, coin: o.coin, sh: sh, coins: coins, unlocked: o.unlocked }; }")
             page.click('.of-tile[data-i="%d"]' % oid["i"])
             page.wait_for_timeout(300)
             check((oid["id"] in page.inner_text(".sheet")) or ("조각" in page.inner_text(".sheet")),
@@ -992,9 +992,11 @@ def main():
             page.click('[data-act="shop:offerbuyok"]')
             page.wait_for_timeout(400)
             bought = page.evaluate("""() => { const o = Store.shopOfferList()[0];
-              return { sh: Store.shardCount(o.id), sold: o.sold, coins: Store.coins(),
+              return { sh: Store.shardCount(o.id), sold: o.sold, coins: Store.coins(), unlocked: o.unlocked,
                        soldTxt: (document.querySelector('.of-tile[data-i="0"]') || {}).innerText || '' }; }""")
-            check(bought["sh"] == oid["sh"] + oid["n"] or bought["sh"] >= oid["n"], "특정 캐릭터 조각 바로 지급", [oid, bought])
+            # 미해금 캐릭터는 조각이 필요 수만큼 차면 그 자리에서 해금되고 남은 조각만 쌓인다(랜덤 3칸이라 완성될 수도 있다)
+            check(bought["sh"] == oid["sh"] + oid["n"] or (not oid["unlocked"] and bought["unlocked"]),
+                  "특정 캐릭터 조각 바로 지급(또는 그 자리에서 해금)", [oid, bought])
             check(bought["sold"] is True and "구매 완료" in bought["soldTxt"] and bought["coins"] == oid["coins"] - oid["coin"],
                   "특정 캐릭터 조각 1회 구매 표시·코인 차감", bought)
             again = page.evaluate("""() => { const r = Store.buyShopOffer(0, 'coin'); return { ok: r.ok, reason: r.reason }; }""")
@@ -1700,16 +1702,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.7.3", "APP_VERSION 1.7.3", pv)
-            check(pv["tag"] == "1.7.3", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.7.3", pv)
+            check(pv["ver"] == "1.7.4", "APP_VERSION 1.7.4", pv)
+            check(pv["tag"] == "1.7.4", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.7.4", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.7.3" in html and "APP_VERSION_TAG = '1.7.3'" in html,
-                      "프리페치 자산·태그 쿼리 1.7.3 — %s" % rel)
+                check("prefetch.js?v=1.7.4" in html and "APP_VERSION_TAG = '1.7.4'" in html,
+                      "프리페치 자산·태그 쿼리 1.7.4 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {
@@ -1794,10 +1796,26 @@ def main():
             }""")
             page.wait_for_timeout(260)
             rd = page.evaluate("() => ({ i: Remote.state.ads.interstitial, iv: Remote.state.ads.interstitialInterval, on: Remote.interstitialInterval(), ab: Remote.state.flags.abTest.on, banner: Remote.adsOn('banner') })")
-            check(rd["i"] is True and rd["iv"] == 4 and rd["on"] == 4 and rd["ab"] is False and rd["banner"] is True,
-                  "전면 광고 기본값: 4판마다 · abTest OFF · 배너 ON(#7951)", rd)
+            check(rd["i"] is True and rd["iv"] == 5 and rd["on"] == 5 and rd["ab"] is False and rd["banner"] is True,
+                  "전면 광고 기본값: 5판마다 · abTest OFF · 배너 ON(#8124)", rd)
 
-            # 4판마다 전면 광고 · 전면 제거 패스 · 올인원 스킵 패스
+            # v1.7.4 #8124 — 예전 어드민 기본값(v1.7.3 4판마다 · v1.7.2 2판마다·A/B 2/4)은 5판마다로 읽고, 직접 정한 값은 유지
+            mig = page.evaluate("""() => {
+              const keep = JSON.parse(JSON.stringify({ ads: Remote.state.ads, flags: Remote.state.flags }));
+              const out = {};
+              Remote.applyConfig({ ads: { interstitial: true, interstitialInterval: 4 }, flags: { abTest: { on: false, everyA: 2, everyB: 4 } } });
+              out.v173 = Remote.interstitialInterval();
+              Remote.applyConfig({ ads: { interstitial: true, interstitialInterval: 2 }, flags: { abTest: { on: true, everyA: 2, everyB: 4 } } });
+              out.v172 = Remote.interstitialInterval();
+              Remote.applyConfig({ ads: { interstitial: true, interstitialInterval: 3 }, flags: { abTest: { on: false, everyA: 2, everyB: 4 } } });
+              out.custom = Remote.interstitialInterval();
+              Remote.applyConfig({ ads: keep.ads, flags: keep.flags });
+              return out;
+            }""")
+            check(mig["v173"] == 5 and mig["v172"] == 5 and mig["custom"] == 3,
+                  "전면 간격 마이그레이션: 4판·2판 기본값 → 5판, 직접 정한 3판은 유지(#8124)", mig)
+
+            # 5판마다 전면 광고 · 전면 제거 패스 · 올인원 스킵 패스
             inter = page.evaluate("""() => {
               window.__ic = 0;
               if (!window.__origInter) window.__origInter = UI.bridge.interstitial;
@@ -1809,26 +1827,26 @@ def main():
               }
               const out = {};
               const save = (o) => { Store.state.plays = o.plays; Store.state.removeAds = !!o.rm; Store.state.skipAllAds = !!o.sk; Store.save(); };
-              save({ plays: 3 }); window.__ic = 0; fakeHome(); out.p3 = window.__ic;
               save({ plays: 4 }); window.__ic = 0; fakeHome(); out.p4 = window.__ic;
-              save({ plays: 8 }); window.__ic = 0; fakeHome(); out.p8 = window.__ic;
-              save({ plays: 4, rm: true }); window.__ic = 0; fakeHome(); out.rm4 = window.__ic;
-              save({ plays: 4, sk: true }); window.__ic = 0; fakeHome(); out.sk4 = window.__ic;
+              save({ plays: 5 }); window.__ic = 0; fakeHome(); out.p5 = window.__ic;
+              save({ plays: 10 }); window.__ic = 0; fakeHome(); out.p10 = window.__ic;
+              save({ plays: 5, rm: true }); window.__ic = 0; fakeHome(); out.rm5 = window.__ic;
+              save({ plays: 5, sk: true }); window.__ic = 0; fakeHome(); out.sk5 = window.__ic;
               save({ plays: 0 });
               UI.bridge.interstitial = window.__origInter;
               return out;
             }""")
-            check(inter["p3"] == 0 and inter["p4"] == 1 and inter["p8"] == 1 and inter["rm4"] == 0 and inter["sk4"] == 0,
-                  "전면 광고 4판마다 1회 · 강제 제거/올인원 패스는 전면 OFF(#7951)", inter)
+            check(inter["p4"] == 0 and inter["p5"] == 1 and inter["p10"] == 1 and inter["rm5"] == 0 and inter["sk5"] == 0,
+                  "전면 광고 5판마다 1회 · 강제 제거/올인원 패스는 전면 OFF(#8124)", inter)
 
             # 상점 상품명·가격·설명
             shop_products = page.evaluate("""() => {
               const m = {}; Store.shopItems().forEach(p => { m[p.id] = p; });
               return { rm: m.removeads, sk: m.skipallads, speed: m.chestspeed, auto: m.chestauto7 };
             }""")
-            check(shop_products["rm"]["name"] == "강제 광고 제거 패스" and shop_products["rm"]["krw"] == 2900
-                  and "4판마다" in shop_products["rm"]["desc"] and shop_products["rm"].get("cashOnly") is True,
-                  "강제 광고 제거 패스 ₩2,900 · '4판마다 나오는 전면 광고를 끕니다'(#7951)", shop_products["rm"])
+            check(shop_products["rm"]["name"] == "강제 광고 제거 패스" and shop_products["rm"]["krw"] == 1500
+                  and "5판마다" in shop_products["rm"]["desc"] and shop_products["rm"].get("cashOnly") is True,
+                  "강제 광고 제거 패스 ₩1,500 · '5판마다 나오는 전면 광고를 끕니다'(#8124)", shop_products["rm"])
             check(shop_products["sk"]["name"] == "올인원 광고 스킵 패스" and shop_products["sk"]["krw"] == 25000
                   and "10회" in shop_products["sk"]["desc"] and "1시간" in shop_products["sk"]["desc"],
                   "올인원 광고 스킵 패스 ₩25,000 · 시간당 10회 즉시 스킵 설명(#7980)", shop_products["sk"])

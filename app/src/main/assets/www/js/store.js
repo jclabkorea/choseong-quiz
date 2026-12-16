@@ -1684,7 +1684,7 @@ var Store = (function () {
   /* ---------- 상점 ---------- */
   var SHOP = [
     /* v1.7.3 #7951 — 강제 광고 제거 패스(전면만) · 올인원 광고 스킵 패스(전면 + 보상형 즉시 보상) */
-    { id: 'removeads', name: '강제 광고 제거 패스', desc: '4판마다 나오는 전면 광고를 끕니다', krw: 2900, cashOnly: true, badge: '패스' },
+    { id: 'removeads', name: '강제 광고 제거 패스', desc: '5판마다 나오는 전면 광고를 끕니다', krw: 1500, cashOnly: true, badge: '패스' },
     { id: 'skipallads', name: '올인원 광고 스킵 패스', desc: '전면 광고 제거 + 보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)', krw: 25000, cashOnly: true, badge: '올인원' },
     { id: 'pass', name: '퀴즈 패스 프리미엄', desc: '프리미엄 보상 40단계 해금 · 월간 시즌', krw: 3500, cashOnly: true, badge: '패스' },
     { id: 'syll1', name: '음절 공개권 1개', desc: '정답 한 글자를 공개해요', coin: 250, krw: 900, item: 'syll', n: 1, ad: 'syll' },

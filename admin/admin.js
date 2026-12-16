@@ -25,6 +25,8 @@ import {
   getFirestore, doc, getDoc, setDoc, collection, getDocs, addDoc, deleteDoc,
   query, orderBy, limit, serverTimestamp, Timestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
+/* v1.7.4 — 기획·히스토리 문서 데이터 (이 파일만 고치면 3개 메뉴 화면이 바뀐다) */
+import { DOCS_DATA } from "./js/docs-data.js?v=1.7.4";
 
 /* ---------- 설정 ---------- */
 const firebaseConfig = {
@@ -127,7 +129,7 @@ function pct(a, b) { return b > 0 ? Math.round(a / b * 100) : 0; }
 function defaultConfig() {
   return {
     ads: {
-      banner: true, interstitial: true, rewarded: true, interstitialInterval: 4,
+      banner: true, interstitial: true, rewarded: true, interstitialInterval: 5,
       bannerUnitId: "", interstitialUnitId: "", rewardedUnitId: ""
     },
     hints: { dailyRewardCount: 5, rewardPerAd: 1 },
@@ -387,6 +389,9 @@ const VIEWS = {
   letters: { title: "편지·선물", render: renderLetters },
   reports: { title: "오류 제보함", render: renderReports },
   push: { title: "푸시·CRM", render: renderPush },
+  plan: { title: "초성상식 기획", render: renderPlan },
+  devhist: { title: "개발 히스토리", render: renderDevHistory },
+  relhist: { title: "릴리즈 히스토리", render: renderReleaseHistory },
   system: { title: "보안·권한·백업", render: renderSystem }
 };
 
@@ -401,8 +406,10 @@ function go(view) {
 }
 function render() {
   const v = VIEWS[state.view] || VIEWS.dash;
+  if (window.__docSpy) { window.removeEventListener("scroll", window.__docSpy); window.__docSpy = null; }
   $("#view").innerHTML = v.render();
   updateBadges();
+  if (state.view === "plan" || state.view === "devhist" || state.view === "relhist") bindDocView();
   if (state.view === "quiz") bindQuizForm();
   if (state.view === "ops") bindOpsForm();
   if (state.view === "notice") bindNoticeForm();
@@ -2496,7 +2503,7 @@ async function deleteLetter(id) {
    11-d. 상점·가격 실시간 제어
    ============================================================ */
 const SHOP_BASE = [
-  { id: "removeads", name: "광고 제거 패스", desc: "모든 배너·전면 광고를 끕니다", coin: 0, krw: 2900, cashOnly: true, badge: "패스" },
+  { id: "removeads", name: "강제 광고 제거 패스", desc: "5판마다 나오는 전면 광고를 끕니다", coin: 0, krw: 1500, cashOnly: true, badge: "패스" },
   { id: "pass", name: "퀴즈 패스 프리미엄", desc: "프리미엄 보상 10단계 해금", coin: 0, krw: 3500, cashOnly: true, badge: "패스" },
   { id: "syll1", name: "음절 공개권 1개", desc: "정답 한 글자를 공개해요", coin: 250, krw: 900, ad: "syll" },
   { id: "syll5", name: "음절 공개권 5개", desc: "정답 한 글자를 공개해요", coin: 900, krw: 1100, ad: "syll" },
@@ -3091,6 +3098,18 @@ document.addEventListener("click", async (e) => {
   if (!el) return;
   const act = el.dataset.act;
 
+  /* 문서(초성상식 기획 · 개발 히스토리 · 릴리즈 히스토리) — 좌측 목차 클릭 → 우측 해당 위치로 스크롤 */
+  if (act === "doc:jump") {
+    e.preventDefault();
+    const sec = document.getElementById(el.dataset.target || "");
+    if (!sec) return;
+    const topbar = $(".topbar");
+    const off = (topbar ? topbar.getBoundingClientRect().height : 0) + 14;
+    window.scrollTo({ top: Math.max(0, sec.getBoundingClientRect().top + window.scrollY - off), behavior: "smooth" });
+    $$(".doctoc-i").forEach((b) => b.classList.toggle("on", b === el));
+    return;
+  }
+
   if (act === "dash:quiz") return go("quiz");
   if (act === "dash:content") return go("content");
   if (act === "dash:daily") return go("daily");
@@ -3309,6 +3328,143 @@ document.addEventListener("change", (e) => {
   }
 });
 
+/* ============================================================
+   문서 — 초성상식 기획 · 개발 히스토리 · 릴리즈 히스토리
+   ------------------------------------------------------------
+   · 데이터는 js/docs-data.js (DOCS_DATA) 한 곳에만 있다.
+   · 좌측 목차(.doctoc) + 우측 본문(.docbody) 2단.
+     목차 클릭 → 해당 섹션으로 스크롤 + 활성 표시, 스크롤에 따라 활성 항목이 따라온다.
+   · 좁은 화면(<=900px)에서는 목차가 위쪽 가로 스크롤 칩 줄로 바뀐다.
+   ============================================================ */
+function docId(v) {
+  return String(v == null ? "" : v).toLowerCase().replace(/^v/, "").replace(/[^0-9a-z]+/g, "-").replace(/^-+|-+$/g, "");
+}
+function docInline(s) {
+  return esc(String(s == null ? "" : s))
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/`(.+?)`/g, "<code>$1</code>");
+}
+function docBlocks(blocks) {
+  return (blocks || []).map((b) => {
+    if (!b) return "";
+    if (b.h) return `<h3 class="doc-h">${docInline(b.h)}</h3>`;
+    if (b.p) return `<p class="doc-p">${docInline(b.p)}</p>`;
+    if (b.list) return `<ul class="doc-list">${b.list.map((x) => `<li>${docInline(x)}</li>`).join("")}</ul>`;
+    if (b.kv) return `<div class="doc-kv">${b.kv.map((r) => `<div class="doc-kv-row"><div class="doc-kv-k">${docInline(r[0])}</div><div class="doc-kv-v">${docInline(r[1])}</div></div>`).join("")}</div>`;
+    if (b.table) {
+      const head = (b.table.head || []).map((h) => `<th>${docInline(h)}</th>`).join("");
+      const rows = (b.table.rows || []).map((r) => `<tr>${r.map((c) => `<td>${docInline(c)}</td>`).join("")}</tr>`).join("");
+      return `<div class="tblwrap doc-tbl"><table class="tbl"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+    if (b.note) return `<div class="doc-note">${docInline(b.note)}</div>`;
+    return "";
+  }).join("");
+}
+function docShell({ eyebrow, title, intro, toc, body }) {
+  return `
+  <div class="doc-head card">
+    <div class="doc-eyebrow">${esc(eyebrow || "")}</div>
+    <h2>${esc(title || "")}</h2>
+    <p class="desc">${docInline(intro || "")}</p>
+  </div>
+  <div class="docwrap">
+    <nav class="doctoc" aria-label="목차">
+      <div class="doctoc-t">목차</div>
+      <div class="doctoc-list">
+        ${toc.map((t, i) => `<button type="button" class="doctoc-i${i === 0 ? " on" : ""}" data-act="doc:jump" data-target="${esc(t.id)}" title="${esc(t.label || "")}">${t.badge ? `<span class="doctoc-n">${esc(t.badge)}</span>` : ""}<span class="doctoc-l">${esc(t.label || "")}</span></button>`).join("")}
+      </div>
+    </nav>
+    <div class="docbody">${body}</div>
+  </div>`;
+}
+function docVersionSection(id, v) {
+  return `<section class="card docsec" id="${esc(id)}" data-docsec>
+    <div class="docsec-h"><span class="docsec-ver">${esc(v.version || v.ver || "")}</span><h2>${esc(v.title || "")}</h2></div>
+    <div class="docsec-meta">${esc(v.date || "")}${v.kind ? " · " + esc(v.kind) : ""}</div>
+    ${docBlocks([{ list: v.changes || [] }])}
+  </section>`;
+}
+
+function renderPlan() {
+  const D = (DOCS_DATA && DOCS_DATA.plan) || { sections: [] };
+  const secs = D.sections || [];
+  const body = secs.map((s) => `
+    <section class="card docsec" id="${esc(s.id)}" data-docsec>
+      <div class="docsec-h">${s.num ? `<span class="docsec-num">${esc(s.num)}</span>` : ""}<h2>${esc(s.title || "")}</h2></div>
+      ${s.lead ? `<p class="docsec-lead">${docInline(s.lead)}</p>` : ""}
+      ${docBlocks(s.blocks)}
+    </section>`).join("");
+  const toc = secs.map((s) => ({ id: s.id, badge: s.num, label: s.title }));
+  return docShell({ eyebrow: `PLANNING · 최종 갱신 ${DOCS_DATA.updatedAt || ""}`, title: "초성상식 기획", intro: D.intro, toc, body });
+}
+
+function renderDevHistory() {
+  const D = (DOCS_DATA && DOCS_DATA.dev) || { items: [] };
+  const items = D.items || [];
+  const body = items.map((v) => docVersionSection("dev-" + docId(v.version), v)).join("");
+  const toc = items.map((v) => ({ id: "dev-" + docId(v.version), badge: v.version, label: v.short || v.title || "" }));
+  return docShell({ eyebrow: `DEV HISTORY · 스토어 출시 전 · 최종 갱신 ${DOCS_DATA.updatedAt || ""}`, title: "개발 히스토리", intro: D.intro, toc, body });
+}
+
+function renderReleaseHistory() {
+  const D = (DOCS_DATA && DOCS_DATA.release) || { versions: [] };
+  const versions = D.versions || [];
+  const toc = [
+    { id: "rel-notice", label: "출시 안내" },
+    { id: "rel-rules", label: "버전 규칙" }
+  ];
+  if (versions.length) versions.forEach((v) => toc.push({ id: "rel-" + docId(v.version), badge: v.version, label: v.short || v.title || "" }));
+  else toc.push({ id: "rel-list", label: "릴리즈 내역" });
+
+  const notice = `<section class="card docsec" id="rel-notice" data-docsec>
+    <div class="docsec-h"><h2>출시 안내</h2></div>
+    ${D.pending ? `<div class="doc-pending"><div class="t">${esc(D.pendingTitle || "스토어 출시 전입니다")}</div><div class="s">${docInline(D.pendingBody || "")}</div></div>` : `<p class="doc-p">${docInline(D.intro || "")}</p>`}
+  </section>`;
+
+  const rules = `<section class="card docsec" id="rel-rules" data-docsec>
+    <div class="docsec-h"><h2>버전 규칙</h2></div>
+    <p class="doc-p">${docInline(D.rulesLead || "")}</p>
+    ${docBlocks([{ list: D.rules || [] }, ...(D.rulesTable ? [{ table: D.rulesTable }] : [])])}
+  </section>`;
+
+  const list = versions.length
+    ? versions.map((v) => docVersionSection("rel-" + docId(v.version), v)).join("")
+    : `<section class="card docsec" id="rel-list" data-docsec>
+        <div class="docsec-h"><h2>릴리즈 내역</h2></div>
+        <div class="emptybox"><div class="t">아직 스토어 배포 전입니다</div><div class="s">1.0.0 첫 배포가 끝나면 이곳에 1.0.0부터 버전별 수정 내역이 쌓입니다.</div></div>
+      </section>`;
+
+  return docShell({ eyebrow: `RELEASE HISTORY · 최종 갱신 ${DOCS_DATA.updatedAt || ""}`, title: "릴리즈 히스토리", intro: D.intro, toc, body: notice + rules + list });
+}
+
+/* 좌측 목차 활성 표시 — 스크롤에 따라 지금 보고 있는 섹션을 따라간다 */
+function bindDocView() {
+  const wrap = $("#view .docwrap");
+  if (!wrap) return;
+  const items = $$(".doctoc-i", wrap);
+  const secs = $$("[data-docsec]", wrap);
+  if (!items.length || !secs.length) return;
+  const setOn = (id) => items.forEach((b) => b.classList.toggle("on", b.dataset.target === id));
+  let ticking = false;
+  const spy = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      if (!document.body.contains(wrap)) return;
+      const topbar = $(".topbar");
+      const off = (topbar ? topbar.getBoundingClientRect().height : 0) + 24;
+      let cur = secs[0].id;
+      secs.forEach((s) => { if (s.getBoundingClientRect().top <= off) cur = s.id; });
+      if ((window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 4)) cur = secs[secs.length - 1].id;
+      setOn(cur);
+    });
+  };
+  window.__docSpy = spy;
+  window.addEventListener("scroll", spy, { passive: true });
+  spy();
+}
+
 /* 목록만 다시 그리기(검색할 때 포커스가 튀지 않게) */
 function renderListOnly() {
   if (state.view !== "quiz") return;
@@ -3331,7 +3487,9 @@ if (!Q) console.warn("question-tools.js 없음 — 초성 자동 생성/검증�
 if (!V) console.warn("variants.js 없음 — 무한 변형 미리보기를 쓸 수 없습니다.");
 window.__choseongAdmin = {
   state, go, bootData, can,
+  docs: DOCS_DATA,
   test: {
+    docId, docInline, docBlocks,
     parseBulk, analyzeBulk, funnelOf, rankQuestions, buildBackupSync, packValue, unpackValue,
     statusOf, similarity, normText, deepMerge, defaultConfig, statsRange, letterTarget,
     /* v1.5.4 — 기간·단위(일별·월별·연도별) · 전환율 · 리텐션 · 스테이지 · 성장 · 앱 삭제 */

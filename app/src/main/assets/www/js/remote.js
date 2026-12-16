@@ -26,8 +26,8 @@ var Remote = (function () {
   var state = {
     loaded: false,
     ads: {
-      /* v1.7.3 #7951 — 강제 전면 광고는 4판마다 기본 1회(어드민에서 끌 수 있다) */
-      banner: true, interstitial: true, rewarded: true, interstitialInterval: 4,
+      /* v1.7.4 #8124 — 강제 전면 광고는 5판마다 기본 1회(어드민에서 끌 수 있다) */
+      banner: true, interstitial: true, rewarded: true, interstitialInterval: 5,
       bannerUnitId: '', interstitialUnitId: '', rewardedUnitId: ''
     },
     hints: { dailyRewardCount: 5, rewardPerAd: 1 },
@@ -117,11 +117,17 @@ var Remote = (function () {
     state.flags.abTest.everyA = Math.max(0, num(ab.everyA, state.flags.abTest.everyA));
     state.flags.abTest.everyB = Math.max(0, num(ab.everyB, state.flags.abTest.everyB));
     /* v1.7.3 #7951 — 예전 어드민 기본값(전면 2판마다 · A/B 2/4)이 저장된 채로 남아 있으면
-       새 기본값(4판마다 · A/B 끔)으로 읽는다. 어드민에서 다른 값을 저장하면 그대로 따른다. */
+       새 기본값(5판마다 · A/B 끔)으로 읽는다. 어드민에서 다른 값을 저장하면 그대로 따른다. */
     if (state.ads.interstitial !== false && state.ads.interstitialInterval === 2 &&
         state.flags.abTest.on && state.flags.abTest.everyA === 2 && state.flags.abTest.everyB === 4) {
       state.flags.abTest.on = false;
-      state.ads.interstitialInterval = 4;
+      state.ads.interstitialInterval = 5;
+    }
+    /* v1.7.4 #8124 — v1.7.3 어드민 기본값(전면 4판마다 · A/B 끔 · A/B 값 2/4)이 저장된 채로 남아 있으면
+       새 기본값(5판마다)으로 읽는다. */
+    if (state.ads.interstitial !== false && state.ads.interstitialInterval === 4 &&
+        !state.flags.abTest.on && state.flags.abTest.everyA === 2 && state.flags.abTest.everyB === 4) {
+      state.ads.interstitialInterval = 5;
     }
 
     state.loaded = true;

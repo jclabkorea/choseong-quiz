@@ -1214,7 +1214,7 @@ def main():
                 check(mig["legacy"] == 6 and mig["newAt1100"] == 3, "[%d] 새 곡선은 같은 XP에서 레벨이 낮다" % w, mig)
                 check(mig["level"] == mig["legacy"], "[%d] 업데이트 때 기존 레벨은 그대로 보존" % w, mig)
 
-                # ── v1.7.3 #7951·#7980·#7991 — 전면 4판마다 · 올인원 스킵 10회/1시간 쿨다운 · 보상형 하루 50회 ──
+                # ── v1.7.4 #8124 · v1.7.3 #7951·#7980·#7991 — 전면 5판마다 · 올인원 스킵 10회/1시간 쿨다운 · 보상형 하루 50회 ──
                 adz = page.evaluate("""() => {
                   UI.closeSheet(true);
                   if (!window.__origInter) window.__origInter = UI.bridge.interstitial;
@@ -1226,16 +1226,16 @@ def main():
                   }
                   const out = {};
                   const save = (o) => { Store.state.plays = o.plays; Store.state.removeAds = !!o.rm; Store.state.skipAllAds = !!o.sk; Store.save(); };
-                  save({ plays: 3 }); window.__ic = 0; fakeHome(); out.p3 = window.__ic;
                   save({ plays: 4 }); window.__ic = 0; fakeHome(); out.p4 = window.__ic;
-                  save({ plays: 4, rm: true }); window.__ic = 0; fakeHome(); out.rm4 = window.__ic;
-                  save({ plays: 4, sk: true }); window.__ic = 0; fakeHome(); out.sk4 = window.__ic;
+                  save({ plays: 5 }); window.__ic = 0; fakeHome(); out.p5 = window.__ic;
+                  save({ plays: 5, rm: true }); window.__ic = 0; fakeHome(); out.rm5 = window.__ic;
+                  save({ plays: 5, sk: true }); window.__ic = 0; fakeHome(); out.sk5 = window.__ic;
                   save({ plays: 0 });
                   UI.bridge.interstitial = window.__origInter;
                   return out;
                 }""")
-                check(adz["p3"] == 0 and adz["p4"] == 1 and adz["rm4"] == 0 and adz["sk4"] == 0,
-                      "[%d] 전면 광고 4판마다 1회 · 강제 제거/올인원 패스는 OFF(#7951)" % w, adz)
+                check(adz["p4"] == 0 and adz["p5"] == 1 and adz["rm5"] == 0 and adz["sk5"] == 0,
+                      "[%d] 전면 광고 5판마다 1회 · 강제 제거/올인원 패스는 OFF(#8124)" % w, adz)
                 skp = page.evaluate("""() => {
                   Store.state.skipAllAds = true; Store.state.adSkip = { left: 10, cooldownUntil: 0 };
                   Store.state.adDaily = { date: UI.date.today(), count: 0 }; Store.save();

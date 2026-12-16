@@ -119,9 +119,135 @@ def main():
 
         print("[v1.4.0] 15개 메뉴·RBAC")
         nav = page.evaluate("() => Array.from(document.querySelectorAll('#nav button')).map(b => b.dataset.view)")
-        check(len(nav) == 16, "메뉴 16개(편지·선물 추가)", nav)
+        check(len(nav) == 19, "메뉴 19개(기획·개발 히스토리·릴리즈 히스토리 3개 추가)", nav)
         for v in ["content", "audit", "ops", "analytics", "pvp", "users", "shopcfg", "system"]:
             check(v in nav, f"{v} 메뉴 존재")
+
+        print("[v1.7.4] 메뉴 3개 — 초성상식 기획 · 개발 히스토리 · 릴리즈 히스토리 (좌측 목차 + 우측 본문)")
+        check(all(v in nav for v in ["plan", "devhist", "relhist"]),
+              "초성상식 기획·개발 히스토리·릴리즈 히스토리 메뉴 존재", nav)
+        # 로그인 전에는 #main 이 hidden 이라 레이아웃(layout)을 잴 수 없다 — 잠시 관리자 화면을 보이게 한다(끝나면 되돌림)
+        page.evaluate("() => { document.querySelector('#login').hidden = true; document.querySelector('#main').hidden = false; }")
+        docs = page.evaluate("""() => {
+            const A = window.__choseongAdmin;
+            A.state.role = 'super_admin';
+            A.state.config = A.test.defaultConfig();
+            A.state.questions = []; A.state.reports = []; A.state.campaigns = []; A.state.audit = [];
+            A.state.schedule = {}; A.state.statsDays = []; A.state.statsQuestions = []; A.state.admins = [];
+            const out = {};
+            for (const v of ['plan', 'devhist', 'relhist']) {
+              window.scrollTo(0, 0);
+              A.go(v);
+              const view = document.querySelector('#view');
+              const toc = Array.from(view.querySelectorAll('.doctoc-i'));
+              const secs = Array.from(view.querySelectorAll('[data-docsec]'));
+              const wrap = view.querySelector('.docwrap');
+              const tc = view.querySelector('.doctoc');
+              const txt = view.querySelector('.docbody').innerText;
+              out[v] = {
+                title: document.querySelector('#viewTitle').textContent,
+                toc: toc.length, secs: secs.length,
+                sameIds: toc.map(b => b.dataset.target).join('|') === secs.map(s => s.id).join('|'),
+                uniqueIds: new Set(secs.map(s => s.id)).size === secs.length,
+                firstOn: toc.findIndex(b => b.classList.contains('on')),
+                tocPos: getComputedStyle(tc).position,
+                cols: getComputedStyle(wrap).gridTemplateColumns.split(' ').length,
+                chars: txt.length,
+                badges: toc.map(b => { const n = b.querySelector('.doctoc-n'); return n ? n.textContent : ''; }),
+                all: txt
+              };
+            }
+            out.planHas = ['1,700문항','240문항','12개 주제','10분','Lv.1~100','40단계','5판마다','₩1,500','₩25,000','1.0.1','1.1.3','#35094337','AdMob','strings.xml','실제 광고 ID'].filter(p => out.plan.all.indexOf(p) >= 0);
+            out.devHas = ['v1.7.4','v1.0.0','1,700문항','240문항','SDK 37','GA4','지난 문제','5판마다','₩1,500'].filter(p => out.devhist.all.indexOf(p) >= 0);
+            out.relHas = ['아직 스토어 정식 배포 전','1.0.1','1.1.3','versionCode','1.0.0'].filter(p => out.relhist.all.indexOf(p) >= 0);
+            for (const v of ['plan','devhist','relhist']) delete out[v].all;
+            return out;
+        }""")
+        check(docs["plan"]["title"] == "초성상식 기획" and docs["plan"]["toc"] == 11 and docs["plan"]["secs"] == 11
+              and docs["plan"]["sameIds"] and docs["plan"]["uniqueIds"],
+              "초성상식 기획: 섹션 11개 · 좌측 목차 항목 = 우측 섹션 id 일치", {k: docs["plan"][k] for k in ("title","toc","secs","sameIds")})
+        check(docs["plan"]["tocPos"] == "sticky" and docs["plan"]["cols"] == 2 and docs["plan"]["firstOn"] == 0
+              and docs["plan"]["chars"] > 3000,
+              "초성상식 기획: 좌측 목차(sticky) + 우측 본문 2단 · 첫 항목 활성", {k: docs["plan"][k] for k in ("tocPos","cols","firstOn","chars")})
+        check(len(docs["planHas"]) == 15, "초성상식 기획 본문에 핵심 기획 15개 키워드", docs["planHas"])
+        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 33 and docs["devhist"]["secs"] == 33
+              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.7.4" and docs["devhist"]["badges"][-1] == "v1.0.0",
+              "개발 히스토리: v1.7.4~v1.0.0 버전 33개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
+        check(len(docs["devHas"]) == 9, "개발 히스토리 본문 키워드", docs["devHas"])
+        check(docs["relhist"]["title"] == "릴리즈 히스토리" and docs["relhist"]["toc"] == 3 and docs["relhist"]["secs"] == 3
+              and docs["relhist"]["sameIds"] and len(docs["relHas"]) == 5,
+              "릴리즈 히스토리: 출시 대기 안내 + 버전 규칙(1.0.1 / 1.1.3 · versionCode +1)", {k: docs["relhist"][k] for k in ("toc","secs")})
+
+        # 목차 클릭 → 해당 섹션으로 스크롤 + 활성 항목 교체
+        page.evaluate("() => { window.__choseongAdmin.go('plan'); window.scrollTo(0, 0); }")
+        page.wait_for_timeout(160)
+        jump = page.evaluate("""async () => {
+            const view = document.querySelector('#view');
+            const btns = view.querySelectorAll('.doctoc-i');
+            const btn = btns[4];
+            const target = btn.dataset.target;
+            btn.click();
+            await new Promise(r => setTimeout(r, 1000));
+            const rect = document.getElementById(target).getBoundingClientRect();
+            const tb = document.querySelector('.topbar').getBoundingClientRect().height;
+            const on = view.querySelectorAll('.doctoc-i.on');
+            return { target, top: Math.round(rect.top), tb: Math.round(tb), scrollY: Math.round(window.scrollY),
+                     onCount: on.length, active: on[0] ? on[0].dataset.target : null };
+        }""")
+        check(jump["scrollY"] > 100 and (jump["tb"] - 3) <= jump["top"] <= (jump["tb"] + 70)
+              and jump["onCount"] == 1 and jump["active"] == jump["target"],
+              "기획 목차 클릭 → 우측 해당 섹션으로 스크롤 + 활성 표시", jump)
+
+        js2 = page.evaluate("""async () => {
+            const A = window.__choseongAdmin;
+            A.go('devhist'); window.scrollTo(0, 0);
+            await new Promise(r => setTimeout(r, 80));
+            const view = document.querySelector('#view');
+            const btns = view.querySelectorAll('.doctoc-i');
+            const btn = btns[btns.length - 1];
+            const target = btn.dataset.target;
+            btn.click();
+            // smooth 스크롤이 멈출 때까지 기다린다(마지막 섹션은 페이지 끝에 닿아 top 이 0 보다 크다)
+            let last = -1, stable = 0;
+            for (let i = 0; i < 100; i++) {
+              await new Promise(r => setTimeout(r, 100));
+              const y = Math.round(scrollY);
+              if (y === last) { stable++; if (stable >= 3 && y > 100) break; } else { stable = 0; last = y; }
+            }
+            await new Promise(r => setTimeout(r, 250));
+            const rect = document.getElementById(target).getBoundingClientRect();
+            const on = view.querySelectorAll('.doctoc-i.on');
+            return { target, ver: btn.querySelector('.doctoc-n').textContent, top: Math.round(rect.top),
+                     scrollY: Math.round(window.scrollY), active: on[0] ? on[0].dataset.target : null, n: on.length };
+        }""")
+        check(js2["ver"] == "v1.0.0" and js2["scrollY"] > 100 and js2["active"] == js2["target"] and js2["n"] == 1
+              and 0 <= js2["top"] < 900,
+              "개발 히스토리 버전 목차(v1.0.0) 클릭 → 해당 버전 섹션으로 스크롤", js2)
+
+        # 좁은 화면(600px): 목차가 위쪽 가로 칩 줄로 반응형 전환
+        page.set_viewport_size({"width": 600, "height": 900})
+        page.wait_for_timeout(150)
+        mob = page.evaluate("""() => {
+            const A = window.__choseongAdmin; window.scrollTo(0, 0); A.go('plan');
+            const wrap = document.querySelector('#view .docwrap');
+            const list = document.querySelector('#view .doctoc-list');
+            const toc = document.querySelector('#view .doctoc');
+            return { cols: getComputedStyle(wrap).gridTemplateColumns.split(' ').length,
+                     dir: getComputedStyle(list).flexDirection, pos: getComputedStyle(toc).position,
+                     pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+        }""")
+        check(mob["cols"] == 1 and mob["dir"] == "row" and mob["pos"] == "sticky" and mob["pageOverflow"] <= 1,
+              "좁은 화면(600px): 목차가 위쪽 가로 칩 줄로 바뀌고 가로 넘침 없음", mob)
+        page.set_viewport_size({"width": 1280, "height": 900})
+        page.wait_for_timeout(150)
+        page.evaluate("""() => {
+            const A = window.__choseongAdmin;
+            A.state.role = 'viewer';
+            A.go('dash');
+            document.querySelector('#main').hidden = true;
+            document.querySelector('#login').hidden = false;
+            window.scrollTo(0, 0);
+        }""")
         rbac = page.evaluate("""() => {
             const A = window.__choseongAdmin;
             A.state.role = 'viewer';
@@ -156,7 +282,7 @@ def main():
             A.state.role = 'super_admin';
             const out = {};
             A.state.users = [{ uid: 'uid-1', nick: '테스터', email: 'user@gmail.com', level: 3, coins: 120, rating: 1000 }];
-            for (const v of ['dash', 'quiz', 'content', 'audit', 'daily', 'ops', 'analytics', 'config', 'notice', 'pvp', 'users', 'shopcfg', 'letters', 'reports', 'push', 'system']) {
+            for (const v of ['dash', 'quiz', 'content', 'audit', 'daily', 'ops', 'analytics', 'config', 'notice', 'pvp', 'users', 'shopcfg', 'letters', 'reports', 'push', 'plan', 'devhist', 'relhist', 'system']) {
                 A.go(v);
                 out[v] = document.querySelector('#view').innerText;
             }
@@ -227,12 +353,21 @@ def main():
         _adminjs = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
         _ui = (ROOT / "app/src/main/assets/www/js/ui.js").read_text(encoding="utf-8")
         _sync = (ROOT / "app/src/main/java/com/jclab/choseongquiz/FirebaseSync.kt").read_text(encoding="utf-8")
-        check("banner: true, interstitial: true, rewarded: true, interstitialInterval: 4" in _remote
+        check("banner: true, interstitial: true, rewarded: true, interstitialInterval: 5" in _remote
               and "abTest: { on: false, everyA: 2, everyB: 4 }" in _remote,
-              "어드민·앱 기본값: 전면 4판마다 · A/B OFF(#7951)")
-        check("interstitialInterval: 4" in _adminjs, "어드민 기본 설정도 전면 4판마다(#7951)")
-        check("id: 'removeads', name: '강제 광고 제거 패스', desc: '4판마다 나오는 전면 광고를 끕니다', krw: 2900" in _store,
-              "상점: 강제 광고 제거 패스 ₩2,900 · 전면만 제거(#7951)")
+              "어드민·앱 기본값: 전면 5판마다 · A/B OFF(#8124)")
+        check("interstitialInterval: 5" in _adminjs, "어드민 기본 설정도 전면 5판마다(#8124)")
+        check("id: 'removeads', name: '강제 광고 제거 패스', desc: '5판마다 나오는 전면 광고를 끕니다', krw: 1500" in _store,
+              "상점: 강제 광고 제거 패스 ₩1,500 · 전면만 제거(#8124)")
+        check('krw: 1500, cashOnly: true, badge: "패스"' in _adminjs,
+              "어드민 상점 기본값도 강제 광고 제거 패스 ₩1,500(#8124)")
+        _docs = (ROOT / "admin/js/docs-data.js").read_text(encoding="utf-8")
+        check("export const DOCS_DATA" in _docs and _docs.count('"id": "plan-0') >= 9 and '"version": "v1.7.4"' in _docs,
+              "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.4)")
+        _adminhtml = (ROOT / "admin/index.html").read_text(encoding="utf-8")
+        check('data-view="plan"' in _adminhtml and 'data-view="devhist"' in _adminhtml and 'data-view="relhist"' in _adminhtml
+              and "admin.css?v=1.7.4" in _adminhtml and "admin.js?v=1.7.4" in _adminhtml,
+              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.7.4")
         check("id: 'skipallads', name: '올인원 광고 스킵 패스'" in _store and "krw: 25000" in _store
               and "전면 광고 제거 + 보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)" in _store,
               "상점: 올인원 광고 스킵 패스 ₩25,000 · 10회/1시간 설명(#7951·#7980)")

@@ -545,7 +545,7 @@ var App = (function () {
 
   function goHomeFromResult() {
     var plays = Store.state.plays;
-    var interval = (window.Remote && Remote.interstitialInterval) ? Remote.interstitialInterval() : 4;
+    var interval = (window.Remote && Remote.interstitialInterval) ? Remote.interstitialInterval() : 5;
     var adsOn = !(window.Remote && Remote.adsOn && !Remote.adsOn('interstitial'));
     /* v1.7.3 #7951 — 강제 광고 제거 패스·올인원 스킵 패스가 있으면 전면 광고를 띄우지 않는다 */
     var interOff = !!(Store.state.removeAds || Store.state.skipAllAds);
@@ -1666,7 +1666,7 @@ var App = (function () {
           ' · schema v3</div><div style="margin-top:16px"><button class="btn flat" data-act="sheet:close">닫기</button></div>');
         break;
       case 'about:removeads':
-        /* v1.6.3 — 광고 제거는 상점에서 실제로 팔고 있다(₩2,900). '준비 중' 안내 대신 그리로 보낸다 */
+        /* v1.7.4 #8124 — 광고 제거는 상점에서 실제로 팔고 있다(₩1,500). '준비 중' 안내 대신 그리로 보낸다 */
         if (Store.state.removeAds) UI.toast('광고 제거를 이미 쓰고 있어요');
         else go('shop');
         break;
