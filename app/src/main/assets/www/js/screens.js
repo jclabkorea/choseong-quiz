@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 앱 버전 — app/build.gradle.kts 의 versionName 과 같게 둔다 */
-  var APP_VERSION = '1.7.6';
+  var APP_VERSION = '1.7.7';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -102,7 +102,10 @@ var Screens = (function () {
   /* ---------- Q02 홈 (v1.5.3 무스크롤 로비) ---------- */
   /* 위에서부터: 상단 HUD(캐릭터 액자·Lv·XP·연속 불꽃·코인 주머니·설정) →
      일러스트 스테이지 맵 + 캐릭터 탑승 → 보물상자 4칸 → 게임 시작 PLAY(→ 게임 모드 선택)
-     → 3칸 줄(오늘 결과 · 전체 랭킹 · 지난 문제) → 아이콘 타일 3개(단어 도감·오답노트·내 등급).
+     → 3칸 줄(오늘 결과 · 전체 랭킹 · 지난 문제).
+     v1.7.7 #8433 — 맨 아래 3칸 타일(단어 도감·오답노트·내 등급)을 없애고 왼쪽 퀵메뉴 8종으로 옮겼다
+     (편지함 · 가방 · 출석보상 · 오답노트 · 단어 도감 · 내 등급 · 상점 · 캐릭터). 빠진 타일 자리만큼
+     지도를 키워 보물상자·게임 시작·3칸 줄을 아래로 내린다.
      v1.5.3(박종철 님 #5456) — 주제 칩 줄 · 1:1 VS 배너 · 지난 문제 줄을 걷어내고,
      어떤 기기 높이(412×800 · 360×680)에서도 홈에 세로 스크롤이 생기지 않게 압축했다.
      주제별·온라인·AI·친구는 '게임 시작'을 누르면 열리는 게임 모드 선택 화면으로 옮겼다.
@@ -123,34 +126,30 @@ var Screens = (function () {
 
     var chests = cs.slots.map(function (c) { return ChestUI.slotHTML(c); }).join('');
 
-    /* v1.5.5 #6067 — 아래 타일 4칸 중 '퀴즈 패스'를 왼쪽 위 퀵아이콘으로 올려, 맨 아래는 3칸만 남긴다. */
-    var tiles = [
-      { act: 'nav:wordbook', cls: 't-mint', badge: Store.learnedCount(), lbl: '단어 도감', ic: I('note', 22, 1.9) },
-      { act: 'nav:wrong', cls: 't-peach', badge: Store.wrongList().length, lbl: '오답노트', ic: I('pencil', 22, 1.9) },
-      { act: 'nav:rank', cls: 't-butter', badge: Store.rankOf(Store.state.stats.c).name, lbl: '내 등급', ic: I('medal', 22, 1.9) }
-    ].map(function (x) {
-      return '<button class="gtile ' + x.cls + '" data-act="' + x.act + '">' +
-        '<span class="gbadge' + (x.wide ? ' wide' : '') + '">' + E(String(x.badge)) + '</span>' +
-        '<span class="gic">' + x.ic + '</span><span class="glbl">' + x.lbl + '</span></button>';
-    }).join('');
-
-    /* v1.5.6 #6249 — 왼쪽 위 퀵메뉴 6개를 세로 한 줄(1열×6줄)로 편다.
-       v1.6.0 #6667 — 색·디자인은 v1.5.8 그대로(담백한 크림 카드 + 얇은 테두리 + 짙은 브라운 아이콘·글씨).
-       v1.6.1 #6706 — 디자인은 그대로 두고 크기만 48×45(가로 -10·세로 +5)·간격 8px 로 바뀐다(CSS). */
-    /* v1.7.2 #7799 — 퀴즈패스 버튼 배지: 받을 보상이 있으면 그 개수(강조), 없으면 현재 패스 단계 */
-    var passClaim = Store.passClaimable();
+    /* v1.7.7 #8398·#8433 — 아래 타일 3칸을 없애고 왼쪽 퀵메뉴를 8종으로 합친다.
+       퀴즈패스는 우측 상단 패스 P 버튼이 바로 열므로 왼쪽에서 빼고,
+       오답노트(오답 수) · 단어 도감(단어 수) · 내 등급(등급)을 그 자리에 넣는다.
+       v1.5.6 #6249 — 왼쪽 위 퀵메뉴를 세로 한 줄로 편다.
+       v1.6.0 #6667 — 담백한 크림 카드 + 얇은 테두리 + 짙은 브라운 아이콘·글씨.
+       v1.6.1 #6706 — 48×45 · 라벨 12px(CSS). v1.7.7 #8451 — 크기(48×45)·글씨(12px)는 그대로 유지. */
+    var wrongN = Store.wrongList().length;
+    var wordN = Store.learnedCount();
+    var rankName = Store.rankOf(Store.state.stats.c).name;
     var quick = [
       { act: 'nav:mailbox', lbl: '편지함', ic: I('mail', 17, 2), badge: lc.unread ? String(lc.unread) : '' },
       { act: 'nav:bag', lbl: '가방', ic: I('bag', 17, 2), badge: Store.bagCount() ? String(Store.bagCount()) : '' },
       { act: 'att:open', lbl: '출석보상', ic: I('cal', 17, 2), badge: att.claimed ? '' : '1', hot: !att.claimed },
-      { act: 'pass:open', lbl: '퀴즈패스', ic: I('ticket', 17, 2), badge: passClaim > 0 ? String(passClaim) : ('Lv.' + Store.passState().level), hot: passClaim > 0 },
+      { act: 'nav:wrong', lbl: '오답노트', ic: I('pencil', 17, 2), badge: String(wrongN) },
+      { act: 'nav:wordbook', lbl: '단어 도감', ic: I('note', 17, 2), badge: String(wordN) },
+      { act: 'nav:rank', lbl: '내 등급', ic: I('medal', 17, 2), badge: rankName },
       { act: 'shop:open', lbl: '상점', ic: I('coin', 17, 2), badge: '' },
       { act: 'nav:dex', lbl: '캐릭터', ic: I('grid', 17, 2), badge: '' }
     ].map(function (q) {
-      return '<button class="gqbtn" data-act="' + q.act + '" aria-label="' + (q.lbl + (q.hot ? (' · 받을 보상 ' + q.badge + '개') : '')) + '">' +
+      var bcls = 'gqbadge' + (q.hot ? ' hot' : '');
+      return '<button class="gqbtn" data-act="' + q.act + '" aria-label="' + E(q.lbl + (q.hot ? (' · 받을 보상 ' + q.badge + '개') : (q.badge !== '' && q.badge !== '0' ? (' · ' + q.badge) : ''))) + '">' +
         '<span class="gqic">' + q.ic + '</span>' +
         '<span class="gqlbl">' + q.lbl + '</span>' +
-        (q.badge ? '<b class="gqbadge' + (q.hot ? ' hot' : '') + '">' + E(q.badge) + '</b>' : '') +
+        (q.badge !== '' ? '<b class="' + bcls + '">' + E(q.badge) + '</b>' : '') +
         '</button>';
     }).join('');
 
@@ -224,8 +223,6 @@ var Screens = (function () {
             '</button>' +
           '</div>' +
         '</section>' +
-
-        '<section class="gtiles" aria-label="메뉴">' + tiles + '</section>' +
       '</div>' +
       '</section>';
   }
@@ -311,17 +308,28 @@ var Screens = (function () {
     });
 
     var trophyN = Store.trophyCount ? Store.trophyCount() : 0;
-    var passPts = Store.passState ? Store.passState().pts : 0;
+    var pst = Store.passState ? Store.passState() : { pts: 0, level: 1 };
+    var passPts = pst.pts;
+    var pvpSt = Store.pvpPassState ? Store.pvpPassState() : { tier: 1, pts: 0 };
+    var pvpClaim = Store.pvpPassClaimable ? Store.pvpPassClaimable() : 0;
+    var passClaim = Store.passClaimable ? Store.passClaimable() : 0;
     /* v1.7.5 #8181 — 트로피·패스 P 칩을 누를 수 있는 버튼으로 키운다(40px 터치 높이).
-       트로피 → 1:1 대결 화면(pvp:open) · 패스 P → 퀴즈 패스 화면(pass:open). */
+       v1.7.7 #8362·#8378·#8393·#8433 — 트로피 → 1:1 대결 패스(pass:pvpopen) · 패스 P → 퀴즈 패스(pass:normalopen).
+       각 버튼에 해당 패스의 현재 단계(1단계/5단계)와 받을 수 있는 보상 개수 배지(N, 0이면 없음)를 함께 보여 준다. */
     return '<section class="gmapwrap" aria-label="스테이지 맵">' +
-      '<div class="gstats" aria-label="내 기록 바로가기">' +
-        '<button class="gst tr" data-act="pvp:open" aria-label="' +
-          E('1:1 대결 열기 · 트로피 ' + trophyN.toLocaleString('ko-KR')) + '">' +
-          I('medal', 15, 2.2) + '<span class="lbl">트로피</span><b>' + trophyN.toLocaleString('ko-KR') + '</b></button>' +
-        '<button class="gst pp" data-act="pass:open" aria-label="' +
-          E('퀴즈 패스 열기 · 패스 포인트 ' + passPts.toLocaleString('ko-KR')) + '">' +
-          I('ticket', 15, 2.2) + '<span class="lbl">패스</span><b>' + passPts.toLocaleString('ko-KR') + '</b>P</button>' +
+      '<div class="gstats" aria-label="내 패스 바로가기">' +
+        '<button class="gst tr" data-act="pass:pvpopen" aria-label="' +
+          E('1:1 대결 패스 열기 · ' + pvpSt.tier + '단계 · 트로피 ' + trophyN.toLocaleString('ko-KR') + (pvpClaim > 0 ? (' · 받을 보상 ' + pvpClaim + '개') : '')) + '">' +
+          I('medal', 15, 2.2) + '<span class="lbl">트로피</span><b>' + trophyN.toLocaleString('ko-KR') + '</b>' +
+          '<span class="gslv">' + pvpSt.tier + '단계</span>' +
+          (pvpClaim > 0 ? '<span class="gsbadge">' + pvpClaim + '</span>' : '') +
+        '</button>' +
+        '<button class="gst pp" data-act="pass:normalopen" aria-label="' +
+          E('퀴즈 패스 열기 · ' + pst.level + '단계 · 패스 포인트 ' + passPts.toLocaleString('ko-KR') + (passClaim > 0 ? (' · 받을 보상 ' + passClaim + '개') : '')) + '">' +
+          I('ticket', 15, 2.2) + '<span class="lbl">패스</span><b>' + passPts.toLocaleString('ko-KR') + '</b>P' +
+          '<span class="gslv">' + pst.level + '단계</span>' +
+          (passClaim > 0 ? '<span class="gsbadge">' + passClaim + '</span>' : '') +
+        '</button>' +
       '</div>' +
       '<svg class="gtrail" viewBox="0 0 412 220" preserveAspectRatio="none" aria-hidden="true">' +
         '<path d="M111 189 C 140 172 166 152 194 145 C 236 140 270 112 305 96" fill="none" stroke="#D8C09E" stroke-width="24" stroke-linecap="round" opacity=".45"/>' +

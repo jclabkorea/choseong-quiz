@@ -228,8 +228,10 @@ HOME_NOSCROLL = [(412, 800), (412, 915), (360, 780), (360, 680)]
 # (412×915 45px·Lv 배지와 67px · 412×800 41 · 360×780 39 · 360×680 28).
 # v1.6.4 #7086 — 맨 아래 '오늘 결과 보기' 자리(52px)를 여백으로 남기면서 남는 공간을 구역 사이가
 # 나눠 쓰므로 Lv 배지 간격 허용값을 그만큼 낮춘다(실측 412×915 53 · 412×800 27 · 360×780 24 — 겹침 0).
-HOME_QUICK = {(412, 915): {"lvl": 50, "hmin": 45, "gmin": 8}, (412, 800): {"lvl": 24, "hmin": 41, "gmin": 8},
-              (360, 780): {"lvl": 20, "hmin": 39, "gmin": 8}, (360, 680): {"lvl": 8, "hmin": 28, "gmin": 8}}
+# v1.7.7 #8433·#8451 — 왼쪽 퀵메뉴 8줄. 버튼 크기(48×45)·글씨(12px)는 화면 높이와 무관하게 그대로 두고,
+# 화면 높이별로 top·버튼 사이 간격만 최소한으로 줄인다(915 gap 3 · 800 gap 2 · 780 gap 2 · 680 gap 1).
+HOME_QUICK = {(412, 915): {"lvl": 50, "hmin": 45, "gmin": 3}, (412, 800): {"lvl": 12, "hmin": 45, "gmin": 2},
+              (360, 780): {"lvl": 5, "hmin": 45, "gmin": 2}, (360, 680): {"lvl": 2, "hmin": 45, "gmin": 1}}
 
 
 def check_home_noscroll(page):
@@ -290,9 +292,9 @@ def check_home_noscroll(page):
                    overlap: hit(a, q) || hit(b, q) || nodes.some((n) => hit(a, n) || hit(b, n)),
                    inside: a.right <= map.right + 1 && b.right <= map.right + 1 };
         }""")
-        check(bool(c) and c["tag"] == "BUTTON/BUTTON" and c["act"] == "pvp:open/pass:open"
+        check(bool(c) and c["tag"] == "BUTTON/BUTTON" and c["act"] == "pass:pvpopen/pass:normalopen"
               and c["h"] >= 40 and c["h2"] >= 40 and c["w"] >= 76 and c["w2"] >= 74 and c["fs"] >= 12 and c["fsB"] >= 13,
-              "트로피·패스 P 칩 %d×%d — 40px 버튼(%d×%d · %d×%d)(#8181)" % (w, h, c["w"] if c else 0, c["h"] if c else 0, c["w2"] if c else 0, c["h2"] if c else 0),
+              "트로피·패스 P 칩 %d×%d — 40px 버튼(%d×%d · %d×%d)(#8181·#8378·#8393)" % (w, h, c["w"] if c else 0, c["h"] if c else 0, c["w2"] if c else 0, c["h2"] if c else 0),
               c)
         check(bool(c) and not c["overlap"] and c["inside"],
               "트로피·패스 P 칩 %d×%d — 퀵메뉴·지도 노드와 겹침 없음(#8181)" % (w, h), c)
@@ -327,7 +329,7 @@ def check_home_chest_state(page):
           const q = rr('.gquick'), chest = rr('.gchestzone'), row = rr('.gchestrow'), head = rr('.gchesthead');
           const tname = rr('.gchestrow .g-tname'), chip = rr('.gchestrow .g-chip');
           const g = document.querySelector('.gscroll');
-          const play = rr('.gplay'), res = rr('.gresrow'), duo = rr('.gduo'), tiles = rr('.gtiles');
+          const play = rr('.gplay'), res = rr('.gresrow'), duo = rr('.gduo');
           const prog = rr('.gdbprog b'), sub = rr('.gdbsub');
           const targets = [['상자줄', row], ['상자머리', head], ['노멀배지', tname], ['상자라벨', chip]];
           const resEl = document.querySelector('.gresrow');
@@ -337,7 +339,8 @@ def check_home_chest_state(page):
                    wideBar: document.querySelectorAll('.gtodayres').length,
                    passTile: !!document.querySelector('.gduo [data-act="pass:pvpopen"]'),
                    resLbl: resEl ? (resEl.innerText || '').replace(/\s+/g, ' ').trim() : '',
-                   bottomPad: (g && tiles) ? Math.round(g.getBoundingClientRect().bottom - tiles.bottom) : null,
+                   bottomPad: (g && duo) ? Math.round(g.getBoundingClientRect().bottom - duo.bottom) : null,
+                   tiles: document.querySelectorAll('.gtiles .gtile').length,
                    counterH: prog ? Math.round(prog.height) : null,
                    counterW: (prog && sub) ? [Math.round(prog.left - sub.right)] : null,
                    scroll: g ? g.scrollHeight - g.clientHeight : null };
@@ -349,8 +352,8 @@ def check_home_chest_state(page):
               "[%d] 게임 시작–3칸 줄 간격 %spx(#6886)" % (w, m and m["resGap"]), m)
         check(bool(m) and m["wideBar"] == 0 and not m["passTile"] and "오늘 결과" in m["resLbl"],
               "[%d] 긴 '오늘 결과 보기' 줄·1:1 대결 패스 칸 삭제, 3칸 첫 칸이 '오늘 결과'(#7086)" % w, m)
-        check(bool(m) and m["bottomPad"] is not None and m["bottomPad"] >= 45,
-              "[%d] 맨 아래 여백 %spx — 하단 배너와 붙지 않음(#7086)" % (w, m and m["bottomPad"]), m)
+        check(bool(m) and m["tiles"] == 0 and m["bottomPad"] is not None and m["bottomPad"] >= 28,
+              "[%d] 아래 3칸 타일 없음 · 맨 아래 여백 %spx(#7086·#8433)" % (w, m and m["bottomPad"]), m)
         check(bool(m) and m["counterH"] is not None and m["counterH"] <= 20,
               "[%d] '10 / 10' 카운터 한 줄(높이 %spx)(#6858)" % (w, m and m["counterH"]), m)
         check(bool(m) and m["scroll"] == 0, "[%d] 상자·결과 버튼이 있어도 홈 무스크롤(#6858)" % w, m)
@@ -644,6 +647,35 @@ def main():
                 check(dn0 == ["2", "3", "4"], "[%d] 홈 지도 기본 노드 2·3·4(#7964)" % w, dn0)
                 check(dn1["ns"] == ["1", "2", "3"] and not dn1["overlap"],
                       "[%d] 홈 지도 왼쪽 드래그 → 1·2·3 · 퀵메뉴와 겹침 없음(#7964)" % w, dn1)
+                # v1.7.7 #8475 — touch-action:pan-y · 28px 기준 · 터치 이벤트 폴백 · .gst 위에서는 드래그 시작 안 함
+                ta = page.evaluate("""() => { const cs = getComputedStyle(document.querySelector('.gmapwrap'));
+                  return { ta: cs.touchAction, us: cs.userSelect || cs.webkitUserSelect }; }""")
+                check(ta["ta"] == "pan-y" and ta["us"] == "none",
+                      "[%d] 지도 touch-action:pan-y · user-select:none(#8475)" % w, ta)
+                cy = box["y"] + box["height"] * 0.5
+                x0 = box["x"] + box["width"] * 0.25
+                page.mouse.move(x0, cy); page.mouse.down(); page.mouse.move(x0 + 32, cy, steps=6); page.mouse.up()
+                page.wait_for_timeout(300)
+                back = page.evaluate("() => ({ off: App.mapOffset, ns: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) })")
+                check(back["off"] == 0 and back["ns"] == ["2", "3", "4"],
+                      "[%d] 지도 오른쪽 32px 스와이프(28px 기준) → 2·3·4 복귀(#8475)" % w, back)
+                tch = page.evaluate("""() => {
+                  const el = document.querySelector('.gmapwrap');
+                  const r = el.getBoundingClientRect();
+                  const y = r.top + r.height * 0.5, x0 = r.left + r.width * 0.62;
+                  const fire = (type, x) => {
+                    const t = new Touch({ identifier: 91, target: el, clientX: x, clientY: y });
+                    const end = type === 'touchend';
+                    el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true,
+                      touches: end ? [] : [t], targetTouches: end ? [] : [t], changedTouches: [t] }));
+                  };
+                  fire('touchstart', x0); fire('touchmove', x0 - 20); fire('touchmove', x0 - 50); fire('touchend', x0 - 50);
+                  return null;
+                }""")
+                page.wait_for_timeout(280)
+                tch1 = page.evaluate("() => ({ off: App.mapOffset, ns: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) })")
+                check(tch1["off"] == 1 and tch1["ns"] == ["1", "2", "3"],
+                      "[%d] 터치 이벤트 폴백으로 지도 왼쪽 스와이프 → 1·2·3(#8475)" % w, tch1)
                 review(page, "home-drag", "[%d] 홈·지도 드래그(과거 단계)" % w)
                 page.click('.gnode[data-n="1"]')
                 page.wait_for_timeout(300)
@@ -899,20 +931,22 @@ def main():
                 page.evaluate("() => App.go('home', {replace:true})")
                 page.wait_for_timeout(280)
 
-                # v1.7.5 #8181 — 홈 우상단 트로피·패스 P 칩: 트로피 → 1:1 대결, 패스 P → 퀴즈 패스
+                # v1.7.5 #8181 · v1.7.7 #8378·#8393 — 홈 우상단 트로피·패스 P 칩: 트로피 → 1:1 대결 패스, 패스 P → 퀴즈 패스
                 if page.is_visible(".gstats .gst.tr"):
                     page.click(".gstats .gst.tr")
                     page.wait_for_timeout(420)
-                    tro = page.evaluate("() => ({ screen: App.state.screen, modes: !!document.querySelector('.pvpmodes') })")
-                    check(tro["screen"] == "pvp" and tro["modes"],
-                          "[%d] 홈 트로피 칩 탭 → 1:1 대결 화면(#8181)" % w, tro)
-                    page.click(".pl-back")
+                    tro = page.evaluate("""() => ({ screen: App.state.screen, tabs: !!document.querySelector('[data-act="pass:tab"]'),
+                      on: (document.querySelector('.passtab.on') || {}).dataset ? document.querySelector('.passtab.on').dataset.v : '' })""")
+                    check(tro["screen"] == "pass" and tro["tabs"] and tro["on"] == "pvp",
+                          "[%d] 홈 트로피 칩 탭 → 1:1 대결 패스 화면(#8378)" % w, tro)
+                    page.click('.nav .iconbtn[data-act="back"]')
                     page.wait_for_timeout(380)
                     page.click(".gstats .gst.pp")
                     page.wait_for_timeout(420)
-                    pas = page.evaluate("() => ({ screen: App.state.screen, tabs: !!document.querySelector('[data-act=\"pass:tab\"]') })")
-                    check(pas["screen"] == "pass" and pas["tabs"],
-                          "[%d] 홈 패스 P 칩 탭 → 퀴즈 패스 화면(#8181)" % w, pas)
+                    pas = page.evaluate("""() => ({ screen: App.state.screen, tabs: !!document.querySelector('[data-act="pass:tab"]'),
+                      on: (document.querySelector('.passtab.on') || {}).dataset ? document.querySelector('.passtab.on').dataset.v : '' })""")
+                    check(pas["screen"] == "pass" and pas["tabs"] and pas["on"] == "normal",
+                          "[%d] 홈 패스 P 칩 탭 → 퀴즈 패스 화면(#8393)" % w, pas)
                     page.evaluate("() => App.go('home', {replace:true})")
                     page.wait_for_timeout(280)
                 else:

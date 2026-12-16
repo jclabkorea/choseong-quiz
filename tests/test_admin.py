@@ -159,7 +159,7 @@ def main():
               };
             }
             out.planHas = ['1,700문항','240문항','12개 주제','10분','Lv.1~100','40단계','5판마다','₩1,500','₩25,000','1.0.1','1.1.3','#35094337','AdMob','strings.xml','실제 광고 ID'].filter(p => out.plan.all.indexOf(p) >= 0);
-            out.devHas = ['v1.7.6','v1.0.0','1,700문항','240문항','SDK 37','GA4','지난 문제','5판마다','₩1,500'].filter(p => out.devhist.all.indexOf(p) >= 0);
+            out.devHas = ['v1.7.7','v1.7.6','v1.0.0','1,700문항','240문항','SDK 37','GA4','지난 문제','5판마다','₩1,500'].filter(p => out.devhist.all.indexOf(p) >= 0);
             out.relHas = ['아직 스토어 정식 배포 전','1.0.1','1.1.3','versionCode','1.0.0'].filter(p => out.relhist.all.indexOf(p) >= 0);
             for (const v of ['plan','devhist','relhist']) delete out[v].all;
             return out;
@@ -171,10 +171,10 @@ def main():
               and docs["plan"]["chars"] > 3000,
               "초성상식 기획: 좌측 목차(sticky) + 우측 본문 2단 · 첫 항목 활성", {k: docs["plan"][k] for k in ("tocPos","cols","firstOn","chars")})
         check(len(docs["planHas"]) == 15, "초성상식 기획 본문에 핵심 기획 15개 키워드", docs["planHas"])
-        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 35 and docs["devhist"]["secs"] == 35
-              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.7.6" and docs["devhist"]["badges"][-1] == "v1.0.0",
-              "개발 히스토리: v1.7.6~v1.0.0 버전 35개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
-        check(len(docs["devHas"]) == 9, "개발 히스토리 본문 키워드", docs["devHas"])
+        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 36 and docs["devhist"]["secs"] == 36
+              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.7.7" and docs["devhist"]["badges"][-1] == "v1.0.0",
+              "개발 히스토리: v1.7.7~v1.0.0 버전 36개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
+        check(len(docs["devHas"]) == 10, "개발 히스토리 본문 키워드", docs["devHas"])
         check(docs["relhist"]["title"] == "릴리즈 히스토리" and docs["relhist"]["toc"] == 3 and docs["relhist"]["secs"] == 3
               and docs["relhist"]["sameIds"] and len(docs["relHas"]) == 5,
               "릴리즈 히스토리: 출시 대기 안내 + 버전 규칙(1.0.1 / 1.1.3 · versionCode +1)", {k: docs["relhist"][k] for k in ("toc","secs")})
@@ -188,7 +188,14 @@ def main():
             const btn = btns[4];
             const target = btn.dataset.target;
             btn.click();
-            await new Promise(r => setTimeout(r, 1000));
+            /* v1.7.7 — 기획 본문이 길어져 smooth 스크롤이 1초 안에 끝나지 않을 수 있어 멈출 때까지 기다린다 */
+            let lastY = -1, stable = 0;
+            for (let i = 0; i < 40; i++) {
+              await new Promise(r => setTimeout(r, 100));
+              const y = Math.round(window.scrollY);
+              if (y === lastY) { stable++; if (stable >= 3 && y > 100) break; } else { stable = 0; lastY = y; }
+            }
+            await new Promise(r => setTimeout(r, 200));
             const rect = document.getElementById(target).getBoundingClientRect();
             const tb = document.querySelector('.topbar').getBoundingClientRect().height;
             const on = view.querySelectorAll('.doctoc-i.on');
@@ -363,12 +370,29 @@ def main():
         check('krw: 1500, cashOnly: true, badge: "패스"' in _adminjs,
               "어드민 상점 기본값도 강제 광고 제거 패스 ₩1,500(#8124)")
         _docs = (ROOT / "admin/js/docs-data.js").read_text(encoding="utf-8")
-        check("export const DOCS_DATA" in _docs and _docs.count('"id": "plan-0') >= 9 and '"version": "v1.7.6"' in _docs,
-              "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.6)")
+        check("export const DOCS_DATA" in _docs and _docs.count('"id": "plan-0') >= 9 and '"version": "v1.7.7"' in _docs,
+              "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.7)")
         _adminhtml = (ROOT / "admin/index.html").read_text(encoding="utf-8")
         check('data-view="plan"' in _adminhtml and 'data-view="devhist"' in _adminhtml and 'data-view="relhist"' in _adminhtml
-              and "admin.css?v=1.7.6" in _adminhtml and "admin.js?v=1.7.6" in _adminhtml,
-              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.7.6")
+              and "admin.css?v=1.7.7" in _adminhtml and "admin.js?v=1.7.7" in _adminhtml,
+              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.7.7")
+        # v1.7.7 — 홈 우상단 패스 버튼 이동/단계·보상 배지 · 왼쪽 퀵메뉴 8종 · 하단 타일 제거 · 지도 드래그 보강
+        _screens = (ROOT / "app/src/main/assets/www/js/screens.js").read_text(encoding="utf-8")
+        _gamecss = (ROOT / "app/src/main/assets/www/css/home-game.css").read_text(encoding="utf-8")
+        _storejs = (ROOT / "app/src/main/assets/www/js/store.js").read_text(encoding="utf-8")
+        _appjs = (ROOT / "app/src/main/assets/www/js/app.js").read_text(encoding="utf-8")
+        check("pvpPassClaimable" in _storejs and "data-act=\"pass:pvpopen\"" in _screens and "data-act=\"pass:normalopen\"" in _screens
+              and "case 'pass:normalopen': state.passTab = 'normal'; go('pass'); break;" in _appjs,
+              "v1.7.7: 트로피→1:1 대결 패스(pass:pvpopen) · 패스 P→퀴즈 패스(pass:normalopen) · 대결 패스 보상 개수")
+        check("'nav:wrong', lbl: '오답노트'" in _screens and "'nav:wordbook', lbl: '단어 도감'" in _screens
+              and "'nav:rank', lbl: '내 등급'" in _screens and "gtiles" not in _screens
+              and _screens.count("gqbtn") >= 1,
+              "v1.7.7: 왼쪽 퀵메뉴 8종(오답노트·단어 도감·내 등급 통합) · 하단 3칸 타일 제거")
+        check("touch-action:pan-y" in _gamecss and "user-select:none" in _gamecss and "MAP_SWIPE_MIN = 28" in _appjs
+              and "t.closest('.gst')" in _appjs and "touchstart" in _appjs and "touchmove" in _appjs and "touchend" in _appjs,
+              "v1.7.7: 지도 드래그 touch-action:pan-y · 28px 스와이프 · .gst 제외 · 터치 폴백(#8475)")
+        check("퀵메뉴 8종" in _docs and "pass:pvpopen" in _docs and "pass:normalopen" in _docs and "받을 수 있는 보상 개수" in _docs,
+              "v1.7.7: 관리자 기획 02절에 퀵메뉴 8종·우상단 패스 버튼 이동/배지 반영(#8014·#8060)")
         check("id: 'skipallads', name: '올인원 광고 스킵 패스'" in _store and "krw: 25000" in _store
               and "전면 광고 제거 + 보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)" in _store,
               "상점: 올인원 광고 스킵 패스 ₩25,000 · 10회/1시간 설명(#7951·#7980)")

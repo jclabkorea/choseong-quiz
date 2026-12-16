@@ -87,34 +87,17 @@
 .ggear:active{ transform:translateY(3px); box-shadow:0 0 0 #E3CEB4 }
 
 /* ---------- 스테이지 맵 ---------- */
-/* v1.6.2 #6858 — 박종철 님 "왼쪽 상자와 좌측 상단 버튼이 겹쳐".
-   왼쪽 퀵메뉴 6줄은 지도 위에 절대배치라, 지도가 퀵메뉴 높이보다 낮아지면(하단 배너로 화면이 줄고,
-   '오늘 결과 보기' 버튼이 생기고, 보물상자를 하나 이상 들고 있는 날) 상자 줄이 퀵메뉴 밑으로 올라와 겹쳤다.
-   → 화면 높이 단계마다 지도 높이를 '퀵메뉴 top + 6줄 높이 + 8px' 로 고정해 겹침을 구조적으로 막는다. */
-.gmapwrap{ position:relative; flex:0 0 auto; height:342px; min-height:342px; max-height:342px; margin-top:0; z-index:1 }
-@media (max-height:900px){ .gmapwrap{ height:328px; min-height:328px; max-height:328px } }
-@media (max-height:860px){ .gmapwrap{ height:320px; min-height:320px; max-height:320px } }
-@media (max-height:820px){ .gmapwrap{ height:314px; min-height:314px; max-height:314px } }
-@media (max-height:780px){ .gmapwrap{ height:300px; min-height:300px; max-height:300px } }
-@media (max-height:740px){ .gmapwrap{ height:268px; min-height:268px; max-height:268px } }
-@media (max-height:700px){ .gmapwrap{ height:248px; min-height:248px; max-height:248px } }
-@media (max-height:680px){ .gmapwrap{ height:228px; min-height:228px; max-height:228px } }
-@media (max-height:660px){ .gmapwrap{ height:210px; min-height:210px; max-height:210px } }
-@media (max-height:640px){ .gmapwrap{ height:180px; min-height:180px; max-height:180px } }
-@media (max-height:620px){ .gmapwrap{ height:160px; min-height:160px; max-height:160px } }
-/* v1.6.2 #6858 — 큰 글씨(.app.big, zoom 1.12)는 퀵메뉴 6줄이 더 짧아(CSS 가 버튼을 33~42px 로 줄인다)
-   지도 높이도 그만큼만 잡아 홈이 세로로 밀리지 않게 한다(퀵메뉴 top + 6줄 + 8px). */
-.app.big .gmapwrap{ height:318px; min-height:318px; max-height:318px }
-@media (max-height:900px){ .app.big .gmapwrap{ height:310px; min-height:310px; max-height:310px } }
-@media (max-height:860px){ .app.big .gmapwrap{ height:304px; min-height:304px; max-height:304px } }
-@media (max-height:820px){ .app.big .gmapwrap{ height:286px; min-height:286px; max-height:286px } }
-@media (max-height:800px){ .app.big .gmapwrap{ height:262px; min-height:262px; max-height:262px } }
-@media (max-height:780px){ .app.big .gmapwrap{ height:254px; min-height:254px; max-height:254px } }
-@media (max-height:760px){ .app.big .gmapwrap{ height:236px; min-height:236px; max-height:236px } }
-@media (max-height:740px){ .app.big .gmapwrap{ height:218px; min-height:218px; max-height:218px } }
-@media (max-height:720px){ .app.big .gmapwrap{ height:198px; min-height:198px; max-height:198px } }
-@media (max-height:700px){ .app.big .gmapwrap{ height:176px; min-height:176px; max-height:176px } }
-@media (max-height:680px){ .app.big .gmapwrap{ height:150px; min-height:150px; max-height:150px } }
+/* v1.7.7 #8433·#8451 — 하단 3칸 타일이 빠진 자리만큼 지도를 키워 보물상자·게임 시작·3칸 줄을 아래로 내린다.
+   왼쪽 퀵메뉴는 8줄이고 버튼 크기(48×45)·글씨(12px)는 그대로 유지한다(#8451).
+   화면 높이마다 지도 높이와 버튼 사이 간격만 조절해 퀵메뉴가 보물상자·Lv 배지와 겹치지 않게 한다.
+   v1.7.7 #8475 — touch-action:pan-y 로 실기기 WebView 가로 스와이프를 지도 드래그가 받게 한다. */
+.gmapwrap{ position:relative; flex:0 0 auto; height:414px; min-height:414px; max-height:414px; margin-top:0; z-index:1;
+  touch-action:pan-y; -webkit-user-select:none; user-select:none; }
+@media (max-height:900px){ .gmapwrap{ height:398px; min-height:398px; max-height:398px } }
+@media (max-height:860px){ .gmapwrap{ height:392px; min-height:392px; max-height:392px } }
+@media (max-height:820px){ .gmapwrap{ height:386px; min-height:386px; max-height:386px } }
+@media (max-height:780px){ .gmapwrap{ height:382px; min-height:382px; max-height:382px } }
+@media (max-height:700px){ .gmapwrap{ height:381px; min-height:381px; max-height:381px } }
 .gtrail{ position:absolute; left:0; top:0; width:100%; height:100% }
 
 .gsign{
@@ -157,39 +140,25 @@
 .gstars b{ width:7px; height:7px; background:var(--butter); display:block;
   clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%) }
 
-/* v1.5.6 #6249 — 스테이지 맵 왼쪽 위 퀵아이콘(편지함·가방·출석·퀴즈패스·상점·캐릭터 도감)
-   · 2열×3줄 → 세로 한 줄(1열×6줄). v1.5.7 #6472 74×33 · v1.5.8 #6534 58×38(아이콘 위·글씨 아래)
-   · v1.5.9 #6616·#6627 — 잠깐 '컬러 아이콘 영역 + 진한 라벨 바' 게임 버튼(46×46 정사각)으로 바꿨다.
-   · v1.6.0 #6667 — 박종철 님 "색상이나 디자인은 예전 그대로", "버튼 마다 간격을 더 크게".
-     v1.5.9 의 6가지 원색(민트·앰버·코랄·라벤더·스카이·로즈)과 진한 하단 라벨 바를 걷어내고,
-     v1.5.8 의 담백한 파스텔 크림/아이보리 카드 + 얇은 테두리 + 짙은 브라운 아이콘·글씨로 되돌린다.
-     세로형 컴팩트 크기(58×40)와 Lv 배지 아래 여백(top 30px)은 그대로 두고, 버튼 사이 세로 간격만
-     4px → 10px 로 확실히 벌린다(6줄 전체 = 6×40 + 5×10 = 290px).
-   · v1.6.1 #6706 — 박종철 님 "가로 사이즈 줄이고 세로를 늘려줘".
-     파스텔 크림 카드·테두리·브라운 아이콘/글씨 디자인은 v1.6.0 그대로 두고 크기만 58×40 → 48×45,
-     버튼 사이 간격 10 → 8px, Lv 배지 아래 여백 top 30 → 24px 로 바꾼다(6줄 전체 = 6×45 + 5×8 = 310px).
-     가로가 10px 줄어 지도 노드와 더 벌어지고, 세로가 5px 늘어 카드가 세로형에 가까워진다.
-     화면이 낮으면 아래 미디어쿼리에서 높이와 top 을 함께 줄여 보물상자·Lv 배지와 겹치지 않게 한다.
-   · v1.6.2 #6796 — 박종철 님 "왼쪽 상단 글씨만 더 키워줘".
-     버튼 크기(48×45)·간격(8px)·파스텔 크림 디자인은 v1.6.1 그대로 두고 **라벨 글씨만** 키운다.
-     라벨 10 → **12px**, 자간 -.06 → -.07em, 좌우 패딩 2 → 1px(안쪽 폭 42px).
-     48px 폭 안에서 '출석보상'·'퀴즈패스' 4글자가 한 줄로 들어간다(12px 실측 폭 36.6px · 안쪽 폭 42px).
-     세로는 아이콘 17px + 라벨 13.2px(줄간 1.1) = 카드 45px 안에 여유 9.8px, 그래서 아이콘은 그대로 17px. */
+/* 왼쪽 위 퀵메뉴 8종(편지함·가방·출석보상·오답노트·단어 도감·내 등급·상점·캐릭터)
+   v1.6.0 #6667 — 담백한 파스텔 크림/아이보리 카드 + 얇은 테두리 + 짙은 브라운 아이콘·글씨.
+   v1.6.1 #6706 — 48×45 카드. v1.6.2 #6796 — 라벨 12px. v1.7.7 #8451 — 이 크기(48×45·12px)는 화면 높이와
+   큰 글씨 모드에서도 줄이지 않는다. 대신 화면 높이별로 위 여백(top)과 버튼 사이 간격(gap)만 최소한으로 줄인다. */
 .gquick{
   position:absolute; left:12px; top:24px; z-index:3;
-  display:flex; flex-direction:column; gap:8px;
+  display:flex; flex-direction:column; gap:3px;
 }
 .gqbtn{
   position:relative; width:48px; height:45px; border-radius:10px;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:0 1px;
   background:linear-gradient(#FFFDF8,#FBF1E4); border:2px solid #E0C8A8;
-  box-shadow:0 2px 0 #DCC2A0, inset 0 1.5px 0 #fff;
+  box-shadow:0 2px 0 #DCC2A0, inset 0 1.5px 0 #fff; -webkit-tap-highlight-color:transparent;
 }
 .gqbtn:active{ transform:translateY(2px); box-shadow:0 0 0 #DCC2A0 }
 .gqic{ position:relative; display:flex; flex:0 0 17px; color:var(--ink2); line-height:0 }
 .gqic svg{ width:17px; height:17px }
 .gqlbl{ flex:0 0 auto; font-size:12px; line-height:1.1; font-weight:900; color:#7A5A25; letter-spacing:-.07em; white-space:nowrap }
-/* 알림·진행 배지(1·D1·Lv.1·450)는 아이콘이 아니라 버튼 바깥 오른쪽 위 모서리에 걸친다 */
+/* 알림·진행 배지(1·D1·450·새싹)는 아이콘이 아니라 버튼 바깥 오른쪽 위 모서리에 걸친다 */
 .gqbadge.hot{ background:#E0715A; box-shadow:0 1px 0 #C25A44; font-size:9px }
 .gqbadge{
   position:absolute; top:-5px; right:-5px;
@@ -197,58 +166,6 @@
   background:var(--peach); color:#fff; font-size:8.5px; font-weight:900; line-height:12px; text-align:center;
   border:1.5px solid #FFF6E9; box-shadow:0 1px 0 var(--peach-d); white-space:nowrap;
 }
-/* 화면이 낮으면 6줄이 보물상자에 닿지 않게 높이와 top 을 한 단계씩 줄인다(간격은 8px 유지).
-   v1.6.1 #6706 — 화면 높이마다 '보물상자 위로 8px 이상' 남는 최대 높이를 실측해 40px 단위로 잡았다.
-   412×915 45 · 855 42 · 800 41 · 780·749 40 · 680 28.
-   v1.6.2 #6796 — 라벨은 12px(11.5~12)로 키우고, 세로 공간이 모자라는 단계에서만 아이콘을 1~3px 양보한다
-   (카드 높이 = 테두리 4 + 아이콘 + 1 + 라벨 13.2). */
-@media (max-height:900px){ .gquick{ top:22px } .gqbtn{ height:43px } }
-@media (max-height:860px){ .gquick{ top:20px } .gqbtn{ height:42px }
-  .gqic{ flex:0 0 16px } .gqic svg{ width:16px; height:16px } }
-@media (max-height:820px){ .gquick{ top:20px } .gqbtn{ height:41px }
-  .gqic{ flex:0 0 15px } .gqic svg{ width:15px; height:15px } }
-@media (max-height:780px){ .gquick{ top:18px } .gqbtn{ height:39px }
-  .gqic{ flex:0 0 14px } .gqic svg{ width:14px; height:14px } }
-@media (max-height:740px){ .gquick{ top:16px } .gqbtn{ height:34px } }
-@media (max-height:700px){ .gquick{ top:14px } .gqbtn{ height:31px }
-  .gqbtn{ gap:0 }
-  .gqic{ flex:0 0 12px } .gqic svg{ width:12px; height:12px } }
-@media (max-height:680px){ .gquick{ top:12px } .gqbtn{ height:28px }
-  .gqbtn{ gap:0 }
-  .gqic{ flex:0 0 9px } .gqic svg{ width:9px; height:9px } }
-@media (max-height:660px){ .gquick{ top:12px } .gqbtn{ height:25px }
-  .gqbtn{ gap:0 }
-  .gqic{ flex:0 0 7px } .gqic svg{ width:7px; height:7px } .gqlbl{ font-size:11.5px } }
-@media (max-height:640px){ .gquick{ top:12px } .gqbtn{ height:20px }
-  .gqbtn{ gap:0 }
-  .gqic{ display:none } .gqlbl{ font-size:11.5px; line-height:1 } }
-@media (max-height:620px){ .gquick{ top:10px } .gqbtn{ height:17px }
-  .gqbtn{ gap:0 }
-  .gqic{ display:none } .gqlbl{ font-size:11.5px; line-height:1 } }
-/* v1.5.8 #6534 — 큰 글씨(설정 > 글씨 크게, .app.big = zoom 1.12)는 화면을 1/1.12 로 줄여 쓰므로
-   지도 영역이 그만큼 좁아진다(미디어쿼리는 원래 높이를 보므로 따로 줄인다). 6줄이 보물상자에 닿지 않게 한 단계 작게 */
-.app.big .gquick{ top:18px; gap:8px }
-.app.big .gqbtn{ height:42px }
-.app.big .gqic svg{ width:16px; height:16px }
-/* 큰 글씨 + 낮은 화면 — 1/1.12 로 줄어든 지도 영역에 6줄이 들어가도록 한 단계씩 더 줄인다 */
-@media (max-height:900px){ .app.big .gquick{ top:16px } .app.big .gqbtn{ height:41px } }
-@media (max-height:860px){ .app.big .gquick{ top:16px } .app.big .gqbtn{ height:40px } }
-@media (max-height:820px){ .app.big .gquick{ top:16px } .app.big .gqbtn{ height:37px }
-  .app.big .gqic{ flex:0 0 15px } .app.big .gqic svg{ width:15px; height:15px } }
-@media (max-height:800px){ .app.big .gquick{ top:16px } .app.big .gqbtn{ height:33px; gap:0 }
-  .app.big .gqic{ flex:0 0 14px } .app.big .gqic svg{ width:14px; height:14px } }
-@media (max-height:780px){ .app.big .gquick{ top:14px } .app.big .gqbtn{ height:32px } }
-@media (max-height:760px){ .app.big .gquick{ top:14px } .app.big .gqbtn{ height:29px }
-  .app.big .gqic{ flex:0 0 11px } .app.big .gqic svg{ width:11px; height:11px } }
-@media (max-height:740px){ .app.big .gquick{ top:14px } .app.big .gqbtn{ height:26px }
-  .app.big .gqic{ flex:0 0 8px } .app.big .gqic svg{ width:8px; height:8px } .app.big .gqlbl{ font-size:11.5px } }
-@media (max-height:720px){ .app.big .gquick{ top:12px } .app.big .gqbtn{ height:23px }
-  .app.big .gqic{ flex:0 0 6px } .app.big .gqic svg{ width:6px; height:6px } .app.big .gqlbl{ font-size:11.5px } }
-@media (max-height:700px){ .app.big .gquick{ top:12px; gap:6px } .app.big .gqbtn{ height:21px }
-  .app.big .gqic{ display:none } .app.big .gqlbl{ font-size:11.5px; line-height:1 } }
-@media (max-height:680px){ .app.big .gquick{ top:10px } .app.big .gqbtn{ height:17px }
-  .app.big .gqic{ display:none } .app.big .gqlbl{ font-size:11.5px; line-height:1 } }
-
 /* 캐릭터 탑승 */
 .ghero{
   position:absolute; transform:translate(-50%,-100%); margin-top:-40px; z-index:4;
@@ -1283,14 +1200,15 @@
 .saf-btn:active{ transform:translateY(2px); box-shadow:none }
 .saf-done{ flex:0 0 auto; font-size:12px; font-weight:900; color:#3F6C5E; padding:0 4px }
 
-/* ---------- v1.7.3 #7917 · v1.7.5 #8181 — 홈 상단 트로피 · 패스 포인트 칩 ----------
-   v1.7.5(#8181): 22px 읽기용 알약 → 40px 터치 버튼. 누르면 트로피는 1:1 대결(pvp:open),
-   패스 P 는 퀴즈 패스(pass:open)로 간다. 오른쪽 위에 붙여 지도 노드(row 44% 아래)와 겹치지 않고,
-   칩 사이 여백은 pointer-events:none 이라 지도 드래그가 그대로 지나간다. */
-.gstats{ position:absolute; top:4px; right:12px; z-index:4; display:flex; align-items:center; pointer-events:none }
+/* ---------- v1.7.3 #7917 · v1.7.5 #8181 · v1.7.7 #8362·#8378·#8393·#8433 — 홈 상단 트로피 · 패스 P 버튼 ----------
+   v1.7.5(#8181): 22px 읽기용 알약 → 40px 터치 버튼.
+   v1.7.7(#8433): 트로피 = 1:1 대결 패스(pass:pvpopen) · 패스 P = 퀴즈 패스(pass:normalopen) 로 바로 이동.
+   각 버튼에 그 패스의 현재 단계(`N단계`)와 받을 수 있는 보상 개수 배지(N, 0이면 없음)를 함께 보여 준다.
+   버튼 위에서 시작한 터치는 지도 드래그로 먹지 않는다(#8378·#8475). */
+.gstats{ position:absolute; top:6px; right:12px; z-index:4; display:flex; align-items:center; pointer-events:none }
 .gst{
-  pointer-events:auto; display:inline-flex; align-items:center;
-  height:40px; min-height:40px; padding:0 11px 0 9px; border-radius:14px;
+  position:relative; pointer-events:auto; display:inline-flex; align-items:center;
+  height:40px; min-height:40px; padding:0 8px 0 7px; border-radius:14px;
   background:linear-gradient(#FFFDF8,#FBF1E4); border:1.5px solid #E0C8A8;
   box-shadow:0 3px 0 #DCC2A0, inset 0 1.5px 0 #fff;
   font-size:12px; font-weight:900; color:#7A5A25; white-space:nowrap; letter-spacing:-.02em;
@@ -1298,27 +1216,97 @@
 }
 .gst + .gst{ margin-left:6px }
 .gst:active{ transform:translateY(2px); box-shadow:0 1px 0 #DCC2A0 }
-.gst svg{ width:15px; height:15px; flex:0 0 15px; margin-right:4px }
+.gst svg{ width:15px; height:15px; flex:0 0 15px; margin-right:3px }
 .gst .lbl{ margin-right:3px }
 .gst b{ color:var(--ink); font-variant-numeric:tabular-nums; font-size:13px }
 .gst.tr svg{ color:#C79A3E }
 .gst.tr b{ color:#B8862B }
 .gst.pp svg{ color:#4E8778 }
 .gst.pp b{ color:#3F6C5E }
+.gst .gslv{
+  margin-left:4px; padding:2px 4px 2px; border-radius:7px;
+  background:#F3E6D0; color:#7A5A25; font-size:10px; font-weight:900; line-height:1.1; letter-spacing:-.02em;
+}
+.gst.pp .gslv{ background:#DDEFE8; color:#3F6C5E }
+.gst .gsbadge{
+  position:absolute; top:-6px; right:-5px; min-width:17px; height:17px; padding:0 4px; border-radius:9px;
+  display:grid; place-items:center; background:#E0715A; color:#fff; font-size:10px; font-weight:900; line-height:1;
+  border:1.5px solid #FFF6E9; box-shadow:0 1px 0 #C25A44; white-space:nowrap; letter-spacing:0;
+}
 @media (max-width:370px){
   .gstats{ right:8px }
-  .gst{ padding:0 9px 0 8px }
+  .gst{ padding:0 6px 0 5px }
   .gst + .gst{ margin-left:5px }
+  .gst svg{ margin-right:2px }
+  .gst .lbl{ margin-right:2px }
+  .gst .gslv{ margin-left:3px; padding:2px 3px }
 }
-/* 낮은 화면 + 큰 글씨(zoom 1.12)에서는 지도 높이가 150px까지 줄어 오른쪽 위 노드(44%)가
-   칩 바로 밑까지 올라온다. 이때만 칩을 34px로 낮춰 노드와 겹치지 않게 한다(높이 여유 6px). */
+/* 낮은 화면 + 큰 글씨(zoom 1.12): 칩 높이는 그대로 두고 지도 위 여백만 맞춘다 */
 @media (max-height:700px){
   .app.big .gstats{ top:2px }
-  .app.big .gst{ height:34px; min-height:34px; padding:0 9px 0 8px; font-size:11px }
-  .app.big .gst b{ font-size:12px }
-  .app.big .gst svg{ width:13px; height:13px; flex:0 0 13px; margin-right:3px }
 }
 
 /* v1.7.3 — 지난 문제 부제(풀었던 단계 다시 풀기)가 좁은 폭·큰 글씨에서도 한 줄에 들어간다 */
 .gpastrow .gdual em{ letter-spacing:-.06em }
 .app.big .gpastrow .gdual em{ font-size:10px; letter-spacing:-.08em }
+
+/* ============================================================
+   v1.7.7 #8433·#8451·#8475 — 홈 높이별 레이아웃(8줄 퀵메뉴 · 지도 · 압축)
+   다른 홈 규칙 뒤에 둬야 같은 선택자의 기본값(.gduo 등)을 덮어쓴다.
+   ============================================================ */
+@media (max-height:900px){ .gquick{ top:14px; gap:2px } }
+@media (max-height:860px){ .gquick{ top:12px; gap:2px } }
+@media (max-height:820px){ .gquick{ top:8px; gap:2px } }
+@media (max-height:780px){ .gquick{ top:4px; gap:2px } }
+/* 412×749 처럼 낮은 화면 — 여백(하단·간격)만 줄여 8줄(48×45 그대로)이 지도 안에 들어오게 한다 */
+@media (max-height:760px){
+  .gscroll{ padding-bottom:calc(32px + env(safe-area-inset-bottom)) }
+  .gplayzone{ margin-top:0 }
+  .gchesthead{ height:22px }
+  .gchestrow{ margin-top:1px }
+  .gduo{ margin-top:8px }
+}
+/* 360×680 — 버튼 크기는 그대로 두고, 남는 여백을 최소한으로 줄여 무스크롤·무겹침을 맞춘다 */
+@media (max-height:700px){
+  .gscroll{ padding-top:0; padding-bottom:0 }
+  .gplayzone{ margin-top:0 }
+  .gdailybar{ height:18px }
+  .gplay{ height:48px }
+  .gduo{ margin-top:4px }
+  .gresrow, .grankrow, .gpastrow, .gpassrow{ height:46px; min-height:46px }
+  .gchesthead{ height:20px }
+  .gchestrow{ margin-top:0 }
+  .g-slot{ padding:0 0 1px }
+  .g-slotbtn{ height:54px }
+  .g-slotbtn svg{ height:54px }
+  .gchestnote{ margin-top:0; height:12px; line-height:12px }
+  .gquick{ top:5px; gap:1px }
+}
+/* 큰 글씨(설정 > 글씨 크게, .app.big = zoom 1.12) — 버튼 크기(48×45)·글씨(12px)는 그대로 두고
+   지도 높이와 top·gap 만 맞춘다. */
+.app.big .gmapwrap{ height:400px; min-height:400px; max-height:400px }
+.app.big .gquick{ top:14px; gap:3px }
+@media (max-height:900px){
+  .app.big .gscroll{ padding-top:0; padding-bottom:0 }
+  .app.big .gplayzone{ margin-top:0 }
+  .app.big .gdailybar{ height:18px }
+  .app.big .gplay{ height:48px }
+  .app.big .gduo{ margin-top:4px }
+  .app.big .gresrow, .app.big .grankrow, .app.big .gpastrow, .app.big .gpassrow{ height:46px; min-height:46px }
+  .app.big .gchesthead{ height:20px }
+  .app.big .gchestrow{ margin-top:0 }
+  .app.big .g-slot{ padding:0 0 1px }
+  .app.big .g-slotbtn{ height:54px }
+  .app.big .g-slotbtn svg{ height:54px }
+  .app.big .gchestnote{ margin-top:0; height:12px; line-height:12px }
+  .app.big .gmapwrap{ height:400px; min-height:400px; max-height:400px }
+  .app.big .gquick{ top:12px; gap:3px }
+}
+@media (max-height:820px){
+  .app.big .gmapwrap{ height:388px; min-height:388px; max-height:388px }
+  .app.big .gquick{ top:6px; gap:2px }
+}
+@media (max-height:780px){
+  .app.big .gmapwrap{ height:372px; min-height:372px; max-height:372px }
+  .app.big .gquick{ top:4px; gap:1px }
+}

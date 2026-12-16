@@ -206,19 +206,9 @@ def main():
             check("Lv.1" in txt, "상단 HUD 레벨", txt[:60])
             check("오늘부터" in txt or "연속" in txt, "연속 출석 칩")
             check("XP" in page.inner_text(".gxpwrap"), "XP 줄")
-            # v1.5.5 #6067·#6079 — 아래 타일은 3칸, 왼쪽 위 퀵아이콘은 6개(퀴즈패스·캐릭터 도감 포함)
-            check(page.locator(".gtile").count() == 3, "아이콘 타일 3칸", page.locator(".gtile").count())
-            rows = page.evaluate("""() => {
-              const g = document.querySelector('.gtiles');
-              if (!g) return 0;
-              const tops = new Set([].map.call(g.children, (c) => Math.round(c.getBoundingClientRect().top)));
-              return tops.size;
-            }""")
-            check(rows == 1, "타일 1줄", rows)
-            labels = page.evaluate("() => [].map.call(document.querySelectorAll('.gtile'), (b) => b.innerText)")
-            for lbl in ["단어 도감", "오답노트", "내 등급"]:
-                check(any(lbl in t for t in labels), "%s 타일" % lbl, labels)
-            check(not any("퀴즈 패스" in t for t in labels), "퀴즈 패스는 아래 타일에서 빠짐(#6067)", labels)
+            # v1.7.7 #8398·#8433 — 아래 3칸 타일(단어 도감·오답노트·내 등급)을 없애고 왼쪽 퀵메뉴 8종에 합친다
+            check(page.locator(".gtiles").count() == 0 and page.locator(".gtile").count() == 0,
+                  "홈 아래 3칸 타일 제거(#8433)", page.locator(".gtile").count())
             quick = page.evaluate("""() => {
               const box = document.querySelector('.gquick');
               if (!box) return null;
@@ -233,15 +223,17 @@ def main():
                        fs: [].map.call(box.querySelectorAll('.gqlbl'), (e) => parseFloat(getComputedStyle(e).fontSize)),
                        clip: [].map.call(box.querySelectorAll('.gqlbl'), (e) => e.scrollWidth - e.clientWidth) };
             }""")
-            check(bool(quick) and quick["acts"] == ["nav:mailbox", "nav:bag", "att:open", "pass:open", "shop:open", "nav:dex"],
-                  "왼쪽 위 퀵아이콘 6종(편지함·가방·출석·퀴즈패스·상점·캐릭터)", quick)
+            check(bool(quick) and quick["acts"] == ["nav:mailbox", "nav:bag", "att:open", "nav:wrong", "nav:wordbook", "nav:rank", "shop:open", "nav:dex"],
+                  "왼쪽 위 퀵아이콘 8종(편지함·가방·출석보상·오답노트·단어 도감·내 등급·상점·캐릭터)", quick)
+            check(bool(quick) and quick["labels"] == ["편지함1", "가방", "출석보상1", "오답노트0", "단어도감0", "내등급새싹", "상점", "캐릭터"],
+                  "퀵메뉴 8종 라벨·배지(오답 수·단어 수·등급 유지)", quick and quick["labels"])
             check(bool(quick) and quick["left"] == 12, "퀵아이콘 왼쪽 여백 12px(#6067)", quick and quick["left"])
             # v1.6.0 #6667 — 박종철 님 "색상이나 디자인은 예전 그대로", "버튼 마다 간격을 더 크게".
             # v1.5.9 의 컬러 6종·진한 라벨 바를 걷어내고 v1.5.8 의 파스텔 크림 카드를 되돌린다.
             # v1.6.1 #6706 — 박종철 님 "가로 사이즈 줄이고 세로를 늘려줘".
             # 디자인은 그대로 두고 58×40 → 48×45(가로 -10·세로 +5), 간격 10 → 8px, top 30 → 24px.
-            check(bool(quick) and len(set(quick["lefts"])) == 1 and len(set(quick["tops"])) == 6 and len(set(quick["hei"])) == 1,
-                  "퀵메뉴 왼쪽 세로 1줄(1열×6줄)(#6627)", quick and (quick["lefts"], quick["tops"]))
+            check(bool(quick) and len(set(quick["lefts"])) == 1 and len(set(quick["tops"])) == 8 and len(set(quick["hei"])) == 1,
+                  "퀵메뉴 왼쪽 세로 1줄(1열×8줄)(#6627·#8433)", quick and (quick["lefts"], quick["tops"]))
             check(bool(quick) and all(46 <= w <= 50 for w in quick["wid"]) and all(44 <= h <= 46 for h in quick["hei"]),
                   "퀵메뉴 48×45 세로형 카드(#6706)", quick and (quick["wid"], quick["hei"]))
             qface = page.evaluate("""() => [].map.call(document.querySelectorAll('.gqbtn'), (e) => {
@@ -261,7 +253,7 @@ def main():
             })""")
             check(bool(qface) and all(x["bg"].startswith("linear-gradient(rgb(255, 253, 248)") for x in qface)
                   and all(x["border"] == "2px rgb(224, 200, 168)" for x in qface),
-                  "퀵메뉴 6개 모두 같은 파스텔 크림 카드 + 얇은 테두리(#6667)", qface and [x["bg"][:34] for x in qface])
+                  "퀵메뉴 8개 모두 같은 파스텔 크림 카드 + 얇은 테두리(#6667)", qface and [x["bg"][:34] for x in qface])
             check(bool(qface) and all(15 <= x["icon"] <= 18 for x in qface) and all(x["iconTop"] <= 10 for x in qface),
                   "퀵메뉴 아이콘 15~18px·카드 위쪽(#6667)", qface and [(x["icon"], x["iconTop"]) for x in qface])
             check(bool(qface) and all(x["lbBg"] == "rgba(0, 0, 0, 0)" for x in qface)
@@ -282,8 +274,8 @@ def main():
                 one: getComputedStyle(e).whiteSpace === 'nowrap' && e.scrollWidth <= e.clientWidth + 0.5,
                 ls: getComputedStyle(e).letterSpacing }));
             }""")
-            check(bool(lbl12) and all(x["fs"] == 12 for x in lbl12) and all(x["one"] for x in lbl12),
-                  "퀵메뉴 6개 라벨 모두 12px·한 줄(#6796)", lbl12 and [(x["t"], x["fs"], x["w"]) for x in lbl12])
+            check(bool(lbl12) and len(lbl12) == 8 and all(x["fs"] == 12 for x in lbl12) and all(x["one"] for x in lbl12),
+                  "퀵메뉴 8개 라벨 모두 12px·한 줄(#6796·#8451)", lbl12 and [(x["t"], x["fs"], x["w"]) for x in lbl12])
             check(bool(lbl12) and max(x["w"] for x in lbl12) <= 44,
                   "48px 카드 안쪽(42px)에 4글자 라벨이 들어감(#6796)", lbl12 and max(x["w"] for x in lbl12))
             gapsq = page.evaluate("""() => {
@@ -293,7 +285,7 @@ def main():
               const h = Math.round(btns[0].height);
               return Math.round(tops[1] - (tops[0] + h));
             }""")
-            check(gapsq is not None and gapsq == 8, "퀵메뉴 세로 간격 8px(#6706)", gapsq)
+            check(gapsq is not None and 0 <= gapsq <= 8, "퀵메뉴 세로 간격 최소(0~8px) — 48×45 크기 유지(#8451)", gapsq)
             qspace = page.evaluate("""() => {
               const q = document.querySelector('.gquick').getBoundingClientRect();
               const lv = document.querySelector('.glvl').getBoundingClientRect();
@@ -307,7 +299,7 @@ def main():
             # v1.6.4 #7086 — 맨 아래에 '오늘 결과 보기' 자리(52px)를 여백으로 남기면서 남은 공간이
             #   구역 사이로 나뉘어, 높은 화면(915)의 Lv 배지–퀵메뉴 간격은 52px(겹침 없음)
             check(qspace["lvl"] >= 45 and qspace["chest"] >= 4 and qspace["node"] >= 8,
-                  "퀵메뉴 줄이 Lv 배지·보물상자·지도 노드와 겹치지 않음(#6706·#7086)", qspace)
+                  "퀵메뉴 8줄이 Lv 배지·보물상자·지도 노드와 겹치지 않음(#6706·#7086·#8433)", qspace)
             budge = page.evaluate("""() => {
               return [].map.call(document.querySelectorAll('.gqbadge'), (e) => {
                 const bb = e.getBoundingClientRect(), btn = e.closest('.gqbtn').getBoundingClientRect();
@@ -328,16 +320,14 @@ def main():
               return { gap: Math.round(d.top - p.bottom) };
             }""")
             check(stack["gap"] >= 12, "게임 시작 버튼 아래 간격 충분(#6067 — 3D 립 5px 포함)", stack)
-            tilesgap = page.evaluate("""() => {
+            nogap = page.evaluate("""() => {
+              const g = document.querySelector('.gscroll');
               const d = document.querySelector('.gduo').getBoundingClientRect();
-              const t = document.querySelector('.gtiles').getBoundingClientRect();
-              const t0 = document.querySelector('.gtile').getBoundingClientRect();
-              const b = document.querySelector('.gtile .gbadge');
-              const bb = b ? b.getBoundingClientRect() : null;
-              return { gap: Math.round(t.top - d.bottom), badgeOver: bb ? Math.round(d.bottom - bb.top) : 0 };
+              return { tiles: document.querySelectorAll('.gtiles .gtile').length,
+                       gap: Math.round(g.getBoundingClientRect().bottom - d.bottom) };
             }""")
-            check(tilesgap["gap"] >= 10 and tilesgap["badgeOver"] <= 0,
-                  "아래 3칸이 위 카드와 겹치지 않음(#6067)", tilesgap)
+            check(nogap["tiles"] == 0 and nogap["gap"] >= 45,
+                  "홈 아래 3칸 타일 제거 후 맨 아래 여백 %spx(#8433)" % nogap["gap"], nogap)
             check(page.locator(".gsign").count() == 0, "상단 CHAPTER 팻말 삭제(#5914)")
             check(page.locator(".gnode").count() >= 2, "스테이지 길 노드", page.locator(".gnode").count())
             check(page.is_visible(".ghero .gheropet"), "캐릭터가 발판 위에 타고 있다")
@@ -363,20 +353,26 @@ def main():
             # v1.6.4 #7086 — 긴 '오늘 결과 보기' 줄과 '1:1 대결 패스' 칸을 없애고 첫 칸이 '오늘 결과'
             home7086 = page.evaluate("""() => {
               const g = document.querySelector('.gscroll');
-              const tiles = document.querySelector('.gtiles').getBoundingClientRect();
+              const duo = document.querySelector('.gduo').getBoundingClientRect();
               const res = document.querySelector('.gresrow');
               return { wide: document.querySelectorAll('.gtodayres').length,
                        passTile: document.querySelectorAll('.gduo [data-act="pass:pvpopen"]').length,
+                       tiles: document.querySelectorAll('.gtiles .gtile').length,
                        label: res ? res.innerText.replace(/\\s+/g, ' ').trim() : '',
-                       bottomPad: Math.round(g.getBoundingClientRect().bottom - tiles.bottom) };
+                       bottomPad: Math.round(g.getBoundingClientRect().bottom - duo.bottom) };
             }""")
-            check(home7086["wide"] == 0 and home7086["passTile"] == 0 and "오늘 결과" in home7086["label"],
-                  "긴 '오늘 결과 보기' 줄·1:1 대결 패스 칸 삭제, 첫 칸이 '오늘 결과'(#7086)", home7086)
+            check(home7086["wide"] == 0 and home7086["passTile"] == 0 and home7086["tiles"] == 0
+                  and "오늘 결과" in home7086["label"],
+                  "긴 '오늘 결과 보기' 줄·1:1 대결 패스 칸·하단 타일 삭제, 첫 칸이 '오늘 결과'(#7086·#8433)", home7086)
             check(home7086["bottomPad"] >= 45,
-                  "오늘 결과 줄이 있던 만큼 맨 아래 여백 %spx(#7086)" % home7086["bottomPad"], home7086)
-            page.click('[data-act="pass:open"]')
+                  "맨 아래 여백 %spx — 하단 배너와 붙지 않음(#7086)" % home7086["bottomPad"], home7086)
+            page.click('.gstats .gst.pp')
             page.wait_for_timeout(360)
-            check(page.is_visible('[data-act="pass:tab"][data-v="pvp"]'),
+            check(page.is_visible('[data-act="pass:tab"][data-v="normal"]') and page.is_visible('.passtab.on[data-v="normal"]'),
+                  "홈 패스 P 버튼 → 퀴즈 패스 일반 탭(#8393)")
+            page.click('.passtab[data-v="pvp"]')
+            page.wait_for_timeout(220)
+            check(page.is_visible('[data-act="pass:tab"][data-v="pvp"]') and page.is_visible('.passtab.on[data-v="pvp"]'),
                   "1:1 대결 패스는 퀴즈패스 화면에서 그대로 열린다(#7086)")
             page.evaluate("() => App.go('home', {replace:true})")
             page.wait_for_timeout(280)
@@ -899,11 +895,11 @@ def main():
             # v1.7.2 #7799 — 받을 수 있는 보상 개수 배지 · 모두 받기
             page.evaluate("""() => { Store.addPassPts(90); Store.save(); App.go('home', {replace: true}); }""")
             page.wait_for_timeout(350)
-            pbadge = page.evaluate("""() => { const b = document.querySelector('[data-act="pass:open"] .gqbadge');
-              return b ? { txt: b.innerText.trim(), hot: b.classList.contains('hot') } : null; }""")
+            pbadge = page.evaluate("""() => { const b = document.querySelector('.gst.pp .gsbadge');
+              return b ? { txt: b.innerText.trim(), bg: getComputedStyle(b).backgroundColor } : null; }""")
             expect_n = page.evaluate("() => Store.passClaimable()")
-            check(expect_n >= 1 and pbadge and pbadge["txt"] == str(expect_n) and pbadge["hot"],
-                  "홈 퀴즈패스 배지에 받을 수 있는 보상 개수(#7799)", [expect_n, pbadge])
+            check(expect_n >= 1 and pbadge and pbadge["txt"] == str(expect_n) and pbadge["bg"] == "rgb(224, 113, 90)",
+                  "홈 패스 P 버튼 배지에 받을 수 있는 보상 개수·강조색(#7799·#8433)", [expect_n, pbadge])
             page.evaluate("() => App.go('pass')")
             page.wait_for_timeout(350)
             check(("모두 받기 (" + str(expect_n) + ")") in page.inner_text(".scr.on") and ("받을 수 있는 보상이" in page.inner_text(".scr.on")),
@@ -1703,16 +1699,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.7.6", "APP_VERSION 1.7.6", pv)
-            check(pv["tag"] == "1.7.6", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.7.6", pv)
+            check(pv["ver"] == "1.7.7", "APP_VERSION 1.7.7", pv)
+            check(pv["tag"] == "1.7.7", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.7.7", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.7.6" in html and "APP_VERSION_TAG = '1.7.6'" in html,
-                      "프리페치 자산·태그 쿼리 1.7.6 — %s" % rel)
+                check("prefetch.js?v=1.7.7" in html and "APP_VERSION_TAG = '1.7.7'" in html,
+                      "프리페치 자산·태그 쿼리 1.7.7 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {
@@ -2000,7 +1996,8 @@ def main():
             check(gs["tr"] == f'{gs["wantTr"]:,}' and gs["pp"] == f'{gs["wantPp"]:,}' and not gs["overlapQuick"] and gs["inside"],
                   "홈 상단 트로피·패스 포인트 표시 · 퀵메뉴와 겹침 없음(#7917)", gs)
 
-            # v1.7.5 #8181 — 두 칩을 40px 버튼으로 키우고 1:1 대결(pvp)·퀴즈 패스(pass)로 잇는다
+            # v1.7.5 #8181 · v1.7.7 #8362·#8378·#8393·#8433 — 40px 버튼, 트로피→1:1 대결 패스(pass:pvpopen) ·
+            #   패스 P→퀴즈 패스(pass:normalopen) · 각 버튼에 패스 단계와 받을 수 있는 보상 개수 배지
             chips = page.evaluate("""() => {
               const tr = document.querySelector('.gstats .gst.tr'), pp = document.querySelector('.gstats .gst.pp');
               if (!tr || !pp) return null;
@@ -2010,34 +2007,75 @@ def main():
               const map = R(document.querySelector('.gmapwrap'));
               const nodes = [].map.call(document.querySelectorAll('.gnode'), R);
               const a = R(tr), b = R(pp);
+              const badge = (btn) => {
+                const e = btn.querySelector('.gsbadge');
+                if (!e) return null;
+                const bb = R(e), br = R(btn);
+                return { txt: e.innerText.trim(), right: Math.round(bb.right - br.right), top: Math.round(br.top - bb.top),
+                         bg: getComputedStyle(e).backgroundColor };
+              };
               return { trTag: tr.tagName, ppTag: pp.tagName, trAct: tr.dataset.act || '', ppAct: pp.dataset.act || '',
                        trH: +a.height.toFixed(1), ppH: +b.height.toFixed(1), trW: +a.width.toFixed(1), ppW: +b.width.toFixed(1),
                        trTxt: tr.innerText, ppTxt: pp.innerText,
+                       trLv: (tr.querySelector('.gslv') || {}).innerText || '', ppLv: (pp.querySelector('.gslv') || {}).innerText || '',
+                       wantTrLv: Store.pvpPassState().tier + '단계', wantPpLv: Store.passState().level + '단계',
+                       trBadge: badge(tr), ppBadge: badge(pp),
+                       wantTrClaim: Store.pvpPassClaimable(), wantPassClaim: Store.passClaimable(),
                        trAria: tr.getAttribute('aria-label') || '', ppAria: pp.getAttribute('aria-label') || '',
                        overlapQuick: hit(a, q) || hit(b, q), overlapNodes: nodes.filter((n) => hit(a, n) || hit(b, n)).length,
                        inside: a.right <= map.right + 1 && b.right <= map.right + 1 && a.left >= map.left - 1,
                        sameRow: Math.abs(a.top - b.top) < 2 };
             }""")
             check(bool(chips) and chips["trTag"] == "BUTTON" and chips["ppTag"] == "BUTTON"
-                  and chips["trAct"] == "pvp:open" and chips["ppAct"] == "pass:open" and chips["sameRow"],
-                  "홈 트로피·패스 P 칩이 버튼 — 트로피→pvp:open · 패스→pass:open(#8181)", chips)
+                  and chips["trAct"] == "pass:pvpopen" and chips["ppAct"] == "pass:normalopen" and chips["sameRow"],
+                  "홈 트로피·패스 P 버튼 — 트로피→pass:pvpopen · 패스→pass:normalopen(#8378·#8393)", chips)
             check(bool(chips) and chips["trH"] >= 40 and chips["ppH"] >= 40 and chips["trW"] >= 88 and chips["ppW"] >= 72,
                   "홈 트로피·패스 P 칩 40px 터치 높이로 확대(#8181)", chips)
             check(bool(chips) and not chips["overlapQuick"] and chips["overlapNodes"] == 0 and chips["inside"],
                   "홈 트로피·패스 P 칩 — 퀵메뉴·지도 노드와 겹침 없음·지도 안(#8181)", chips)
             check(bool(chips) and "트로피" in chips["trTxt"] and "패스" in chips["ppTxt"]
                   and "1:1 대결" in chips["trAria"] and "퀴즈 패스" in chips["ppAria"],
-                  "홈 트로피·패스 P 칩 — 화면 낭독기 이름(1:1 대결 열기 · 퀴즈 패스 열기)(#8181)", chips)
+                  "홈 트로피·패스 P 칩 — 화면 낭독기 이름(1:1 대결 패스 열기 · 퀴즈 패스 열기)(#8181·#8378)", chips)
+            check(bool(chips) and chips["trLv"] == chips["wantTrLv"] and chips["ppLv"] == chips["wantPpLv"]
+                  and chips["wantTrLv"] in chips["trTxt"] and chips["wantPpLv"] in chips["ppTxt"],
+                  "홈 트로피 버튼=1:1 대결 패스 단계 · 패스 P 버튼=퀴즈 패스 단계 표시(#8433)", chips)
+            check(bool(chips) and ((chips["wantTrClaim"] > 0 and chips["trBadge"] and chips["trBadge"]["txt"] == str(chips["wantTrClaim"])
+                                    and chips["trBadge"]["right"] >= 2 and chips["trBadge"]["top"] >= 2)
+                                   or (chips["wantTrClaim"] == 0 and chips["trBadge"] is None))
+                  and ((chips["wantPassClaim"] > 0 and chips["ppBadge"] and chips["ppBadge"]["txt"] == str(chips["wantPassClaim"])
+                        and chips["ppBadge"]["right"] >= 2 and chips["ppBadge"]["top"] >= 2)
+                       or (chips["wantPassClaim"] == 0 and chips["ppBadge"] is None))
+                  and (chips["trBadge"] is None or chips["trBadge"]["bg"] == "rgb(224, 113, 90)"),
+                  "홈 패스 버튼 모서리 강조 배지 = 받을 수 있는 보상 개수(0이면 없음)(#8433)", chips)
+            # 보상 0개일 때는 배지가 사라진다 — 수령 가능 개수를 0으로 둔 상태를 잠깐 만들어 확인(상태는 되돌린다)
+            nobadge = page.evaluate("""() => {
+              const kp = Store.passClaimable, kv = Store.pvpPassClaimable;
+              Store.passClaimable = function () { return 0; };
+              Store.pvpPassClaimable = function () { return 0; };
+              App.go('home', {replace:true});
+              const r = { tr: !!document.querySelector('.gst.tr .gsbadge'), pp: !!document.querySelector('.gst.pp .gsbadge'),
+                          trLv: (document.querySelector('.gst.tr .gslv') || {}).innerText || '',
+                          ppLv: (document.querySelector('.gst.pp .gslv') || {}).innerText || '' };
+              Store.passClaimable = kp; Store.pvpPassClaimable = kv;
+              return r;
+            }""")
+            check(not nobadge["tr"] and not nobadge["pp"] and nobadge["trLv"] != "" and nobadge["ppLv"] != "",
+                  "받을 수 있는 보상이 0개면 버튼 배지 미표시(단계는 그대로 표시)(#8433)", nobadge)
+            page.evaluate("() => App.go('home', {replace:true})"); page.wait_for_timeout(240)
             page.click(".gstats .gst.tr"); page.wait_for_timeout(420)
-            tro = page.evaluate("() => ({ screen: App.state.screen, modes: !!document.querySelector('.pvpmodes'), pill: (document.querySelector('.pl-pill') || {}).innerText || '' })")
-            check(tro["screen"] == "pvp" and tro["modes"] and "1 : 1 대결" in tro["pill"],
-                  "홈 트로피 칩 탭 → 1:1 대결 화면(#8181)", tro)
-            page.click(".pl-back"); page.wait_for_timeout(420)
-            check(page.evaluate("() => App.state.screen") == "home", "1:1 대결 화면에서 닫기 → 홈(#8181)", page.evaluate("() => App.state.screen"))
+            tro = page.evaluate("""() => ({ screen: App.state.screen, tabs: !!document.querySelector('[data-act="pass:tab"]'),
+              on: (document.querySelector('.passtab.on') || {}).dataset ? document.querySelector('.passtab.on').dataset.v : '',
+              ttl: (document.querySelector('.nav .ttl') || {}).innerText || '' })""")
+            check(tro["screen"] == "pass" and tro["tabs"] and tro["on"] == "pvp" and "퀴즈 패스" in tro["ttl"],
+                  "홈 트로피 버튼 탭 → 1:1 대결 패스 화면(pass:pvpopen)(#8378)", tro)
+            page.click('.nav .iconbtn[data-act="back"]'); page.wait_for_timeout(380)
+            check(page.evaluate("() => App.state.screen") == "home", "1:1 대결 패스에서 뒤로 → 홈", page.evaluate("() => App.state.screen"))
             page.click(".gstats .gst.pp"); page.wait_for_timeout(420)
-            pas = page.evaluate("() => ({ screen: App.state.screen, tabs: !!document.querySelector('[data-act=\"pass:tab\"]'), ttl: (document.querySelector('.nav .ttl') || {}).innerText || '' })")
-            check(pas["screen"] == "pass" and pas["tabs"] and "퀴즈 패스" in pas["ttl"],
-                  "홈 패스 P 칩 탭 → 퀴즈 패스 화면(#8181)", pas)
+            pas = page.evaluate("""() => ({ screen: App.state.screen, tabs: !!document.querySelector('[data-act="pass:tab"]'),
+              on: (document.querySelector('.passtab.on') || {}).dataset ? document.querySelector('.passtab.on').dataset.v : '',
+              ttl: (document.querySelector('.nav .ttl') || {}).innerText || '' })""")
+            check(pas["screen"] == "pass" and pas["tabs"] and pas["on"] == "normal" and "퀴즈 패스" in pas["ttl"],
+                  "홈 패스 P 버튼 탭 → 퀴즈 패스 화면(pass:normalopen)(#8393)", pas)
             page.evaluate("() => App.go('home', {replace:true})"); page.wait_for_timeout(300)
 
             # 홈 지도 좌우 드래그(#7964)
@@ -2061,6 +2099,58 @@ def main():
             check(nd0 == ["2", "3", "4"], "홈 지도 기본 노드: 현재 도전 단계 가운데(2·3·4)(#7964)", nd0)
             check(nd1["nodes"] == ["1", "2", "3"] and nd1["off"] == 1, "지도 왼쪽 드래그 → 과거 단계 1·2·3(#7964)", nd1)
             check(nd2["nodes"] == ["2", "3", "4"] and nd2["off"] == 0, "지도 오른쪽 드래그 → 2·3·4 복귀(#7964)", nd2)
+            # v1.7.7 #8378·#8475 — touch-action:pan-y · 28px 스와이프 · 터치 이벤트 폴백 · 버튼(.gst) 위에서는 드래그 시작 안 함
+            ta = page.evaluate("""() => { const cs = getComputedStyle(document.querySelector('.gmapwrap'));
+              return { touchAction: cs.touchAction, userSelect: cs.userSelect || cs.webkitUserSelect }; }""")
+            check(ta["touchAction"] == "pan-y" and ta["userSelect"] == "none",
+                  "지도 .gmapwrap touch-action:pan-y · user-select:none(#8475)", ta)
+            # 28px 이상이면 이동 — 왼쪽 32px 스와이프
+            cy = box["y"] + box["height"] * 0.5
+            x0 = box["x"] + box["width"] * 0.62
+            page.mouse.move(x0, cy); page.mouse.down(); page.mouse.move(x0 - 32, cy, steps=6); page.mouse.up()
+            page.wait_for_timeout(300)
+            sw1 = page.evaluate("() => ({ off: App.mapOffset, nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) })")
+            check(sw1["off"] == 1 and sw1["nodes"] == ["1", "2", "3"], "지도 가로 32px 스와이프(28px 기준) → 1·2·3 이동(#8475)", sw1)
+            # 28px 미만(20px)은 이동하지 않는다
+            page.mouse.move(x0, cy); page.mouse.down(); page.mouse.move(x0 + 20, cy, steps=4); page.mouse.up()
+            page.wait_for_timeout(300)
+            sw0 = page.evaluate("() => App.mapOffset")
+            check(sw0 == 1, "20px 스와이프는 이동하지 않음(28px 미만)(#8475)", sw0)
+            # 오른쪽 32px 로 복귀
+            page.mouse.move(x0 - 40, cy); page.mouse.down(); page.mouse.move(x0 - 8, cy, steps=6); page.mouse.up()
+            page.wait_for_timeout(300)
+            sw2 = page.evaluate("() => ({ off: App.mapOffset, nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) })")
+            check(sw2["off"] == 0 and sw2["nodes"] == ["2", "3", "4"], "지도 오른쪽 32px 스와이프 → 2·3·4 복귀(#8475)", sw2)
+            # 터치 이벤트(TouchEvent)만으로도 스와이프 — WebView 폴백 경로
+            ts = page.evaluate("""() => {
+              const el = document.querySelector('.gmapwrap');
+              const r = el.getBoundingClientRect();
+              const y = r.top + r.height * 0.5, x0 = r.left + r.width * 0.62;
+              const fire = (type, x) => {
+                const t = new Touch({ identifier: 77, target: el, clientX: x, clientY: y });
+                const end = type === 'touchend';
+                el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true,
+                  touches: end ? [] : [t], targetTouches: end ? [] : [t], changedTouches: [t] }));
+              };
+              fire('touchstart', x0); fire('touchmove', x0 - 20); fire('touchmove', x0 - 50); fire('touchend', x0 - 50);
+              return { off: App.mapOffset, nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) };
+            }""")
+            page.wait_for_timeout(280)
+            ts_after = page.evaluate("() => ({ off: App.mapOffset, nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.dataset.n) })")
+            check(ts_after["off"] == 1 and ts_after["nodes"] == ["1", "2", "3"],
+                  "터치 이벤트 폴백(touchstart/move/end)으로도 지도 스와이프(#8475)", ts_after)
+            page.evaluate("() => App.go('home', {replace:true})"); page.wait_for_timeout(240)
+            # .gst 버튼 위에서 시작한 가로 드래그는 지도 드래그로 먹지 않는다
+            gb = page.locator('.gstats .gst.tr').bounding_box()
+            page.mouse.move(gb["x"] + gb["width"] * 0.5, gb["y"] + gb["height"] * 0.5)
+            page.mouse.down(); page.mouse.move(gb["x"] + gb["width"] * 0.5 - 80, gb["y"] + gb["height"] * 0.5, steps=6); page.mouse.up()
+            page.wait_for_timeout(300)
+            gstChk = page.evaluate("""() => ({ screen: App.state.screen, off: App.mapOffset,
+              nodes: [].map.call(document.querySelectorAll('.gnode'), (e) => e.nodeName === 'BUTTON' ? e.dataset.n : null).filter(Boolean) })""")
+            check(gstChk["off"] == 0 and (gstChk["screen"] == "home" or gstChk["screen"] == "pass"),
+                  ".gst 버튼 위에서 시작한 드래그는 지도 드래그를 시작하지 않음(#8378·#8475)", gstChk)
+            page.evaluate("() => App.go('home', {replace:true})"); page.wait_for_timeout(260)
+            box = page.locator('.gmapwrap').bounding_box()
             # 지도 왼쪽 드래그 후 1단계(클리어) 탭 → 그 단계 시작
             page.mouse.move(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.5)
             page.mouse.down(); page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5, steps=8); page.mouse.up()

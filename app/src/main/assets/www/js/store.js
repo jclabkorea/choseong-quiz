@@ -1667,6 +1667,17 @@ var Store = (function () {
       })
     };
   }
+  /** v1.7.7 #8433 — 지금 받을 수 있는 1:1 대결 패스 보상 개수 (무료 + 프리미엄 해제 시 프리미엄) */
+  function pvpPassClaimable() {
+    var st = pvpPassState();
+    var n = 0;
+    st.tiers.forEach(function (t) {
+      if (!t.unlocked) return;
+      if (!t.freeClaimed) n += 1;
+      if (st.premium && !t.paidClaimed) n += 1;
+    });
+    return n;
+  }
   function claimPvpPass(tier, paid) {
     var t = PVP_PASS_TIERS.filter(function (x) { return x.tier === tier; })[0];
     if (!t) return { ok: false };
@@ -2834,7 +2845,7 @@ var Store = (function () {
     passClaimable: passClaimable, claimAllPass: claimAllPass,
     passSeasonInfo: passSeasonInfo, passSeasonNorm: passSeasonNorm, addPassPts: addPassPts,
     PASS_STEP: PASS_STEP, PASS_TIERS: PASS_TIERS, passLevelFor: passLevelFor,
-    addPvpPass: addPvpPass, pvpPassState: pvpPassState, claimPvpPass: claimPvpPass,
+    addPvpPass: addPvpPass, pvpPassState: pvpPassState, pvpPassClaimable: pvpPassClaimable, claimPvpPass: claimPvpPass,
     PVP_PASS_STEP: PVP_PASS_STEP,
     shopItems: shopItems, buyProduct: buyProduct, adRewardItem: adRewardItem,
     shopOfferList: shopOfferList, shopOfferState: shopOfferState, shopOfferRefresh: shopOfferRefresh, buyShopOffer: buyShopOffer,

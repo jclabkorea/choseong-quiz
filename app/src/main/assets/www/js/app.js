@@ -1205,6 +1205,7 @@ var App = (function () {
       case 'pass:tab': state.passTab = d.v === 'pvp' ? 'pvp' : 'normal'; render(); break;
       case 'chest:close': ChestUI.close(); render(); break;
       case 'pass:pvpopen': state.passTab = 'pvp'; go('pass'); break;
+      case 'pass:normalopen': state.passTab = 'normal'; go('pass'); break;
       case 'pvppass:claim':
         var ppr = Store.claimPvpPass(+d.tier, d.paid === '1');
         if (ppr.ok) { Sound.pop(); UI.toast('대결 보상을 받았어요'); render(); if (window.Sync && Sync.pushUser) Sync.pushUser(); }
@@ -1945,26 +1946,27 @@ var App = (function () {
       Analytics.screen('splash');
     }
 
-    /* 홈 지도 좌우 드래그(#7964) — 왼쪽으로 끌면 과거 단계, 오른쪽으로 끌면 현재 쪽으로 */
-    var drag = { on: false, sx: 0, sy: 0, moved: false };
+    /* 홈 지도 좌우 드래그(#7964) — 왼쪽으로 끌면 과거 단계, 오른쪽으로 끌면 현재 쪽으로
+       v1.7.7 #8378·#8475 — 우상단 패스 버튼(.gst) 위에서 시작한 터치는 드래그로 먹지 않고,
+       실기기 WebView에서도 끌리도록 touch-action:pan-y(CSS) + 터치 이벤트 폴백을 둔다.
+       28px 이상 가로 스와이프면 확실히 단계가 이동한다. */
+    var MAP_SWIPE_MIN = 28;
+    var drag = { on: false, sx: 0, sy: 0, moved: false, src: '', id: null };
     function mapMaxOffset() { return Math.max(0, Store.dailyStageLevel() - 2); }
-    document.addEventListener('pointerdown', function (e) {
-      if (state.screen !== 'home') return;
-      var wrap = e.target && e.target.closest ? e.target.closest('.gmapwrap') : null;
-      if (!wrap) return;
-      drag.on = true; drag.moved = false; drag.sx = e.clientX; drag.sy = e.clientY;
-    });
-    document.addEventListener('pointermove', function (e) {
+    function dragStart(x, y, src, id) {
+      drag.on = true; drag.moved = false; drag.sx = x; drag.sy = y; drag.src = src; drag.id = id;
+    }
+    function dragMove(x, y) {
       if (!drag.on) return;
-      var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      var dx = x - drag.sx, dy = y - drag.sy;
       if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) drag.moved = true;
-    });
-    function endDrag(e, cancelled) {
+    }
+    function dragFinish(x, y, cancelled) {
       if (!drag.on) return;
       drag.on = false;
       if (cancelled || !drag.moved) return;
-      var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
-      if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy)) return;
+      var dx = x - drag.sx, dy = y - drag.sy;
+      if (Math.abs(dx) < MAP_SWIPE_MIN || Math.abs(dx) < Math.abs(dy)) return;
       var before = state.mapOffset;
       if (dx < 0) state.mapOffset = Math.min(mapMaxOffset(), state.mapOffset + 1);
       else state.mapOffset = Math.max(0, state.mapOffset - 1);
@@ -1973,8 +1975,56 @@ var App = (function () {
         render();
       }
     }
-    document.addEventListener('pointerup', function (e) { endDrag(e, false); }, true);
-    document.addEventListener('pointercancel', function (e) { endDrag(e, true); }, true);
+    function dragAllowedTarget(t) {
+      if (!t || !t.closest) return false;
+      if (!t.closest('.gmapwrap')) return false;
+      if (t.closest('.gst')) return false;
+      return true;
+    }
+    document.addEventListener('pointerdown', function (e) {
+      if (state.screen !== 'home') return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (!dragAllowedTarget(e.target)) return;
+      dragStart(e.clientX, e.clientY, 'pointer', e.pointerId);
+    });
+    document.addEventListener('pointermove', function (e) {
+      if (!drag.on || drag.src !== 'pointer') return;
+      if (drag.id !== null && e.pointerId !== drag.id) return;
+      dragMove(e.clientX, e.clientY);
+    });
+    document.addEventListener('pointerup', function (e) {
+      if (drag.on && drag.src === 'pointer') dragFinish(e.clientX, e.clientY, false);
+    }, true);
+    document.addEventListener('pointercancel', function (e) {
+      if (drag.on && drag.src === 'pointer') dragFinish(e.clientX, e.clientY, true);
+    }, true);
+    /* 터치 이벤트 폴백 — pointer 이벤트가 없거나 pointercancel 이 나도 touch 로 스와이프를 마저 처리한다 */
+    function touchById(list, id) {
+      list = list || [];
+      for (var i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i];
+      return list[0] || null;
+    }
+    document.addEventListener('touchstart', function (e) {
+      if (state.screen !== 'home') return;
+      if (!dragAllowedTarget(e.target)) return;
+      var p = e.changedTouches && e.changedTouches[0];
+      if (!p) return;
+      if (drag.on) { drag.src = 'touch'; drag.id = p.identifier; drag.moved = false; drag.sx = p.clientX; drag.sy = p.clientY; }
+      else dragStart(p.clientX, p.clientY, 'touch', p.identifier);
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!drag.on || drag.src !== 'touch') return;
+      var p = touchById(e.changedTouches, drag.id) || touchById(e.touches, drag.id);
+      if (p) dragMove(p.clientX, p.clientY);
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (!drag.on || drag.src !== 'touch') return;
+      var p = touchById(e.changedTouches, drag.id);
+      if (p) dragFinish(p.clientX, p.clientY, false);
+    }, true);
+    document.addEventListener('touchcancel', function (e) {
+      if (drag.on && drag.src === 'touch') dragFinish(0, 0, true);
+    }, true);
     document.addEventListener('click', function (e) {
       if (window.__mapSwipedAt && Date.now() - window.__mapSwipedAt < 250) {
         e.stopPropagation(); e.preventDefault();
