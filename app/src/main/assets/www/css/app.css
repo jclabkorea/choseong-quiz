@@ -2070,3 +2070,41 @@ button.chip{ padding:0 12px }
   .pvres{ gap:4px }
   .pvres-trophy .rs-adrow{ min-height:36px }
 }
+
+/* ============================================================
+   v1.8.7 — 지난 결과(날짜별 결과 목록) 시트
+   ============================================================ */
+.rl-sum{ display:flex; gap:8px; flex-wrap:wrap; margin:2px 0 9px; font-size:12px; font-weight:800; color:var(--ink3) }
+.rl-sum span{ background:var(--soft); border:1px solid var(--line); border-radius:999px; padding:3px 9px }
+.rl-sum b{ color:var(--mint-d); font-weight:900 }
+.rl-list{ display:flex; flex-direction:column; gap:7px }
+.rl-row{
+  display:flex; align-items:center; gap:9px; width:100%; min-height:62px; padding:8px 11px;
+  border-radius:15px; background:var(--card); border:1.5px solid var(--line);
+  box-shadow:0 2px 0 #F0E3D4; text-align:left;
+}
+.rl-row:active{ transform:translateY(2px); box-shadow:none }
+.rl-date{ flex:0 0 60px; display:flex; flex-direction:column; gap:1px; min-width:0 }
+.rl-date b{ font-size:14px; font-weight:900; color:var(--ink); letter-spacing:-.02em; line-height:1.2 }
+.rl-date em{ font-style:normal; font-size:10.5px; font-weight:700; color:var(--ink4); white-space:nowrap }
+.rl-mid{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px }
+.rl-sc{ font-size:12px; font-weight:800; color:var(--ink3); white-space:nowrap }
+.rl-sc b{ font-size:14px; font-weight:900; color:var(--mint-d) }
+.rl-stars{ display:inline-flex; gap:1px; font-size:13px; line-height:1 }
+.rl-stars b{ font-weight:900 }
+.rl-stars b.on{ color:var(--butter-d) }
+.rl-stars b.off{ color:#E7D6BE }
+.rl-val{ flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:1px }
+.rl-val b{ font-size:13px; font-weight:900; color:var(--ink2) }
+.rl-val em{ font-style:normal; font-size:10px; font-weight:700; color:var(--ink4); white-space:nowrap }
+.rl-go{ flex:0 0 auto; color:var(--ink4); display:inline-flex }
+.rl-detail{ background:var(--soft); border:1.5px solid var(--line); border-radius:16px; padding:12px 14px; margin:4px 0 8px }
+.rl-big{ display:flex; align-items:baseline; gap:4px; margin-bottom:8px }
+.rl-big b{ font-size:34px; font-weight:900; color:var(--ink); line-height:1; letter-spacing:-.03em }
+.rl-big span{ font-size:14px; font-weight:800; color:var(--ink4) }
+.rl-big .rl-stars{ margin-left:6px; font-size:15px }
+.rl-kv{ display:grid; grid-template-columns:repeat(4, 1fr); gap:6px }
+.rl-kv > div{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:5px 4px; text-align:center }
+.rl-kv em{ display:block; font-style:normal; font-size:10px; font-weight:800; color:var(--ink4) }
+.rl-kv b{ font-size:12.5px; font-weight:900; color:var(--ink) }
+.rl-btns{ display:flex; flex-direction:column; gap:7px; margin-top:10px }

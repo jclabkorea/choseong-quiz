@@ -199,7 +199,8 @@ service cloud.firestore {
        v1.6.4 — letters(편지 읽음·수령·삭제)를 계정 값으로 쓴다. 필드가 없으면(구버전 앱) 통과하고,
        있을 때만 map · 항목 200개 이하를 확인한다.
        v1.8.5 — shopOffer(오늘의 캐릭터 조각 상태)를 계정 값에 더한다. 필드가 없으면 통과, 있을 때
-       map · 20개 이하 키만 허용한다. 재설치 뒤에도 오늘 소진·광고 진행도를 이어 간다. */
+       map · 20개 이하 키만 허용한다. 재설치 뒤에도 오늘 소진·광고 진행도를 이어 간다.
+       v1.8.7 — results(날짜별 지난 결과, 최근 40일). 필드가 없으면 통과, 있을 때 map · 40개 이하 키. */
     match /users/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isEditor();
       allow create, update: if ((signedIn() && request.auth.uid == uid) || isEditor())
@@ -210,14 +211,17 @@ service cloud.firestore {
                         ['uid', 'nick', 'email', 'level', 'xp', 'rating', 'wins', 'losses',
                          'draws', 'solved', 'answered', 'total', 'score', 'coins', 'items', 'letters',
                          'chars', 'shards', 'charNames', 'charStats', 'dailyStage', 'dailyStageBest',
-                         'shopOffer', 'removeAds', 'passPremium', 'trophies', 'blocked', 'updatedAt',
+                         'shopOffer', 'results', 'removeAds', 'passPremium', 'trophies', 'blocked', 'updatedAt',
                          'firstSeen', 'lastSeen', 'activeDays'])
                     && (!request.resource.data.keys().hasAny(['letters'])
                         || (request.resource.data.letters is map
                             && request.resource.data.letters.size() <= 200))
                     && (!request.resource.data.keys().hasAny(['shopOffer'])
                         || (request.resource.data.shopOffer is map
-                            && request.resource.data.shopOffer.size() <= 20));
+                            && request.resource.data.shopOffer.size() <= 20))
+                    && (!request.resource.data.keys().hasAny(['results'])
+                        || (request.resource.data.results is map
+                            && request.resource.data.results.size() <= 40));
       allow delete: if isSuper();
     }
 

@@ -347,6 +347,22 @@ def main():
             check(restored["lv"] == 9 and restored["shard"] == 12 and restored["name"] == "곰돌이",
                   "onUserState → 캐릭터 레벨·조각·이름 복원", restored)
 
+            # v1.8.7 — 날짜별 지난 결과도 계정에서 이어받는다
+            page.evaluate("""() => {
+              const y = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -1));
+              window.__y = y;
+              window.ChoseongNative.onUserState(JSON.stringify({ results: {
+                [y]: { date: y, stage: 2, correct: 11, total: 12, score: 1760, xp: 320, coins: 40, stars: 2, done: true }
+              } }));
+            }""")
+            page.wait_for_timeout(250)
+            rl = page.evaluate("""() => { const y = window.__y; const r = Store.resultLog(10).filter((x) => x.date === y)[0] || null;
+              const p = Sync.payload().results || {}; return { row: r, payload: p[y] || null }; }""")
+            check(bool(rl["row"]) and rl["row"]["correct"] == 11 and rl["row"]["stars"] == 2,
+                  "onUserState → 다른 기기의 날짜별 결과(어제 11/12)를 이어받음", rl)
+            check(bool(rl["payload"]) and rl["payload"].get("correct") == 11,
+                  "합친 날짜별 결과가 syncUser payload.results 로 다시 올라감", rl["payload"])
+
             # v1.6.4 #7040-1 — 편지 읽음·수령·삭제도 계정 값으로 이어진다
             print("\n[앱 모드] 편지 수령·삭제 계정 동기화")
             page.evaluate("""() => {

@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 웹 표시 버전 — 앱 versionName과 별도로 관리한다 */
-  var APP_VERSION = '1.8.6';
+  var APP_VERSION = '1.8.7';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -115,6 +115,7 @@ var Screens = (function () {
   function home() {
     var t = UI.date.today();
     var day = Store.day(t);
+    var rsum = Store.resultSummary ? Store.resultSummary() : { label: '' };
     var answered = day ? Math.min(day.results.length, 12) : 0;
     var done = !!(day && day.done);
     var streak = Store.streak();
@@ -204,12 +205,11 @@ var Screens = (function () {
           '</button>' +
 
           /* v1.6.4 #7086 — 따로 있던 가로 긴 '오늘 결과 보기' 줄을 없애고, 그 자리는 제일 아래 여백으로 돌린다.
-             3칸 줄의 첫 칸은 1:1 대결 패스 대신 '오늘 결과'가 들어간다(박종철 님 요청). */
+             3칸 줄의 첫 칸은 1:1 대결 패스 대신 결과 칸이 들어간다(박종철 님 요청).
+             v1.8.7 — '오늘 결과' → '지난 결과'. 오늘만이 아니라 어제·그저께 등 날짜별 기록을 연다. */
           '<div class="gduo">' +
-            '<button class="gresrow" data-act="result:today">' +
-              '<span class="gdual"><b>오늘 결과</b><em>' +
-                (done ? ((day ? day.correct : 0) + '문제 정답') : (answered + ' / 12 문제')) +
-              '</em></span>' +
+            '<button class="gresrow" data-act="results:sheet" aria-label="지난 결과 열기 · ' + E(rsum.label) + '">' +
+              '<span class="gdual"><b>지난 결과</b><em>' + E(rsum.label) + '</em></span>' +
               '<span class="gprbar' + (done ? ' mint' : '') + '"><i style="width:' +
                 Math.round((done ? ((day ? day.correct : 0) / 12) : (answered / 12)) * 100) + '%"></i></span>' +
             '</button>' +
@@ -2659,6 +2659,88 @@ var Screens = (function () {
       '<div class="cap" style="text-align:center;margin-top:10px">이미 통과한 단계를 다시 풀어도 다음 단계는 그대로예요</div>';
   }
 
+  /* ---------- v1.8.7 — 지난 결과 (오늘·어제·그저께 … 날짜별 결과) ----------
+     홈 3칸 줄 첫 칸('지난 결과')이 여는 시트. 날짜 최신순으로 단계·맞힌 개수/12·별점·
+     점수/XP/코인을 보여 주고, 누르면 그날 상세(오답·다시 풀기)를 연다. */
+  function resultDayLabel(k) {
+    var t = UI.date.today();
+    var back = UI.date.daysBetween(k, t);
+    if (k === t) return '오늘';
+    if (back === 1) return '어제';
+    if (back === 2) return '그저께';
+    return UI.date.shortDate(k);
+  }
+  function resultStarsHtml(n) {
+    var s = '';
+    for (var i = 0; i < 3; i++) s += '<b class="' + (i < n ? 'on' : 'off') + '">★</b>';
+    return s;
+  }
+  function resultLogRow(r) {
+    return '<button class="rl-row" data-act="results:day" data-d="' + E(r.date) + '" aria-label="' + E(resultDayLabel(r.date) + ' 결과 보기 · ' + r.correct + '/' + r.total) + '">' +
+      '<span class="rl-date"><b>' + E(resultDayLabel(r.date)) + '</b><em>' + E(UI.date.shortDate(r.date) + ' ' + UI.date.weekday(r.date)) + '</em></span>' +
+      '<span class="rl-mid"><span class="rl-sc">' + r.stage + '단계 · <b>' + r.correct + '</b>/' + r.total + '</span>' +
+      '<span class="rl-stars" aria-label="별 ' + r.stars + '개">' + resultStarsHtml(r.stars) + '</span></span>' +
+      '<span class="rl-val"><b>' + (r.score || 0).toLocaleString('ko-KR') + '</b><em>XP ' + (r.xp || 0) + ' · ' + (r.coins || 0) + '코인</em></span>' +
+      '<span class="rl-go">' + I('chev', 14, 2.4) + '</span></button>';
+  }
+  function resultsSheet() {
+    var rs = Store.resultSummary ? Store.resultSummary() : { log: [], days: 0 };
+    var log = rs.log || [];
+    var best = 0, bestDate = '';
+    log.forEach(function (r) { if (r.correct > best) { best = r.correct; bestDate = r.date; } });
+    var rows = log.map(resultLogRow).join('');
+    if (!rows) {
+      rows = '<div class="pst-empty"><span class="pst-eic">' + I('medal', 30, 1.8) + '</span>' +
+        '<b>아직 결과가 없어요</b><em>게임을 한 판 끝내면 날짜별 결과가 여기에 쌓여요</em>' +
+        '<button class="cta" data-act="nav:modes">지금 게임 시작</button></div>';
+    }
+    return '<div class="sh-t">지난 결과</div>' +
+      '<div class="sh-s">오늘·어제·그저께까지, 풀었던 판을 날짜별로 다시 봐요</div>' +
+      (log.length ? '<div class="rl-sum"><span>총 <b>' + (rs.days || log.length) + '일</b> 기록</span>' +
+        (best ? '<span>최고 <b>' + best + '</b>/12 · ' + E(resultDayLabel(bestDate)) + '</span>' : '') + '</div>' : '') +
+      '<div class="rl-list">' + rows + '</div>' +
+      (log.length ? '<div class="cap" style="text-align:center;margin-top:10px">날짜를 누르면 그날 점수·오답과 다시 풀기를 볼 수 있어요</div>' : '');
+  }
+
+  function resultDetailSheet(dateKey) {
+    var rs = Store.resultSummary ? Store.resultSummary() : { log: [] };
+    var r = null;
+    (rs.log || []).forEach(function (x) { if (x.date === dateKey) r = x; });
+    if (!r) return '<div class="sh-t">지난 결과</div><div class="sh-s">그날 기록을 찾을 수 없어요</div>';
+    var d = Store.day(dateKey);
+    var results = (d && d.results) ? d.results : [];
+    var wrongs = results.filter(function (x) { return !x.ok; });
+    var rows = '';
+    wrongs.slice(0, 6).forEach(function (x) {
+      var q = Store.q(x.id);
+      if (!q) return;
+      rows += '<div class="rs-row"><span class="rs-c">' + E(choseongOf(q.answer) || '·') + '</span><span class="rs-w">' + E(q.answer) + '</span></div>';
+    });
+    if (wrongs.length > 6) rows += '<div class="rs-row more">외 ' + (wrongs.length - 6) + '문제는 오답노트에</div>';
+    var back = UI.date.daysBetween(dateKey, UI.date.today());
+    var canReplay = back >= 1 && back <= 14;
+    return '<div class="sh-t">' + E(resultDayLabel(dateKey)) + ' 결과</div>' +
+      '<div class="sh-s">' + E(UI.date.shortDate(dateKey) + ' ' + UI.date.weekday(dateKey) + '요일 · ' + r.stage + '단계') + '</div>' +
+      '<div class="rl-detail">' +
+        '<div class="rl-big"><b>' + r.correct + '</b><span>/ ' + r.total + '</span>' +
+          '<span class="rl-stars" aria-label="별 ' + r.stars + '개">' + resultStarsHtml(r.stars) + '</span></div>' +
+        '<div class="rl-kv">' +
+          '<div><em>별점</em><b>' + r.stars + ' / 3</b></div>' +
+          '<div><em>점수</em><b>' + (r.score || 0).toLocaleString('ko-KR') + '</b></div>' +
+          '<div><em>XP</em><b>+' + (r.xp || 0) + '</b></div>' +
+          '<div><em>코인</em><b>+' + (r.coins || 0) + '</b></div>' +
+        '</div>' +
+      '</div>' +
+      (results.length ? (wrongs.length ? '<div class="grp">틀린 문제 ' + wrongs.length + '개</div><div class="rs-rows">' + rows + '</div>'
+        : '<div class="cap" style="text-align:center;margin-top:8px">틀린 문제가 없어요 · 완벽한 판!</div>')
+        : '<div class="cap" style="text-align:center;margin-top:8px">이 기기에는 그날 문제·오답 기록이 없어요. 계정 기록(점수·XP·코인)만 보여요</div>') +
+      '<div class="rl-btns">' +
+        (wrongs.length ? '<button class="sbtn" data-act="results:wrong" data-d="' + E(dateKey) + '">오답 ' + wrongs.length + '문제 다시 풀기</button>' : '') +
+        (canReplay ? '<button class="sbtn wide" data-act="results:replay" data-d="' + E(dateKey) + '">그날 문제 다시 풀기' + I('arrow', 14, 2.2) + '</button>' : '') +
+      '</div>' +
+      (!canReplay && back > 14 ? '<div class="cap" style="text-align:center;margin-top:8px">다시 풀기는 14일 전까지 할 수 있어요</div>' : '');
+  }
+
   /* ---------- v1.7.3 #7917 — 게임 시작 전 부스터 선택 시트 ----------
      광고 1회로 이번 판에만 적용되는 부스터 2종(시간 +10초 · 음절 힌트 5개) 중 하나를 고른다. */
   function boosterSheet(kind, info) {
@@ -2752,6 +2834,7 @@ var Screens = (function () {
     dex: dex, dexSheet: dexSheet,
     maintenance: maintenance, updateSheet: updateSheet, blocked: blocked,
     gradeSheet: gradeSheet, archiveSheet: archiveSheet, gradedBar: gradedBar, boosterSheet: boosterSheet,
+    resultsSheet: resultsSheet, resultDetailSheet: resultDetailSheet,
     STAGE_NAMES: STAGE_NAMES, stageName: stageName, progressLine: progressLine, APP_VERSION: APP_VERSION,
     rewardLabel: rewardLabel, levelBar: levelBar, charLine: charLine, bagSheet: bagSheet
   };

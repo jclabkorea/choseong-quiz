@@ -145,6 +145,11 @@ var Sync = (function () {
        값이 있을 때만 실어 보낸다(비어 있으면 예전 문서를 덮어쓰지 않게). */
     if (Store.state.charNames && Object.keys(Store.state.charNames).length) p.charNames = Store.state.charNames;
     if (Store.state.charStats && Object.keys(Store.state.charStats).length) p.charStats = Store.state.charStats;
+    /* v1.8.7 — 날짜별 지난 결과(최근 40일)도 계정에 올려 기기를 바꿔도 남는다 */
+    if (Store.dayResultsState) {
+      var dr = Store.dayResultsState();
+      if (dr && Object.keys(dr).length) p.results = dr;
+    }
     /* v1.8.5 — 오늘의 캐릭터 조각 상태도 기기를 이어 오늘 소진·진행도를 유지한다 */
     if (Store.state.shopOffer && typeof Store.state.shopOffer === 'object' && !Array.isArray(Store.state.shopOffer)) {
       var so = Store.state.shopOffer;

@@ -366,7 +366,7 @@ def main():
               const r = els.map((e) => e.getBoundingClientRect());
               return { tops: r.map((x) => Math.round(x.top)), heights: r.map((x) => Math.round(x.height)),
                        archive: !!document.querySelector('.gpastrow[data-act="archive:sheet"]'),
-                       today: !!document.querySelector('.gresrow[data-act="result:today"]'),
+                       today: !!document.querySelector('.gresrow[data-act="results:sheet"]'),
                        label: els[2].innerText, first: els[0].innerText };
             }""")
             check(bool(trio) and len(set(trio["tops"])) == 1 and len(set(trio["heights"])) == 1,
@@ -385,8 +385,8 @@ def main():
                        bottomPad: Math.round(g.getBoundingClientRect().bottom - duo.bottom) };
             }""")
             check(home7086["wide"] == 0 and home7086["passTile"] == 0 and home7086["tiles"] == 0
-                  and "오늘 결과" in home7086["label"],
-                  "긴 '오늘 결과 보기' 줄·1:1 대결 패스 칸·하단 타일 삭제, 첫 칸이 '오늘 결과'(#7086·#8433)", home7086)
+                  and "지난 결과" in home7086["label"],
+                  "긴 '오늘 결과 보기' 줄·1:1 대결 패스 칸·하단 타일 삭제, 첫 칸이 '지난 결과'(#7086·#8433·v1.8.7)", home7086)
             check(home7086["bottomPad"] >= 45,
                   "맨 아래 여백 %spx — 하단 배너와 붙지 않음(#7086)" % home7086["bottomPad"], home7086)
             page.click('.gstats .gst.pp')
@@ -700,13 +700,18 @@ def main():
 
             print("\n[Q02'] 완료 후 홈")
             home = page.inner_text(".scr.on")
-            check("오늘 결과" in home, "홈 버튼이 '오늘 결과'(#7086)")
+            check("지난 결과" in home, "홈 버튼이 '지난 결과' (v1.8.7)")
             check(re.search(r"Lv\.\d", home) is not None, "레벨 표시")
-            page.click('[data-act="result:today"]')
+            page.click('[data-act="results:sheet"]')
+            page.wait_for_timeout(320)
+            rlog = page.evaluate("""() => ({ rows: document.querySelectorAll('.rl-row').length,
+              first: (document.querySelector('.rl-row') || {}).innerText || '', sheet: !!document.querySelector('.sheet') })""")
+            check(rlog["sheet"] and rlog["rows"] >= 1 and "오늘" in rlog["first"], "지난 결과 시트 — 오늘 기록이 첫 줄(v1.8.7)", rlog)
+            page.click('.rl-row')
             page.wait_for_timeout(300)
-            check(page.is_visible(".rs"), "오늘 결과 다시 보기")
-            page.click('[data-act="result:home"]')
-            page.wait_for_timeout(350)
+            check(page.is_visible(".rl-detail") and "점수" in page.inner_text(".sheet"), "날짜를 누르면 그날 상세(점수·XP·코인)", page.inner_text(".sheet")[:80])
+            page.evaluate("() => UI.closeSheet(true)")
+            page.wait_for_timeout(250)
 
             print("\n[Q08] 주제별·오답노트·등급·설정")
             page.evaluate("() => App.go('topics')")
@@ -1753,13 +1758,114 @@ def main():
                 page.evaluate("()=>{Session.clear();App.go('home',{replace:true})}")
             for n in (9,10,11,12):
                 page.evaluate("""n=>{
-                  Store.finishDay(UI.date.today(), n, n*160);
-                  App.go('home',{replace:true});
-                  document.querySelector('[data-act="result:today"]').click();
+                  const date = UI.date.today();
+                  Store.finishDay(date, n, n*160, { stage: 1, total: 12 });
+                  const d = Store.day(date);
+                  App.summary = { kind: 'daily', date: date, stage: 1, items: Store.dailySet(date, 0, 1),
+                    results: (d && d.results) ? d.results : [], correct: n, score: n*160, total: 12, reviewing: true };
+                  App.go('result');
                 }""", n)
                 check(page.evaluate("()=>[App.summary.total,document.querySelectorAll('.rs-stars b.on').length]")==[12,n-9],
                       f"오늘 결과 {n}/12 별 {n-9}개")
-            page.evaluate("()=>{Store.state.days={};Store.save();App.go('home',{replace:true})}")
+            page.evaluate("()=>{Store.state.days={};Store.state.dayResults={};Store.save();App.go('home',{replace:true})}")
+
+            # ── v1.8.7 지난 결과: 날짜별 누적·정렬·보존·동기화·상세 ──
+            print("\n[v1.8.7] 지난 결과 — 오늘·어제·그저께·날짜별 기록")
+            rlog = page.evaluate("""() => {
+              Store.state.days = {}; Store.state.dayResults = {};
+              const t = UI.date.today();
+              const key = (n) => UI.date.keyOf(UI.date.addDays(UI.date.parseKey(t), -n));
+              [[0, 10, 1600], [1, 12, 2000], [2, 8, 1200], [5, 9, 1400]].forEach(([n, c, s]) => {
+                Store.finishDay(key(n), c, s, { stage: n + 1, total: 12, xp: c * 40, coins: 20 });
+              });
+              const sum = Store.resultSummary();
+              return { days: sum.days, label: sum.label, dates: sum.log.map((r) => r.date),
+                       key: [0, 1, 2, 5].map(key), corrects: sum.log.map((r) => r.correct),
+                       stars: sum.log.map((r) => r.stars), stages: sum.log.map((r) => r.stage),
+                       xp: sum.log.map((r) => r.xp), coins: sum.log.map((r) => r.coins),
+                       payload: Sync.payload().results || {}, size: Object.keys(Sync.payload().results || {}).length };
+            }""")
+            check(rlog["days"] == 4 and rlog["dates"] == rlog["key"],
+                  "지난 결과 4일 · 최신 날짜가 위(오늘→어제→그저께→5일 전)", rlog)
+            check(rlog["label"] == "오늘 10/12" and rlog["corrects"] == [10, 12, 8, 9],
+                  "홈 부제 '오늘 10/12' · 날짜별 맞힌 개수", rlog)
+            check(rlog["stars"] == [1, 3, 0, 0] and rlog["stages"] == [1, 2, 3, 6],
+                  "날짜별 별점(10→1·12→3·8→0·9→0)과 그날 단계", rlog)
+            check(rlog["xp"][0] == 400 and rlog["coins"][0] == 20 and rlog["size"] == 4
+                  and rlog["payload"].get(rlog["key"][0], {}).get("correct") == 10,
+                  "날짜별 XP·코인이 남고 계정 payload.results 에도 올라감", rlog)
+
+            better = page.evaluate("""() => {
+              const t = UI.date.today();
+              Store.finishDay(t, 12, 1920, { stage: 1, total: 12, xp: 100, coins: 30 });
+              const now = Store.resultSummary().today;
+              Store.finishDay(t, 4, 640, { stage: 1, total: 12, xp: 10, coins: 5 });
+              const after = Store.resultSummary().today;
+              return { correct: now.correct, score: now.score, xp: now.xp, coins: now.coins,
+                       sameCorrect: after.correct, sameScore: after.score, xp2: after.xp };
+            }""")
+            check(better["correct"] == 12 and better["score"] == 1920 and better["xp"] == 500,
+                  "같은 날 더 잘 픈 기록이 남고 XP·코인은 합산", better)
+            check(better["sameCorrect"] == 12 and better["sameScore"] == 1920 and better["xp2"] == 510,
+                  "같은 날 더 낮은 기록으로는 맞힌 수·점수가 내려가지 않음(재풀이)", better)
+
+            keep = page.evaluate("""() => {
+              const old = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -70));
+              Store.state.dayResults[old] = { date: old, stage: 1, correct: 12, total: 12, score: 1920, xp: 1, coins: 1, stars: 3, done: true, at: 1 };
+              Store.pruneDayResults();
+              return { old: !!Store.state.dayResults[old], days: Store.resultSummary().days };
+            }""")
+            check(keep["old"] is False and keep["days"] == 4,
+                  "60일이 지난 날짜 기록은 정리(최근 60일 유지)", keep)
+
+            rules187 = (ROOT / "firestore.rules").read_text(encoding="utf-8")
+            um187 = re.search(r"match /users/\{uid\}.*?allow delete", rules187, re.S)
+            um187_txt = um187.group(0) if um187 else ""
+            check("results" in re.findall(r"'([A-Za-z_]+)'", um187_txt)
+                  and "request.resource.data.results is map" in um187_txt
+                  and "request.resource.data.results.size() <= 40" in um187_txt,
+                  "규칙 users 허용 목록에 results · map·40개 이하 검증", um187_txt[-160:])
+            kt187 = (ROOT / "app/src/main/java/com/jclab/choseongquiz/FirebaseSync.kt").read_text(encoding="utf-8")
+            check('doc["results"] = toFire(it)' in kt187, "네이티브 users 쓰기에도 results 포함")
+            mer = page.evaluate("""() => {
+              const y = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -1));
+              const before = Store.resultSummary().log.filter((r) => r.date === y)[0];
+              Store.mergeCloudDayResults({ [y]: { date: y, stage: 2, correct: 12, total: 12, score: 2100, xp: 300, coins: 40 } });
+              const after = Store.resultSummary().log.filter((r) => r.date === y)[0];
+              return { before: before && before.score, after: after && after.score, correct: after && after.correct, stars: after && after.stars };
+            }""")
+            check(mer["after"] == 2100 and mer["correct"] == 12 and mer["stars"] == 3,
+                  "계정에서 받은 날짜별 결과(mergeCloudDayResults)를 더 좋은 값으로 합침", mer)
+
+            page.evaluate("() => { UI.closeSheet(true); App.go('home', {replace:true}); }")
+            page.wait_for_timeout(300)
+            page.click('[data-act="results:sheet"]')
+            page.wait_for_timeout(320)
+            sheet187 = page.evaluate("""() => ({ rows: [].map.call(document.querySelectorAll('.rl-row'), (e) => e.innerText.replace(/\\s+/g, ' ').trim()),
+              sum: (document.querySelector('.rl-sum') || {}).innerText || '', dates: [].map.call(document.querySelectorAll('.rl-row'), (e) => e.dataset.d) })""")
+            check(len(sheet187["rows"]) == 4 and "오늘" in sheet187["rows"][0] and "어제" in sheet187["rows"][1]
+                  and "그저께" in sheet187["rows"][2],
+                  "지난 결과 시트: 오늘·어제·그저께 순서로 날짜별 결과", sheet187)
+            check("총 4일 기록" in sheet187["sum"] and "최고 12/12" in sheet187["sum"],
+                  "시트 상단에 총 기록 일수·최고 기록", sheet187["sum"])
+            page.click('.rl-row:nth-child(2)')
+            page.wait_for_timeout(300)
+            det = page.evaluate("""() => ({ txt: document.querySelector('.sheet').innerText,
+              kv: [].map.call(document.querySelectorAll('.rl-kv > div'), (e) => e.innerText.replace(/\\s+/g, ' ')),
+              stars: document.querySelectorAll('.rl-big .rl-stars b.on').length,
+              replay: !!document.querySelector('[data-act="results:replay"]'),
+              wrong: !!document.querySelector('[data-act="results:wrong"]') })""")
+            check("어제 결과" in det["txt"] and det["stars"] == 3 and len(det["kv"]) == 4,
+                  "어제 행 → 그날 상세(별 3·점수·XP·코인 4칸)", det)
+            check(det["replay"] and "그날 문제 다시 풀기" in det["txt"],
+                  "상세에서 '그날 문제 다시 풀기'(14일 이내)", det["txt"][-120:])
+            page.click('[data-act="results:replay"]')
+            page.wait_for_timeout(420)
+            rep187 = page.evaluate("""() => { const s = Session.get(); return s ? { kind: s.kind, date: s.date, n: s.items.length, scr: App.screen } : null; }""")
+            check(bool(rep187) and rep187["kind"] == "archive" and rep187["scr"] == "quiz" and rep187["n"] == 12,
+                  "그날 문제 다시 풀기 → 그 날짜 세트 12문제 시작", rep187)
+            page.evaluate("() => { Session.clear(); UI.closeSheet(true); App.state.stack = []; App.go('home', {replace:true}); }")
+            page.wait_for_timeout(260)
 
             # 12문제 중 10개부터 통과
             ps = page.evaluate("""() => {
@@ -1936,16 +2042,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.8.6", "APP_VERSION 1.8.6", pv)
-            check(pv["tag"] == "1.8.6", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.6", pv)
+            check(pv["ver"] == "1.8.7", "APP_VERSION 1.8.7", pv)
+            check(pv["tag"] == "1.8.7", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.7", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.8.6" in html and "APP_VERSION_TAG = '1.8.6'" in html,
-                      "프리페치 자산·태그 쿼리 1.8.6 — %s" % rel)
+                check("prefetch.js?v=1.8.7" in html and "APP_VERSION_TAG = '1.8.7'" in html,
+                      "프리페치 자산·태그 쿼리 1.8.7 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {

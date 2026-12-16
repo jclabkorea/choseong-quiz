@@ -86,6 +86,9 @@ var Store = (function () {
     pvpPassFree: [],
     pvpPassPaid: [],
     playsByDay: {},
+    /* v1.8.7 — 지난 결과: 날짜별 완료 기록(최근 60일 유지 · 계정 동기화).
+       { 'YYYY-MM-DD': {date, stage, correct, total, score, xp, coins, stars, done, at} } */
+    dayResults: {},
     installedTracked: false, /* v1.7.6 — 누적 설치(첫 실행) 통계(stats_daily.first_install)를 기기당 1회만 기록 */
     packNeed: 0,             /* v1.7.1 — 스테이지 10단계 진입 신호(확장 팩 프리페치) */
     runSeq: 0,               /* v1.5.0 회차 — 같은 단계·오늘의 12문제도 매번 새로 뽑는다 */
@@ -171,6 +174,7 @@ var Store = (function () {
     if (!Array.isArray(S.pvpPassFree)) S.pvpPassFree = [];
     if (!Array.isArray(S.pvpPassPaid)) S.pvpPassPaid = [];
     if (!S.playsByDay || typeof S.playsByDay !== 'object') S.playsByDay = {};
+    if (!S.dayResults || typeof S.dayResults !== 'object' || Array.isArray(S.dayResults)) S.dayResults = {};
     if (typeof S.installedTracked !== 'boolean') S.installedTracked = false;
     if (typeof S.packNeed !== 'number') S.packNeed = 0;
     if (typeof S.runSeq !== 'number') S.runSeq = 0;
@@ -770,14 +774,161 @@ var Store = (function () {
     d.i = i; d.results = results.slice();
     save();
   }
-  function finishDay(dateKey, correct, score) {
+  /** v1.8.7 — 지난 결과 한 줄. 같은 날짜를 다시 풀면 더 좋은 기록(맞힌 수 → 점수)을 남긴다. */
+  function finishDay(dateKey, correct, score, extra) {
     var d = beginDay(dateKey);
     var firstDone = !d.done;
     d.done = true; d.correct = correct; d.score = score;
     if (dateKey === UI.date.today()) bumpStreak(dateKey);
+    /* v1.8.7 — 날짜별 결과 로그. 단계·XP·코인도 함께 남겨 '지난 결과'에서 그날 판을 다시 본다. */
+    extra = extra || {};
+    S.dayResults = S.dayResults || {};
+    var prev = S.dayResults[dateKey] || null;
+    var rec = {
+      date: dateKey,
+      stage: Math.max(1, Math.floor(Number(extra.stage) || Number(d.stage) || Number(d.setLv) || 1)),
+      correct: Math.max(0, Math.floor(Number(correct) || 0)),
+      total: Math.max(1, Math.floor(Number(extra.total) || SET_SIZE)),
+      score: Math.max(0, Math.floor(Number(score) || 0)),
+      xp: Math.max(0, Math.floor(Number(extra.xp) || 0)),
+      coins: Math.max(0, Math.floor(Number(extra.coins) || 0)),
+      done: true,
+      at: Number(extra.at) || Date.now()
+    };
+    rec.stars = stageStars(rec.correct, rec.total);
+    /* 다시 풀었을 때: 이번 기록이 더 좋으면 갱신, 아니면 XP·코인만 더한다(그날 실제 획득 합계). */
+    if (prev) {
+      rec.xp = Math.max(0, Number(prev.xp) || 0) + rec.xp;
+      rec.coins = Math.max(0, Number(prev.coins) || 0) + rec.coins;
+      var better = rec.correct > prev.correct || (rec.correct === prev.correct && rec.score >= (Number(prev.score) || 0));
+      if (!better) {
+        rec.correct = Math.max(0, Number(prev.correct) || 0);
+        rec.score = Math.max(0, Number(prev.score) || 0);
+        rec.total = Math.max(1, Number(prev.total) || SET_SIZE);
+        rec.stage = Math.max(1, Number(prev.stage) || 1);
+        rec.stars = stageStars(rec.correct, rec.total);
+      }
+    }
+    S.dayResults[dateKey] = rec;
+    pruneDayResults();
     save();
     /* v1.7.2 #7777 — 오늘의 문제 첫 완주 +4P */
     if (firstDone) addPassPts(4);
+  }
+
+  /** 최근 60일만 남긴다(저장소·동기화 크기). 오래된 날짜부터 지운다. */
+  function pruneDayResults() {
+    S.dayResults = S.dayResults || {};
+    var keys = Object.keys(S.dayResults).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); }).sort();
+    var cut = UI.date.keyOf(UI.date.addDays(UI.date.parseKey(UI.date.today()), -60));
+    keys.forEach(function (k) {
+      if (k < cut) delete S.dayResults[k];
+    });
+    var keep = Object.keys(S.dayResults).sort();
+    while (keep.length > 60) { delete S.dayResults[keep.shift()]; }
+    return S.dayResults;
+  }
+
+  /** v1.8.7 — 지난 결과 목록(최신 날짜 먼저). 이 기기의 days 기록이 있으면 그쪽 맞힌 수를 쓴다. */
+  function resultLog(limit) {
+    S.dayResults = S.dayResults || {};
+    var out = [];
+    Object.keys(S.dayResults).forEach(function (k) {
+      var r = S.dayResults[k];
+      if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+      var d = S.days[k];
+      var correct = Math.max(0, Math.floor(Number(r.correct) || 0));
+      var total = Math.max(1, Math.floor(Number(r.total) || SET_SIZE));
+      var score = Math.max(0, Math.floor(Number(r.score) || 0));
+      if (d && d.done) {
+        /* 그날 다시 풀어 더 낮은 기록이 남아도 '지난 결과'에는 가장 좋은 기록을 보여 준다 */
+        correct = Math.max(correct, Math.max(0, Math.floor(Number(d.correct) || 0)));
+        score = Math.max(score, Math.floor(Number(d.score) || 0));
+      }
+      out.push({
+        date: k, stage: Math.max(1, Math.floor(Number(r.stage) || 1)),
+        correct: correct, total: total, stars: stageStars(correct, total), score: score,
+        xp: Math.max(0, Math.floor(Number(r.xp) || 0)), coins: Math.max(0, Math.floor(Number(r.coins) || 0)),
+        done: true, inProgress: !!(d && !d.done && d.results && d.results.length),
+        local: !!(d && d.results && d.results.length), at: Number(r.at) || 0
+      });
+    });
+    out.sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
+    return limit ? out.slice(0, limit) : out;
+  }
+
+  /** v1.8.7 — 홈 '지난 결과' 칸 부제: 오늘 기록 → '오늘 N/12', 없으면 어제/최근 기록, 없으면 안내 */
+  function resultSummary() {
+    var log = resultLog(30);
+    var t = UI.date.today();
+    var today = null;
+    for (var i = 0; i < log.length; i++) if (log[i].date === t) { today = log[i]; break; }
+    var latest = today || log[0] || null;
+    var days = log.length;
+    var label = today ? ('오늘 ' + today.correct + '/' + today.total) : (latest ? (UI.date.shortDate(latest.date) + ' ' + latest.correct + '/' + latest.total) : '아직 기록이 없어요');
+    return { today: today, latest: latest, days: days, label: label, log: log };
+  }
+
+  /** v1.8.7 — 계정에서 받은 날짜별 결과를 이 기기 기록과 합친다(날짜별 더 좋은 기록 우선). */
+  function mergeCloudDayResults(src) {
+    if (!src || typeof src !== 'object' || Array.isArray(src)) return { changed: 0 };
+    S.dayResults = S.dayResults || {};
+    var changed = 0;
+    Object.keys(src).forEach(function (k) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+      var c = src[k];
+      if (!c || typeof c !== 'object') return;
+      var mine = S.dayResults[k] || null;
+      var rec = {
+        date: k,
+        stage: Math.max(1, Math.floor(Number(c.stage) || 1)),
+        correct: Math.max(0, Math.floor(Number(c.correct) || 0)),
+        total: Math.max(1, Math.floor(Number(c.total) || SET_SIZE)),
+        score: Math.max(0, Math.floor(Number(c.score) || 0)),
+        xp: Math.max(0, Math.floor(Number(c.xp) || 0)),
+        coins: Math.max(0, Math.floor(Number(c.coins) || 0)),
+        done: true, at: Number(c.at) || 0
+      };
+      if (mine) {
+        var better = rec.correct > (Number(mine.correct) || 0) ||
+          (rec.correct === (Number(mine.correct) || 0) && rec.score > (Number(mine.score) || 0));
+        if (!better) {
+          rec.correct = Math.max(0, Number(mine.correct) || 0);
+          rec.score = Math.max(0, Number(mine.score) || 0);
+          rec.total = Math.max(1, Number(mine.total) || SET_SIZE);
+          rec.stage = Math.max(1, Number(mine.stage) || 1);
+        }
+        rec.xp = Math.max(Number(mine.xp) || 0, rec.xp);
+        rec.coins = Math.max(Number(mine.coins) || 0, rec.coins);
+        rec.at = Math.max(Number(mine.at) || 0, rec.at);
+      }
+      rec.stars = stageStars(rec.correct, rec.total);
+      var before = mine ? JSON.stringify(mine) : '';
+      if (before !== JSON.stringify(rec)) { S.dayResults[k] = rec; changed += 1; }
+    });
+    pruneDayResults();
+    if (changed) save();
+    return { changed: changed };
+  }
+
+  /** v1.8.7 — 계정에 올릴 날짜별 결과(최근 40일 · Firestore 필드 이름 규칙에 맞는 키만) */
+  function dayResultsState() {
+    pruneDayResults();
+    var out = {};
+    Object.keys(S.dayResults).sort().slice(-40).forEach(function (k) {
+      var r = S.dayResults[k]; if (!r) return;
+      out[k] = {
+        date: k, stage: Math.max(1, Math.floor(Number(r.stage) || 1)),
+        correct: Math.max(0, Math.floor(Number(r.correct) || 0)),
+        total: Math.max(1, Math.floor(Number(r.total) || SET_SIZE)),
+        score: Math.max(0, Math.floor(Number(r.score) || 0)),
+        xp: Math.max(0, Math.floor(Number(r.xp) || 0)),
+        coins: Math.max(0, Math.floor(Number(r.coins) || 0)),
+        stars: Math.max(0, Math.min(3, Math.floor(Number(r.stars) || 0))),
+        done: true, at: Number(r.at) || 0
+      };
+    });
+    return out;
   }
   function bumpStreak(dateKey) {
     if (S.streak.last === dateKey) return;
@@ -2867,6 +3018,8 @@ var Store = (function () {
     identity: identity, setIdentity: setIdentity, setGuest: setGuest, pvpRecord: pvpRecord, applyPvpResult: applyPvpResult,
     histOf: histOf, noteAnswer: noteAnswer,
     day: day, beginDay: beginDay, saveDayProgress: saveDayProgress, finishDay: finishDay,
+    resultLog: resultLog, resultSummary: resultSummary, mergeCloudDayResults: mergeCloudDayResults,
+    dayResultsState: dayResultsState, pruneDayResults: pruneDayResults,
     streak: streakLive, streakRaw: function () { return S.streak; }, attendance: attendance,
     recordAnswer: recordAnswer, accuracy: accuracy, catStats: catStats,
     hasWrong: hasWrong, addWrong: addWrong, removeWrong: removeWrong, wrongList: wrongList, clearWrong: clearWrong,

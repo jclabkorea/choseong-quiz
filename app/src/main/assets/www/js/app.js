@@ -467,6 +467,7 @@ var App = (function () {
     var ok = !!(s.lastGrade && s.lastGrade.ok);
     var res = s.results.slice();
     var bonusCoins = ok ? (s.coinsGain || 0) : 0;
+    var bonusXp = ok ? (s.xpGain || 0) : 0;
     Session.clear();
     state.stack = [];
     if (ok) Sound.correct(); else Sound.wrong();
@@ -479,18 +480,19 @@ var App = (function () {
       sum.score = (sum.score || 0) + Store.SCORE_PER;
     }
     if (bonusCoins > 0) sum.coins = (sum.coins || 0) + bonusCoins;
+    if (bonusXp > 0) sum.xp = (sum.xp || 0) + bonusXp;
     var total0 = sum.total || 12;
     var baseResults = (sum.results || []).slice(0, total0);
     if (sum.kind === 'daily') {
       Store.saveDayProgress(sum.date, total0, baseResults);
-      Store.finishDay(sum.date, sum.correct, sum.score || 0);
+      Store.finishDay(sum.date, sum.correct, sum.score || 0, { stage: sum.stage, total: total0, xp: bonusXp, coins: bonusCoins });
       if (Store.finishDailyStage) Store.finishDailyStage(sum.stage, sum.correct);
     } else if (sum.kind === 'stage') {
       Store.finishStage(sum.cat, sum.stage, sum.correct, sum.correct);
     } else if (sum.kind === 'again') {
       if (sum.srcKind === 'daily' && sum.srcDate) {
         Store.saveDayProgress(sum.srcDate, total0, baseResults);
-        Store.finishDay(sum.srcDate, sum.correct, sum.score || 0);
+        Store.finishDay(sum.srcDate, sum.correct, sum.score || 0, { stage: sum.stage, total: total0, xp: bonusXp, coins: bonusCoins });
         if (Store.finishDailyStage) Store.finishDailyStage(sum.stage, sum.correct);
       } else if (sum.srcKind === 'stage') {
         Store.finishStage(sum.cat, sum.stage, sum.correct, sum.correct);
@@ -1542,6 +1544,25 @@ var App = (function () {
         break;
       }
       case 'result:today': openResultFor(UI.date.today()); break;
+      /* v1.8.7 — 지난 결과: 날짜별 결과 목록 → 그날 상세 → 오답·다시 풀기 */
+      case 'results:sheet': UI.sheet(Screens.resultsSheet()); break;
+      case 'results:day': UI.sheet(Screens.resultDetailSheet(d.d)); break;
+      case 'results:wrong': {
+        var rw = Store.day(d.d);
+        var wids = rw && rw.results ? rw.results.filter(function (x) { return !x.ok; }).map(function (x) { return x.id; }) : [];
+        if (!wids.length) { UI.toast('그날 틀린 문제 기록이 없어요'); break; }
+        UI.closeSheet(true);
+        startWrong(wids);
+        break;
+      }
+      case 'results:replay': {
+        var rdate = d.d;
+        var rback = UI.date.daysBetween(rdate, UI.date.today());
+        if (rback < 1 || rback > 14) { UI.toast('14일 전까지 다시 풀 수 있어요'); break; }
+        UI.closeSheet(true);
+        startArchive(rdate);
+        break;
+      }
 
       /* 단어 도감 */
       case 'wb:filter': state.wordFilter = d.cat; state.openWord = null; render(); break;
@@ -1969,6 +1990,10 @@ var App = (function () {
             });
             Store.state.charStats[id] = m;
           });
+        }
+        /* v1.8.7 — 날짜별 지난 결과(점수·XP·코인)를 계정 값과 합친다 */
+        if (o.results && typeof o.results === 'object' && Store.mergeCloudDayResults) {
+          Store.mergeCloudDayResults(o.results);
         }
         /* v1.8.5 — 오늘의 캐릭터 조각: 같은 날짜면 소진·광고 진행도·갱신 횟수를 합치고,
            새 기기(빈 날짜)면 클라우드의 오늘 상태를 그대로 이어받는다. */

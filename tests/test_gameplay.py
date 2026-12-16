@@ -202,6 +202,18 @@ def main():
                 stg = page.evaluate("() => ({ lvl: Store.dailyStageLevel(), cleared: Store.dailyStageCleared() })")
                 check(stg["lvl"] == 2 and stg["cleared"] == 1,
                       "[%d] 레벨별 게임 1레벨 클리어 → 2레벨 진행(#6908)" % w, stg)
+                # v1.8.7 — 판을 끝내면 그날 결과가 '지난 결과'에 단계·맞힌 개수·별점·XP·코인으로 남는다
+                rl = page.evaluate("""() => {
+                  const log = Store.resultLog(5);
+                  const t = UI.date.today();
+                  const today = log.filter((r) => r.date === t)[0] || null;
+                  return { n: log.length, today: today, label: Store.resultSummary().label };
+                }""")
+                check(rl["n"] >= 1 and rl["today"] and rl["today"]["correct"] == 12 and rl["today"]["stage"] == 1,
+                      "[%d] 판 완료 → 지난 결과에 오늘 12/12 · 1단계 기록(v1.8.7)" % w, rl)
+                check(rl["today"] and rl["today"]["stars"] == 3 and rl["today"]["xp"] > 0 and rl["today"]["coins"] > 0,
+                      "[%d] 지난 결과 줄에 별 3 · XP · 코인(v1.8.7)" % w, rl)
+                check("12/12" in rl["label"], "[%d] 홈 지난 결과 부제 '오늘 12/12'(v1.8.7)" % w, rl["label"])
                 page.evaluate("() => App.go('home', {replace:true})")
                 page.wait_for_timeout(260)
                 mapq = page.evaluate("""() => {

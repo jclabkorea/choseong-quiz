@@ -309,6 +309,8 @@ object FirebaseSync {
         data.optJSONObject("dailyStageBest")?.let { if (it.length() > 0) doc["dailyStageBest"] = toFire(it) }
         /* v1.8.5 — 오늘의 캐릭터 조각 상태(소진·광고 진행도). 규칙 hasOnly 목록에도 shopOffer 를 둔다. */
         data.optJSONObject("shopOffer")?.let { if (it.length() > 0) doc["shopOffer"] = toFire(it) }
+        /* v1.8.7 — 날짜별 지난 결과(최근 40일). 규칙 hasOnly 목록에도 results 를 둔다. */
+        data.optJSONObject("results")?.let { if (it.length() > 0) doc["results"] = toFire(it) }
         /* v1.6.4 #7040-1 — 편지 읽음·수령·삭제를 계정(users/{uid}.letters)에 남긴다.
            전에는 이 값을 아예 보내지 않아 기기마다 선물을 다시 받을 수 있었다. */
         data.optJSONObject("letters")?.let { if (it.length() > 0) doc["letters"] = letterMap(it) }

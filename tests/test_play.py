@@ -352,8 +352,8 @@ def check_home_chest_state(page):
         check(bool(m) and not m["overlaps"], "[%d] 퀵메뉴–상자·노멀 배지 겹침 0(#6858)" % w, m and m["overlaps"])
         check(bool(m) and m["resGap"] is not None and m["resGap"] >= 6,
               "[%d] 게임 시작–3칸 줄 간격 %spx(#6886)" % (w, m and m["resGap"]), m)
-        check(bool(m) and m["wideBar"] == 0 and not m["passTile"] and "오늘 결과" in m["resLbl"],
-              "[%d] 긴 '오늘 결과 보기' 줄·1:1 대결 패스 칸 삭제, 3칸 첫 칸이 '오늘 결과'(#7086)" % w, m)
+        check(bool(m) and m["wideBar"] == 0 and not m["passTile"] and "지난 결과" in m["resLbl"],
+              "[%d] 긴 '오늘 결과 보기' 줄·1:1 대결 패스 칸 삭제, 3칸 첫 칸이 '지난 결과'(#7086·v1.8.7)" % w, m)
         check(bool(m) and m["tiles"] == 0 and m["bottomPad"] is not None and m["bottomPad"] >= 28,
               "[%d] 아래 3칸 타일 없음 · 맨 아래 여백 %spx(#7086·#8433)" % (w, m and m["bottomPad"]), m)
         check(bool(m) and m["counterH"] is not None and m["counterH"] <= 20,
@@ -963,10 +963,15 @@ def main():
                 # 홈에서 오늘 결과 다시 보기
                 page.evaluate("() => App.go('home', {replace:true})")
                 page.wait_for_timeout(260)
-                if page.is_visible('[data-act="result:today"]'):
-                    page.click('[data-act="result:today"]')
-                    page.wait_for_timeout(360)
-                    review(page, "result-today", "[%d] 오늘 결과 다시 보기" % w)
+                if page.is_visible('[data-act="results:sheet"]'):
+                    page.click('[data-act="results:sheet"]')
+                    page.wait_for_timeout(280)
+                    if page.is_visible('.rl-row'):
+                        page.click('.rl-row')
+                        page.wait_for_timeout(280)
+                        review(page, "results-detail", "[%d] 지난 결과 상세" % w)
+                    page.evaluate("() => UI.closeSheet(true)")
+                    page.wait_for_timeout(300)
                 page.evaluate("() => App.go('home', {replace:true})")
                 page.wait_for_timeout(280)
 

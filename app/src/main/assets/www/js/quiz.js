@@ -326,7 +326,7 @@ var Session = (function () {
     if (!s) return null;
     var correct = correctCount(), sc = score();
     if (s.kind === 'daily') {
-      Store.finishDay(s.date, correct, sc);
+      Store.finishDay(s.date, correct, sc, { stage: s.stage, total: s.items.length, xp: s.xpGain || 0, coins: s.coinsGain || 0 });
       /* v1.6.2 #6908 — 통과 기준(STAGE_PASS) 이상이면 그 단계 클리어 → 다음 단계 해금 */
       if (Store.finishDailyStage) Store.finishDailyStage(s.stage, correct);
     }
@@ -338,7 +338,7 @@ var Session = (function () {
     if (s.kind === 'again' && s.src) {
       if (s.src.kind === 'daily' && s.src.date) {
         Store.saveDayProgress(s.src.date, s.items.length, s.results);
-        Store.finishDay(s.src.date, correct, sc);
+        Store.finishDay(s.src.date, correct, sc, { stage: s.src.stage, total: s.items.length, xp: s.xpGain || 0, coins: s.coinsGain || 0 });
         if (Store.finishDailyStage) Store.finishDailyStage(s.src.stage, correct);
       }
       if (s.src.kind === 'stage') Store.finishStage(s.src.cat, s.src.stage, correct, correct);
