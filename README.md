@@ -1,16 +1,19 @@
-# 초성상식 (Choseong Quiz) v1.8.9
+# 초성상식 (Choseong Quiz) v1.8.10
 
 초성 퀴즈와 4지선다로 매일 12문제를 푸는 상식 게임입니다.
 **웹 게임 한 벌**이 `app/src/main/assets/www` 안에 들어 있고, 안드로이드 앱은 그 웹 게임을
 WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저에서 바로 돌고 ②APK 안에서도 그대로 돕니다.
 
 > **작업 인수인계 · 프로젝트 가이드**: [`doc/HANDOFF.md`](doc/HANDOFF.md) — 폴더 구조·웹/네이티브·버전 규칙·7종 테스트 실행법·매 수정 시 동시 갱신 3대 문서(`doc/choseong-quiz-doc.html`, 어드민 기획·개발 히스토리)·미결 외부 작업.
-> **기획서·화면설계서(v1.8.9)**: [`doc/choseong-quiz-doc.html`](doc/choseong-quiz-doc.html) · https://jclabkorea.github.io/choseong-quiz/doc/choseong-quiz-doc.html
+> **기획서·화면설계서(v1.8.10)**: [`doc/choseong-quiz-doc.html`](doc/choseong-quiz-doc.html) · https://jclabkorea.github.io/choseong-quiz/doc/choseong-quiz-doc.html
 
-- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 스토어 버전 **1.0.0 (versionCode 1)** · 화면 표기 **v1.8.9**
+- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 스토어 버전 **1.0.0 (versionCode 1)** · 화면 표기 **v1.8.10**
 - 문제은행: **1,700문항** (초성형 1,283 · 4지선다 417) — 1~10레벨 × **주제 12종**(기존 5주제 20문항/레벨 + 신규 7주제 10문항/레벨), **오프라인에서도 그대로 동작** + 확장 팩 **240문항**(Lv.11~12 · 12주제 × 10문항 × 2레벨) 백그라운드 프리페치
 - **절대 마르지 않는 무한 출제**: 신규 문항 → 유형 자동 교차 변형(초성 ↔ 4지선다), 스테이지는 1, 2, 3, … 끝없이
 - Firebase: Analytics · Crashlytics · Cloud Messaging(FCM) · Firestore(원격 설정/퀴즈/오류 제보/통계)
+- **v1.8.10 작업 원칙 보강 · 문서 버전 동기 검사 · 앱 기본 설정 정정 (앱 수정 — APK 재빌드)**<br>
+  `- 클로드코드 -`<br>
+  `doc/HANDOFF.md` 4-1에 ① 작업 시작 전·도중에 HANDOFF 작업 원칙을 읽는다 ② 수정할 때마다 README에 버전 항목을 추가하고 첫 줄에 작성한 AI를 표기한다를 넣었다. `tests/test_data.py`에 `APP_VERSION`·`APP_VERSION_TAG`·`?v=` 쿼리·개발 히스토리·README·기획서 버전이 서로 같은지 보는 검사를 추가했다. 앱 기본 설정(`FirebaseSync.kt`)의 전면 광고 기본값을 어드민·웹과 같게 `false`·간격 0으로 맞췄다(네이티브 — Firebase 배포). 기획서 · 어드민 기획 08절 · 개발 히스토리 동시 갱신.
 - **v1.8.9 모든 AI 공통 작업 원칙 추가 (문서만, APK 재빌드 없음)** — `doc/HANDOFF.md` 4-1에 ① 시작 전 깃 최신화·3종 문서 파악 ② 앱(네이티브) 소스를 고치면 Firebase App Distribution에도 올린다 ③ 개발 히스토리 `changes[]` 첫 줄에 작성한 AI 표기(클로드코드는 `- 클로드코드 -`) ④ 단정 전에 직접 확인하고 확인한 것과 못 한 것을 구분해 보고를 적었다. 게임 코드는 바뀌지 않았다. 기획서 · 어드민 기획 08절 · 개발 히스토리 동시 갱신.
 - **v1.8.8 별점별 보물상자 등급 차등 지급 (웹, APK 재빌드 없음)**<br>
   `- 코덱스 -`<br>

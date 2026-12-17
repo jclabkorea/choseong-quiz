@@ -33,6 +33,30 @@ def check(cond, label, detail=""):
     print(("  ✓ " if cond else "  ✗ ") + label + (("  [" + str(detail) + "]") if (detail and not cond) else ""))
 
 
+def check_version_sync():
+    """문서·코드의 표기 버전이 모두 같은지 (다른 AI가 일부를 빠뜨리면 실패)."""
+    import re
+    rd = lambda rel: (ROOT / rel).read_text(encoding="utf-8")
+    ver = re.search(r"APP_VERSION = '([\d.]+)'", rd("app/src/main/assets/www/js/screens.js")).group(1)
+    check(bool(ver), "버전 동기: APP_VERSION = " + ver)
+    for rel in ("index.html", "app/src/main/assets/www/index.html"):
+        h = rd(rel)
+        tag = re.search(r"APP_VERSION_TAG = '([\d.]+)'", h).group(1)
+        qs = set(re.findall(r"\.(?:js|css)\?v=([\d.]+)", h))
+        check(tag == ver and qs == {ver}, "버전 동기: %s 태그·?v= 쿼리 = %s" % (rel, ver), (tag, qs))
+    ah = rd("admin/index.html")
+    check(set(re.findall(r"\.(?:js|css)\?v=([\d.]+)", ah)) == {ver}, "버전 동기: admin/index.html 쿼리 = " + ver)
+    check("docs-data.js?v=" + ver in rd("admin/admin.js"), "버전 동기: admin.js docs-data 쿼리 = " + ver)
+    top = re.search(r'"dev":\s*\{.*?"items":\s*\[\s*\{\s*"version":\s*"v([\d.]+)"', rd("admin/js/docs-data.js"), re.S).group(1)
+    check(top == ver, "버전 동기: 개발 히스토리 최신 항목 = v" + ver, top)
+    rm = rd("README.md")
+    check(rm.startswith("# 초성상식 (Choseong Quiz) v" + ver + "\n"), "버전 동기: README 제목 = v" + ver)
+    check(("**v" + ver + " ") in rm, "버전 동기: README에 v%s 항목 있음" % ver)
+    dh = rd("doc/choseong-quiz-doc.html")
+    check(("<span>Version <b>%s</b></span>" % ver) in dh and ("<tr><td>v%s</td>" % ver) in dh, "버전 동기: 기획서 버전·변경 이력 = v" + ver)
+    check(dh == rd("doc/index.html"), "버전 동기: doc/index.html = 기획서 사본")
+
+
 def main():
     bank = json.loads(BANK.read_text(encoding="utf-8"))
     with sync_playwright() as pw:
@@ -189,6 +213,8 @@ def main():
         check(not rbp["ok"], "검증기 음성 테스트 — 팩 문항을 빼면 오류", rbp["errors"][:2])
 
         b.close()
+
+    check_version_sync()
 
     ok = sum(1 for c in checks if c)
     print("\n결과: %d/%d 통과" % (ok, len(checks)))

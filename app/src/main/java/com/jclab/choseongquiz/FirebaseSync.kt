@@ -53,7 +53,7 @@ object FirebaseSync {
     private fun defaultConfig(): JSONObject = JSONObject(
         """
         {
-          "ads": { "banner": true, "interstitial": true, "rewarded": true, "interstitialInterval": 2,
+          "ads": { "banner": true, "interstitial": false, "rewarded": true, "interstitialInterval": 0,
                    "bannerUnitId": "", "interstitialUnitId": "", "rewardedUnitId": "" },
           "hints": { "dailyRewardCount": 5, "rewardPerAd": 1 },
           "notice": { "on": false, "title": "", "body": "", "version": "" },
