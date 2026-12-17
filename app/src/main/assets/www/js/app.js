@@ -1652,16 +1652,16 @@ var App = (function () {
       /* v1.7.3 #7851 — 통과 못한 판: 광고 보고 1문제 더 풀기(판당 1회) */
       case 'result:extraad': {
         var sex = state.summary;
-        if (!sex || sex.reviewing || sex.extraUsed || !(sex.correct < Store.STAGE_PASS) || (sex.total || 12) < 12) break;
+        if (!Store.canExtraQuestion(sex)) break;
         rewardedAd('extra_q', 'result', 'extra_question', function () {
-          if (!state.summary || state.summary !== sex || sex.extraUsed) return;
+          if (!state.summary || state.summary !== sex || !Store.canExtraQuestion(sex)) return;
           var ex = Store.extraQuestion(sex);
           if (!ex) { UI.toast('문제를 불러오지 못했어요'); return; }
           sex.extraUsed = true;
           Session.start({ kind: 'bonus', items: [ex], freeHint: 0, title: sex.title || '보너스 문제' });
           state.stack = [];
           go('quiz', { replace: true });
-          UI.toast('마지막 한 문제! 맞히면 통과예요');
+          UI.toast('한 문제만 더 맞히면 정답 10개, 별 1개로 통과예요!');
         });
         break;
       }

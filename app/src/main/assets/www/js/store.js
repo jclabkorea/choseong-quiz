@@ -1326,6 +1326,12 @@ var Store = (function () {
     save();
   }
   /** v1.7.3 — 통과 못한 판에 1문제 더 풀기: 같은 단계·같은 종류의 새 문항 하나 */
+  function canExtraQuestion(sum) {
+    if (!sum || sum.reviewing || sum.extraUsed || sum.total !== SET_SIZE) return false;
+    var kind = sum.kind === 'again' ? sum.srcKind : sum.kind;
+    return (kind === 'daily' || kind === 'stage') && sum.correct === STAGE_PASS - 1;
+  }
+
   function extraQuestion(sum) {
     if (!sum) return null;
     var used = {};
@@ -3041,7 +3047,7 @@ var Store = (function () {
     setSetting: setSetting, bumpPlay: bumpPlay, resetData: resetData,
     addCoins: addCoins, coins: coins, addItem: addItem, itemCount: itemCount, useItem: useItem,
     attendanceState: attendanceState, claimAttendance: claimAttendance, attendanceAdUsed: attendanceAdUsed,
-    shopAdState: shopAdState, shopAdReward: shopAdReward, undoAnswer: undoAnswer, extraQuestion: extraQuestion,
+    shopAdState: shopAdState, shopAdReward: shopAdReward, undoAnswer: undoAnswer, extraQuestion: extraQuestion, canExtraQuestion: canExtraQuestion,
     adDailyState: adDailyState, adDailyUse: adDailyUse, AD_DAILY_MAX: AD_DAILY_MAX,
     adSkipState: adSkipState, adSkipUse: adSkipUse, adSkipResetDebug: adSkipResetDebug, AD_SKIP_MAX: AD_SKIP_MAX, AD_SKIP_COOLDOWN_MS: AD_SKIP_COOLDOWN_MS,
     chestState: chestState, claimChest: claimChest,
