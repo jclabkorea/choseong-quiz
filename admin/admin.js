@@ -26,7 +26,7 @@ import {
   query, orderBy, limit, serverTimestamp, Timestamp, writeBatch, onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
 /* v1.7.6 — 기획·히스토리 문서 데이터 (이 파일만 고치면 3개 메뉴 화면이 바뀐다) */
-import { DOCS_DATA } from "./js/docs-data.js?v=1.9.6";
+import { DOCS_DATA } from "./js/docs-data.js?v=1.9.7";
 
 /* ---------- 설정 ---------- */
 const firebaseConfig = {

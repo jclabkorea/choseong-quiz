@@ -487,6 +487,21 @@ var App = (function () {
     }
     if (bonusCoins > 0) sum.coins = (sum.coins || 0) + bonusCoins;
     if (bonusXp > 0) sum.xp = (sum.xp || 0) + bonusXp;
+    if (ok) {
+      // 기본 판의 전적과 XP는 이미 저장됐다. 추가 정답의 차이만 반영한다.
+      var kind = sum.srcKind || sum.kind;
+      var delta = { correct: 1, coins: bonusCoins, bestScore: sum.score };
+      if (kind === 'daily') {
+        delta.stageCorrect = 1;
+        delta.stageClears = 1;
+      } else if (kind === 'stage') delta.catCorrect = 1;
+      Store.bumpCharStats(delta, sum.statMascot);
+      var lv = Store.levelInfo();
+      sum.xpAfter = { level: lv.level, cur: lv.cur, need: lv.need, pct: lv.pct };
+      if (sum.xpBefore && lv.level > sum.xpBefore.level) {
+        sum.levelUp = { from: sum.xpBefore.level, to: lv.level };
+      }
+    }
     var total0 = sum.total || 12;
     var baseResults = (sum.results || []).slice(0, total0);
     if (sum.kind === 'daily') {

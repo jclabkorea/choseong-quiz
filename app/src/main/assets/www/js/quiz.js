@@ -376,7 +376,7 @@ var Session = (function () {
       chest: (drop && drop.ok) ? { i: drop.i, tier: drop.tier.name, key: drop.tier.key } : null,
       chestFull: !!(drop && !drop.ok && drop.reason === 'full'),
       booster: s.booster ? (s.booster.time ? 'time' : (s.booster.hint ? 'hint' : '')) : '',
-      chestStars: chestStars,
+      statMascot: Store.mascotId(), chestStars: chestStars,
       xp: s.xpGain || 0, coins: s.coinsGain || 0,
       xpBefore: { level: before.level, cur: before.cur, need: before.need, pct: before.pct },
       xpAfter: { level: after.level, cur: after.cur, need: after.need, pct: after.pct },
