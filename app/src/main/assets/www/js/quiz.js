@@ -369,7 +369,7 @@ var Session = (function () {
     var after = Store.levelInfo();
     var before = Store.levelInfoFor ? Store.levelInfoFor(Math.max(0, (Store.state.xp || 0) - (s.xpGain || 0))) : after;
     var summary = {
-      kind: s.kind, date: s.date, cat: s.cat, stage: s.stage,
+      kind: s.kind, date: s.src ? s.src.date : s.date, cat: s.src ? s.src.cat : s.cat, stage: s.src ? s.src.stage : s.stage,
       items: s.items, results: s.results.slice(), correct: correct, score: sc,
       total: s.items.length, title: s.title,
       srcKind: s.src ? s.src.kind : null, srcDate: s.src ? s.src.date : null,
