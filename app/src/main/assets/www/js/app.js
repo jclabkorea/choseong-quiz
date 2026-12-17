@@ -471,13 +471,19 @@ var App = (function () {
     Session.clear();
     state.stack = [];
     if (ok) Sound.correct(); else Sound.wrong();
-    if (!sum) { go('home', { replace: true }); return; }
+    if (!sum || sum.extraResult !== undefined) { go('home', { replace: true }); return; }
     sum.extraUsed = true;
     sum.extraResult = ok;
     sum.results = (sum.results || []).concat(res);
     if (ok) {
       sum.correct = Math.min(sum.total || 12, (sum.correct || 0) + 1);
       sum.score = (sum.score || 0) + Store.SCORE_PER;
+      sum.chestStars = Store.stageStars(sum.correct, sum.total);
+      if (sum.chestStars && !sum.chest && !sum.chestFull) {
+        var drop = Store.rewardPlay(sum.kind, 0, sum.chestStars);
+        sum.chestFull = drop.reason === 'full';
+        if (drop.ok) sum.chest = { i: drop.i, tier: drop.tier.name, key: drop.tier.key };
+      }
     }
     if (bonusCoins > 0) sum.coins = (sum.coins || 0) + bonusCoins;
     if (bonusXp > 0) sum.xp = (sum.xp || 0) + bonusXp;
