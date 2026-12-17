@@ -83,6 +83,7 @@ choseong-quiz/
   - 대화·작업에서 **`v1.8.7`** 처럼 부르는 번호 = 웹 배포 작업 번호(또는 관리자 문서 버전).
   - 플레이 스토어에 올리는 앱 버전 = **`1.0.0 (versionCode 1)`** 고정(첫 출시). 출시 후에는 스토어 출시 후 첫 웹 수정을 `1.0.1`, 네이티브 변경 APK를 `1.1.3 (versionCode 2)`처럼 versionCode +1. (자세한 표는 `docs-data.js`의 `releases`/릴리즈 히스토리와 기획서 11장)
 - **배포**: `git add` → `git commit` → `git push origin main` → GitHub Pages 자동 반영. 라이브 확인은 `https://jclabkorea.github.io/choseong-quiz/`에서 `window.APP_VERSION === 'x.y.z'` · HTTP 200 · 콘솔 오류 0.
+- **앱(네이티브) 소스를 고치면 릴리스 APK를 빌드해 Firebase App Distribution에도 반드시 올린다**(테스터 `jclabkorea@gmail.com`). 웹만 고쳤을 때는 올리지 않는다.
 - **APK 빌드(네이티브 변경 시만)**: `./gradlew :app:assembleRelease`(서명 키 `keystore.properties`·`keystores/` — 커밋 금지, `.gitignore`). Actions의 미서명 릴리스는 기존 키로 서명하고 인증서를 확인한 뒤 Firebase App Distribution에 별도 배포. Play Console 등록은 아래 5번 외부 작업 완료 후.
 
 ## 3. 7종 테스트 실행법
@@ -125,6 +126,15 @@ python3 tests/test_native_bridge.py # AndroidBridge 계약(광고·알림·공�
   - 새 버전 항목(`version`, `date`, `kind`, `title`, `short`, `changes[]`)을 추가하고 `dev.intro`의 범위(v1.0.0 ~ vX)를 갱신. `README.md` 맨 위 요약도 함께.
 - [ ] 그리고 항상: `APP_VERSION` · `APP_VERSION_TAG` · `?v=` 쿼리 · `admin` 자산 쿼리 · 7종 테스트 갱신 → 전부 통과 → `origin/main` 푸시 → 라이브 검증.
 - [ ] 임시 파일(`tmp_*`, 스크래치 스크립트, downloads)을 저장소에 커밋하지 않는다 — `git status` 확인, 필요하면 `.gitignore`에 추가.
+
+## 4-1. ★ 모든 AI 공통 작업 원칙 (코덱스 · 피클 · 클로드코드)
+
+박종철 님 지시: 세 AI가 같은 저장소를 번갈아 고치므로 아래를 함께 지킨다.
+
+1. **시작 전에 깃을 최신화한다.** `git pull` 뒤 최근 커밋, 기획서, 어드민 기획, 개발 히스토리를 읽고 무엇이 바뀌었는지 파악한 다음에 요청을 수정한다.
+2. **앱(네이티브) 소스가 수정되면 Firebase App Distribution에도 올려야 한다.** 릴리스 APK를 빌드해 올리고 테스터에게 배포한다(앱 버전은 개발 단계에서 `1.0.0 (1)` 유지). 웹만 고친 경우에는 올리지 않는다.
+3. **개발 히스토리를 남길 때 `changes[]`의 첫 줄은 작성한 AI를 표시한다.** 클로드코드가 남기는 항목은 첫 줄을 `- 클로드코드 -`로 시작한다.
+4. **말하기 전에 확인한다.** 가능 여부를 단정(“못 한다”·“모른다”·“사용자가 하셔야 한다”)하기 전에 가진 도구로 직접 확인한다. 확인한 사실과 확인하지 못한 것을 구분해서 보고하고, 중요한 내용은 여러 번 교차 확인한 뒤 말한다.
 
 ## 5. 현재 미결 외부 작업 (2026-12-17 기준)
 
