@@ -68,6 +68,7 @@ var Session = (function () {
     var limBase = lim.base ? (lim.base + bstTime) : 0;
     s = {
       kind: opts.kind,
+      isReview: opts.kind === 'wrong' || (opts.kind === 'again' && !!opts.src && opts.src.kind === 'wrong'),
       date: opts.date || null,
       cat: opts.cat || null,
       stage: opts.stage || null,
@@ -246,21 +247,27 @@ var Session = (function () {
       /* 장착 캐릭터 능력치 — 점수·XP·코인 보너스 */
       var mb = Store.mascotBonus ? Store.mascotBonus() : { score: 0, coins: 0 };
       gain = Math.round(Store.xpForAnswer(it, run) * (1 + (mb.score || 0) + (mb.xp || 0)));
-      var xp = Store.addXp(gain);
-      s.lastGrade.xp = gain;
-      s.xpGain = (s.xpGain || 0) + gain;
       var coinGain = Math.round(2 * (1 + (mb.coins || 0)));
-      if (coinGain > 0) Store.addCoins(coinGain);
-      s.coinsGain = (s.coinsGain || 0) + coinGain;
-      s.lastGrade.coins = coinGain;
-      if (xp.up) s.lastGrade.levelUp = { from: xp.from, to: xp.to };
+      if (s.isReview) {
+        // 복습은 완료 시 한 판 합계에 한 번만 비율을 적용한다.
+        s.reviewXp = (s.reviewXp || 0) + gain;
+        s.reviewCoins = (s.reviewCoins || 0) + coinGain;
+      } else {
+        var xp = Store.addXp(gain);
+        s.lastGrade.xp = gain;
+        s.xpGain = (s.xpGain || 0) + gain;
+        if (coinGain > 0) Store.addCoins(coinGain);
+        s.coinsGain = (s.coinsGain || 0) + coinGain;
+        s.lastGrade.coins = coinGain;
+        if (xp.up) s.lastGrade.levelUp = { from: xp.from, to: xp.to };
+      }
     }
     s.lastGrade.combo = run;
 
-    Store.recordAnswer(it, ok, how || 'submit');
+    Store.recordAnswer(it, ok, how || 'submit', s.isReview);
 
     if (!ok) Store.addWrong(it, s.kind === 'daily' || s.kind === 'archive' ? s.date : null);
-    else if (s.kind === 'wrong') Store.removeWrong(it.id);
+    else if (s.isReview) Store.removeWrong(it.id);
 
     if (s.kind === 'daily') Store.saveDayProgress(s.date, s.i, s.results);
 
@@ -324,7 +331,15 @@ var Session = (function () {
   /* 세트 종료 처리: 저장소에 기록 */
   function finish() {
     if (!s) return null;
+    if (s.finished) return s.finished;
     var correct = correctCount(), sc = score();
+    if (s.isReview && correct >= Store.STAGE_PASS) {
+      s.xpGain = Store.reviewAmount(s.reviewXp);
+      s.coinsGain = Store.reviewAmount(s.reviewCoins);
+      Store.addXp(s.xpGain);
+      Store.addCoins(s.coinsGain);
+      Store.addPassPts(Store.reviewAmount(correct));
+    }
     if (s.kind === 'daily') {
       Store.finishDay(s.date, correct, sc, { stage: s.stage, total: s.items.length, xp: s.xpGain || 0, coins: s.coinsGain || 0 });
       /* v1.6.2 #6908 — 통과 기준(STAGE_PASS) 이상이면 그 단계 클리어 → 다음 단계 해금 */
@@ -361,8 +376,9 @@ var Session = (function () {
       }
       Store.bumpCharStats(rec);
     }
-    var chestStars = s.items.length === 12 ? Store.stageStars(correct, s.items.length) : null;
-    var drop = Store.rewardPlay ? Store.rewardPlay(s.kind, 0, chestStars) : { ok: false };
+    var chestStars = s.isReview || s.items.length === Store.SET_SIZE
+      ? Store.stageStars(correct, Store.SET_SIZE) : null;
+    var drop = Store.rewardPlay ? Store.rewardPlay(s.isReview ? 'wrong' : s.kind, 0, chestStars) : { ok: false };
     /* v1.5.1 — Lv.10 을 다 풀었거나 Lv.11+ 로 올라가면 다음 확장 팩을 미리 받아 둔다
        v1.7.1 — 240문항(12주제 × 10 × 2레벨) · 스테이지 10단계 진입/클리어에도 받는다 */
     if (window.Prefetch) setTimeout(function () { Prefetch.maybe(function () { App.render(); }); }, 400);
@@ -376,7 +392,7 @@ var Session = (function () {
       chest: (drop && drop.ok) ? { i: drop.i, tier: drop.tier.name, key: drop.tier.key } : null,
       chestFull: !!(drop && !drop.ok && drop.reason === 'full'),
       booster: s.booster ? (s.booster.time ? 'time' : (s.booster.hint ? 'hint' : '')) : '',
-      statMascot: Store.mascotId(), chestStars: chestStars,
+      isReview: s.isReview, statMascot: Store.mascotId(), chestStars: chestStars,
       xp: s.xpGain || 0, coins: s.coinsGain || 0,
       xpBefore: { level: before.level, cur: before.cur, need: before.need, pct: before.pct },
       xpAfter: { level: after.level, cur: after.cur, need: after.need, pct: after.pct },
@@ -389,6 +405,7 @@ var Session = (function () {
       xp: summary.xp || 0, chest: summary.chest ? summary.chest.key : '',
       chest_stars: chestStars == null ? -1 : chestStars
     });
+    s.finished = summary;
     return summary;
   }
 

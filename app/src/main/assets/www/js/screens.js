@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 웹 표시 버전 — 앱 versionName과 별도로 관리한다 */
-  var APP_VERSION = '1.9.7';
+  var APP_VERSION = '1.9.8';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -726,7 +726,7 @@ var Screens = (function () {
       more + full +
       '<div class="sh-foot">' +
         '<span class="sh-combo' + (ok && combo > 1 ? ' pop' : '') + '">' + (ok ? '콤보 ' + combo : E(q.category)) + '</span>' +
-        (ok ? '<span class="sh-xp">+' + (g.xp || 0) + ' XP</span>' : '') +
+        (ok && !s.isReview ? '<span class="sh-xp">+' + (g.xp || 0) + ' XP</span>' : '') +
         (!ok && !s.retryUsed ? '<button class="sh-retry" data-act="q:retryad">광고 보고 다시 풀기</button>' : '') +
         '<button class="sh-next" data-act="q:next">' + lastLabel + ' ' + I('arrow', 14, 2.4) + '</button>' +
       '</div>' +
@@ -743,7 +743,7 @@ var Screens = (function () {
     var ratio = total ? correct / total : 0;
     var passKind = r.kind === 'daily' || r.kind === 'stage' ||
       (r.kind === 'again' && (r.srcKind === 'daily' || r.srcKind === 'stage'));
-    var stars = Store.stageStars(correct, total);
+    var stars = Store.stageStars(correct, r.isReview ? Store.SET_SIZE : total);
     var mood = stars >= 2 ? 'good' : (stars === 1 ? 'mid' : 'low');
     var starHtml = '';
     for (var i = 0; i < 3; i++) {
@@ -803,12 +803,12 @@ var Screens = (function () {
       ? '<div class="rsz-up">' + I('crown', 15, 1.9) +
         '<span><b>Lv.' + r.levelUp.to + ' 달성!</b> 새 캐릭터가 열렸어요</span></div>'
       : '';
-    var dropCard = r.chestStars === 0 ? '<div class="rs-cap">별 1개부터 보물상자를 받아요</div>' : '';
+    var dropCard = r.chestStars === 0 ? '<div class="rs-cap">' + (r.isReview ? '복습은 10개 정답부터 보상 60% 지급' : '별 1개부터 보물상자를 받아요') + '</div>' : '';
     if (r.chest) {
       dropCard = '<div class="rs-drop">' +
         '<span class="rd-pet">' + I('chest', 26, 2) + '</span>' +
         '<span class="rd-tx"><b>' + E(r.chest.tier) + ' 보물상자</b>' +
-        '<em>' + (r.chestStars != null ? '별 ' + r.chestStars + '개 보상 · ' : '') + '열어서 조각을 확인하세요</em></span>' +
+        '<em>' + (r.chestStars != null ? '별 ' + r.chestStars + '개 보상 · ' : '') + (r.isReview ? '복습 보상 60%' : '열어서 조각을 확인하세요') + '</em></span>' +
         '<button class="rd-go" data-act="chest:open" data-i="' + (r.chest.i || 0) + '">열기</button></div>';
     }
 
@@ -2454,7 +2454,7 @@ var Screens = (function () {
     }
 
     var retry = all.length
-      ? '<div class="ctasticky"><button class="cta" data-act="wrong:retry">' + I('refresh', 15, 2.2) + ' 오답 ' + Math.min(10, all.length) + '문제 다시 풀기</button></div>'
+      ? '<div class="ctasticky"><button class="cta" data-act="wrong:retry">' + I('refresh', 15, 2.2) + ' 오답 ' + Math.min(10, all.length) + '문제 다시 풀기</button><div class="cap">복습은 10개 정답부터 보상 60% 지급</div></div>'
       : '';
 
     return '<section class="scr on">' +

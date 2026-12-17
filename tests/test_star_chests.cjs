@@ -27,3 +27,77 @@ const full = JSON.stringify(store.state.chestSlots);
 assert.equal(store.rewardPlay('again', 0, 0).reason, 'no_stars');
 assert.equal(store.chestAdOpenDrop(0, 0).reason, 'no_stars');
 assert.equal(JSON.stringify(store.state.chestSlots), full);
+
+// 광고 도전은 미통과인 9/12에서만 한 번 제공한다.
+for (const kind of ['daily', 'stage', 'again']) {
+  for (let correct = 0; correct <= 12; correct++) {
+    const r = {kind, srcKind: 'stage', total: 12, correct};
+    assert.equal(store.canExtraQuestion(r), correct === 9);
+    assert.equal(store.canExtraQuestion({...r, extraUsed: true}), false);
+  }
+}
+assert.equal(store.canExtraQuestion({kind: 'wrong', total: 10, correct: 9}), false);
+
+// 복습 정답 보상은 판이 끝날 때 한 번만 정산된다.
+vm.runInContext(fs.readFileSync(__dirname + '/../app/src/main/assets/www/js/quiz.js', 'utf8'), context);
+const session = context.Session;
+context.Math.random = () => 0.5;
+function review(length, correct, again = false) {
+  const items = Array.from({length}, (_, i) => ({
+    id: 'review' + i, category: '역사', answerMode: 'choice', answer: '가', choices: ['가', '나'], difficulty: 1
+  }));
+  const s = session.start({kind: again ? 'again' : 'wrong', src: again ? {kind: 'wrong'} : null, items});
+  const before = [store.coins(), store.state.xp, store.state.passPts];
+  for (let i = 0; i < length; i++) {
+    session.choose(i < correct ? '가' : '나');
+    if (i + 1 < length) session.next();
+  }
+  assert.deepEqual([store.coins(), store.state.xp, store.state.passPts], before);
+  const result = session.finish();
+  assert.equal(session.finish(), result);
+  const won = correct === 10;
+  assert.equal(result.coins, won ? Math.round(s.reviewCoins * 0.6) : 0);
+  assert.equal(result.xp, won ? Math.round(s.reviewXp * 0.6) : 0);
+  assert.equal(store.state.passPts - before[2], won ? 6 : 0);
+  assert.equal(result.chestStars, won ? 1 : 0);
+  return result;
+}
+store.state.chestSlots = [];
+assert.equal(review(1, 0).chest, null);
+assert.equal(review(9, 9).chest, null);
+assert.equal(review(10, 9, true).chest, null);
+assert.equal(review(10, 10).chest.key, 'normal');
+store.chestDebugReady(0);
+const prize = store.chestOpen(0).reward;
+assert.equal(prize.coins, 36);
+assert.equal(prize.xp, 6);
+for (let i = 0; i < 3; i++) store.dropChest('normal');
+const retry = review(10, 10, true);
+assert.equal(retry.chestFull, true);
+const replacement = store.chestAdOpenDrop(0, retry.chestStars, retry.isReview);
+assert.equal(store.state.chestSlots[replacement.drop.i].review, true);
+
+// '한판 더'를 반복해도 날짜와 주제, 단계가 첫 판과 일치한다.
+Object.assign(context.UI.date, {parseKey: Date.parse, addDays: (t, d) => t + d * 86400000, keyOf: t => new Date(t).toISOString().slice(0, 10)});
+for (const kind of ['daily', 'stage']) {
+  const date = '2026-12-17';
+  const items = Array.from({length: 12}, (_, i) => ({
+    id: 'stage' + i, category: '역사', answerMode: 'choice', answer: '가', choices: ['가', '나']
+  }));
+  let opts = {kind, date, cat: '역사', stage: 1, items};
+  for (const count of [8, 9, 12]) {
+    session.start(opts);
+    for (let i = 0; i < items.length; i++) {
+      session.choose(i < count ? '가' : '나');
+      if (i < 11) session.next();
+    }
+    const r = session.finish();
+    assert.equal(r.stage, 1);
+    assert.equal(r.date, date);
+    assert.equal(r.cat, '역사');
+    opts = {kind: 'again', items, src: {kind: r.srcKind || r.kind, date: r.date, cat: r.cat, stage: r.stage}};
+  }
+  if (kind === 'daily') assert.equal(store.dailyStageLevel(), 2);
+  else assert.equal(store.state.stages['역사:1'].best, 12);
+}
+assert.equal(store.state.stages['null:null'], undefined);

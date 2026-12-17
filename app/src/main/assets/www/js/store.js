@@ -957,7 +957,8 @@ var Store = (function () {
   function isRecent(id) { return (S.recent || []).indexOf(id) >= 0; }
   /** 새 판 회차 — 같은 레벨/오늘의 12문제도 이 값이 달라져 매번 다른 문제가 나온다 */
   function nextRun() { S.runSeq = (S.runSeq || 0) + 1; save(); return S.runSeq; }
-  function recordAnswer(item, ok, how) {
+  function reviewAmount(n) { return Math.round((n || 0) * 0.6); }
+  function recordAnswer(item, ok, how, deferPass) {
     noteShown(item && item.id);
     S.stats.a += 1;
     if (ok) S.stats.c += 1;
@@ -966,7 +967,7 @@ var Store = (function () {
     noteAnswer(item, ok, how);
     save();
     /* v1.7.2 #7777 — 패스 포인트: 정답 1개 +1P */
-    if (ok) addPassPts(1);
+    if (ok && !deferPass) addPassPts(1);
   }
   function accuracy() { return S.stats.a ? Math.round(S.stats.c / S.stats.a * 100) : 0; }
   function catStats(cat) { return S.stats.cats[cat] || { a: 0, c: 0 }; }
@@ -1412,7 +1413,7 @@ var Store = (function () {
     return Math.max(0, Math.ceil((slot.until - (now || Date.now())) / 1000));
   }
   /** 이번 판 완료로 상자가 하나 생긴다(빈 칸이 없으면 아무 일도 없다). */
-  function dropChest(forceTier, pieces, stars) {
+  function dropChest(forceTier, pieces, stars, isReview) {
     if (stars === 0) return { ok: false, reason: 'no_stars' };
     var i = emptySlotIndex();
     if (i < 0) return { ok: false, reason: 'full' };
@@ -1420,6 +1421,7 @@ var Store = (function () {
     /* v1.5.4 #6017 — 이 상자가 줄 캐릭터 조각 수(그 판 정답 수 기준, 1~3) */
     S.chestSlots[i] = { k: t.key, at: Date.now(), until: null, opened: false, rw: null,
                         pieces: Math.max(0, Math.min(3, Math.round(pieces || 0))) };
+    if (isReview) S.chestSlots[i].review = true;
     S.chestDrops = (S.chestDrops || 0) + 1;
     save();
     if (window.Analytics) Analytics.event('chest_drop', { tier: t.key, slot: i });
@@ -1427,7 +1429,7 @@ var Store = (function () {
   }
   /** 판을 끝냈을 때 한 번 호출 — 상자 1개 생성 시도 */
   function rewardPlay(kind, pieces, stars) {
-    var r = dropChest(null, pieces, stars);
+    var r = dropChest(null, pieces, stars, kind === 'wrong');
     if (r.ok) r.kind = kind || '';
     return r;
   }
@@ -1498,7 +1500,13 @@ var Store = (function () {
     var rw = { coins: Math.round(t.coins * wobble / 10) * 10, items: {}, xp: t.xp || 0, trophy: t.trophy || 0 };
     Object.keys(t.items || {}).forEach(function (k) { rw.items[k] = t.items[k]; });
     /* v1.7.2 #7732 — 상자 등급별 조각 드랍표(개수 범위 · 등급 확률)로 캐릭터 조각을 준다 */
-    var cd = chestShardDrop(t.key);
+    if (slot.review) {
+      rw.coins = reviewAmount(rw.coins);
+      rw.xp = reviewAmount(rw.xp);
+      rw.trophy = reviewAmount(rw.trophy);
+      Object.keys(rw.items).forEach(function (k) { rw.items[k] = reviewAmount(rw.items[k]); });
+    }
+    var cd = chestShardDrop(t.key, undefined, undefined, undefined, slot.review);
     if (cd) rw.char = cd;
     slot.opened = true;
     slot.rw = rw;
@@ -1594,7 +1602,7 @@ var Store = (function () {
     return out;
   }
   /** v1.7.3 #7917 — 상자 4칸이 꽉 찼을 때 광고로 가장 빨리 열릴 한 칸을 열어 받고, 이번 판 상자를 새로 받는다 */
-  function chestAdOpenDrop(pieces, stars) {
+  function chestAdOpenDrop(pieces, stars, isReview) {
     if (stars === 0) return { ok: false, reason: 'no_stars' };
     var list = chests().slots;
     var best = -1, bestLeft = Infinity;
@@ -1611,7 +1619,7 @@ var Store = (function () {
     if (!op.ok) return op;
     var cl = chestClaim(best);
     if (!cl.ok) return cl;
-    var drop = dropChest(null, pieces || 0, stars);
+    var drop = dropChest(null, pieces || 0, stars, isReview);
     return {
       ok: true, i: best, tier: cl.tier, reward: cl.reward,
       drop: drop.ok ? { i: drop.i, tier: drop.tier.name, key: drop.tier.key, pieces: pieces || 0 } : null
@@ -2933,8 +2941,9 @@ var Store = (function () {
   }
   /** 보물상자 조각 드랍 — 상자 등급별 조각 개수·등급 확률로 캐릭터 한 마리를 골라 조각을 지급한다.
      (v1.7.2: 상자 등급이 드랍 등급·개수를 정한다 — 프로필 레벨 확률표와 무관) */
-  function chestShardDrop(tierKey, rndPieces, rndRarity, rndPick) {
+  function chestShardDrop(tierKey, rndPieces, rndRarity, rndPick, isReview) {
     var roll = chestShardRoll(tierKey, rndPieces, rndRarity);
+    if (isReview) roll.pieces = reviewAmount(roll.pieces);
     var M = cat(); if (!M) return null;
     var pool = M.list().filter(function (m) { return M.tier(m.id).key === roll.rarity; });
     if (!pool.length) return null;
@@ -3033,7 +3042,7 @@ var Store = (function () {
     resultLog: resultLog, resultSummary: resultSummary, mergeCloudDayResults: mergeCloudDayResults,
     dayResultsState: dayResultsState, pruneDayResults: pruneDayResults,
     streak: streakLive, streakRaw: function () { return S.streak; }, attendance: attendance,
-    recordAnswer: recordAnswer, accuracy: accuracy, catStats: catStats,
+    recordAnswer: recordAnswer, reviewAmount: reviewAmount, accuracy: accuracy, catStats: catStats,
     hasWrong: hasWrong, addWrong: addWrong, removeWrong: removeWrong, wrongList: wrongList, clearWrong: clearWrong,
     learnedWords: learnedWords, learnedCount: learnedCount,
     rankOf: rankOf, rankInfo: rankInfo,

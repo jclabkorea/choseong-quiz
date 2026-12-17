@@ -1208,7 +1208,7 @@ var App = (function () {
         if (!scf || !scf.chestFull || scf.chestAdUsed) break;
         rewardedAd('chest_full', 'result', 'chest_slot', function () {
           if (!state.summary || state.summary !== scf || scf.chestAdUsed) return;
-          var rr = Store.chestAdOpenDrop(0, scf.chestStars);
+          var rr = Store.chestAdOpenDrop(0, scf.chestStars, scf.isReview);
           if (!rr.ok) { UI.toast('열 수 있는 상자가 없어요'); return; }
           scf.chestAdUsed = true;
           scf.chestFull = false;
