@@ -1142,10 +1142,10 @@ def main():
                 check(page.evaluate("() => !!(App.summary && App.summary.xpBefore && App.summary.xpAfter)"),
                       "[%d] XP 오르기 전·뒤 기록" % w)
                 dcard = page.evaluate("() => { const d = document.querySelector('.rs-drop'); return d ? d.innerText : null; }")
-                pieces = page.evaluate("() => App.summary && App.summary.shardPieces")
-                check(pieces == 3, "[%d] 만점이면 조각 3개(#6017)" % w, pieces)
-                check(bool(dcard) and "캐릭터 조각" in dcard and "3개" in dcard,
-                      "[%d] 결과 화면 조각 상자 카드" % w, dcard)
+                tier = page.evaluate("() => App.summary.chest?.key")
+                check(tier in ("epic", "legend", "myth"), "[%d] 만점 에픽 이상" % w, tier)
+                check(bool(dcard) and "보물상자" in dcard and "별 3개" in dcard,
+                      "[%d] 결과 화면 별점 상자 카드" % w, dcard)
                 page.evaluate("() => { App.go('home', {replace:true}); }")
                 page.wait_for_timeout(240)
 

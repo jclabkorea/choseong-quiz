@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>초성상식 — 통합 기획·상세 화면설계서 v1.8.7</title>
+<title>초성상식 — 통합 기획·상세 화면설계서 v1.8.8</title>
 <style>
 /* ============================================================
    초성상식 — 기획·화면설계서
@@ -515,7 +515,7 @@ pre.code b{color:var(--ink);font-weight:600}
 
 <div class="doc-top">
   <div class="wrap">
-    <div class="brand">초성상식<span>기획·화면설계서 v1.8.7</span></div>
+    <div class="brand">초성상식<span>기획·화면설계서 v1.8.8</span></div>
     <nav>
       <a href="#summary">요약</a>
       <a href="#principles">원칙</a>
@@ -540,7 +540,7 @@ pre.code b{color:var(--ink);font-weight:600}
   <p class="sub">매일 12문제, 초성으로 푸는 오늘의 상식 — 보물상자·캐릭터·상점으로 이어지는 게임형 퀴즈</p>
   <div class="meta">
     <span>통합 기획서 · 상세 화면설계서 · 개발 명세</span>
-    <span>Version <b>1.8.7</b></span>
+    <span>Version <b>1.8.8</b></span>
     <span>2026.12.16</span>
     <span>패키지 <b>com.jclab.choseongquiz</b></span>
     <span>웹 <b>jclabkorea.github.io/choseong-quiz</b></span>
@@ -574,7 +574,8 @@ pre.code b{color:var(--ink);font-weight:600}
       <tr><td><b>단계별·주제별 게임</b></td><td>1단계부터 순서대로 올라가는 단계별 게임, 12개 주제 칩을 누르면 바로 시작하는 주제별 게임. 스테이지가 오를수록 제한 시간이 짧아진다.</td><td>Q03</td></tr>
       <tr><td><b>초성 칩 입력</b></td><td>초성 힌트 + 음절 칩. 같은 초성의 다른 음절이 섞여 있어 초성만으로는 정답이 정해지지 않는다. 칸이 다 차면 자동 채점.</td><td>Q04</td></tr>
       <tr><td><b>즉시 해설</b></td><td>요약 1~3문장과 배경 해설이 광고 없이 열린다.</td><td>Q04</td></tr>
-      <tr><td><b>4칸 보물상자</b></td><td>판을 끝내면 상자가 생기고, 탭하면 타이머(10분·1시간·2시간·3시간·4시간)가 시작된다. 시간이 지나면 조각·코인·아이템을 받는다.</td><td>Q02 · Q05</td></tr>
+      <tr><td><b>별점별 상자</b></td><td>12문제 한 판에서 별 1개 이상이면 빈 칸에 상자 1개를 지급한다. 0★(0~9개 정답) 상자 없음 · 1★(10개) 노멀 60% / 희귀 40% · 2★(11개) 희귀 60% / 에픽 40% · 3★(12개) 에픽 60% / 전설 30% / 초월 10%. 재도전과 보관함 만석 시 광고로 받는 새 상자에도 동일하게 적용한다. 1:1 대결과 12문제 미만의 복습은 기존 확률을 유지한다.</td></tr>
+      <tr><td><b>4칸 보물상자</b></td><td>별 1개 이상이면 상자가 생기고, 탭하면 타이머(10분·1시간·2시간·3시간·4시간)가 시작된다. 시간이 지나면 조각·코인·아이템을 받는다.</td><td>Q02 · Q05</td></tr>
       <tr><td><b>캐릭터 성장</b></td><td>40종 캐릭터. 조각을 모아 해금하고, 보유 캐릭터는 조각+코인으로 Lv.1~100 레벨업(능력치 상승).</td><td>Q07</td></tr>
       <tr><td><b>1:1 대결</b></td><td>온라인 · 친구 초대 코드 · AI와 바로 5문제 대결. 트로피·레이팅·대결 패스 포인트.</td><td>Q03 · Q08</td></tr>
       <tr><td><b>상점</b></td><td>힌트 아이템·캐릭터 조각·소환권·테마. 오늘의 캐릭터 조각은 등급별 차등 가격 + 노멀 1회·희귀 3회·에픽 5회 광고 구매.</td><td>Q06</td></tr>
@@ -585,7 +586,7 @@ pre.code b{color:var(--ink);font-weight:600}
 
   <div class="note" style="margin-top:16px">
     <div class="h">이 문서의 기준</div>
-    <p>이 기획서는 <b>v1.8.7(2026-12-17)</b> 현재 배포된 웹 게임·안드로이드 WebView 앱·관리자 페이지의 실제 사양을 기준으로 정리했다. 소스를 수정할 때마다 이 문서(<code>doc/choseong-quiz-doc.html</code>)와 관리자 기획(<code>admin/js/docs-data.js</code> plan)·개발 히스토리(<code>admin/js/docs-data.js</code> dev)를 함께 갱신한다.</p>
+    <p>이 기획서는 <b>v1.8.8(2026-12-17)</b> 현재 배포된 웹 게임·안드로이드 WebView 앱·관리자 페이지의 실제 사양을 기준으로 정리했다. 소스를 수정할 때마다 이 문서(<code>doc/choseong-quiz-doc.html</code>)와 관리자 기획(<code>admin/js/docs-data.js</code> plan)·개발 히스토리(<code>admin/js/docs-data.js</code> dev)를 함께 갱신한다.</p>
   </div>
 
 </section>
@@ -631,7 +632,7 @@ pre.code b{color:var(--ink);font-weight:600}
       <tr><td><b>보드로 직행</b></td><td>상위 41개 게임이 하단 탭바 없이 바로 게임 보드(지도)를 보여 준다.</td><td>하단 탭바를 없애고 홈을 상단 HUD + 스테이지 지도 + 보물상자 + 게임 시작으로 재구성(v1.5.x~v1.7.x).</td></tr>
       <tr><td><b>색은 3~4개</b></td><td>화면당 평균 3.5색. 파스텔·크림 바탕에 포인트 1~2색.</td><td>담백한 파스텔: 크림 <code>#FDF8F0</code> · 민트 <code>#8FC3B4</code> · 살구 <code>#F0A987</code> · 버터 노랑.</td></tr>
       <tr><td><b>수집·성장 메타</b></td><td>캐릭터 수집·조각·레벨업이 퀴즈 밖의 목표를 만든다.</td><td>40종 캐릭터(5등급), 조각 해금 + Lv.1~100 레벨업, 도감.</td></tr>
-      <tr><td><b>타이머 상자</b></td><td>판을 끝내면 상자가 쌓이고 시간이 지나면 열린다.</td><td>4칸 보물상자(노멀~초월, 10분/1h/2h/3h/4h)와 조각 드랍표.</td></tr>
+      <tr><td><b>타이머 상자</b></td><td>별 1개 이상이면 상자가 쌓이고 시간이 지나면 열린다.</td><td>4칸 보물상자(노멀~초월, 10분/1h/2h/3h/4h)와 조각 드랍표.</td></tr>
       <tr><td><b>네모 타일 상점</b></td><td>리스트 대신 큰 그림의 정사각 타일 그리드.</td><td>상점 3열 정사각 타일(섹션 배너 · 아이템 SVG), 가방 5열 슬롯 그리드.</td></tr>
       <tr><td><b>실패 비용 0</b></td><td>틀려도 즉시 다시, 목숨·벌점 없음 — 탈출! 초성퀴즈의 유료 힌트·초성 불일치가 평점을 끌어내린 반면.</td><td>힌트 무료 제공·보상형 보조, 초성·정답 불일치 0 검증기.</td></tr>
       <tr><td><b>강제 광고는 이탈</b></td><td>QuizDuel(3.24) — 알림·강제 노출이 재미와 무관하게 평점을 죽인다.</td><td>v1.7.8에서 강제 전면 광고를 완전 제거.</td></tr>
@@ -727,7 +728,7 @@ pre.code b{color:var(--ink);font-weight:600}
  ├─ 실시간 동시 접속·누적 설치 · 미접속 14개 구간
  ├─ 매출·광고 수익 · 상점·가격 · 광고·아이템 · 편지 발송
  ├─ 초성상식 기획 (11섹션)
- ├─ 개발 히스토리 (v1.0.0~v1.8.7)
+ ├─ 개발 히스토리 (v1.0.0~v1.8.8)
  └─ 릴리즈 히스토리</pre>
 
 </section>
@@ -744,11 +745,11 @@ pre.code b{color:var(--ink);font-weight:600}
     <div class="st">즉시 채점·해설<small>오답 노트 적재</small></div><div class="ar">→</div>
     <div class="st">Q05 결과<small>★ · XP · 코인 · 보물상자</small></div>
   </div>
-  <p>한 판을 마치면 보물상자 칸이 비어 있을 때 상자가 하나 생긴다. 상자를 탭해 타이머를 시작하고, 시간이 지나면 조각·코인·아이템을 받는다.</p>
+  <p>별 1개 이상으로 통과하면 보물상자 칸이 비어 있을 때 상자가 하나 생긴다. 상자를 탭해 타이머를 시작하고, 시간이 지나면 조각·코인·아이템을 받는다.</p>
 
   <h3 class="sub">7.2 성장 루프 (보물상자 → 조각 → 레벨업)</h3>
   <div class="flow">
-    <div class="st">판 완료<small>보물상자 생성</small></div><div class="ar">→</div>
+    <div class="st">별 1개 이상<small>보물상자 생성</small></div><div class="ar">→</div>
     <div class="st">타이머(10분~4시간)<small>상자 등급: 노멀~초월</small></div><div class="ar">→</div>
     <div class="st">개봉 → 조각+코인<small>등급별 드랍표</small></div><div class="ar">→</div>
     <div class="st">캐릭터 해금<small>미보유: 필요 조각 10~50</small></div><div class="ar">→</div>
@@ -787,7 +788,7 @@ pre.code b{color:var(--ink);font-weight:600}
   <div class="sec-label">08 — 상세 화면설계서</div>
   <h2 class="sec">번호 하나에 화면 요소 하나, 번호마다 이동 경로 하나</h2>
   <p><b>Q02 · Q04 · Q05</b> 10개는 별 1개로 통과, 11개는 별 2개, 12개는 별 3개이며 0~9개는 별 없이 미통과한다. 10·11문제를 채점하고 나간 경우 각각 11·12번부터 이어 푼다. 오늘 결과는 풀었던 단계와 12문제 기준을 유지한다. 주제별 단계 안내와 잠금 문구도 10개로 통일했다. 진행 중인 판은 완료와 구분하며, 다시 보기에서는 보너스 문제를 추가로 받지 않는다. 긴 정답은 채점 창에서 줄을 바꿔 표시한다.</p>
-  <p class="sec-lead">왼쪽은 현재 앱(v1.8.7)의 담백한 파스텔 화면을 같은 비율로 줄여 그린 목업, 오른쪽은 그 화면의 번호별 기능 설명이다. <b>번호마다 “이동 →” 줄</b>이 붙어, 눌렀을 때 어느 화면 ID로 가는지 바로 읽힌다.</p>
+  <p class="sec-lead">왼쪽은 현재 앱(v1.8.8)의 담백한 파스텔 화면을 같은 비율로 줄여 그린 목업, 오른쪽은 그 화면의 번호별 기능 설명이다. <b>번호마다 “이동 →” 줄</b>이 붙어, 눌렀을 때 어느 화면 ID로 가는지 바로 읽힌다.</p>
   <div class="howto"><div class="n">i</div><p><b>읽는 방법</b> — 번호는 그 화면 안의 UI 요소를 가리킨다. 시계·신호 같은 OS 공통 요소는 제외했고, 같은 동작을 하는 반복 목록(12개 주제 칩, 퀵메뉴 7종 등)은 대표 번호 하나로 묶었다. 번호에 마우스를 올리면 목업의 해당 요소가 함께 표시되고, 번호를 누르면 설명으로 이동한다.</p></div>
   <div class="howto"><div class="n">→</div><p><b>이동 줄</b> — 파란 줄은 <b>누르면 다른 화면 ID로 간다</b>는 뜻이다(예: <code>이동 → Q04(퀴즈 풀이)로 이동</code>). 회색 줄은 <b>이동 없음</b> — 그 화면 안에서 바텀시트·토스트·토글이 열리거나 값이 바뀌는 경우다(예: <code>이동 없음 — 현재 화면 내 바텀시트</code>). 괄호 안 <code>nav:…</code>·<code>shop:…</code>는 실제 코드의 액션 이름이다.</p></div>
   <div class="howto"><div class="n">✳</div><p><b>이 장의 규칙</b> — ① 화면마다 주 행동은 하나. ② 색은 뜻이 있을 때만: 민트(정답·완료) · 살구(누를 것·현재 단계) · 버터(코인) · 로즈(광고) · 민트틴트(현금). ③ 카드·타일은 1.5~2px 보더 + 아래 3px 입체선. ④ 상점 타일은 <b>코인과 현금 금액을 둘 다</b>, 광고로 살 수 있으면 <b>광고 아이콘+필요 횟수</b>를 표시한다. ⑤ 글씨 3단계: 제목 15~23 / 버튼·이름 12~14 / 라벨·가격 9.5~11. ⑥ 좌우 여백 <code>--pad</code>, 카드 사이 7~10px.</p></div>
@@ -835,9 +836,9 @@ pre.code b{color:var(--ink);font-weight:600}
     <div style="display:flex;align-items:center;justify-content:center;height:38px;border-radius:12px;background:#FDF6E4;border:1.5px solid #E0C25E;box-shadow:0 2px 0 #DFC27A;font-size:11px;font-weight:900;color:#8A6A20">둘러보기 (게스트)</div>
   </div>
   <div style="font-size:8.5px;color:#A99A88;font-weight:700;line-height:1.5;margin-top:1px">기록은 이 기기에 저장돼요<br>로그인하면 기기를 바꿔도 이어져요</div>
-  <div class="rel" style="margin-top:4px"><span class="pin" data-n="6" style="left:-20px;top:0">6</span><div style="font-size:10px;color:#B3A695;font-weight:700">v1.8.7 · 제이씨랩</div></div>
+  <div class="rel" style="margin-top:4px"><span class="pin" data-n="6" style="left:-20px;top:0">6</span><div style="font-size:10px;color:#B3A695;font-weight:700">v1.8.8 · 제이씨랩</div></div>
 </div>
-<div class="homebar" style="background-color:#4A4038"></div></div></div></div><div class="device-caption">스플래시·로그인 — 로고 · 워드마크 · 로딩 · 로그인 2종 · 버전</div></div><div><ol class="legend"><li data-n="1"><b>1</b><div><div class="t">앱 로고</div><div class="d">ㅊ·ㅅ 두 글자 타일을 인라인 SVG·CSS로 그린다. 외부 이미지·CDN 없이 동작한다.</div><div class="c"><em>조건·예외</em>아이콘·이름 모두 탭 동작이 없다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용(탭 동작 없음)</span></div></div></li><li data-n="2"><b>2</b><div><div class="t">워드마크</div><div class="d">서비스 이름(초성상식)과 “초성으로 푸는 오늘의 상식” 한 줄. 시스템 폰트만 사용한다.</div><div class="c"><em>조건·예외</em>큰 글씨 모드에서도 한 줄.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용</span></div></div></li><li data-n="3"><b>3</b><div><div class="t">인트로 진행 바</div><div class="d">인트로 진행 바를 1초 동안 0%에서 100%까지 채우고, 완료 상태를 약 0.2초 보여 준 뒤 홈 또는 로그인 화면으로 이동한다. 스피너를 쓰지 않는다.</div><div class="c"><em>조건·예외</em>점검 중에는 점검 안내를 우선한다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">완료되면 자동으로 Q02(홈) 또는 로그인으로 넘어간다</span></div></div></li><li data-n="4"><b>4</b><div><div class="t">Google로 시작하기</div><div class="d">Firebase Auth(웹은 WebAuth)로 구글 계정에 연결한다. 클라우드 값을 먼저 받아 레벨·진행도·캐릭터·조각·이름·전적·편지·오늘의 조각을 더 높은 값으로 합친 뒤에만 올린다(재설치 직후 1단계로 덮어쓰지 않음).</div><div class="c"><em>조건·예외</em>로그인 창을 닫으면 스플래시에 그대로 남는다(둘러보기로 계속 가능).</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 로그인 후 Q02(홈)로 이동 · <code>auth:google</code></span></div></div></li><li data-n="5"><b>5</b><div><div class="t">둘러보기 (게스트)</div><div class="d">로그인 없이 게스트로 시작한다. 게스트도 모든 기능을 쓸 수 있고 기록은 <code>localStorage</code>에 남는다.</div><div class="c"><em>조건·예외</em>나중에 설정에서 로그인하면 게스트 기록 위에 더 높은 값을 합친다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q02(홈)로 이동 · <code>auth:guest</code></span></div></div></li><li data-n="6"><b>6</b><div><div class="t">버전 표기</div><div class="d">하단에 <code>v1.8.7</code>와 개발자명(제이씨랩)을 작게 표시한다.</div><div class="c"><em>조건·예외</em>스플래시는 1초 이상 머물지 않는다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용</span></div></div></li></ol></div></div>
+<div class="homebar" style="background-color:#4A4038"></div></div></div></div><div class="device-caption">스플래시·로그인 — 로고 · 워드마크 · 로딩 · 로그인 2종 · 버전</div></div><div><ol class="legend"><li data-n="1"><b>1</b><div><div class="t">앱 로고</div><div class="d">ㅊ·ㅅ 두 글자 타일을 인라인 SVG·CSS로 그린다. 외부 이미지·CDN 없이 동작한다.</div><div class="c"><em>조건·예외</em>아이콘·이름 모두 탭 동작이 없다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용(탭 동작 없음)</span></div></div></li><li data-n="2"><b>2</b><div><div class="t">워드마크</div><div class="d">서비스 이름(초성상식)과 “초성으로 푸는 오늘의 상식” 한 줄. 시스템 폰트만 사용한다.</div><div class="c"><em>조건·예외</em>큰 글씨 모드에서도 한 줄.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용</span></div></div></li><li data-n="3"><b>3</b><div><div class="t">인트로 진행 바</div><div class="d">인트로 진행 바를 1초 동안 0%에서 100%까지 채우고, 완료 상태를 약 0.2초 보여 준 뒤 홈 또는 로그인 화면으로 이동한다. 스피너를 쓰지 않는다.</div><div class="c"><em>조건·예외</em>점검 중에는 점검 안내를 우선한다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">완료되면 자동으로 Q02(홈) 또는 로그인으로 넘어간다</span></div></div></li><li data-n="4"><b>4</b><div><div class="t">Google로 시작하기</div><div class="d">Firebase Auth(웹은 WebAuth)로 구글 계정에 연결한다. 클라우드 값을 먼저 받아 레벨·진행도·캐릭터·조각·이름·전적·편지·오늘의 조각을 더 높은 값으로 합친 뒤에만 올린다(재설치 직후 1단계로 덮어쓰지 않음).</div><div class="c"><em>조건·예외</em>로그인 창을 닫으면 스플래시에 그대로 남는다(둘러보기로 계속 가능).</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 로그인 후 Q02(홈)로 이동 · <code>auth:google</code></span></div></div></li><li data-n="5"><b>5</b><div><div class="t">둘러보기 (게스트)</div><div class="d">로그인 없이 게스트로 시작한다. 게스트도 모든 기능을 쓸 수 있고 기록은 <code>localStorage</code>에 남는다.</div><div class="c"><em>조건·예외</em>나중에 설정에서 로그인하면 게스트 기록 위에 더 높은 값을 합친다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q02(홈)로 이동 · <code>auth:guest</code></span></div></div></li><li data-n="6"><b>6</b><div><div class="t">버전 표기</div><div class="d">하단에 <code>v1.8.8</code>와 개발자명(제이씨랩)을 작게 표시한다.</div><div class="c"><em>조건·예외</em>스플래시는 1초 이상 머물지 않는다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용</span></div></div></li></ol></div></div>
 </section>
 
 <p><b>Q01 · 앱 접근 권한 안내</b> 첫 실행에서 ‘나중에’를 누르면 알림을 요청하지 않고 게임을 계속한다. 안내는 다시 표시하지 않는다. ‘확인’은 Android 13 이상에서 필요할 때 시스템 권한을 요청한다. 거부해도 게임을 이용할 수 있다. 설정에서 끈 알림은 앱 재실행과 푸시 토큰 갱신 후에도 꺼져 있다.</p>
@@ -915,7 +916,7 @@ pre.code b{color:var(--ink);font-weight:600}
       <div style="position:relative;flex:1;height:46px;border-radius:11px;background:#FFFDF8;border:1.5px solid #E4D2BC;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px"><span style="font-size:6.5px;font-weight:900;color:#8A7B6A">희귀</span><span style="font-size:14px;line-height:1">🎁</span><span style="font-size:7.5px;font-weight:900;color:#3F6C5E;background:#EDF6F2;border:1px solid #B8D8CB;border-radius:6px;padding:0 4px">1시간</span><span style="position:absolute;right:-4px;top:-6px;font-size:6.5px;font-weight:900;color:#fff;background:#D9534F;border-radius:6px;padding:1px 3px;white-space:nowrap">AD 즉시</span></div>
       <div style="flex:1;height:46px;border-radius:11px;background:#FFFDF8;border:1.5px solid #B8D8CB;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px"><span style="font-size:6.5px;font-weight:900;color:#8A7B6A">에픽</span><span style="font-size:14px;line-height:1">🎁</span><span style="font-size:7.5px;font-weight:900;color:#2F6B5B;background:#DFF2EB;border:1px solid #8FC3B4;border-radius:6px;padding:0 4px">열기 가능!</span></div>
     </div>
-    <div style="font-size:8px;font-weight:700;color:#A99A88;text-align:center">판을 끝내면 상자가 생겨요</div>
+    <div style="font-size:8px;font-weight:700;color:#A99A88;text-align:center">별 1개 이상이면 상자가 생겨요</div>
   </div>
 
   <div class="rel" style="display:flex;flex-direction:column;gap:5px"><span class="pin" data-n="11" style="left:-8px;top:-8px">11</span>
@@ -950,7 +951,7 @@ pre.code b{color:var(--ink);font-weight:600}
     <span style="font-size:7px;font-weight:900;color:#fff;background:#B7A895;border-radius:4px;padding:1px 4px">AD</span>배너 광고 · 320×50
   </div>
 </div>
-<div class="homebar" style="background-color:#4A4038"></div></div></div></div><div class="device-caption">홈 — ①~⑤ 상단 HUD · ⑥⑦ 패스 · ⑧ 퀵메뉴 7종 · ⑨ 스테이지 지도 · ⑩ 보물상자 4칸 · ⑪ 게임 시작 · ⑫~⑭ 3칸 줄 · ⑮ 하단 배너</div></div><div><ol class="legend"><li data-n="1"><b>1</b><div><div class="t">프로필 캐릭터 · Lv.n</div><div class="d">왼쪽 위 <b>프로필</b> 버튼. 지금 장착한 캐릭터 얼굴과 플레이어 레벨 <code>Lv.n</code> 배지를 겹쳐 보여 준다 — 레벨·총 상식력·대결 수·승리 수·승률·정확도·트로피·도감 해금.</div><div class="c"><em>조건·예외</em>장착 캐릭터를 바꾸면 이 얼굴도 바뀐다. 여기의 레벨은 XP로 오르는 플레이어 레벨이고, 캐릭터 자체의 레벨은 지도 위 캐릭터 옆 <code>Lv.n</code>(⑨)에 따로 표시한다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q09(보조 화면 · 프로필)로 이동 · <code>nav:profile</code></span></div></div></li><li data-n="2"><b>2</b><div><div class="t">XP 진행 바</div><div class="d">상단 가운데의 레벨 경험치 막대. <b>현재 XP / 다음 레벨 필요 XP</b>를 숫자로 함께 쓴다(예: <code>320 / 420 XP</code>). 채운 비율만큼 민트색으로 차고 오른쪽 끝에 ✦ 별이 있다.</div><div class="c"><em>조건·예외</em>다음 레벨 필요 XP = 420 + (Lv−1)×150 + (Lv−1)²×12. 레벨이 오르면 필요량이 늘고 막대는 0부터 다시 찬다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용(레벨업은 판을 끝낼 때 자동)</span></div></div></li><li data-n="3"><b>3</b><div><div class="t">상점 버튼</div><div class="d">코인 칩 바로 왼쪽의 <b>상점</b> 버튼(터치 40px) — 오늘의 캐릭터 조각·코인·현금·광고 구매.</div><div class="c"><em>조건·예외</em>v1.7.8(#8595)에서 상단의 중복 출석(불꽃 N일)을 빼고 그 자리에 상점을 옮겼다. 코인 칩과의 간격은 0~12px.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q06(상점)으로 이동 · <code>shop:open</code></span></div></div></li><li data-n="4"><b>4</b><div><div class="t">보유 코인 칩</div><div class="d">코인 주머니 아이콘과 보유 코인을 천 단위 쉼표로 보여 주는 칩(예: <code>2,480</code>).</div><div class="c"><em>조건·예외</em>코인은 판 완료·보물상자·패스 보상 등으로 얻고, 상점과 캐릭터 레벨업에 쓴다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q06(상점)으로 이동 · <code>shop:open</code></span></div></div></li><li data-n="5"><b>5</b><div><div class="t">설정(⚙️) 버튼</div><div class="d">오른쪽 끝의 톱니(<code>sliders</code>) 버튼 — 계정(로그인·로그아웃), 소리, 진동, 시간 보너스, 알림, 큰 글씨, 입력 방식(음절 칩·직접 입력), 무한 변형, 개인정보처리방침, 문제 오류 신고, 버전.</div><div class="c"><em>조건·예외</em>서버 플래그로 끈 항목(큰 글씨·직접 입력·무한 변형)은 설정 화면에서 숨는다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q09(보조 화면 · 설정)로 이동 · <code>nav:settings</code></span></div></div></li><li data-n="6"><b>6</b><div><div class="t">트로피 N · N단계 (1:1 대결 패스)</div><div class="d">지도 우상단의 <b>1:1 대결 패스</b> 버튼(<code>pass:pvpopen</code>). 메달 아이콘 · 보유 <b>트로피 N</b> · 현재 대결 패스 <b>N단계</b>를 한 알약에 담는다.</div><div class="c"><em>조건·예외</em>받을 보상이 있으면 오른쪽 위에 개수 배지(<code>N</code>)를 띄우고 0개면 숨긴다. 터치 높이 40px.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q08(패스 · 1:1 대결 패스 탭)로 이동 · <code>pass:pvpopen</code></span></div></div></li><li data-n="7"><b>7</b><div><div class="t">패스 NP · N단계 (퀴즈 패스)</div><div class="d">그 오른쪽의 <b>퀴즈 패스</b> 버튼(<code>pass:normalopen</code>). 티켓 아이콘 · <b>패스 NP</b>(패스 포인트) · 현재 퀴즈 패스 <b>N단계</b>를 담는다.</div><div class="c"><em>조건·예외</em>받을 수 있는 보상 개수 배지를 트로피 버튼과 같은 방식으로 단다(0개면 숨김). 두 패스 모두 무료·프리미엄 두 줄 보상(Q08).</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q08(패스 · 퀴즈 패스 탭)로 이동 · <code>pass:normalopen</code></span></div></div></li><li data-n="8"><b>8</b><div><div class="t">왼쪽 세로 퀵메뉴 7종</div><div class="d">지도 왼쪽에 1열 세로로 붙은 7종 — <b>편지함 · 가방 · 출석보상 · 오답노트 · 단어 도감 · 내 등급 · 캐릭터</b>. 파스텔 크림 카드 48×45px, 위에 아이콘·아래 라벨 12px.</div><div class="c"><em>조건·예외</em>배지: 편지함=안 읽은 편지 수 · 가방=보유 아이템 수 · 출석보상=받을 보상이 있으면 주황 <code>1</code> · 오답노트=틀린 문제 수 · 단어 도감=배운 단어 수 · 내 등급=등급명(예: 새싹) · 캐릭터=없음. 지도 노드와 겹치지 않게 오른쪽 60px를 비운다.</div><div class="go"><span class="k">이동 →</span><span class="v">항목마다 목적지가 다르다 — 편지함·가방·출석보상 → Q10(상세 시트 계열) / 오답노트·단어 도감·내 등급 → Q09(보조 화면 계열) / 캐릭터 → Q07(캐릭터 도감) · <code>nav:mailbox · nav:bag · nav:attendance · nav:wrong · nav:wordbook · nav:rank · nav:dex</code></span></div></div></li><li data-n="9"><b>9</b><div><div class="t">스테이지 지도 · 좌우 드래그</div><div class="d">단계별 게임의 진행 지도. 길 위에 <b>이전·현재·다음 단계 노드</b>(예: 5 · 6 · 7단계)를 그리고, 현재 단계에는 <b>지금 여기</b> 표시와 살구색 테두리를 준다. 클리어한 노드에는 <b>별 ★1~3</b>(12/11/10문제). 지도 위의 장착 마스코트가 널판을 타고 <b>캐릭터 Lv.n</b> 알약을 단다.</div><div class="c"><em>조건·예외</em>손가락을 <b>오른쪽으로 밀면 과거(1단계) 쪽</b>, <b>왼쪽으로 밀면 현재 쪽</b>으로 이동한다(v1.7.8 #8567). 28px 이상이면 이동하고 <b>민 거리만큼 여러 단계</b>를 한 번에 넘긴다(44px당 1단계). <b>몇 번을 밀어도 1단계~현재 단계까지 막힘없이</b> 이어지며(v1.8.7), 1단계는 지도 가운데까지 온다. 오늘 판을 끝내면 캐릭터 위에 <b>오늘 완료!</b>가 뜬다.</div><div class="go"><span class="k">이동 →</span><span class="v">단계 노드를 탭하면 Q04(퀴즈 풀이)로 이동(<code>daily:start</code>) · 캐릭터 Lv 알약을 탭하면 Q07(캐릭터 성장, <code>nav:char</code>) · 좌우 드래그는 이동 없음(지도만 움직임)</span></div></div></li><li data-n="10"><b>10</b><div><div class="t">보물상자 4칸</div><div class="d">지도 아래 상자 슬롯. 왼쪽 네 점은 칸 상태, 오른쪽 <b><code>0 / 4</code></b>는 채운 칸 수 / 전체 4칸. 판을 끝내면 상자가 하나씩 생기고 칸을 탭하면 해제 타이머가 시작된다 — 노멀 10분 · 희귀 1시간 · 에픽 2시간 · 전설 3시간 · 초월 4시간.</div><div class="c"><em>조건·예외</em>상태: <b>빈 상자</b>(+ 점선 칸) → <b>탭해서 시작</b> → 타이머(<code>mm:ss</code>) → <b>열기 가능!</b>(열기 → 개봉 연출 → 받기). 타이머 중인 상자를 누르면 <b>광고 보고 바로 열기</b> · 코인으로 바로 열기 · 시간 가속권(1시간) · 광고 보고 시간 줄이기(절반) 시트가 열린다. 자동 열기 7일이 있으면 홈에 들어올 때 끝난 상자를 자동으로 받는다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 이동 없음 — 현재 화면(Q02) 안에서 타이머 시작 · 개봉 · 열기 시트가 열린다(<code>chest:open</code>)</span></div></div></li><li data-n="11"><b>11</b><div><div class="t">게임 시작 (5가지 모드)</div><div class="d">홈의 유일한 주 버튼. 위 줄에 <b>오늘의 12문제 · 약 3분</b>과 오늘 푼 문제 수 <code>n / 12</code>를 두고, 버튼 안에는 화살표 아이콘 · <b>게임 시작</b> · <b>5가지 모드</b> 알약 · 화살표를 담는다.</div><div class="c"><em>조건·예외</em>오늘의 12문제는 12개 주제에서 1문제씩. 주 버튼 문구는 언제나 <b>게임 시작</b> 하나다. 412×749(배너 60px 포함)에서도 무스크롤.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q03(게임 모드)이 시트로 열린다 · <code>nav:modes</code></span></div></div></li><li data-n="12"><b>12</b><div><div class="t">지난 결과</div><div class="d">하단 3칸 줄 첫 칸(살구 테두리). <b>지난 결과</b>와 부제 — 오늘 했으면 <code>오늘 N/12</code>, 아니면 가장 최근 기록(<code>12월 16일 N/12</code>), 기록이 없으면 <code>아직 기록이 없어요</code>. 진행 막대는 오늘 푼 정도를 보여 준다.</div><div class="c"><em>조건·예외</em>탭하면 연도·날짜와 상관없이 최신순 <b>날짜별 결과 목록</b>(오늘·어제·그저께 …)이 열린다. 줄마다 그날 단계 · 맞힌 수/12 · 별점 · 점수 · XP · 코인. 기록이 없으면 안내와 ‘지금 게임 시작’ 버튼만 둔다. (v1.8.7)</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q10(상세 시트 · 지난 결과)이 열리고, 날짜 줄을 누르면 그날 상세 → 오답 다시 풀기 / 그날 문제 다시 풀기(Q04) · <code>results:sheet</code> → <code>results:day</code> → <code>results:wrong</code> · <code>results:replay</code></span></div></div></li><li data-n="13"><b>13</b><div><div class="t">전체 랭킹</div><div class="d">가운데 칸(민트 테두리). <b>전체 랭킹</b>과 내 순위·점수(예: <code>49위 · 1,000</code>), 순위 비율 막대.</div><div class="c"><em>조건·예외</em>고른 정렬 기준(상식력·트로피·레이팅)을 따르고, 기록이 없으면 “순위 보기”로 보인다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q09(보조 화면 · 전체 랭킹)로 이동 · <code>nav:leaderboard</code></span></div></div></li><li data-n="14"><b>14</b><div><div class="t">지난 문제</div><div class="d">오른쪽 칸(크림 테두리). <b>지난 문제</b>와 <b>풀었던 단계 다시 풀기</b>.</div><div class="c"><em>조건·예외</em>주제별 게임에서 통과한 단계도 “주제별 단계”로 함께 나열한다. 이미 통과한 단계를 다시 풀어도 다음 단계는 그대로다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q09(보조 화면 · 지난 문제) 시트가 열리고, 단계 카드를 누르면 Q04(퀴즈 풀이)로 이동 · <code>archive:sheet</code> → <code>stage:replay</code></span></div></div></li><li data-n="15"><b>15</b><div><div class="t">상시 하단 배너 광고</div><div class="d">화면 맨 아래, 모든 화면에 고정된 AdMob 적응형 배너(앱은 배너 뷰, 웹은 광고 자리). 홈은 배너 높이(320×50 · 468×60)를 포함해도 세로 스크롤이 없다.</div><div class="c"><em>조건·예외</em>강제 전면 광고는 없다(v1.7.8 #8513). 광고는 보상형(사용자가 누를 때)만 연다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">광고 지면(탭하면 광고주 랜딩이 앱 밖에서 열린다)</span></div></div></li></ol></div></div>
+<div class="homebar" style="background-color:#4A4038"></div></div></div></div><div class="device-caption">홈 — ①~⑤ 상단 HUD · ⑥⑦ 패스 · ⑧ 퀵메뉴 7종 · ⑨ 스테이지 지도 · ⑩ 보물상자 4칸 · ⑪ 게임 시작 · ⑫~⑭ 3칸 줄 · ⑮ 하단 배너</div></div><div><ol class="legend"><li data-n="1"><b>1</b><div><div class="t">프로필 캐릭터 · Lv.n</div><div class="d">왼쪽 위 <b>프로필</b> 버튼. 지금 장착한 캐릭터 얼굴과 플레이어 레벨 <code>Lv.n</code> 배지를 겹쳐 보여 준다 — 레벨·총 상식력·대결 수·승리 수·승률·정확도·트로피·도감 해금.</div><div class="c"><em>조건·예외</em>장착 캐릭터를 바꾸면 이 얼굴도 바뀐다. 여기의 레벨은 XP로 오르는 플레이어 레벨이고, 캐릭터 자체의 레벨은 지도 위 캐릭터 옆 <code>Lv.n</code>(⑨)에 따로 표시한다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q09(보조 화면 · 프로필)로 이동 · <code>nav:profile</code></span></div></div></li><li data-n="2"><b>2</b><div><div class="t">XP 진행 바</div><div class="d">상단 가운데의 레벨 경험치 막대. <b>현재 XP / 다음 레벨 필요 XP</b>를 숫자로 함께 쓴다(예: <code>320 / 420 XP</code>). 채운 비율만큼 민트색으로 차고 오른쪽 끝에 ✦ 별이 있다.</div><div class="c"><em>조건·예외</em>다음 레벨 필요 XP = 420 + (Lv−1)×150 + (Lv−1)²×12. 레벨이 오르면 필요량이 늘고 막대는 0부터 다시 찬다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용(레벨업은 판을 끝낼 때 자동)</span></div></div></li><li data-n="3"><b>3</b><div><div class="t">상점 버튼</div><div class="d">코인 칩 바로 왼쪽의 <b>상점</b> 버튼(터치 40px) — 오늘의 캐릭터 조각·코인·현금·광고 구매.</div><div class="c"><em>조건·예외</em>v1.7.8(#8595)에서 상단의 중복 출석(불꽃 N일)을 빼고 그 자리에 상점을 옮겼다. 코인 칩과의 간격은 0~12px.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q06(상점)으로 이동 · <code>shop:open</code></span></div></div></li><li data-n="4"><b>4</b><div><div class="t">보유 코인 칩</div><div class="d">코인 주머니 아이콘과 보유 코인을 천 단위 쉼표로 보여 주는 칩(예: <code>2,480</code>).</div><div class="c"><em>조건·예외</em>코인은 판 완료·보물상자·패스 보상 등으로 얻고, 상점과 캐릭터 레벨업에 쓴다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q06(상점)으로 이동 · <code>shop:open</code></span></div></div></li><li data-n="5"><b>5</b><div><div class="t">설정(⚙️) 버튼</div><div class="d">오른쪽 끝의 톱니(<code>sliders</code>) 버튼 — 계정(로그인·로그아웃), 소리, 진동, 시간 보너스, 알림, 큰 글씨, 입력 방식(음절 칩·직접 입력), 무한 변형, 개인정보처리방침, 문제 오류 신고, 버전.</div><div class="c"><em>조건·예외</em>서버 플래그로 끈 항목(큰 글씨·직접 입력·무한 변형)은 설정 화면에서 숨는다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q09(보조 화면 · 설정)로 이동 · <code>nav:settings</code></span></div></div></li><li data-n="6"><b>6</b><div><div class="t">트로피 N · N단계 (1:1 대결 패스)</div><div class="d">지도 우상단의 <b>1:1 대결 패스</b> 버튼(<code>pass:pvpopen</code>). 메달 아이콘 · 보유 <b>트로피 N</b> · 현재 대결 패스 <b>N단계</b>를 한 알약에 담는다.</div><div class="c"><em>조건·예외</em>받을 보상이 있으면 오른쪽 위에 개수 배지(<code>N</code>)를 띄우고 0개면 숨긴다. 터치 높이 40px.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q08(패스 · 1:1 대결 패스 탭)로 이동 · <code>pass:pvpopen</code></span></div></div></li><li data-n="7"><b>7</b><div><div class="t">패스 NP · N단계 (퀴즈 패스)</div><div class="d">그 오른쪽의 <b>퀴즈 패스</b> 버튼(<code>pass:normalopen</code>). 티켓 아이콘 · <b>패스 NP</b>(패스 포인트) · 현재 퀴즈 패스 <b>N단계</b>를 담는다.</div><div class="c"><em>조건·예외</em>받을 수 있는 보상 개수 배지를 트로피 버튼과 같은 방식으로 단다(0개면 숨김). 두 패스 모두 무료·프리미엄 두 줄 보상(Q08).</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q08(패스 · 퀴즈 패스 탭)로 이동 · <code>pass:normalopen</code></span></div></div></li><li data-n="8"><b>8</b><div><div class="t">왼쪽 세로 퀵메뉴 7종</div><div class="d">지도 왼쪽에 1열 세로로 붙은 7종 — <b>편지함 · 가방 · 출석보상 · 오답노트 · 단어 도감 · 내 등급 · 캐릭터</b>. 파스텔 크림 카드 48×45px, 위에 아이콘·아래 라벨 12px.</div><div class="c"><em>조건·예외</em>배지: 편지함=안 읽은 편지 수 · 가방=보유 아이템 수 · 출석보상=받을 보상이 있으면 주황 <code>1</code> · 오답노트=틀린 문제 수 · 단어 도감=배운 단어 수 · 내 등급=등급명(예: 새싹) · 캐릭터=없음. 지도 노드와 겹치지 않게 오른쪽 60px를 비운다.</div><div class="go"><span class="k">이동 →</span><span class="v">항목마다 목적지가 다르다 — 편지함·가방·출석보상 → Q10(상세 시트 계열) / 오답노트·단어 도감·내 등급 → Q09(보조 화면 계열) / 캐릭터 → Q07(캐릭터 도감) · <code>nav:mailbox · nav:bag · nav:attendance · nav:wrong · nav:wordbook · nav:rank · nav:dex</code></span></div></div></li><li data-n="9"><b>9</b><div><div class="t">스테이지 지도 · 좌우 드래그</div><div class="d">단계별 게임의 진행 지도. 길 위에 <b>이전·현재·다음 단계 노드</b>(예: 5 · 6 · 7단계)를 그리고, 현재 단계에는 <b>지금 여기</b> 표시와 살구색 테두리를 준다. 클리어한 노드에는 <b>별 ★1~3</b>(12/11/10문제). 지도 위의 장착 마스코트가 널판을 타고 <b>캐릭터 Lv.n</b> 알약을 단다.</div><div class="c"><em>조건·예외</em>손가락을 <b>오른쪽으로 밀면 과거(1단계) 쪽</b>, <b>왼쪽으로 밀면 현재 쪽</b>으로 이동한다(v1.7.8 #8567). 28px 이상이면 이동하고 <b>민 거리만큼 여러 단계</b>를 한 번에 넘긴다(44px당 1단계). <b>몇 번을 밀어도 1단계~현재 단계까지 막힘없이</b> 이어지며(v1.8.8), 1단계는 지도 가운데까지 온다. 오늘 판을 끝내면 캐릭터 위에 <b>오늘 완료!</b>가 뜬다.</div><div class="go"><span class="k">이동 →</span><span class="v">단계 노드를 탭하면 Q04(퀴즈 풀이)로 이동(<code>daily:start</code>) · 캐릭터 Lv 알약을 탭하면 Q07(캐릭터 성장, <code>nav:char</code>) · 좌우 드래그는 이동 없음(지도만 움직임)</span></div></div></li><li data-n="10"><b>10</b><div><div class="t">보물상자 4칸</div><div class="d">지도 아래 상자 슬롯. 왼쪽 네 점은 칸 상태, 오른쪽 <b><code>0 / 4</code></b>는 채운 칸 수 / 전체 4칸. 별 1개 이상이면 상자가 하나씩 생기고 칸을 탭하면 해제 타이머가 시작된다 — 노멀 10분 · 희귀 1시간 · 에픽 2시간 · 전설 3시간 · 초월 4시간.</div><div class="c"><em>조건·예외</em>상태: <b>빈 상자</b>(+ 점선 칸) → <b>탭해서 시작</b> → 타이머(<code>mm:ss</code>) → <b>열기 가능!</b>(열기 → 개봉 연출 → 받기). 타이머 중인 상자를 누르면 <b>광고 보고 바로 열기</b> · 코인으로 바로 열기 · 시간 가속권(1시간) · 광고 보고 시간 줄이기(절반) 시트가 열린다. 자동 열기 7일이 있으면 홈에 들어올 때 끝난 상자를 자동으로 받는다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 이동 없음 — 현재 화면(Q02) 안에서 타이머 시작 · 개봉 · 열기 시트가 열린다(<code>chest:open</code>)</span></div></div></li><li data-n="11"><b>11</b><div><div class="t">게임 시작 (5가지 모드)</div><div class="d">홈의 유일한 주 버튼. 위 줄에 <b>오늘의 12문제 · 약 3분</b>과 오늘 푼 문제 수 <code>n / 12</code>를 두고, 버튼 안에는 화살표 아이콘 · <b>게임 시작</b> · <b>5가지 모드</b> 알약 · 화살표를 담는다.</div><div class="c"><em>조건·예외</em>오늘의 12문제는 12개 주제에서 1문제씩. 주 버튼 문구는 언제나 <b>게임 시작</b> 하나다. 412×749(배너 60px 포함)에서도 무스크롤.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q03(게임 모드)이 시트로 열린다 · <code>nav:modes</code></span></div></div></li><li data-n="12"><b>12</b><div><div class="t">지난 결과</div><div class="d">하단 3칸 줄 첫 칸(살구 테두리). <b>지난 결과</b>와 부제 — 오늘 했으면 <code>오늘 N/12</code>, 아니면 가장 최근 기록(<code>12월 16일 N/12</code>), 기록이 없으면 <code>아직 기록이 없어요</code>. 진행 막대는 오늘 푼 정도를 보여 준다.</div><div class="c"><em>조건·예외</em>탭하면 연도·날짜와 상관없이 최신순 <b>날짜별 결과 목록</b>(오늘·어제·그저께 …)이 열린다. 줄마다 그날 단계 · 맞힌 수/12 · 별점 · 점수 · XP · 코인. 기록이 없으면 안내와 ‘지금 게임 시작’ 버튼만 둔다. (v1.8.8)</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q10(상세 시트 · 지난 결과)이 열리고, 날짜 줄을 누르면 그날 상세 → 오답 다시 풀기 / 그날 문제 다시 풀기(Q04) · <code>results:sheet</code> → <code>results:day</code> → <code>results:wrong</code> · <code>results:replay</code></span></div></div></li><li data-n="13"><b>13</b><div><div class="t">전체 랭킹</div><div class="d">가운데 칸(민트 테두리). <b>전체 랭킹</b>과 내 순위·점수(예: <code>49위 · 1,000</code>), 순위 비율 막대.</div><div class="c"><em>조건·예외</em>고른 정렬 기준(상식력·트로피·레이팅)을 따르고, 기록이 없으면 “순위 보기”로 보인다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q09(보조 화면 · 전체 랭킹)로 이동 · <code>nav:leaderboard</code></span></div></div></li><li data-n="14"><b>14</b><div><div class="t">지난 문제</div><div class="d">오른쪽 칸(크림 테두리). <b>지난 문제</b>와 <b>풀었던 단계 다시 풀기</b>.</div><div class="c"><em>조건·예외</em>주제별 게임에서 통과한 단계도 “주제별 단계”로 함께 나열한다. 이미 통과한 단계를 다시 풀어도 다음 단계는 그대로다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q09(보조 화면 · 지난 문제) 시트가 열리고, 단계 카드를 누르면 Q04(퀴즈 풀이)로 이동 · <code>archive:sheet</code> → <code>stage:replay</code></span></div></div></li><li data-n="15"><b>15</b><div><div class="t">상시 하단 배너 광고</div><div class="d">화면 맨 아래, 모든 화면에 고정된 AdMob 적응형 배너(앱은 배너 뷰, 웹은 광고 자리). 홈은 배너 높이(320×50 · 468×60)를 포함해도 세로 스크롤이 없다.</div><div class="c"><em>조건·예외</em>강제 전면 광고는 없다(v1.7.8 #8513). 광고는 보상형(사용자가 누를 때)만 연다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">광고 지면(탭하면 광고주 랜딩이 앱 밖에서 열린다)</span></div></div></li></ol></div></div>
 </section>
 
 <section class="spec" id="q03">
@@ -1289,7 +1290,7 @@ pre.code b{color:var(--ink);font-weight:600}
   <h3 class="sub">9.1 문항 · 문제은행</h3>
   <div class="table-scroll">
   <table>
-    <thead><tr><th>항목</th><th>현재 사양(v1.8.7)</th></tr></thead>
+    <thead><tr><th>항목</th><th>현재 사양(v1.8.8)</th></tr></thead>
     <tbody>
       <tr><td><b>규모</b></td><td>1~10단계 <b>1,700문항</b>(초성형 1,283 · 4지선다 417) + 확장 팩 11~12단계 <b>240문항</b>(12주제 × 10문항 × 2레벨). 확장 팩은 단계별 10단계 진입·주제별 10단계·프로필 Lv.10 이상에서 백그라운드 프리페치(<code>Prefetch.PACKS</code> count 240).</td></tr>
       <tr><td><b>주제 12개</b></td><td>역사 · 과학·자연 · 사회·상식 · 사자성어 · 속담 · 맞춤법·우리말 · 지리·세계 · 경제·금융 · 문화·예술 · IT·기술 · 스포츠 · 나라의 수도</td></tr>
@@ -1340,7 +1341,7 @@ pre.code b{color:var(--ink);font-weight:600}
       <tr><td><b>로컬 저장</b></td><td><code>localStorage</code>에 <code>Store.state</code>(레벨·XP·코인·아이템·상자 4칸·조각·캐릭터·패스·상점 오늘의 조각 <code>shopOffer{date,ids,packs,sold,refreshes,cooldownUntil,adProg}</code>·오답·단어·출석 등). 손상된 저장값도 기본값 병합으로 복구.</td></tr>
       <tr><td><b>웹이 본체</b></td><td>앱은 WebView로 <code>https://jclabkorea.github.io/choseong-quiz/</code>를 먼저 열고 오프라인일 때만 로컬 자산으로 폴백한다(v1.5.9). 웹만 고쳐 올리면 폰에 반영되고, APK는 네이티브가 바뀔 때만 올린다.</td></tr>
       <tr><td><b>Firebase</b></td><td>Auth(Google) · <code>users/{uid}</code> 진행도 동기화(<b>클라우드를 받아 합치기 전에는 올리지 않고</b> 더 높은 값 우선) · 전체 랭킹 · 진행도·단계별 최고 기록·캐릭터(레벨·조각·이름·전적)·편지 상태·오늘의 캐릭터 조각 <code>shopOffer</code> · 원격 설정 <code>config/app</code>(광고·상점·편지·점검) · <code>stats_daily</code>(접속·동접·누적 설치·매출·광고) · <code>presence</code> 2분 하트비트 · <code>reports</code> 문제 오류 제보.</td></tr>
-      <tr><td><b>버전 규칙</b></td><td>웹 배포마다 <code>APP_VERSION</code>(screens.js) · <code>?v=</code> 쿼리(웹 루트·www index.html·관리자) · <code>APP_VERSION_TAG</code>를 올린다. 앱 스토어 버전 표기는 <code>1.0.0 (versionCode 1)</code> 고정(첫 출시용), 웹 작업 번호는 대화에서 <code>v1.8.7</code>처럼 부른다. <b>강제·선택 업데이트는 버전코드(정수)로 비교한다</b> — 설치된 versionCode가 최소 지원 버전코드보다 낮으면 강제, 최신 버전코드보다 낮으면 선택. 개발 단계(versionCode 1)에는 둘 다 비워 두고, 웹만 고칠 때는 versionCode가 그대로라 팝업이 뜨지 않는다.</td></tr>
+      <tr><td><b>버전 규칙</b></td><td>웹 배포마다 <code>APP_VERSION</code>(screens.js) · <code>?v=</code> 쿼리(웹 루트·www index.html·관리자) · <code>APP_VERSION_TAG</code>를 올린다. 앱 스토어 버전 표기는 <code>1.0.0 (versionCode 1)</code> 고정(첫 출시용), 웹 작업 번호는 대화에서 <code>v1.8.8</code>처럼 부른다. <b>강제·선택 업데이트는 버전코드(정수)로 비교한다</b> — 설치된 versionCode가 최소 지원 버전코드보다 낮으면 강제, 최신 버전코드보다 낮으면 선택. 개발 단계(versionCode 1)에는 둘 다 비워 두고, 웹만 고칠 때는 versionCode가 그대로라 팝업이 뜨지 않는다.</td></tr>
       <tr><td><b>파일 구조</b></td><td><code>app/src/main/assets/www/{index.html, css/, js/, data/, fonts/}</code> · <code>index.html</code>(웹 루트) · <code>admin/</code>(관리자) · <code>tests/</code>(7종 + tools) · <code>doc/</code>(기획·화면설계서·HANDOFF) · <code>app/src/main/java/.../MainActivity.kt</code>(WebView·AdMob·브리지) · <code>firestore.rules</code>.</td></tr>
     </tbody>
   </table>
@@ -1352,12 +1353,12 @@ pre.code b{color:var(--ink);font-weight:600}
     <thead><tr><th>메뉴</th><th>내용</th></tr></thead>
     <tbody>
       <tr><td><b>대시보드 · 이탈·수익화</b></td><td>실시간 동시 접속(presence 2분) · 누적 설치(first_install) · 미접속 14개 구간 카드 · 일별/월별 매출·광고 수익(eCPM 가정)·전환율·리텐션.</td></tr>
-      <tr><td><b>배포·점검 · 버전 통제</b></td><td>긴급 점검 모드 · <b>최소 지원 버전코드</b>(강제 업데이트) · <b>최신 버전코드</b>(선택 업데이트) · 팝업 제목·내용 · 스토어 주소. 앱 versionCode(정수)와 비교한다(v1.8.7).</td></tr>
-      <tr><td><b>공지·업데이트 · 공지 팝업</b></td><td>앱을 열 때 한 번 뜨는 공지(제목·본문). <b>공지 회차(번호)</b>가 같으면 폰마다 한 번만 보이고, 번호를 바꾸면 이미 본 사람에게도 다시 보인다. 앱 버전·버전코드와는 관계없다(v1.8.7).</td></tr>
+      <tr><td><b>배포·점검 · 버전 통제</b></td><td>긴급 점검 모드 · <b>최소 지원 버전코드</b>(강제 업데이트) · <b>최신 버전코드</b>(선택 업데이트) · 팝업 제목·내용 · 스토어 주소. 앱 versionCode(정수)와 비교한다(v1.8.8).</td></tr>
+      <tr><td><b>공지·업데이트 · 공지 팝업</b></td><td>앱을 열 때 한 번 뜨는 공지(제목·본문). <b>공지 회차(번호)</b>가 같으면 폰마다 한 번만 보이고, 번호를 바꾸면 이미 본 사람에게도 다시 보인다. 앱 버전·버전코드와는 관계없다(v1.8.8).</td></tr>
       <tr><td><b>광고·아이템 · 상점·가격</b></td><td>배너/보상형 스위치(강제 전면 광고는 v1.7.8부터 폐지 — 저장 시 항상 꺼짐) · 광고 단위 ID · 상점 상품의 활성/코인/현금 가격 편집.</td></tr>
       <tr><td><b>유저 · 편지</b></td><td>유저 검색·지급, 편지 발송(전체·레벨·닉네임·구글 이메일), 보상 지급.</td></tr>
       <tr><td><b>초성상식 기획</b></td><td><code>admin/js/docs-data.js</code>의 11개 섹션(01 서비스 요약 ~ 11 출시 준비)을 좌측 목차 + 본문 2단으로 표시.</td></tr>
-      <tr><td><b>개발 히스토리 · 릴리즈 히스토리</b></td><td>v1.0.0~v1.8.7 버전별 변경 내역(최신이 맨 위)과 스토어 출시 후 버전 규칙.</td></tr>
+      <tr><td><b>개발 히스토리 · 릴리즈 히스토리</b></td><td>v1.0.0~v1.8.8 버전별 변경 내역(최신이 맨 위)과 스토어 출시 후 버전 규칙.</td></tr>
     </tbody>
   </table>
   </div>
@@ -1425,11 +1426,11 @@ pre.code b{color:var(--ink);font-weight:600}
 
   <h3 class="sub">스토어 출시 후 버전 관리 규칙</h3>
   <div class="flow">
-    <div class="st">첫 스토어 등록<small>앱 1.0.0 (1) · 지금 웹 v1.8.7</small></div><div class="ar">→</div>
+    <div class="st">첫 스토어 등록<small>앱 1.0.0 (1) · 지금 웹 v1.8.8</small></div><div class="ar">→</div>
     <div class="st">스토어 출시 후 첫 웹 수정<small>웹 1.0.1 (서버 웹 자산)</small></div><div class="ar">→</div>
     <div class="st">네이티브 변경 시<small>앱 1.1.3 (2) · versionCode +1</small></div>
   </div>
-  <p>스토어에 올린 앱 버전은 <b>1.0.0 (versionCode 1)</b> 하나이고, 출시 전 웹 작업 번호(v1.8.7)는 내부 작업 번호다. 출시 후에는 플레이 스토어 버전(1.0.0)과 웹 배포 번호(1.0.1, 1.0.2…)를 따로 올리며, APK를 다시 올릴 때만 versionCode를 +1(1.1.3 <code>(2)</code>처럼) 한다. 강제·선택 업데이트는 이 versionCode를 관리자 ‘배포·점검’의 최소·최신 버전코드와 비교해 띄운다(버전 이름은 쓰지 않는다). 자세한 규칙은 <code>admin/js/docs-data.js</code> 릴리즈 히스토리와 <code>doc/HANDOFF.md</code>에 있다.</p>
+  <p>스토어에 올린 앱 버전은 <b>1.0.0 (versionCode 1)</b> 하나이고, 출시 전 웹 작업 번호(v1.8.8)는 내부 작업 번호다. 출시 후에는 플레이 스토어 버전(1.0.0)과 웹 배포 번호(1.0.1, 1.0.2…)를 따로 올리며, APK를 다시 올릴 때만 versionCode를 +1(1.1.3 <code>(2)</code>처럼) 한다. 강제·선택 업데이트는 이 versionCode를 관리자 ‘배포·점검’의 최소·최신 버전코드와 비교해 띄운다(버전 이름은 쓰지 않는다). 자세한 규칙은 <code>admin/js/docs-data.js</code> 릴리즈 히스토리와 <code>doc/HANDOFF.md</code>에 있다.</p>
 
 </section>
 
@@ -1442,13 +1443,13 @@ pre.code b{color:var(--ink);font-weight:600}
   <table>
     <thead><tr><th>문서</th><th>내용</th></tr></thead>
     <tbody>
-      <tr><td><code>doc/choseong-quiz-doc.html</code></td><td>이 문서 — v1.8.7 통합 기획·상세 화면설계서</td></tr>
+      <tr><td><code>doc/choseong-quiz-doc.html</code></td><td>이 문서 — v1.8.8 통합 기획·상세 화면설계서</td></tr>
       <tr><td><code>doc/HANDOFF.md</code></td><td>저장소 작업 안내 — 폴더 구조·웹/네이티브·버전 규칙·7종 테스트·매 수정 시 동시 갱신 3대 문서·미결 외부 작업</td></tr>
-      <tr><td><code>admin/js/docs-data.js</code></td><td>관리자 ‘초성상식 기획’(11섹션) · ‘개발 히스토리’(v1.0.0~v1.8.7) · ‘릴리즈 히스토리’ 데이터</td></tr>
+      <tr><td><code>admin/js/docs-data.js</code></td><td>관리자 ‘초성상식 기획’(11섹션) · ‘개발 히스토리’(v1.0.0~v1.8.8) · ‘릴리즈 히스토리’ 데이터</td></tr>
       <tr><td><code>doc/기획서-2-출퇴근-상식초성퀴즈.md</code></td><td>초기 기획서(v3.0, 2026-12-14) — 스키마·알고리즘 배경</td></tr>
       <tr><td><code>doc/벤치마킹-퀴즈앱-50선-디자인분석.md</code></td><td>실제 인기 게임 50선 스크린샷 300장 분석</td></tr>
       <tr><td><code>doc/전수감사-v1.6.3.md</code></td><td>v1.6.3 전수 감사 결과와 수정 내역</td></tr>
-      <tr><td><code>README.md</code></td><td>버전별 변경 요약(최신 v1.8.7)</td></tr>
+      <tr><td><code>README.md</code></td><td>버전별 변경 요약(최신 v1.8.8)</td></tr>
     </tbody>
   </table>
   </div>
@@ -1458,6 +1459,7 @@ pre.code b{color:var(--ink);font-weight:600}
   <table>
     <thead><tr><th>버전</th><th>날짜</th><th>내용</th></tr></thead>
     <tbody>
+      <tr><td>v1.8.8</td><td>2026-12-17</td><td>별점별 상자 등급 차등 지급 및 결과 화면 등급 표시</td></tr>
       <tr><td>v1.8.7</td><td>2026-12-17</td><td>‘오늘 결과’ → ‘지난 결과’ 개편 — 오늘·어제·그저께 등 날짜별 결과를 최신순으로(단계·맞힌 수/12·별점·점수·XP·코인), 탭하면 그날 상세·오답 다시 풀기·그날 문제 다시 풀기 · 날짜별 60일 보관·40일 동기화(규칙 results) · 앱 1.0.0 (1) 유지</td></tr>
       <tr><td>v1.8.6</td><td>2026-12-17</td><td>홈 스테이지 지도 연속 드래그 — touch-action:none·포인터 캡처로 취소 없이 1단계~현재 단계 자유 이동, 스와이프 거리만큼 여러 단계(44px당 1단계) · 늦은 클릭 삼킴 범위 축소 · 앱 1.0.0 (1) 유지</td></tr>
       <tr><td>v1.8.5</td><td>2026-12-17</td><td>구글 로그인 삭제·재설치 뒤 진행도 복원 — 클라우드 users/{uid} 를 받기 전에는 올리지 않고, 더 큰 값 우선 병합 · shopOffer 동기화·규칙 허용 · 네이티브 중첩 JSONObject 변환 · 앱 1.0.0 (1) 유지</td></tr>
@@ -1478,7 +1480,7 @@ pre.code b{color:var(--ink);font-weight:600}
 
 </main>
 <footer style="margin-top:64px;padding-top:24px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3)">
-  초성상식 · 제이씨랩(JC Lab) · 박종철 · 2026-12-17 · v1.8.7 · 이 문서는 외부 CDN·폰트·이미지 없이 동작합니다.
+  초성상식 · 제이씨랩(JC Lab) · 박종철 · 2026-12-17 · v1.8.8 · 이 문서는 외부 CDN·폰트·이미지 없이 동작합니다.
 </footer>
 
 <script>

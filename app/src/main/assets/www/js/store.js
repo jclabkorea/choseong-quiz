@@ -1376,8 +1376,12 @@ var Store = (function () {
     for (var i = 0; i < CHEST_TIERS.length; i++) if (CHEST_TIERS[i].key === key) return CHEST_TIERS[i];
     return CHEST_TIERS[0];
   }
-  function chestRollTier(rnd) {
+  function chestRollTier(rnd, stars) {
     var r = typeof rnd === 'number' ? rnd : Math.random();
+    // 12문제 결과의 별점만 적용. 대결·기타 보상은 기존 가중치 유지.
+    if (stars === 1) return chestTier(r < 0.6 ? 'normal' : 'rare');
+    if (stars === 2) return chestTier(r < 0.6 ? 'rare' : 'epic');
+    if (stars === 3) return chestTier(r < 0.6 ? 'epic' : (r < 0.9 ? 'legend' : 'myth'));
     var total = 0;
     CHEST_TIERS.forEach(function (t) { total += t.weight; });
     var acc = 0;
@@ -1402,10 +1406,11 @@ var Store = (function () {
     return Math.max(0, Math.ceil((slot.until - (now || Date.now())) / 1000));
   }
   /** 이번 판 완료로 상자가 하나 생긴다(빈 칸이 없으면 아무 일도 없다). */
-  function dropChest(forceTier, pieces) {
+  function dropChest(forceTier, pieces, stars) {
+    if (stars === 0) return { ok: false, reason: 'no_stars' };
     var i = emptySlotIndex();
     if (i < 0) return { ok: false, reason: 'full' };
-    var t = forceTier ? chestTier(forceTier) : chestRollTier();
+    var t = forceTier ? chestTier(forceTier) : chestRollTier(undefined, stars);
     /* v1.5.4 #6017 — 이 상자가 줄 캐릭터 조각 수(그 판 정답 수 기준, 1~3) */
     S.chestSlots[i] = { k: t.key, at: Date.now(), until: null, opened: false, rw: null,
                         pieces: Math.max(0, Math.min(3, Math.round(pieces || 0))) };
@@ -1415,8 +1420,8 @@ var Store = (function () {
     return { ok: true, i: i, tier: t };
   }
   /** 판을 끝냈을 때 한 번 호출 — 상자 1개 생성 시도 */
-  function rewardPlay(kind, pieces) {
-    var r = dropChest(null, pieces);
+  function rewardPlay(kind, pieces, stars) {
+    var r = dropChest(null, pieces, stars);
     if (r.ok) r.kind = kind || '';
     return r;
   }
@@ -1583,7 +1588,8 @@ var Store = (function () {
     return out;
   }
   /** v1.7.3 #7917 — 상자 4칸이 꽉 찼을 때 광고로 가장 빨리 열릴 한 칸을 열어 받고, 이번 판 상자를 새로 받는다 */
-  function chestAdOpenDrop(pieces) {
+  function chestAdOpenDrop(pieces, stars) {
+    if (stars === 0) return { ok: false, reason: 'no_stars' };
     var list = chests().slots;
     var best = -1, bestLeft = Infinity;
     list.forEach(function (x) {
@@ -1599,7 +1605,7 @@ var Store = (function () {
     if (!op.ok) return op;
     var cl = chestClaim(best);
     if (!cl.ok) return cl;
-    var drop = dropChest(null, pieces || 0);
+    var drop = dropChest(null, pieces || 0, stars);
     return {
       ok: true, i: best, tier: cl.tier, reward: cl.reward,
       drop: drop.ok ? { i: drop.i, tier: drop.tier.name, key: drop.tier.key, pieces: pieces || 0 } : null

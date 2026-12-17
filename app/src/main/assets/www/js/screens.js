@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 웹 표시 버전 — 앱 versionName과 별도로 관리한다 */
-  var APP_VERSION = '1.8.7';
+  var APP_VERSION = '1.8.8';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -186,7 +186,7 @@ var Screens = (function () {
             '<span class="gchestcount' + (cs.ready ? ' hot' : '') + '">' + cs.filled + ' / ' + cs.total + '</span>' +
           '</div>' +
           '<div class="gchestrow">' + chests + '</div>' +
-          '<div class="gchestnote">' + (cs.filled === 0 ? '판을 끝내면 상자가 생겨요'
+          '<div class="gchestnote">' + (cs.filled === 0 ? '별 1개부터 상자를 받아요'
             : (cs.ready ? '열 준비가 된 상자가 있어요! 상자를 눌러 주세요'
               : '상자를 누르면 열리는 타이머가 시작돼요')) +
             (Store.chestAutoActive && Store.chestAutoActive() ? ' · 자동 열기 ' + Store.chestAutoDaysLeft() + '일' : '') + '</div>' +
@@ -803,13 +803,12 @@ var Screens = (function () {
       ? '<div class="rsz-up">' + I('crown', 15, 1.9) +
         '<span><b>Lv.' + r.levelUp.to + ' 달성!</b> 새 캐릭터가 열렸어요</span></div>'
       : '';
-    /* v1.5.4 #6017 — 드랍은 상자를 열 때 '조각'으로 나온다. 결과에는 상자에 담긴 조각 수를 알려 준다. */
-    var dropCard = '';
-    if (r.chest && r.shardPieces > 0) {
+    var dropCard = r.chestStars === 0 ? '<div class="rs-cap">별 1개부터 보물상자를 받아요</div>' : '';
+    if (r.chest) {
       dropCard = '<div class="rs-drop">' +
         '<span class="rd-pet">' + I('chest', 26, 2) + '</span>' +
-        '<span class="rd-tx"><b>캐릭터 조각 <em>' + r.shardPieces + '개</em></b>' +
-        '<em>' + (r.shardPieces >= 3 ? '만점! 조각 3개가 든 상자' : (r.shardPieces === 2 ? '조각 2개가 든 상자' : '조각 1개가 든 상자')) + ' · 열어서 확인하세요</em></span>' +
+        '<span class="rd-tx"><b>' + E(r.chest.tier) + ' 보물상자</b>' +
+        '<em>' + (r.chestStars != null ? '별 ' + r.chestStars + '개 보상 · ' : '') + '열어서 조각을 확인하세요</em></span>' +
         '<button class="rd-go" data-act="chest:open" data-i="' + (r.chest.i || 0) + '">열기</button></div>';
     }
 
@@ -882,8 +881,6 @@ var Screens = (function () {
           (rows ? '<div class="rs-h">틀린 문제 ' + wrongs.length + '</div>' + rows
             : '<div class="rs-h">틀린 문제 없음</div><div class="rs-ok">모두 맞혔어요</div>') +
         '</div>' +
-        (r.chest ? '<div class="rs-chest"><span class="rc-ic">' + I('gift', 16, 1.9) + '</span>' +
-          '<span class="rc-t"><b>' + E(r.chest.tier) + ' 보물상자</b><em>홈에서 상자를 눌러 열어 보세요</em></span></div>' : '') +
         '<div class="rs-cap">다음 판에도 새 문제가 나와요</div>' +
         nextStage +
         '<div class="rsz-actions">' +

@@ -1090,7 +1090,7 @@ var App = (function () {
       case 'chest:tap':
         var ci = +d.i;
         var cst = Store.chests().slots[ci];
-        if (!cst || cst.status === 'empty') { UI.toast('판을 끝내면 상자가 생겨요'); break; }
+        if (!cst || cst.status === 'empty') { UI.toast('별 1개부터 상자를 받아요'); break; }
         if (cst.status === 'locked') {
           var cstart = Store.chestStart(ci);
           if (cstart.ok) {
@@ -1188,7 +1188,7 @@ var App = (function () {
         if (!scf || !scf.chestFull || scf.chestAdUsed) break;
         rewardedAd('chest_full', 'result', 'chest_slot', function () {
           if (!state.summary || state.summary !== scf || scf.chestAdUsed) return;
-          var rr = Store.chestAdOpenDrop(scf.shardPieces || 1);
+          var rr = Store.chestAdOpenDrop(0, scf.chestStars);
           if (!rr.ok) { UI.toast('열 수 있는 상자가 없어요'); return; }
           scf.chestAdUsed = true;
           scf.chestFull = false;

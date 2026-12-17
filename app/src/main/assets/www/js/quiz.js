@@ -361,11 +361,8 @@ var Session = (function () {
       }
       Store.bumpCharStats(rec);
     }
-    /* v1.5.4 #6017 — 판을 끝내면 보물상자가 하나 생기고,
-       그 상자를 열 때 '이번 판 정답 수'만큼(1~3) 캐릭터 조각이 나온다.
-       (7~8점 1조각 · 9점 2조각 · 10점 3조각) */
-    var pieces = correct >= 10 ? 3 : (correct >= 9 ? 2 : (correct >= Store.STAGE_PASS ? 1 : 0));
-    var drop = Store.rewardPlay ? Store.rewardPlay(s.kind, pieces) : { ok: false };
+    var chestStars = s.items.length === 12 ? Store.stageStars(correct, s.items.length) : null;
+    var drop = Store.rewardPlay ? Store.rewardPlay(s.kind, 0, chestStars) : { ok: false };
     /* v1.5.1 — Lv.10 을 다 풀었거나 Lv.11+ 로 올라가면 다음 확장 팩을 미리 받아 둔다
        v1.7.1 — 240문항(12주제 × 10 × 2레벨) · 스테이지 10단계 진입/클리어에도 받는다 */
     if (window.Prefetch) setTimeout(function () { Prefetch.maybe(function () { App.render(); }); }, 400);
@@ -376,10 +373,10 @@ var Session = (function () {
       items: s.items, results: s.results.slice(), correct: correct, score: sc,
       total: s.items.length, title: s.title,
       srcKind: s.src ? s.src.kind : null, srcDate: s.src ? s.src.date : null,
-      chest: (drop && drop.ok) ? { i: drop.i, tier: drop.tier.name, key: drop.tier.key, pieces: pieces } : null,
+      chest: (drop && drop.ok) ? { i: drop.i, tier: drop.tier.name, key: drop.tier.key } : null,
       chestFull: !!(drop && !drop.ok && drop.reason === 'full'),
       booster: s.booster ? (s.booster.time ? 'time' : (s.booster.hint ? 'hint' : '')) : '',
-      shardPieces: pieces,
+      chestStars: chestStars,
       xp: s.xpGain || 0, coins: s.coinsGain || 0,
       xpBefore: { level: before.level, cur: before.cur, need: before.need, pct: before.pct },
       xpAfter: { level: after.level, cur: after.cur, need: after.need, pct: after.pct },
@@ -390,7 +387,7 @@ var Session = (function () {
     if (window.Analytics) Analytics.event('quiz_complete', {
       kind: s.kind, correct: correct, total: s.items.length, score: sc,
       xp: summary.xp || 0, chest: summary.chest ? summary.chest.key : '',
-      shards: pieces
+      chest_stars: chestStars == null ? -1 : chestStars
     });
     return summary;
   }
