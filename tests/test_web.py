@@ -2042,16 +2042,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.8.11", "APP_VERSION 1.8.11", pv)
-            check(pv["tag"] == "1.8.11", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.11", pv)
+            check(pv["ver"] == "1.8.12", "APP_VERSION 1.8.12", pv)
+            check(pv["tag"] == "1.8.12", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.12", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.8.11" in html and "APP_VERSION_TAG = '1.8.11'" in html,
-                      "프리페치 자산·태그 쿼리 1.8.11 — %s" % rel)
+                check("prefetch.js?v=1.8.12" in html and "APP_VERSION_TAG = '1.8.12'" in html,
+                      "프리페치 자산·태그 쿼리 1.8.12 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {
@@ -2139,7 +2139,7 @@ def main():
             check(rd["ads"] == ["banner", "bannerUnitId", "rewarded", "rewardedUnitId"] and rd["ab"] is False
                   and rd["fn"] == ["undefined", "undefined", "undefined", "undefined"]
                   and rd["banner"] is True and rd["reward"] is True,
-                  "v1.8.11 전면 광고·A/B 코드 완전 삭제: 원격 설정은 배너·보상형만 · 전면 관련 함수 없음 · 배너·보상형 ON", rd)
+                  "v1.8.12 전면 광고·A/B 코드 완전 삭제: 원격 설정은 배너·보상형만 · 전면 관련 함수 없음 · 배너·보상형 ON", rd)
 
             # 예전 Firestore 값(interstitial·간격·A/B)이 남아 있어도 앱 상태에는 들어오지 않는다
             mig = page.evaluate("""() => {
@@ -2150,7 +2150,7 @@ def main():
               return out;
             }""")
             check(mig["ads"] == ["banner", "bannerUnitId", "rewarded", "rewardedUnitId"] and mig["ab"] is False,
-                  "v1.8.11 마이그레이션: 예전 Firestore 전면·A/B 값이 남아 있어도 무시", mig)
+                  "v1.8.12 마이그레이션: 예전 Firestore 전면·A/B 값이 남아 있어도 무시", mig)
 
             # 상점 상품명·가격·설명 — v1.7.8 #8513 강제 광고 제거 패스 제외 · 올인원 스킵 설명 정리
             shop_products = page.evaluate("""() => {
