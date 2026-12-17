@@ -1,16 +1,19 @@
-# 초성상식 (Choseong Quiz) v1.9.8
+# 초성상식 (Choseong Quiz) v1.9.9
 
 초성 퀴즈와 4지선다로 매일 12문제를 푸는 상식 게임입니다.
 **웹 게임 한 벌**이 `app/src/main/assets/www` 안에 들어 있고, 안드로이드 앱은 그 웹 게임을
 WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저에서 바로 돌고 ②APK 안에서도 그대로 돕니다.
 
 > **작업 인수인계 · 프로젝트 가이드**: [`doc/HANDOFF.md`](doc/HANDOFF.md) — 폴더 구조·웹/네이티브·버전 규칙·7종 테스트 실행법·매 수정 시 동시 갱신 3대 문서(`doc/choseong-quiz-doc.html`, 어드민 기획·개발 히스토리)·미결 외부 작업.
-> **기획서·화면설계서(v1.9.8)**: [`doc/choseong-quiz-doc.html`](doc/choseong-quiz-doc.html) · https://jclabkorea.github.io/choseong-quiz/doc/choseong-quiz-doc.html
+> **기획서·화면설계서(v1.9.9)**: [`doc/choseong-quiz-doc.html`](doc/choseong-quiz-doc.html) · https://jclabkorea.github.io/choseong-quiz/doc/choseong-quiz-doc.html
 
-- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 스토어 버전 **1.0.0 (versionCode 1)** · 화면 표기 **v1.9.8**
+- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 스토어 버전 **1.0.0 (versionCode 1)** · 화면 표기 **v1.9.9**
 - 문제은행: **1,700문항** (초성형 1,283 · 4지선다 417) — 1~10레벨 × **주제 12종**(기존 5주제 20문항/레벨 + 신규 7주제 10문항/레벨), **오프라인에서도 그대로 동작** + 확장 팩 **240문항**(Lv.11~12 · 12주제 × 10문항 × 2레벨) 백그라운드 프리페치
 - **절대 마르지 않는 무한 출제**: 신규 문항 → 유형 자동 교차 변형(초성 ↔ 4지선다), 스테이지는 1, 2, 3, … 끝없이
 - Firebase: Analytics · Crashlytics · Cloud Messaging(FCM) · Firestore(원격 설정/퀴즈/오류 제보/통계)
+- **v1.9.9 오답 복습 12문제와 별점별 보상 (웹, APK 재빌드 없음)**<br>
+  `- 코덱스 -`<br>
+  오답을 최대 12문제까지 출제합니다. 10·11·12개를 맞히면 각각 별 1·2·3개로 일반 게임과 같은 등급 확률을 적용하고 보상 수량은 60%로 계산합니다.
 - **v1.9.8 오답 복습 보상 기준 조정 (웹, APK 재빌드 없음)**<br>
   `- 코덱스 -`<br>
   오답 복습과 그 재도전은 10개 정답부터 코인·XP·정답 패스 포인트와 상자 내용물을 일반 보상의 60%로 지급합니다. 수량은 반올림하고 10개 미만이면 보상이 없습니다.

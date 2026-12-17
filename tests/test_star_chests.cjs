@@ -55,11 +55,11 @@ function review(length, correct, again = false) {
   assert.deepEqual([store.coins(), store.state.xp, store.state.passPts], before);
   const result = session.finish();
   assert.equal(session.finish(), result);
-  const won = correct === 10;
+  const won = correct >= 10;
   assert.equal(result.coins, won ? Math.round(s.reviewCoins * 0.6) : 0);
   assert.equal(result.xp, won ? Math.round(s.reviewXp * 0.6) : 0);
-  assert.equal(store.state.passPts - before[2], won ? 6 : 0);
-  assert.equal(result.chestStars, won ? 1 : 0);
+  assert.equal(store.state.passPts - before[2], won ? Math.round(correct * 0.6) : 0);
+  assert.equal(result.chestStars, Math.max(0, correct - 9));
   return result;
 }
 store.state.chestSlots = [];
@@ -101,3 +101,15 @@ for (const kind of ['daily', 'stage']) {
   else assert.equal(store.state.stages['역사:1'].best, 12);
 }
 assert.equal(store.state.stages['null:null'], undefined);
+
+for (const [correct, key] of [[9, null], [10, 'normal'], [11, 'rare'], [12, 'epic']]) {
+  store.state.chestSlots = [];
+  const result = review(12, correct, true);
+  assert.equal(result.chest && result.chest.key, key);
+  if (key) {
+    store.chestDebugReady(0);
+    const opened = store.chestOpen(0);
+    assert.equal(opened.reward.coins, Math.round(opened.tier.coins * 0.6));
+    assert.equal(opened.reward.xp, Math.round(opened.tier.xp * 0.6));
+  }
+}

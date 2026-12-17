@@ -336,7 +336,7 @@ var App = (function () {
     else startStage(pb.payload.cat, pb.payload.n, booster);
   }
   function startWrong(ids) {
-    var items = ids.map(function (id) { return Store.q(id); }).filter(Boolean).slice(0, 10);
+    var items = ids.map(function (id) { return Store.q(id); }).filter(Boolean).slice(0, Store.SET_SIZE);
     if (!items.length) { UI.toast('다시 풀 오답이 없어요'); return; }
     Session.start({ kind: 'wrong', items: items, freeHint: 1 + (Store.mascotBonus().freeHint || 0), title: '오답 다시 풀기' });
     go('quiz', { replace: true });
@@ -1720,7 +1720,7 @@ var App = (function () {
       case 'wrong:clearok':
         Store.clearWrong(); UI.closeSheet(true); state.openWrong = null; render(); UI.toast('오답노트를 비웠어요'); break;
       case 'wrong:retry':
-        startWrong(Store.wrongList().map(function (w) { return w.id; }).slice(0, 10)); break;
+        startWrong(Store.wrongList().map(function (w) { return w.id; })); break;
 
       /* 설정 */
       case 'set:notify':
