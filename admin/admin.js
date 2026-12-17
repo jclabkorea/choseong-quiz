@@ -26,7 +26,7 @@ import {
   query, orderBy, limit, serverTimestamp, Timestamp, writeBatch, onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
 /* v1.7.6 — 기획·히스토리 문서 데이터 (이 파일만 고치면 3개 메뉴 화면이 바뀐다) */
-import { DOCS_DATA } from "./js/docs-data.js?v=1.8.10";
+import { DOCS_DATA } from "./js/docs-data.js?v=1.8.11";
 
 /* ---------- 설정 ---------- */
 const firebaseConfig = {
@@ -136,9 +136,8 @@ function pct(a, b) { return b > 0 ? Math.round(a / b * 100) : 0; }
 function defaultConfig() {
   return {
     ads: {
-      /* v1.7.8 #8513 — 강제 전면 광고 완전 제거(interstitial 항상 false · 간격 0) */
-      banner: true, interstitial: false, rewarded: true, interstitialInterval: 0,
-      bannerUnitId: "", interstitialUnitId: "", rewardedUnitId: ""
+      banner: true, rewarded: true,
+      bannerUnitId: "", rewardedUnitId: ""
     },
     hints: { dailyRewardCount: 5, rewardPerAd: 1 },
     notice: { on: false, title: "", body: "", version: "" },
@@ -148,13 +147,12 @@ function defaultConfig() {
       waitMs: 5000, aiSpeed: 1, aiAccuracy: 55, levelRange: 2
     },
     shop: [],
-    revenue: { ecpm: { banner: 800, interstitial: 6000, rewarded: 12000 } },
+    revenue: { ecpm: { banner: 800, rewarded: 12000 } },
     letters: [],
     version: { latestCode: 0, minCode: 0, storeUrl: "" },
     maintenance: { enabled: false, message: "", until: "" },
     flags: {
-      directInput: true, bigText: true, infiniteVariation: true,
-      abTest: { on: true, everyA: 2, everyB: 4 }
+      directInput: true, bigText: true, infiniteVariation: true
     }
   };
 }
@@ -530,7 +528,7 @@ function renderDash() {
     <div class="rowline">
       <div class="grow">
         <div style="font-size:13px;font-weight:800">현재 앱 설정</div>
-        <div class="hint">배너 ${state.config.ads.banner ? "ON" : "OFF"} · 강제 전면 광고 없음 · 보상형 ${state.config.ads.rewarded ? "ON" : "OFF"} · 일일 광고 힌트 ${state.config.hints.dailyRewardCount}회 · 무한 변형 ${state.config.flags.infiniteVariation ? "ON" : "OFF"}</div>
+        <div class="hint">배너 ${state.config.ads.banner ? "ON" : "OFF"} · 보상형 ${state.config.ads.rewarded ? "ON" : "OFF"} · 일일 광고 힌트 ${state.config.hints.dailyRewardCount}회 · 무한 변형 ${state.config.flags.infiniteVariation ? "ON" : "OFF"}</div>
       </div>
       <button class="btn sm" data-act="dash:config">광고·아이템 설정</button>
     </div>
@@ -1373,15 +1371,13 @@ function renderOps() {
   const mt = c.maintenance || { enabled: false, message: "", until: "" };
   const v = c.version || { latestCode: 0, minCode: 0, storeUrl: "" };
   const fl = c.flags || {};
-  const ab = fl.abTest || { on: true, everyA: 2, everyB: 4 };
   const mtOn = !!mt.enabled;
 
   return `
-  <div class="grid c4">
+  <div class="grid c3">
     <div class="stat ${mtOn ? "red" : "green"}"><div class="k">점검 모드</div><div class="v">${mtOn ? "ON" : "OFF"}</div><div class="s">${mtOn ? "앱 진입 차단 중" : "정상 운영"}</div></div>
     <div class="stat blue"><div class="k">최소 지원 버전코드</div><div class="v">${esc(v.minCode || "—")}</div><div class="s">이 아래는 강제 업데이트</div></div>
     <div class="stat amber"><div class="k">최신 버전코드</div><div class="v">${esc(v.latestCode || "—")}</div><div class="s">이 아래는 권장 업데이트</div></div>
-    <div class="stat"><div class="k">강제 전면 광고</div><div class="v">없음</div><div class="s">v1.7.8부터 완전 제거</div></div>
   </div>
 
   <div class="card">
@@ -1430,7 +1426,7 @@ function renderOps() {
 
   <div class="card">
     <h2>피처 플래그 <span class="chip">config/app.flags</span></h2>
-    <div class="desc">앱을 다시 빌드하지 않고 기능을 켜고 끕니다. 강제 전면 광고와 전면 광고 빈도 A/B는 v1.7.8(#8513)에서 폐지했습니다.</div>
+    <div class="desc">앱을 다시 빌드하지 않고 기능을 켜고 끕니다.</div>
     <div class="wrap" style="margin-top:14px;gap:22px">
       <label class="switch"><input type="checkbox" id="flDirect" ${fl.directInput ? "checked" : ""}><span class="tg"><i></i></span><span class="lb">직접 입력(키보드)</span></label>
       <label class="switch"><input type="checkbox" id="flBig" ${fl.bigText ? "checked" : ""}><span class="tg"><i></i></span><span class="lb">큰 글씨</span></label>
@@ -1444,7 +1440,6 @@ function renderOps() {
     <div class="desc">여기에 넣은 ID로 앱이 AdMob을 초기화합니다(MainActivity 가 Firestore 값을 읽어 교체). 비우면 앱에 들어 있는 strings.xml 기본값을 씁니다.</div>
     <label class="fld"><span>배너 광고 단위</span><input type="text" id="adBanner" value="${esc(c.ads.bannerUnitId || "")}" placeholder="ca-app-pub-XXXXXXXX/1111111111"></label>
     <label class="fld"><span>보상형 광고 단위</span><input type="text" id="adReward" value="${esc(c.ads.rewardedUnitId || "")}" placeholder="ca-app-pub-XXXXXXXX/3333333333"></label>
-    <div class="hint">강제 전면 광고는 v1.7.8(#8513)에서 완전히 제거해 전면 광고 단위는 쓰지 않습니다.</div>
     <div class="btns" style="margin-top:12px"><button class="btn primary" data-act="ops:ads">광고 단위 저장</button></div>
   </div>`;
 }
@@ -1490,9 +1485,7 @@ async function saveOps(part) {
       flags: {
         directInput: !!view.querySelector("#flDirect").checked,
         bigText: !!view.querySelector("#flBig").checked,
-        infiniteVariation: !!view.querySelector("#flVariant").checked,
-        /* v1.7.8 #8513 — 전면 광고 A/B 폐지: 호환용 필드는 꺼진 값으로 저장 */
-        abTest: { on: false, everyA: 0, everyB: 0 }
+        infiniteVariation: !!view.querySelector("#flVariant").checked
       }
     };
   } else if (part === "ads") {
@@ -1503,7 +1496,6 @@ async function saveOps(part) {
     patch = {
       ads: {
         bannerUnitId: clean("#adBanner"),
-        interstitialUnitId: "",
         rewardedUnitId: clean("#adReward")
       }
     };
@@ -1642,12 +1634,11 @@ function rankQuestions() {
 }
 
 /* ---------- v1.5.1 매출·광고 수익 집계 ---------- */
-const ECPM_DEFAULT = { banner: 800, interstitial: 6000, rewarded: 12000 };
+const ECPM_DEFAULT = { banner: 800, rewarded: 12000 };
 function ecpm() {
   const r = (state.config && state.config.revenue && state.config.revenue.ecpm) || {};
   return {
     banner: num(r.banner, ECPM_DEFAULT.banner),
-    interstitial: num(r.interstitial, ECPM_DEFAULT.interstitial),
     rewarded: num(r.rewarded, ECPM_DEFAULT.rewarded)
   };
 }
@@ -1656,9 +1647,9 @@ function revenueOf(rows) {
   const byProduct = SHOP_BASE.map((p) => ({ id: p.id, name: p.name, n: sumOf(rows, "iap_" + p.id) })).filter((x) => x.n > 0);
   const c = ecpm();
   const ads = {
-    banner: sumOf(rows, "ad_banner"), interstitial: sumOf(rows, "ad_interstitial"), rewarded: sumOf(rows, "ad_rewarded")
+    banner: sumOf(rows, "ad_banner"), rewarded: sumOf(rows, "ad_rewarded")
   };
-  const adKrw = Math.round(ads.banner / 1000 * c.banner + ads.interstitial / 1000 * c.interstitial + ads.rewarded / 1000 * c.rewarded);
+  const adKrw = Math.round(ads.banner / 1000 * c.banner + ads.rewarded / 1000 * c.rewarded);
   return { iapKrw, iapCount, byProduct, ads, adKrw, ecpm: c, total: iapKrw + adKrw };
 }
 
@@ -1917,7 +1908,7 @@ function renderAnalytics() {
       <td>${num(b.sums.quiz_start).toLocaleString()}</td>
       <td>${num(b.sums.set_complete).toLocaleString()}</td>
       <td>${num(b.sums.iap_count)}건 · ₩${rv.iapKrw.toLocaleString()}</td>
-      <td>${rv.ads.banner} / ${rv.ads.interstitial} / ${rv.ads.rewarded}</td>
+      <td>${rv.ads.banner} / ${rv.ads.rewarded}</td>
       <td>${num(b.sums.app_remove)}</td>
     </tr>`;
   }).join("");
@@ -1960,7 +1951,7 @@ function renderAnalytics() {
 
   <div class="grid c3" style="margin-top:12px">
     <div class="stat green"><div class="k">결제 매출</div><div class="v">₩${rev.iapKrw.toLocaleString()}</div><div class="s">${esc(period.label)} · ${rev.iapCount}건</div></div>
-    <div class="stat blue"><div class="k">광고 예상 수익</div><div class="v">₩${rev.adKrw.toLocaleString()}</div><div class="s">배너 ${rev.ads.banner} · 전면 ${rev.ads.interstitial} · 보상형 ${rev.ads.rewarded}</div></div>
+    <div class="stat blue"><div class="k">광고 예상 수익</div><div class="v">₩${rev.adKrw.toLocaleString()}</div><div class="s">배너 ${rev.ads.banner} · 보상형 ${rev.ads.rewarded}</div></div>
     <div class="stat amber"><div class="k">합계(예상)</div><div class="v">₩${rev.total.toLocaleString()}</div><div class="s">실제 정산은 AdMob·스토어 콘솔 기준</div></div>
   </div>
 
@@ -1994,7 +1985,6 @@ function renderAnalytics() {
     <div class="desc">광고 종류별로 <b>1,000회 노출당 원화 단가</b>를 정하면 위 예상 수익이 다시 계산됩니다. 실제 정산 금액은 AdMob 콘솔에서 확인하세요.</div>
     <div class="formrow" style="margin-top:12px">
       <label class="fld"><span>배너 (₩/1,000회)</span><input type="number" id="ecpmBanner" min="0" value="${rev.ecpm.banner}"></label>
-      <label class="fld"><span>전면 (₩/1,000회)</span><input type="number" id="ecpmInter" min="0" value="${rev.ecpm.interstitial}"></label>
       <label class="fld"><span>보상형 (₩/1,000회)</span><input type="number" id="ecpmReward" min="0" value="${rev.ecpm.rewarded}"></label>
     </div>
     <div class="btns" style="margin-top:10px"><button class="btn primary" data-act="rev:save">단가 저장</button></div>
@@ -2073,7 +2063,7 @@ function renderAnalytics() {
     <div class="wrap" style="margin-top:10px">
       <span class="chip blue">무료 힌트 ${hintFree} (${pct(hintFree, Math.max(1, hintTotal))}%)</span>
       <span class="chip amber">광고 힌트 ${hintAd} (${pct(hintAd, Math.max(1, hintTotal))}%)</span>
-      <span class="chip">전면 광고 ${num(sums.ad_interstitial)} · 보상형 ${num(sums.ad_rewarded)}</span>
+      <span class="chip">보상형 광고 ${num(sums.ad_rewarded)}</span>
     </div>
   </div>
 
@@ -2097,7 +2087,7 @@ function renderAnalytics() {
     <h2>${UNIT_LABEL[unit]} 원장 <span class="chip">stats_daily</span></h2>
     <div class="desc">${esc(period.label)} 을(를) ${UNIT_LABEL[unit]} 단위로 묶은 표입니다. 위 카드와 같은 기간·같은 기준이에요.</div>
     <div class="tblwrap" style="margin-top:12px"><table class="tbl">
-      <thead><tr><th>${UNIT_LABEL[unit]}</th><th>앱 열기</th><th>시작</th><th>세트 완료</th><th>결제</th><th>광고(배너/전면/보상형)</th><th>앱 삭제</th></tr></thead>
+      <thead><tr><th>${UNIT_LABEL[unit]}</th><th>앱 열기</th><th>시작</th><th>세트 완료</th><th>결제</th><th>광고(배너/보상형)</th><th>앱 삭제</th></tr></thead>
       <tbody>${ledgerRows || `<tr><td colspan="7"><div class="emptybox"><div class="t">기록 없음</div><div class="s">${esc(period.label)} 에 쌓인 stats_daily 가 없어요</div></div></td></tr>`}</tbody>
     </table></div>
   </div>`;
@@ -2159,7 +2149,6 @@ function renderConfig() {
       ${sw("banner", c.ads.banner, "배너 광고")}
       ${sw("rewarded", c.ads.rewarded, "보상형 광고(힌트·지난 문제)")}
     </div>
-    <div class="hint" style="margin-top:12px">강제 전면 광고는 v1.7.8(#8513)부터 완전히 제거했습니다. 예전 설정값(전면 켜짐 · 노출 간격 · A/B)이 Firestore에 남아 있어도 앱은 항상 끈 상태로 읽습니다.</div>
     <div class="btns" style="margin-top:12px"><button class="btn primary" data-act="config:save">광고 설정 저장</button></div>
   </div>
 
@@ -2710,14 +2699,13 @@ async function saveRevenue() {
   const view = $("#view");
   const ecpm = {
     banner: Math.max(0, Number(view.querySelector("#ecpmBanner").value) || 0),
-    interstitial: Math.max(0, Number(view.querySelector("#ecpmInter").value) || 0),
     rewarded: Math.max(0, Number(view.querySelector("#ecpmReward").value) || 0)
   };
   const before = clone((state.config && state.config.revenue) || {});
   try {
     await setDoc(doc(db, "config", "app"), { revenue: { ecpm }, updatedAt: serverTimestamp(), updatedBy: state.user.email }, { merge: true });
     state.config.revenue = { ecpm };
-    await logAudit({ action: "config.revenue", target: "config/app", docPath: "config/app", label: `광고 단가 배너 ${ecpm.banner} · 전면 ${ecpm.interstitial} · 보상형 ${ecpm.rewarded}`, before, after: { ecpm } });
+    await logAudit({ action: "config.revenue", target: "config/app", docPath: "config/app", label: `광고 단가 배너 ${ecpm.banner} · 보상형 ${ecpm.rewarded}`, before, after: { ecpm } });
     toast("광고 단가를 저장했어요", "ok");
     render();
   } catch (e) { toast("저장하지 못했어요: " + (e.message || e), "bad"); }
@@ -3088,10 +3076,7 @@ async function saveConfig() {
   const patch = {
     ads: {
       banner: chk("banner"),
-      /* v1.7.8 #8513 — 강제 전면 광고 완전 제거: 저장할 때도 항상 꺼짐 */
-      interstitial: false,
-      rewarded: chk("rewarded"),
-      interstitialInterval: 0
+      rewarded: chk("rewarded")
     },
     hints: {
       dailyRewardCount: Math.max(0, numOf("dailyRewardCount")),

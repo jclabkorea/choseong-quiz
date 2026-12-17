@@ -1,16 +1,19 @@
-# 초성상식 (Choseong Quiz) v1.8.10
+# 초성상식 (Choseong Quiz) v1.8.11
 
 초성 퀴즈와 4지선다로 매일 12문제를 푸는 상식 게임입니다.
 **웹 게임 한 벌**이 `app/src/main/assets/www` 안에 들어 있고, 안드로이드 앱은 그 웹 게임을
 WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저에서 바로 돌고 ②APK 안에서도 그대로 돕니다.
 
 > **작업 인수인계 · 프로젝트 가이드**: [`doc/HANDOFF.md`](doc/HANDOFF.md) — 폴더 구조·웹/네이티브·버전 규칙·7종 테스트 실행법·매 수정 시 동시 갱신 3대 문서(`doc/choseong-quiz-doc.html`, 어드민 기획·개발 히스토리)·미결 외부 작업.
-> **기획서·화면설계서(v1.8.10)**: [`doc/choseong-quiz-doc.html`](doc/choseong-quiz-doc.html) · https://jclabkorea.github.io/choseong-quiz/doc/choseong-quiz-doc.html
+> **기획서·화면설계서(v1.8.11)**: [`doc/choseong-quiz-doc.html`](doc/choseong-quiz-doc.html) · https://jclabkorea.github.io/choseong-quiz/doc/choseong-quiz-doc.html
 
-- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 스토어 버전 **1.0.0 (versionCode 1)** · 화면 표기 **v1.8.10**
+- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 스토어 버전 **1.0.0 (versionCode 1)** · 화면 표기 **v1.8.11**
 - 문제은행: **1,700문항** (초성형 1,283 · 4지선다 417) — 1~10레벨 × **주제 12종**(기존 5주제 20문항/레벨 + 신규 7주제 10문항/레벨), **오프라인에서도 그대로 동작** + 확장 팩 **240문항**(Lv.11~12 · 12주제 × 10문항 × 2레벨) 백그라운드 프리페치
 - **절대 마르지 않는 무한 출제**: 신규 문항 → 유형 자동 교차 변형(초성 ↔ 4지선다), 스테이지는 1, 2, 3, … 끝없이
 - Firebase: Analytics · Crashlytics · Cloud Messaging(FCM) · Firestore(원격 설정/퀴즈/오류 제보/통계)
+- **v1.8.11 전면 광고·전면 광고 A/B 소스 완전 삭제 (앱 수정 — APK 재빌드)**<br>
+  `- 클로드코드 -`<br>
+  쓰지 않는 전면 광고 코드를 모두 지웠다. 앱(`MainActivity.kt`의 로드·표시·브리지, `strings.xml`의 `ad_interstitial`, `FirebaseSync.kt` 기본 설정·통계 키), 웹(`remote.js`의 전면 설정·A/B 버킷, `ui.js`의 `UI.bridge.interstitial`), 어드민(전면 설정·`abTest`·전면 eCPM 입력·통계 열)에서 삭제했고 배너·보상형만 남았다. Firestore에 예전 전면 값이 남아 있어도 읽지 않는다. `firestore.rules` 통계 허용 목록은 호환을 위해 그대로 둔다. 기획서 · 어드민 기획 07·08절 · 개발 히스토리 동시 갱신.
 - **v1.8.10 작업 원칙 보강 · 문서 버전 동기 검사 · 앱 기본 설정 정정 (앱 수정 — APK 재빌드)**<br>
   `- 클로드코드 -`<br>
   `doc/HANDOFF.md` 4-1에 ① 작업 시작 전·도중에 HANDOFF 작업 원칙을 읽는다 ② 수정할 때마다 README에 버전 항목을 추가하고 첫 줄에 작성한 AI를 표기한다를 넣었다. `tests/test_data.py`에 `APP_VERSION`·`APP_VERSION_TAG`·`?v=` 쿼리·개발 히스토리·README·기획서 버전이 서로 같은지 보는 검사를 추가했다. 앱 기본 설정(`FirebaseSync.kt`)의 전면 광고 기본값을 어드민·웹과 같게 `false`·간격 0으로 맞췄다(네이티브 — Firebase 배포). 기획서 · 어드민 기획 08절 · 개발 히스토리 동시 갱신.
@@ -207,14 +210,12 @@ choseong-quiz/
 ### Firestore 데이터 계약 (앱 ↔ 관리자)
 
 ```
-config/app              { ads:{banner,interstitial,rewarded,interstitialInterval,
-                               bannerUnitId,interstitialUnitId,rewardedUnitId},
+config/app              { ads:{banner,rewarded,bannerUnitId,rewardedUnitId},
                           hints:{dailyRewardCount,rewardPerAd},
                           notice:{on,title,body,version},
                           version:{latest,min,storeUrl},
                           maintenance:{enabled,message,until},
-                          flags:{directInput,bigText,infiniteVariation,
-                                 abTest:{on,everyA,everyB}},
+                          flags:{directInput,bigText,infiniteVariation},
                           updatedAt, updatedBy }
 config/daily_schedule   { dates:{ "YYYY-MM-DD":[문항ID …] } }
 questions/{id}          { id, category, answerMode, question, answer, prompt, chips, choices, …,
@@ -226,7 +227,7 @@ audit_logs/{id}         { at, by, role, action, target, docPath, label, before, 
 admin_users/{email}     { email, role:'super_admin|editor|viewer', updatedAt, updatedBy }
 stats_daily/{yyyy-mm-dd}   { date, app_open, home_view, quiz_start, answer, correct, wrong,
                              giveup, hint_free, hint_ad, set_complete, q1_done, q10_done,
-                             ad_interstitial, ad_rewarded }
+                             ad_banner, ad_rewarded }
 stats_questions/{id}    { id, shown, correct, wrong, giveup, hint_free, hint_ad }
 users/{uid}             { uid, nick, email, level, xp, rating, wins, losses, draws, solved,
                           total, score, coins, items, letters, chars, shards, charNames,
@@ -264,9 +265,9 @@ users/{uid}             { uid, nick, email, level, xp, rating, wins, losses, dra
 | **콘텐츠 검수** | 검수 상태 워크플로(초안→검수완료→운영중→숨김) 대기 목록, **대량 CSV/JSON 업로드**(중복·유사 문항, 초성·칩 오류 자동 검사 후 한 번에 등록) |
 | **감사·롤백** | 설정·문항 변경의 변경 전/후 스냅샷 + 작업자·시각 기록, **이 시점으로 복원** 원클릭 롤백, 전체 DB 백업 |
 | **데일리 편성** | 날짜별 '오늘의 10문제' 직접 지정 → `config/daily_schedule` (비우면 무한 엔진이 채움) |
-| **배포·점검** | **긴급 점검 모드**(message·until, 종료 시각 자동 해제), **최소/최신 버전**(강제·권장 업데이트), **피처 플래그**(직접 입력·큰 글씨·무한 변형), **전면 광고 A/B**(everyA/everyB), **광고 단위 ID 원격 교체** |
+| **배포·점검** | **긴급 점검 모드**(message·until, 종료 시각 자동 해제), **최소/최신 버전**(강제·권장 업데이트), **피처 플래그**(직접 입력·큰 글씨·무한 변형), **광고 단위 ID 원격 교체** |
 | **이탈·수익화** | 이탈 퍼널(홈→1번→10번→세트 완료), 문항별 오답률·포기율 랭킹, 무료 vs 광고 힌트 비율, 일자별 원장 |
-| **광고·아이템** | 배너·전면·보상형 ON/OFF, 전면 노출 간격, 1일 광고 힌트 횟수, 버전 안내 |
+| **광고·아이템** | 배너·보상형 ON/OFF, 1일 광고 힌트 횟수, 버전 안내 |
 | **공지·업데이트** | 앱 실행 시 뜨는 공지 제목/본문/버전 ON/OFF |
 | **오류 제보함** | 앱에서 보낸 제보 목록, 문제 수정, 완료 처리 |
 | **푸시·CRM** | 제목 A/B·본문·세그먼트(전체/3일 미접속/오늘 미완료)·예약 시각 → `push_campaigns` 이력 + FCM Payload 복사 |
@@ -377,7 +378,6 @@ HOME=/workspace \
 ```xml
 <string name="admob_app_id">ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY</string>
 <string name="ad_banner">ca-app-pub-XXXXXXXXXXXXXXXX/1111111111</string>
-<string name="ad_interstitial">ca-app-pub-XXXXXXXXXXXXXXXX/2222222222</string>
 <string name="ad_rewarded">ca-app-pub-XXXXXXXXXXXXXXXX/3333333333</string>
 ```
 

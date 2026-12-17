@@ -1276,28 +1276,17 @@ def main():
                 # ── v1.7.8 #8513 강제 전면 광고 완전 제거 · v1.7.3 #7951·#7980·#7991 올인원 스킵 10회/1시간 쿨다운 · 보상형 하루 50회 ──
                 adz = page.evaluate("""() => {
                   UI.closeSheet(true);
-                  if (!window.__origInter) window.__origInter = UI.bridge.interstitial;
-                  UI.bridge.interstitial = function (done) { window.__ic = (window.__ic || 0) + 1; if (done) done(); };
                   function fakeHome() {
                     let b = document.getElementById('__fakeHome2');
                     if (!b) { b = document.createElement('button'); b.id = '__fakeHome2'; b.setAttribute('data-act', 'result:home'); b.style.display = 'none'; document.body.appendChild(b); }
                     b.click();
                   }
-                  const out = {};
-                  const save = (o) => { Store.state.plays = o.plays; Store.state.removeAds = !!o.rm; Store.state.skipAllAds = !!o.sk; Store.save(); };
-                  save({ plays: 4 }); window.__ic = 0; fakeHome(); out.p4 = window.__ic;
-                  save({ plays: 5 }); window.__ic = 0; fakeHome(); out.p5 = window.__ic;
-                  save({ plays: 10 }); window.__ic = 0; fakeHome(); out.p10 = window.__ic;
-                  save({ plays: 5, rm: true }); window.__ic = 0; fakeHome(); out.rm5 = window.__ic;
-                  save({ plays: 5, sk: true }); window.__ic = 0; fakeHome(); out.sk5 = window.__ic;
-                  out.remote = { i: Remote.state.ads.interstitial, iv: Remote.interstitialInterval(), on: Remote.adsOn('interstitial') };
-                  save({ plays: 0 });
-                  UI.bridge.interstitial = window.__origInter;
-                  return out;
+                  const save = (n) => { Store.state.plays = n; Store.save(); };
+                  save(5); fakeHome(); save(0);
+                  return { fn: typeof UI.bridge.interstitial, ads: Object.keys(Remote.state.ads).sort() };
                 }""")
-                check(adz["p4"] == 0 and adz["p5"] == 0 and adz["p10"] == 0 and adz["rm5"] == 0 and adz["sk5"] == 0
-                      and adz["remote"]["i"] is False and adz["remote"]["iv"] == 0 and adz["remote"]["on"] is False,
-                      "[%d] v1.7.8 강제 전면 광고 완전 제거: 모든 판 수에서 전면 호출 0(#8513)" % w, adz)
+                check(adz["fn"] == "undefined" and adz["ads"] == ["banner", "bannerUnitId", "rewarded", "rewardedUnitId"],
+                      "[%d] v1.8.11 전면 광고 코드 완전 삭제: 결과→홈은 광고 호출 없이 이동" % w, adz)
                 skp = page.evaluate("""() => {
                   Store.state.skipAllAds = true; Store.state.adSkip = { left: 10, cooldownUntil: 0 };
                   Store.state.adDaily = { date: UI.date.today(), count: 0 }; Store.save();

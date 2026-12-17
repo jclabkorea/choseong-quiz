@@ -171,9 +171,9 @@ def main():
               and docs["plan"]["chars"] > 3000,
               "초성상식 기획: 좌측 목차(sticky) + 우측 본문 2단 · 첫 항목 활성", {k: docs["plan"][k] for k in ("tocPos","cols","firstOn","chars")})
         check(len(docs["planHas"]) == 16, "초성상식 기획 본문에 핵심 기획 16개 키워드", docs["planHas"])
-        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 49 and docs["devhist"]["secs"] == 49
-              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.8.10" and docs["devhist"]["badges"][1] == "v1.8.9" and docs["devhist"]["badges"][2] == "v1.8.8" and docs["devhist"]["badges"][3] == "v1.8.7" and docs["devhist"]["badges"][4] == "v1.8.6" and docs["devhist"]["badges"][-1] == "v1.0.0",
-              "개발 히스토리: v1.8.10~v1.0.0 버전 49개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
+        check(docs["devhist"]["title"] == "개발 히스토리" and docs["devhist"]["toc"] == 50 and docs["devhist"]["secs"] == 50
+              and docs["devhist"]["sameIds"] and docs["devhist"]["badges"][0] == "v1.8.11" and docs["devhist"]["badges"][1] == "v1.8.10" and docs["devhist"]["badges"][2] == "v1.8.9" and docs["devhist"]["badges"][3] == "v1.8.8" and docs["devhist"]["badges"][4] == "v1.8.7" and docs["devhist"]["badges"][-1] == "v1.0.0",
+              "개발 히스토리: v1.8.11~v1.0.0 버전 50개 · 목차가 버전 목록", {k: docs["devhist"][k] for k in ("toc","secs","badges")})
         check(len(docs["devHas"]) == 12, "개발 히스토리 본문 키워드", docs["devHas"])
         check(docs["relhist"]["title"] == "릴리즈 히스토리" and docs["relhist"]["toc"] == 3 and docs["relhist"]["secs"] == 3
               and docs["relhist"]["sameIds"] and len(docs["relHas"]) == 5,
@@ -361,12 +361,14 @@ def main():
         _adminjs = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
         _ui = (ROOT / "app/src/main/assets/www/js/ui.js").read_text(encoding="utf-8")
         _sync = (ROOT / "app/src/main/java/com/jclab/choseongquiz/FirebaseSync.kt").read_text(encoding="utf-8")
-        check("banner: true, interstitial: false, rewarded: true, interstitialInterval: 0" in _remote
-              and "abTest: { on: false, everyA: 2, everyB: 4 }" in _remote
-              and "function interstitialInterval() { return 0; }" in _remote,
-              "v1.7.8 앱 기본값: 강제 전면 광고 OFF(interstitial:false · 간격 0) · 배너/보상형 ON(#8513)")
-        check("banner: true, interstitial: false, rewarded: true, interstitialInterval: 0" in _adminjs,
-              "v1.7.8 어드민 기본 설정도 전면 광고 OFF(#8513)")
+        _kt = (ROOT / "app/src/main/java/com/jclab/choseongquiz/MainActivity.kt").read_text(encoding="utf-8")
+        _strings = (ROOT / "app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+        check("banner: true, rewarded: true," in _remote and "abTest" not in _remote and "interstitial" not in _remote.lower()
+              and "banner: true, rewarded: true," in _adminjs and "interstitial" not in _adminjs.lower() and "abTest" not in _adminjs,
+              "v1.8.11 웹·어드민: 전면 광고·전면 A/B 코드·설정·단가 입력 완전 삭제(배너·보상형만)")
+        check("interstitial" not in _kt.lower() and "interstitial" not in _sync.lower() and "interstitial" not in _strings.lower()
+              and "abTest" not in _sync,
+              "v1.8.11 네이티브: MainActivity·FirebaseSync·strings.xml 전면 광고 코드 완전 삭제")
         check("id: 'removeads'" not in _store and "id: 'skipallads', name: '올인원 광고 스킵 패스', desc: '보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)', krw: 25000" in _store,
               "v1.7.8 상점: 강제 광고 제거 패스 제외 · 올인원 스킵 설명 정리(#8513)")
         check('id: "removeads"' not in _adminjs and 'id: "skipallads", name: "올인원 광고 스킵 패스", desc: "보상형 광고 시간당 10회 즉시 스킵 (1시간마다 충전)"' in _adminjs,
@@ -378,8 +380,8 @@ def main():
               "문서 데이터 파일 admin/js/docs-data.js 분리(기획 9섹션 이상 · v1.7.9)")
         _adminhtml = (ROOT / "admin/index.html").read_text(encoding="utf-8")
         check('data-view="plan"' in _adminhtml and 'data-view="devhist"' in _adminhtml and 'data-view="relhist"' in _adminhtml
-              and "admin.css?v=1.8.10" in _adminhtml and "admin.js?v=1.8.10" in _adminhtml,
-              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.8.10")
+              and "admin.css?v=1.8.11" in _adminhtml and "admin.js?v=1.8.11" in _adminhtml,
+              "admin/index.html: 새 메뉴 3개 + 자산 쿼리 1.8.11")
         # v1.7.7 — 홈 우상단 패스 버튼 이동/단계·보상 배지 · 왼쪽 퀵메뉴 8종 · 하단 타일 제거 · 지도 드래그 보강
         _screens = (ROOT / "app/src/main/assets/www/js/screens.js").read_text(encoding="utf-8")
         _gamecss = (ROOT / "app/src/main/assets/www/css/home-game.css").read_text(encoding="utf-8")

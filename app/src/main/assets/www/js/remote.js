@@ -6,14 +6,12 @@
    를 호출한다. payload 모양:
 
      {
-       "config":   { "ads":{banner,interstitial,rewarded,interstitialInterval,
-                            bannerUnitId,interstitialUnitId,rewardedUnitId},
+       "config":   { "ads":{banner,rewarded,bannerUnitId,rewardedUnitId},
                      "hints":{dailyRewardCount,rewardPerAd},
                      "notice":{on,title,body,version},
                      "version":{latestCode,minCode,storeUrl},   // 앱 versionCode(정수)와 비교
                      "maintenance":{enabled,message,until},
-                     "flags":{directInput,bigText,infiniteVariation,
-                              abTest:{on,everyA,everyB}} },
+                     "flags":{directInput,bigText,infiniteVariation} },
        "schedule": { "2026-12-15": ["HIS-0001", ...] },
        "questions":[ {id, category, answerMode, ...}, ... ]
      }
@@ -26,9 +24,8 @@ var Remote = (function () {
   var state = {
     loaded: false,
     ads: {
-      /* v1.7.8 #8513 — 강제 전면 광고 완전 제거(배너·보상형 유지). 간격 0 = 노출 없음 */
-      banner: true, interstitial: false, rewarded: true, interstitialInterval: 0,
-      bannerUnitId: '', interstitialUnitId: '', rewardedUnitId: ''
+      banner: true, rewarded: true,
+      bannerUnitId: '', rewardedUnitId: ''
     },
     hints: { dailyRewardCount: 5, rewardPerAd: 1 },
     notice: { on: false, title: '', body: '', version: '' },
@@ -41,14 +38,13 @@ var Remote = (function () {
     /* v1.8.2 — 강제/선택 업데이트는 앱 versionCode(정수)로 판단한다 */
     version: { latestCode: 0, minCode: 0, storeUrl: '' },
     maintenance: { enabled: false, message: '', until: '' },
-    flags: { directInput: true, bigText: true, infiniteVariation: true, abTest: { on: false, everyA: 2, everyB: 4 } },
+    flags: { directInput: true, bigText: true, infiniteVariation: true },
     letters: [],
     schedule: {}
   };
 
   var NOTICE_KEY = 'choseong.notice.seen';
   var HINT_KEY = 'choseong.hints.ad';
-  var AB_KEY = 'choseong.ab.bucket';
   var STAT_KEY = 'choseong.stats.local';
 
   function bool(v, d) { return (v === undefined || v === null) ? d : (v === true || v === 'true' || v === 1); }
@@ -61,13 +57,7 @@ var Remote = (function () {
     var ads = cfg.ads || {};
     state.ads.banner = bool(ads.banner, state.ads.banner);
     state.ads.rewarded = bool(ads.rewarded, state.ads.rewarded);
-    /* v1.7.8 #8513 — 강제 전면 광고 완전 OFF.
-       예전 Firestore 기본값(interstitial:true · interstitialInterval:5, 4, 2 등)이
-       저장된 채로 남아 있어도 항상 꺼진 값으로 읽는다(마이그레이션). */
-    state.ads.interstitial = false;
-    state.ads.interstitialInterval = 0;
     state.ads.bannerUnitId = str(ads.bannerUnitId, state.ads.bannerUnitId);
-    state.ads.interstitialUnitId = str(ads.interstitialUnitId, state.ads.interstitialUnitId);
     state.ads.rewardedUnitId = str(ads.rewardedUnitId, state.ads.rewardedUnitId);
 
     var hints = cfg.hints || {};
@@ -116,12 +106,6 @@ var Remote = (function () {
     state.flags.directInput = bool(fl.directInput, state.flags.directInput);
     state.flags.bigText = bool(fl.bigText, state.flags.bigText);
     state.flags.infiniteVariation = bool(fl.infiniteVariation, state.flags.infiniteVariation);
-    var ab = fl.abTest || {};
-    state.flags.abTest.on = bool(ab.on, state.flags.abTest.on);
-    state.flags.abTest.everyA = Math.max(0, num(ab.everyA, state.flags.abTest.everyA));
-    state.flags.abTest.everyB = Math.max(0, num(ab.everyB, state.flags.abTest.everyB));
-    /* v1.7.8 #8513 — 전면 광고 A/B는 강제 전면 광고와 함께 폐지. 저장값은 호환용으로만 읽는다. */
-    state.flags.abTest.on = false;
 
     state.loaded = true;
   }
@@ -152,25 +136,9 @@ var Remote = (function () {
     return state.flags[name] !== false;
   }
 
-  /* ---------- A/B 버킷 ---------- */
-  function bucket() {
-    var b = null;
-    try { b = localStorage.getItem(AB_KEY); } catch (e) {}
-    if (b !== 'A' && b !== 'B') {
-      b = Math.random() < 0.5 ? 'A' : 'B';
-      try { localStorage.setItem(AB_KEY, b); } catch (e) {}
-    }
-    return b;
-  }
-  /** 전면 광고 노출 간격 — v1.7.8 #8513 강제 전면 광고 제거로 항상 0(노출 안 함) */
-  function interstitialInterval() { return 0; }
-  function abInfo() {
-    return { bucket: bucket(), on: !!state.flags.abTest.on, everyA: state.flags.abTest.everyA, everyB: state.flags.abTest.everyB, interval: interstitialInterval() };
-  }
-
   /* ---------- 광고 단위 ID (비어 있으면 strings.xml 기본값) ---------- */
   function adUnit(kind) {
-    var map = { banner: 'bannerUnitId', interstitial: 'interstitialUnitId', rewarded: 'rewardedUnitId' };
+    var map = { banner: 'bannerUnitId', rewarded: 'rewardedUnitId' };
     var v = state.ads[map[kind]];
     return (v && /^ca-app-pub-/.test(v)) ? v : '';
   }
@@ -344,9 +312,6 @@ var Remote = (function () {
     applySchedule: applySchedule,
     mergeQuestions: mergeQuestions,
     adsOn: adsOn,
-    interstitialInterval: interstitialInterval,
-    abInfo: abInfo,
-    bucket: bucket,
     adUnit: adUnit,
     scheduleFor: scheduleFor,
     isLoaded: isLoaded,

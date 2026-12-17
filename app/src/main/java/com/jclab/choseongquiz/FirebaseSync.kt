@@ -23,20 +23,20 @@ import java.util.Locale
  *  · 쓰기: 오류 제보와 경량 통계(stats_daily / stats_questions increment)만.
  *
  * 문서 구조(관리자 사이트 admin/ 과 1:1로 맞춰 둔 계약)
- *   config/app            { ads:{banner,interstitial,rewarded,interstitialInterval,
- *                                bannerUnitId,interstitialUnitId,rewardedUnitId},
+ *   config/app            { ads:{banner,rewarded,
+ *                                bannerUnitId,rewardedUnitId},
  *                           hints:{dailyRewardCount,rewardPerAd},
  *                           notice:{on,title,body,version},
  *                           version:{latestCode,minCode,storeUrl},  // 앱 versionCode(정수)와 비교
  *                           maintenance:{enabled,message,until},
- *                           flags:{directInput,bigText,infiniteVariation,abTest:{on,everyA,everyB}},
+ *                           flags:{directInput,bigText,infiniteVariation},
  *                           updatedAt }
  *   config/daily_schedule { dates:{ "YYYY-MM-DD":[문항 id...] }, updatedAt }
  *   questions/{id}        { id, category, answerMode, question, answer, ... , status, active, updatedAt }
  *   reports/{autoId}      { questionId, questionText, category, message, contact, appVersion, status:'open', createdAt }
  *   stats_daily/{yyyy-mm-dd}   { date, app_open, home_view, quiz_start, answer, correct, wrong,
  *                                giveup, hint_free, hint_ad, set_complete, q1_done, q10_done,
- *                                ad_interstitial, ad_rewarded }
+ *                                ad_banner, ad_rewarded }
  *   stats_questions/{id}  { id, shown, correct, wrong, giveup, hint_free, hint_ad, updatedAt }
  *   push_campaigns/{id}   { title, titleB, body, topic, segment, scheduledAt, createdAt }  (관리자 전용)
  */
@@ -53,16 +53,14 @@ object FirebaseSync {
     private fun defaultConfig(): JSONObject = JSONObject(
         """
         {
-          "ads": { "banner": true, "interstitial": false, "rewarded": true, "interstitialInterval": 0,
-                   "bannerUnitId": "", "interstitialUnitId": "", "rewardedUnitId": "" },
+          "ads": { "banner": true, "rewarded": true, "bannerUnitId": "", "rewardedUnitId": "" },
           "hints": { "dailyRewardCount": 5, "rewardPerAd": 1 },
           "notice": { "on": false, "title": "", "body": "", "version": "" },
           "pvp": { "busyTitle": "현재 접속자가 많아 온라인 대결이 잠시 대기 중이에요",
                    "busyBody": "혼자 푸는 스테이지·오늘의 10문제는 바로 이용하실 수 있어요" },
           "version": { "latestCode": 0, "minCode": 0, "storeUrl": "" },
           "maintenance": { "enabled": false, "message": "", "until": "" },
-          "flags": { "directInput": true, "bigText": true, "infiniteVariation": true,
-                     "abTest": { "on": true, "everyA": 2, "everyB": 4 } }
+          "flags": { "directInput": true, "bigText": true, "infiniteVariation": true }
         }
         """.trimIndent()
     )
@@ -410,7 +408,7 @@ object FirebaseSync {
     private val DAILY_FIELDS = setOf(
         "app_open", "home_view", "quiz_start", "answer", "correct", "wrong", "giveup",
         "hint_free", "hint_ad", "set_complete", "q1_done", "q10_done",
-        "ad_banner", "ad_interstitial", "ad_rewarded",
+        "ad_banner", "ad_rewarded",
         /* v1.7.6 — 누적 설치(첫 실행) — 기기당 최초 1회 */
         "first_install"
     )
@@ -517,7 +515,7 @@ object FirebaseSync {
             "correct" -> daily["correct"] = inc
             "wrong" -> daily["wrong"] = inc
             "hint_free", "hint_ad", "quiz_start", "home_view", "app_open",
-            "set_complete", "q1_done", "q10_done", "ad_banner", "ad_interstitial", "ad_rewarded",
+            "set_complete", "q1_done", "q10_done", "ad_banner", "ad_rewarded",
             /* v1.5.4 — 스테이지 이탈 · 캐릭터 성장/초월 · 상자 등급 · 캐릭터 드랍 · 앱 삭제 */
             "stage_start", "stage_complete", "stage_timeout",
             "char_level_coin", "char_level_cash", "char_level_ad",

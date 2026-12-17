@@ -44,8 +44,6 @@ import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
-import com.google.android.gms.ads.interstitial.InterstitialAd
-import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import com.google.firebase.analytics.FirebaseAnalytics
@@ -100,13 +98,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var bannerAd: AdView? = null
-    private var interstitialAd: InterstitialAd? = null
     private var rewardedAd: RewardedAd? = null
     private var rewardedEarned = false
 
     /* AdMob 광고 단위 — 기본값은 strings.xml, Firestore(config/app.ads.*UnitId)가 있으면 그것을 쓴다. */
     private var adUnitBanner = ""
-    private var adUnitInterstitial = ""
     private var adUnitRewarded = ""
 
     private var analytics: FirebaseAnalytics? = null
@@ -176,11 +172,9 @@ class MainActivity : AppCompatActivity() {
         pvp = PvpManager(this) { event, json -> pvpEmit(event, json) }
 
         adUnitBanner = getString(R.string.ad_banner)
-        adUnitInterstitial = getString(R.string.ad_interstitial)
         adUnitRewarded = getString(R.string.ad_rewarded)
 
         MobileAds.initialize(this) {
-            loadInterstitial()
             loadRewarded()
         }
 
@@ -437,7 +431,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 관리자 사이트가 config/app.ads.{banner,interstitial,rewarded}UnitId 를 채워 두면
+     * 관리자 사이트가 config/app.ads.{banner,rewarded}UnitId 를 채워 두면
      * 앱을 다시 빌드하지 않고도 AdMob 광고 단위를 바꿀 수 있다.
      * 값이 비어 있거나 형식이 틀리면 strings.xml 기본값을 그대로 쓴다.
      */
@@ -447,14 +441,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrNull() ?: return
 
         val nextBanner = pickUnit(ads.optString("bannerUnitId"), R.string.ad_banner)
-        val nextInterstitial = pickUnit(ads.optString("interstitialUnitId"), R.string.ad_interstitial)
         val nextRewarded = pickUnit(ads.optString("rewardedUnitId"), R.string.ad_rewarded)
-        if (nextBanner == adUnitBanner && nextInterstitial == adUnitInterstitial && nextRewarded == adUnitRewarded) return
+        if (nextBanner == adUnitBanner && nextRewarded == adUnitRewarded) return
 
         adUnitBanner = nextBanner
-        adUnitInterstitial = nextInterstitial
         adUnitRewarded = nextRewarded
-        Log.i(TAG, "원격 광고 단위 적용: $adUnitBanner｜$adUnitInterstitial｜$adUnitRewarded")
+        Log.i(TAG, "원격 광고 단위 적용: $adUnitBanner｜$adUnitRewarded")
 
         runOnUiThread {
             val bannerVisible = binding.bannerContainer.visibility == View.VISIBLE
@@ -465,9 +457,7 @@ class MainActivity : AppCompatActivity() {
                 binding.bannerContainer.visibility = View.GONE
                 showBanner(true)
             }
-            interstitialAd = null
             rewardedAd = null
-            loadInterstitial()
             loadRewarded()
         }
     }
@@ -585,46 +575,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadInterstitial() {
-        InterstitialAd.load(
-            this,
-            adUnitInterstitial.ifEmpty { getString(R.string.ad_interstitial) },
-            AdRequest.Builder().build(),
-            object : InterstitialAdLoadCallback() {
-                override fun onAdLoaded(ad: InterstitialAd) {
-                    interstitialAd = ad
-                    ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-                        override fun onAdDismissedFullScreenContent() {
-                            interstitialAd = null
-                            runJs("window.__onInterstitialClosed && window.__onInterstitialClosed();")
-                            loadInterstitial()
-                        }
-
-                        override fun onAdFailedToShowFullScreenContent(error: AdError) {
-                            interstitialAd = null
-                            runJs("window.__onInterstitialClosed && window.__onInterstitialClosed();")
-                            loadInterstitial()
-                        }
-                    }
-                }
-
-                override fun onAdFailedToLoad(error: LoadAdError) {
-                    interstitialAd = null
-                }
-            }
-        )
-    }
-
-    private fun showInterstitial() {
-        val ad = interstitialAd
-        if (ad == null) {
-            runJs("window.__onInterstitialClosed && window.__onInterstitialClosed();")
-            loadInterstitial()
-            return
-        }
-        ad.show(this)
-    }
-
     private fun loadRewarded() {
         RewardedAd.load(
             this,
@@ -682,9 +632,6 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun hideBanner() = runOnUiThread { this@MainActivity.showBanner(false) }
-
-        @JavascriptInterface
-        fun showInterstitial() = runOnUiThread { this@MainActivity.showInterstitial() }
 
         @JavascriptInterface
         fun showRewarded(rewardType: String) = runOnUiThread { this@MainActivity.showRewarded() }

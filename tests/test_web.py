@@ -2042,16 +2042,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "1.8.10", "APP_VERSION 1.8.10", pv)
-            check(pv["tag"] == "1.8.10", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.10", pv)
+            check(pv["ver"] == "1.8.11", "APP_VERSION 1.8.11", pv)
+            check(pv["tag"] == "1.8.11", "문제 팩 캐시 태그 APP_VERSION_TAG = 1.8.11", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=1.8.10" in html and "APP_VERSION_TAG = '1.8.10'" in html,
-                      "프리페치 자산·태그 쿼리 1.8.10 — %s" % rel)
+                check("prefetch.js?v=1.8.11" in html and "APP_VERSION_TAG = '1.8.11'" in html,
+                      "프리페치 자산·태그 쿼리 1.8.11 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {
@@ -2135,57 +2135,22 @@ def main():
               App.go('home', {replace:true});
             }""")
             page.wait_for_timeout(260)
-            rd = page.evaluate("() => ({ i: Remote.state.ads.interstitial, iv: Remote.state.ads.interstitialInterval, on: Remote.interstitialInterval(), ab: Remote.state.flags.abTest.on, banner: Remote.adsOn('banner'), iOn: Remote.adsOn('interstitial'), reward: Remote.adsOn('rewarded') })")
-            check(rd["i"] is False and rd["iv"] == 0 and rd["on"] == 0 and rd["ab"] is False
-                  and rd["banner"] is True and rd["iOn"] is False and rd["reward"] is True,
-                  "v1.7.8 기본값: 강제 전면 광고 OFF(간격 0) · 배너·보상형 ON(#8513)", rd)
+            rd = page.evaluate("() => ({ ads: Object.keys(Remote.state.ads).sort(), ab: ('abTest' in Remote.state.flags), fn: [typeof Remote.interstitialInterval, typeof Remote.abInfo, typeof Remote.bucket, typeof UI.bridge.interstitial], banner: Remote.adsOn('banner'), reward: Remote.adsOn('rewarded') })")
+            check(rd["ads"] == ["banner", "bannerUnitId", "rewarded", "rewardedUnitId"] and rd["ab"] is False
+                  and rd["fn"] == ["undefined", "undefined", "undefined", "undefined"]
+                  and rd["banner"] is True and rd["reward"] is True,
+                  "v1.8.11 전면 광고·A/B 코드 완전 삭제: 원격 설정은 배너·보상형만 · 전면 관련 함수 없음 · 배너·보상형 ON", rd)
 
-            # v1.7.8 #8513 — 예전 Firestore 값(interstitial:true · 4/2/3판마다 · A/B 켜짐)이 남아 있어도 항상 OFF로 읽는다
+            # 예전 Firestore 값(interstitial·간격·A/B)이 남아 있어도 앱 상태에는 들어오지 않는다
             mig = page.evaluate("""() => {
               const keep = JSON.parse(JSON.stringify({ ads: Remote.state.ads, flags: Remote.state.flags }));
-              const out = {};
-              Remote.applyConfig({ ads: { interstitial: true, interstitialInterval: 5 }, flags: { abTest: { on: false, everyA: 2, everyB: 4 } } });
-              out.v177 = { i: Remote.state.ads.interstitial, iv: Remote.interstitialInterval(), on: Remote.adsOn('interstitial') };
-              Remote.applyConfig({ ads: { interstitial: true, interstitialInterval: 4 }, flags: { abTest: { on: false, everyA: 2, everyB: 4 } } });
-              out.v173 = { i: Remote.state.ads.interstitial, iv: Remote.interstitialInterval() };
-              Remote.applyConfig({ ads: { interstitial: true, interstitialInterval: 2 }, flags: { abTest: { on: true, everyA: 2, everyB: 4 } } });
-              out.v172 = { i: Remote.state.ads.interstitial, iv: Remote.interstitialInterval(), ab: Remote.state.flags.abTest.on };
-              Remote.applyConfig({ ads: { interstitial: true, interstitialInterval: 3 }, flags: { abTest: { on: false, everyA: 2, everyB: 4 } } });
-              out.custom = { i: Remote.state.ads.interstitial, iv: Remote.interstitialInterval() };
+              Remote.applyConfig({ ads: { interstitial: true, interstitialInterval: 5, interstitialUnitId: 'ca-app-pub-x/1' }, flags: { abTest: { on: true, everyA: 2, everyB: 4 } } });
+              const out = { ads: Object.keys(Remote.state.ads).sort(), ab: ('abTest' in Remote.state.flags) };
               Remote.applyConfig({ ads: keep.ads, flags: keep.flags });
               return out;
             }""")
-            check(all(mig[k]["i"] is False and mig[k]["iv"] == 0 for k in ("v177", "v173", "v172", "custom"))
-                  and mig["v177"]["on"] is False and mig["v172"]["ab"] is False,
-                  "v1.7.8 마이그레이션: 예전 Firestore 전면 값(5/4/2/3판·A/B)이 남아 있어도 항상 OFF · 간격 0(#8513)", mig)
-
-            # v1.7.8 — 결과 화면에서 홈으로 갈 때 강제 전면 광고 호출 0 · UI.bridge.interstitial 은 no-op
-            inter = page.evaluate("""() => {
-              window.__ic = 0;
-              if (!window.__origInter) window.__origInter = UI.bridge.interstitial;
-              UI.bridge.interstitial = function (done) { window.__ic++; if (done) done(); };
-              function fakeHome() {
-                let b = document.getElementById('__fakeHome');
-                if (!b) { b = document.createElement('button'); b.id = '__fakeHome'; b.setAttribute('data-act', 'result:home'); b.style.display = 'none'; document.body.appendChild(b); }
-                b.click();
-              }
-              const out = {};
-              const save = (o) => { Store.state.plays = o.plays; Store.state.removeAds = !!o.rm; Store.state.skipAllAds = !!o.sk; Store.save(); };
-              save({ plays: 4 }); window.__ic = 0; fakeHome(); out.p4 = window.__ic;
-              save({ plays: 5 }); window.__ic = 0; fakeHome(); out.p5 = window.__ic;
-              save({ plays: 10 }); window.__ic = 0; fakeHome(); out.p10 = window.__ic;
-              save({ plays: 5, rm: true }); window.__ic = 0; fakeHome(); out.rm5 = window.__ic;
-              save({ plays: 5, sk: true }); window.__ic = 0; fakeHome(); out.sk5 = window.__ic;
-              save({ plays: 0 });
-              UI.bridge.interstitial = window.__origInter;
-              let doneCalled = false;
-              UI.bridge.interstitial(function () { doneCalled = true; });
-              out.noop = doneCalled;
-              return out;
-            }""")
-            check(inter["p4"] == 0 and inter["p5"] == 0 and inter["p10"] == 0 and inter["rm5"] == 0 and inter["sk5"] == 0,
-                  "v1.7.8 결과→홈 강제 전면 광고 호출 0 (모든 판 수에서)(#8513)", inter)
-            check(inter["noop"] is True, "UI.bridge.interstitial 은 호환용 no-op로 done()만 호출(#8513)", inter)
+            check(mig["ads"] == ["banner", "bannerUnitId", "rewarded", "rewardedUnitId"] and mig["ab"] is False,
+                  "v1.8.11 마이그레이션: 예전 Firestore 전면·A/B 값이 남아 있어도 무시", mig)
 
             # 상점 상품명·가격·설명 — v1.7.8 #8513 강제 광고 제거 패스 제외 · 올인원 스킵 설명 정리
             shop_products = page.evaluate("""() => {

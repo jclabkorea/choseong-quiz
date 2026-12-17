@@ -208,10 +208,6 @@ var UI = (function () {
         try { window.AndroidBridge.setNotificationTopics(!!enabled); } catch (e) {}
       }
     },
-    /* 전면 광고 — v1.7.8 #8513 강제 전면 광고 완전 제거: 호출은 호환용으로 남기고 아무것도 띄우지 않는다 */
-    interstitial: function (done) {
-      if (done) done();
-    },
     /* 보상형 광고: 보상을 받았으면 done(true) */
     rewarded: function (type, done) {
       var AD_LIMIT_MSG = '오늘의 무료 광고 50회를 모두 사용했어요 · 내일 다시 이용할 수 있어요';

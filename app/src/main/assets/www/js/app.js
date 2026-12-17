@@ -562,7 +562,6 @@ var App = (function () {
   }
 
   function goHomeFromResult() {
-    /* v1.7.8 #8513 — 판 종료 후 강제 전면 광고 완전 제거. 결과 화면에서 바로 홈으로 간다. */
     go('home', { replace: true });
   }
 

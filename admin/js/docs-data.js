@@ -597,7 +597,7 @@ export const DOCS_DATA = {
               ],
               [
                 "강제 전면 광고 없음",
-                "**v1.7.8 #8513에서 완전 제거.** 판 종료 후 뜨던 강제 전면 광고를 끄고, `remote.js` 기본값은 `interstitial:false · interstitialInterval:0`. 예전 Firestore 값(`interstitial:true · 5/4/2판마다 · A/B`)이 저장된 채로 남아 있어도 앱은 항상 OFF로 읽는다(마이그레이션). `app.js`의 결과→홈 이동은 전면 광고 없이 바로 홈으로 가고 `UI.bridge.interstitial`은 호환용 no-op"
+                "**v1.7.8 #8513에서 노출을 없앴고 v1.8.11에서 관련 소스를 모두 삭제했다.** `MainActivity.kt`의 전면 광고 로드·표시와 `showInterstitial` 브리지, `strings.xml`의 `ad_interstitial`, `remote.js`·`ui.js`의 전면 설정·`UI.bridge.interstitial`·전면 A/B 버킷을 지웠다. 예전 Firestore 값(`interstitial`·간격·`abTest`)이 남아 있어도 앱은 읽지 않는다. `app.js`의 결과→홈 이동은 광고 없이 바로 홈으로 간다"
               ],
               [
                 "올인원 광고 스킵 패스 (skipallads)",
@@ -609,11 +609,11 @@ export const DOCS_DATA = {
               ],
               [
                 "원격 설정",
-                "어드민 ‘광고·아이템’에서 배너·보상형 스위치를 바꾼다. 강제 전면 광고는 v1.7.8(#8513)에서 제거해 전면 스위치·노출 간격·전면 광고 빈도 A/B를 폐지했고, 저장할 때도 `interstitial:false · interstitialInterval:0`으로 쓴다"
+                "어드민 ‘광고·아이템’에서 배너·보상형 스위치를 바꾼다. 전면 광고는 없으므로 전면 스위치·노출 간격·전면 광고 빈도 A/B·전면 단가 입력은 v1.8.11에서 어드민에서도 삭제했다(저장하는 `config/app.ads`에는 배너·보상형만 쓴다)"
               ],
               [
                 "기록",
-                "모든 보상형은 `UI.bridge.rewarded` → 성공 시 `Remote.stat('ad_rewarded')` · Analytics `ad_watch`. 전면 광고는 v1.7.8부터 노출하지 않으며, 어드민 이탈·수익화에서 광고별 예상 수익(eCPM 기본 배너 800 · 전면 6,000 · 보상형 12,000원/1,000회)을 집계"
+                "모든 보상형은 `UI.bridge.rewarded` → 성공 시 `Remote.stat('ad_rewarded')` · Analytics `ad_watch`. 어드민 이탈·수익화에서 광고별 예상 수익(eCPM 기본 배너 800 · 보상형 12,000원/1,000회)을 집계"
               ]
             ]
           },
@@ -772,7 +772,7 @@ export const DOCS_DATA = {
               ],
               [
                 "AdMob 앱 · 광고 단위",
-                "초성상식 앱 ID와 배너·전면·보상형 단위 ID는 AdMob 콘솔에서 확인한다. 보상형은 음절 힌트 1개다."
+                "초성상식 앱 ID와 배너·보상형 단위 ID는 AdMob 콘솔에서 확인한다. 보상형은 음절 힌트 1개다."
               ],
               [
                 "AdMob 결제 프로필 (지급 정보)",
@@ -792,7 +792,7 @@ export const DOCS_DATA = {
               ],
               [
                 "실제 광고 ID 교체",
-                "`app/src/main/res/values/strings.xml`의 4개 값(`admob_app_id` · `ad_banner` · `ad_interstitial` · `ad_rewarded`)은 지금 Google 공식 테스트 ID다. AdMob 콘솔의 실제 ID로 교체하고 **release APK를 다시 빌드**해야 한다"
+                "`app/src/main/res/values/strings.xml`의 3개 값(`admob_app_id` · `ad_banner` · `ad_rewarded`)은 지금 Google 공식 테스트 ID다. AdMob 콘솔의 실제 ID로 교체하고 **release APK를 다시 빌드**해야 한다"
               ]
             ]
           },
@@ -886,8 +886,23 @@ export const DOCS_DATA = {
     ]
   },
   "dev": {
-    "intro": "스토어 출시 전 v1.0.0 ~ v1.8.10까지 버전별 적용·수정 내역입니다. git log 와 README.md 를 기준으로 정리했으며, 게임을 수정할 때마다 함께 갱신합니다(#8060).",
+    "intro": "스토어 출시 전 v1.0.0 ~ v1.8.11까지 버전별 적용·수정 내역입니다. git log 와 README.md 를 기준으로 정리했으며, 게임을 수정할 때마다 함께 갱신합니다(#8060).",
     "items": [
+      {
+        "version": "v1.8.11",
+        "date": "2026-12-17",
+        "kind": "앱 + 웹 + 어드민 · APK 재빌드",
+        "title": "전면 광고·전면 광고 A/B 관련 소스 완전 삭제 — 소스 정리",
+        "short": "쓰지 않는 전면 광고 코드를 앱·웹·어드민에서 모두 삭제(배너·보상형만 남김)",
+        "changes": [
+          "- 클로드코드 -",
+          "**앱(네이티브)**: `MainActivity.kt`에서 전면 광고 import·변수·`loadInterstitial`·`showInterstitial`·원격 광고 단위 처리와 `showInterstitial` 브리지를 삭제했다. `strings.xml`의 `ad_interstitial`과 `FirebaseSync.kt` 기본 설정의 `interstitial`·간격·`abTest`·통계 키 `ad_interstitial`도 삭제했다.",
+          "**웹**: `remote.js`에서 전면 설정·`interstitialInterval`·A/B 버킷(`bucket`·`abInfo`·`AB_KEY`)과 `abTest` 플래그를, `ui.js`에서 `UI.bridge.interstitial`을 삭제했다. Firestore에 예전 전면·A/B 값이 남아 있어도 읽지 않는다.",
+          "**어드민**: 광고 설정 저장·기본값에서 전면 관련 값, 피처 플래그 저장의 `abTest`, 이탈·수익화의 전면 광고 수·전면 eCPM 단가 입력·원장의 전면 열, 배포·점검의 ‘강제 전면 광고 없음’ 카드를 삭제했다. 광고 수는 ‘배너/보상형’만 보여 준다.",
+          "**남겨 둔 것**: `firestore.rules`의 통계 허용 목록(`ad_interstitial`)은 예전 클라이언트·기존 데이터 호환을 위해 그대로 둔다(게시 불필요).",
+          "**문서·테스트**: 기획서(변경 이력·광고 표), 어드민 기획 07·08절, README를 갱신했고, 전면 광고 마이그레이션 테스트는 ‘관련 함수·설정이 없음’을 확인하는 테스트로 바꿨다. 릴리스 APK(1.0.0 (1))를 Firebase App Distribution에 올렸다."
+        ]
+      },
       {
         "version": "v1.8.10",
         "date": "2026-12-17",
