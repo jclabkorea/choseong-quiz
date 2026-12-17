@@ -1,23 +1,26 @@
-# 초성상식 (Choseong Quiz) v1.8.12
+# 초성상식 (Choseong Quiz) v1.9.3
 
 초성 퀴즈와 4지선다로 매일 12문제를 푸는 상식 게임입니다.
 **웹 게임 한 벌**이 `app/src/main/assets/www` 안에 들어 있고, 안드로이드 앱은 그 웹 게임을
 WebView로 감싼 껍데기입니다. 그래서 같은 소스가 ①브라우저에서 바로 돌고 ②APK 안에서도 그대로 돕니다.
 
 > **작업 인수인계 · 프로젝트 가이드**: [`doc/HANDOFF.md`](doc/HANDOFF.md) — 폴더 구조·웹/네이티브·버전 규칙·7종 테스트 실행법·매 수정 시 동시 갱신 3대 문서(`doc/choseong-quiz-doc.html`, 어드민 기획·개발 히스토리)·미결 외부 작업.
-> **기획서·화면설계서(v1.8.12)**: [`doc/choseong-quiz-doc.html`](doc/choseong-quiz-doc.html) · https://jclabkorea.github.io/choseong-quiz/doc/choseong-quiz-doc.html
+> **기획서·화면설계서(v1.9.3)**: [`doc/choseong-quiz-doc.html`](doc/choseong-quiz-doc.html) · https://jclabkorea.github.io/choseong-quiz/doc/choseong-quiz-doc.html
 
-- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 스토어 버전 **1.0.0 (versionCode 1)** · 화면 표기 **v1.8.12**
+- 앱 이름: **초성상식** · 패키지: `com.jclab.choseongquiz` · 스토어 버전 **1.0.0 (versionCode 1)** · 화면 표기 **v1.9.3**
 - 문제은행: **1,700문항** (초성형 1,283 · 4지선다 417) — 1~10레벨 × **주제 12종**(기존 5주제 20문항/레벨 + 신규 7주제 10문항/레벨), **오프라인에서도 그대로 동작** + 확장 팩 **240문항**(Lv.11~12 · 12주제 × 10문항 × 2레벨) 백그라운드 프리페치
 - **절대 마르지 않는 무한 출제**: 신규 문항 → 유형 자동 교차 변형(초성 ↔ 4지선다), 스테이지는 1, 2, 3, … 끝없이
 - Firebase: Analytics · Crashlytics · Cloud Messaging(FCM) · Firestore(원격 설정/퀴즈/오류 제보/통계)
-- **v1.8.12 HANDOFF 전면 보강 — 수정 전·후 할 일 정리 (문서만, APK 재빌드 없음)**<br>
+- **v1.9.3 버전 번호 정정 · 버전 올림 규칙 추가 (문서만, APK 재빌드 없음)**<br>
+  `- 클로드코드 -`<br>
+  1.8.9 다음은 1.9.0이어야 하는데 v1.8.10·v1.8.11·v1.8.12로 잘못 붙은 번호를 v1.9.0·v1.9.1·v1.9.2로 고쳤다(내용 그대로, 번호만). `z`가 9면 다음 `y`를 올리고 `z`는 0으로 한다는 규칙을 HANDOFF 2장·4-2와 어드민 기획 08절에 명시했다. 기획서 · 어드민 기획 08절 · 개발 히스토리 동시 갱신.
+- **v1.9.2 HANDOFF 전면 보강 — 수정 전·후 할 일 정리 (문서만, APK 재빌드 없음)**<br>
   `- 클로드코드 -`<br>
   `doc/HANDOFF.md`에 4-2 ‘소스 수정 전·후 할 일’(수정 전 5단계 · 수정 후 10단계 · 보고 원칙), 네이티브 변경 판별표, Firebase App Distribution 배포 방법, 강제/선택 업데이트(versionCode) 정책, 출시 전·후 버전 규칙 표, 테스트 환경 주의, Firestore 규칙 변경 절차를 추가하고 낡은 내용(기준 버전·광고 단위 3종·작업 경로)을 정정했다. 게임 코드는 바뀌지 않았다. 기획서 · 어드민 기획 08절 · 개발 히스토리 동시 갱신.
-- **v1.8.11 전면 광고·전면 광고 A/B 소스 완전 삭제 (앱 수정 — APK 재빌드)**<br>
+- **v1.9.1 전면 광고·전면 광고 A/B 소스 완전 삭제 (앱 수정 — APK 재빌드)**<br>
   `- 클로드코드 -`<br>
   쓰지 않는 전면 광고 코드를 모두 지웠다. 앱(`MainActivity.kt`의 로드·표시·브리지, `strings.xml`의 `ad_interstitial`, `FirebaseSync.kt` 기본 설정·통계 키), 웹(`remote.js`의 전면 설정·A/B 버킷, `ui.js`의 `UI.bridge.interstitial`), 어드민(전면 설정·`abTest`·전면 eCPM 입력·통계 열)에서 삭제했고 배너·보상형만 남았다. Firestore에 예전 전면 값이 남아 있어도 읽지 않는다. `firestore.rules` 통계 허용 목록은 호환을 위해 그대로 둔다. 기획서 · 어드민 기획 07·08절 · 개발 히스토리 동시 갱신.
-- **v1.8.10 작업 원칙 보강 · 문서 버전 동기 검사 · 앱 기본 설정 정정 (앱 수정 — APK 재빌드)**<br>
+- **v1.9.0 작업 원칙 보강 · 문서 버전 동기 검사 · 앱 기본 설정 정정 (앱 수정 — APK 재빌드)**<br>
   `- 클로드코드 -`<br>
   `doc/HANDOFF.md` 4-1에 ① 작업 시작 전·도중에 HANDOFF 작업 원칙을 읽는다 ② 수정할 때마다 README에 버전 항목을 추가하고 첫 줄에 작성한 AI를 표기한다를 넣었다. `tests/test_data.py`에 `APP_VERSION`·`APP_VERSION_TAG`·`?v=` 쿼리·개발 히스토리·README·기획서 버전이 서로 같은지 보는 검사를 추가했다. 앱 기본 설정(`FirebaseSync.kt`)의 전면 광고 기본값을 어드민·웹과 같게 `false`·간격 0으로 맞췄다(네이티브 — Firebase 배포). 기획서 · 어드민 기획 08절 · 개발 히스토리 동시 갱신.
 - **v1.8.9 모든 AI 공통 작업 원칙 추가 (문서만, APK 재빌드 없음)** — `doc/HANDOFF.md` 4-1에 ① 시작 전 깃 최신화·3종 문서 파악 ② 앱(네이티브) 소스를 고치면 Firebase App Distribution에도 올린다 ③ 개발 히스토리 `changes[]` 첫 줄에 작성한 AI 표기(클로드코드는 `- 클로드코드 -`) ④ 단정 전에 직접 확인하고 확인한 것과 못 한 것을 구분해 보고를 적었다. 게임 코드는 바뀌지 않았다. 기획서 · 어드민 기획 08절 · 개발 히스토리 동시 갱신.

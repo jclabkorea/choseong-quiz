@@ -1286,7 +1286,7 @@ def main():
                   return { fn: typeof UI.bridge.interstitial, ads: Object.keys(Remote.state.ads).sort() };
                 }""")
                 check(adz["fn"] == "undefined" and adz["ads"] == ["banner", "bannerUnitId", "rewarded", "rewardedUnitId"],
-                      "[%d] v1.8.11 전면 광고 코드 완전 삭제: 결과→홈은 광고 호출 없이 이동" % w, adz)
+                      "[%d] v1.9.1 전면 광고 코드 완전 삭제: 결과→홈은 광고 호출 없이 이동" % w, adz)
                 skp = page.evaluate("""() => {
                   Store.state.skipAllAds = true; Store.state.adSkip = { left: 10, cooldownUntil: 0 };
                   Store.state.adDaily = { date: UI.date.today(), count: 0 }; Store.save();

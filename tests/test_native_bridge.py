@@ -230,7 +230,7 @@ def main():
             }""")
             page.wait_for_timeout(260)
             calls = page.evaluate("() => window.__calls")
-            check(not any(c[0] == "interstitial" for c in calls), "v1.8.11 전면 광고 브리지 삭제 — 판 종료 후에도 전면 광고 호출 없음", calls)
+            check(not any(c[0] == "interstitial" for c in calls), "v1.9.1 전면 광고 브리지 삭제 — 판 종료 후에도 전면 광고 호출 없음", calls)
             page.evaluate("() => { Store.state.plays = 0; Store.save(); Store.state.removeAds = false; Store.state.skipAllAds = false; Store.save(); App.go('splash', {replace:true}) }")
             page.wait_for_timeout(200)
             lastb = page.evaluate("() => window.__calls.filter(c => c[0] == 'banner').slice(-1)[0]")

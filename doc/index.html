@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>초성상식 — 통합 기획·상세 화면설계서 v1.8.12</title>
+<title>초성상식 — 통합 기획·상세 화면설계서 v1.9.3</title>
 <style>
 /* ============================================================
    초성상식 — 기획·화면설계서
@@ -515,7 +515,7 @@ pre.code b{color:var(--ink);font-weight:600}
 
 <div class="doc-top">
   <div class="wrap">
-    <div class="brand">초성상식<span>기획·화면설계서 v1.8.12</span></div>
+    <div class="brand">초성상식<span>기획·화면설계서 v1.9.3</span></div>
     <nav>
       <a href="#summary">요약</a>
       <a href="#principles">원칙</a>
@@ -540,7 +540,7 @@ pre.code b{color:var(--ink);font-weight:600}
   <p class="sub">매일 12문제, 초성으로 푸는 오늘의 상식 — 보물상자·캐릭터·상점으로 이어지는 게임형 퀴즈</p>
   <div class="meta">
     <span>통합 기획서 · 상세 화면설계서 · 개발 명세</span>
-    <span>Version <b>1.8.12</b></span>
+    <span>Version <b>1.9.3</b></span>
     <span>2026.12.16</span>
     <span>패키지 <b>com.jclab.choseongquiz</b></span>
     <span>웹 <b>jclabkorea.github.io/choseong-quiz</b></span>
@@ -586,7 +586,7 @@ pre.code b{color:var(--ink);font-weight:600}
 
   <div class="note" style="margin-top:16px">
     <div class="h">이 문서의 기준</div>
-    <p>이 기획서는 <b>v1.8.12(2026-12-17)</b> 현재 배포된 웹 게임·안드로이드 WebView 앱·관리자 페이지의 실제 사양을 기준으로 정리했다. 소스를 수정할 때마다 이 문서(<code>doc/choseong-quiz-doc.html</code>)와 관리자 기획(<code>admin/js/docs-data.js</code> plan)·개발 히스토리(<code>admin/js/docs-data.js</code> dev)를 함께 갱신한다.</p>
+    <p>이 기획서는 <b>v1.9.3(2026-12-17)</b> 현재 배포된 웹 게임·안드로이드 WebView 앱·관리자 페이지의 실제 사양을 기준으로 정리했다. 소스를 수정할 때마다 이 문서(<code>doc/choseong-quiz-doc.html</code>)와 관리자 기획(<code>admin/js/docs-data.js</code> plan)·개발 히스토리(<code>admin/js/docs-data.js</code> dev)를 함께 갱신한다.</p>
   </div>
 
 </section>
@@ -728,7 +728,7 @@ pre.code b{color:var(--ink);font-weight:600}
  ├─ 실시간 동시 접속·누적 설치 · 미접속 14개 구간
  ├─ 매출·광고 수익 · 상점·가격 · 광고·아이템 · 편지 발송
  ├─ 초성상식 기획 (11섹션)
- ├─ 개발 히스토리 (v1.0.0~v1.8.12)
+ ├─ 개발 히스토리 (v1.0.0~v1.9.3)
  └─ 릴리즈 히스토리</pre>
 
 </section>
@@ -788,7 +788,7 @@ pre.code b{color:var(--ink);font-weight:600}
   <div class="sec-label">08 — 상세 화면설계서</div>
   <h2 class="sec">번호 하나에 화면 요소 하나, 번호마다 이동 경로 하나</h2>
   <p><b>Q02 · Q04 · Q05</b> 10개는 별 1개로 통과, 11개는 별 2개, 12개는 별 3개이며 0~9개는 별 없이 미통과한다. 10·11문제를 채점하고 나간 경우 각각 11·12번부터 이어 푼다. 오늘 결과는 풀었던 단계와 12문제 기준을 유지한다. 주제별 단계 안내와 잠금 문구도 10개로 통일했다. 진행 중인 판은 완료와 구분하며, 다시 보기에서는 보너스 문제를 추가로 받지 않는다. 긴 정답은 채점 창에서 줄을 바꿔 표시한다.</p>
-  <p class="sec-lead">왼쪽은 현재 앱(v1.8.12)의 담백한 파스텔 화면을 같은 비율로 줄여 그린 목업, 오른쪽은 그 화면의 번호별 기능 설명이다. <b>번호마다 “이동 →” 줄</b>이 붙어, 눌렀을 때 어느 화면 ID로 가는지 바로 읽힌다.</p>
+  <p class="sec-lead">왼쪽은 현재 앱(v1.9.3)의 담백한 파스텔 화면을 같은 비율로 줄여 그린 목업, 오른쪽은 그 화면의 번호별 기능 설명이다. <b>번호마다 “이동 →” 줄</b>이 붙어, 눌렀을 때 어느 화면 ID로 가는지 바로 읽힌다.</p>
   <div class="howto"><div class="n">i</div><p><b>읽는 방법</b> — 번호는 그 화면 안의 UI 요소를 가리킨다. 시계·신호 같은 OS 공통 요소는 제외했고, 같은 동작을 하는 반복 목록(12개 주제 칩, 퀵메뉴 7종 등)은 대표 번호 하나로 묶었다. 번호에 마우스를 올리면 목업의 해당 요소가 함께 표시되고, 번호를 누르면 설명으로 이동한다.</p></div>
   <div class="howto"><div class="n">→</div><p><b>이동 줄</b> — 파란 줄은 <b>누르면 다른 화면 ID로 간다</b>는 뜻이다(예: <code>이동 → Q04(퀴즈 풀이)로 이동</code>). 회색 줄은 <b>이동 없음</b> — 그 화면 안에서 바텀시트·토스트·토글이 열리거나 값이 바뀌는 경우다(예: <code>이동 없음 — 현재 화면 내 바텀시트</code>). 괄호 안 <code>nav:…</code>·<code>shop:…</code>는 실제 코드의 액션 이름이다.</p></div>
   <div class="howto"><div class="n">✳</div><p><b>이 장의 규칙</b> — ① 화면마다 주 행동은 하나. ② 색은 뜻이 있을 때만: 민트(정답·완료) · 살구(누를 것·현재 단계) · 버터(코인) · 로즈(광고) · 민트틴트(현금). ③ 카드·타일은 1.5~2px 보더 + 아래 3px 입체선. ④ 상점 타일은 <b>코인과 현금 금액을 둘 다</b>, 광고로 살 수 있으면 <b>광고 아이콘+필요 횟수</b>를 표시한다. ⑤ 글씨 3단계: 제목 15~23 / 버튼·이름 12~14 / 라벨·가격 9.5~11. ⑥ 좌우 여백 <code>--pad</code>, 카드 사이 7~10px.</p></div>
@@ -836,9 +836,9 @@ pre.code b{color:var(--ink);font-weight:600}
     <div style="display:flex;align-items:center;justify-content:center;height:38px;border-radius:12px;background:#FDF6E4;border:1.5px solid #E0C25E;box-shadow:0 2px 0 #DFC27A;font-size:11px;font-weight:900;color:#8A6A20">둘러보기 (게스트)</div>
   </div>
   <div style="font-size:8.5px;color:#A99A88;font-weight:700;line-height:1.5;margin-top:1px">기록은 이 기기에 저장돼요<br>로그인하면 기기를 바꿔도 이어져요</div>
-  <div class="rel" style="margin-top:4px"><span class="pin" data-n="6" style="left:-20px;top:0">6</span><div style="font-size:10px;color:#B3A695;font-weight:700">v1.8.12 · 제이씨랩</div></div>
+  <div class="rel" style="margin-top:4px"><span class="pin" data-n="6" style="left:-20px;top:0">6</span><div style="font-size:10px;color:#B3A695;font-weight:700">v1.9.3 · 제이씨랩</div></div>
 </div>
-<div class="homebar" style="background-color:#4A4038"></div></div></div></div><div class="device-caption">스플래시·로그인 — 로고 · 워드마크 · 로딩 · 로그인 2종 · 버전</div></div><div><ol class="legend"><li data-n="1"><b>1</b><div><div class="t">앱 로고</div><div class="d">ㅊ·ㅅ 두 글자 타일을 인라인 SVG·CSS로 그린다. 외부 이미지·CDN 없이 동작한다.</div><div class="c"><em>조건·예외</em>아이콘·이름 모두 탭 동작이 없다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용(탭 동작 없음)</span></div></div></li><li data-n="2"><b>2</b><div><div class="t">워드마크</div><div class="d">서비스 이름(초성상식)과 “초성으로 푸는 오늘의 상식” 한 줄. 시스템 폰트만 사용한다.</div><div class="c"><em>조건·예외</em>큰 글씨 모드에서도 한 줄.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용</span></div></div></li><li data-n="3"><b>3</b><div><div class="t">인트로 진행 바</div><div class="d">인트로 진행 바를 1초 동안 0%에서 100%까지 채우고, 완료 상태를 약 0.2초 보여 준 뒤 홈 또는 로그인 화면으로 이동한다. 스피너를 쓰지 않는다.</div><div class="c"><em>조건·예외</em>점검 중에는 점검 안내를 우선한다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">완료되면 자동으로 Q02(홈) 또는 로그인으로 넘어간다</span></div></div></li><li data-n="4"><b>4</b><div><div class="t">Google로 시작하기</div><div class="d">Firebase Auth(웹은 WebAuth)로 구글 계정에 연결한다. 클라우드 값을 먼저 받아 레벨·진행도·캐릭터·조각·이름·전적·편지·오늘의 조각을 더 높은 값으로 합친 뒤에만 올린다(재설치 직후 1단계로 덮어쓰지 않음).</div><div class="c"><em>조건·예외</em>로그인 창을 닫으면 스플래시에 그대로 남는다(둘러보기로 계속 가능).</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 로그인 후 Q02(홈)로 이동 · <code>auth:google</code></span></div></div></li><li data-n="5"><b>5</b><div><div class="t">둘러보기 (게스트)</div><div class="d">로그인 없이 게스트로 시작한다. 게스트도 모든 기능을 쓸 수 있고 기록은 <code>localStorage</code>에 남는다.</div><div class="c"><em>조건·예외</em>나중에 설정에서 로그인하면 게스트 기록 위에 더 높은 값을 합친다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q02(홈)로 이동 · <code>auth:guest</code></span></div></div></li><li data-n="6"><b>6</b><div><div class="t">버전 표기</div><div class="d">하단에 <code>v1.8.12</code>와 개발자명(제이씨랩)을 작게 표시한다.</div><div class="c"><em>조건·예외</em>스플래시는 1초 이상 머물지 않는다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용</span></div></div></li></ol></div></div>
+<div class="homebar" style="background-color:#4A4038"></div></div></div></div><div class="device-caption">스플래시·로그인 — 로고 · 워드마크 · 로딩 · 로그인 2종 · 버전</div></div><div><ol class="legend"><li data-n="1"><b>1</b><div><div class="t">앱 로고</div><div class="d">ㅊ·ㅅ 두 글자 타일을 인라인 SVG·CSS로 그린다. 외부 이미지·CDN 없이 동작한다.</div><div class="c"><em>조건·예외</em>아이콘·이름 모두 탭 동작이 없다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용(탭 동작 없음)</span></div></div></li><li data-n="2"><b>2</b><div><div class="t">워드마크</div><div class="d">서비스 이름(초성상식)과 “초성으로 푸는 오늘의 상식” 한 줄. 시스템 폰트만 사용한다.</div><div class="c"><em>조건·예외</em>큰 글씨 모드에서도 한 줄.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용</span></div></div></li><li data-n="3"><b>3</b><div><div class="t">인트로 진행 바</div><div class="d">인트로 진행 바를 1초 동안 0%에서 100%까지 채우고, 완료 상태를 약 0.2초 보여 준 뒤 홈 또는 로그인 화면으로 이동한다. 스피너를 쓰지 않는다.</div><div class="c"><em>조건·예외</em>점검 중에는 점검 안내를 우선한다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">완료되면 자동으로 Q02(홈) 또는 로그인으로 넘어간다</span></div></div></li><li data-n="4"><b>4</b><div><div class="t">Google로 시작하기</div><div class="d">Firebase Auth(웹은 WebAuth)로 구글 계정에 연결한다. 클라우드 값을 먼저 받아 레벨·진행도·캐릭터·조각·이름·전적·편지·오늘의 조각을 더 높은 값으로 합친 뒤에만 올린다(재설치 직후 1단계로 덮어쓰지 않음).</div><div class="c"><em>조건·예외</em>로그인 창을 닫으면 스플래시에 그대로 남는다(둘러보기로 계속 가능).</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 로그인 후 Q02(홈)로 이동 · <code>auth:google</code></span></div></div></li><li data-n="5"><b>5</b><div><div class="t">둘러보기 (게스트)</div><div class="d">로그인 없이 게스트로 시작한다. 게스트도 모든 기능을 쓸 수 있고 기록은 <code>localStorage</code>에 남는다.</div><div class="c"><em>조건·예외</em>나중에 설정에서 로그인하면 게스트 기록 위에 더 높은 값을 합친다.</div><div class="go"><span class="k">이동 →</span><span class="v">탭하면 Q02(홈)로 이동 · <code>auth:guest</code></span></div></div></li><li data-n="6"><b>6</b><div><div class="t">버전 표기</div><div class="d">하단에 <code>v1.9.3</code>와 개발자명(제이씨랩)을 작게 표시한다.</div><div class="c"><em>조건·예외</em>스플래시는 1초 이상 머물지 않는다.</div><div class="go none"><span class="k">이동 없음</span><span class="v">표시 전용</span></div></div></li></ol></div></div>
 </section>
 
 <p><b>Q01 · 앱 접근 권한 안내</b> 첫 실행에서 ‘나중에’를 누르면 알림을 요청하지 않고 게임을 계속한다. 안내는 다시 표시하지 않는다. ‘확인’은 Android 13 이상에서 필요할 때 시스템 권한을 요청한다. 거부해도 게임을 이용할 수 있다. 설정에서 끈 알림은 앱 재실행과 푸시 토큰 갱신 후에도 꺼져 있다.</p>
@@ -1290,7 +1290,7 @@ pre.code b{color:var(--ink);font-weight:600}
   <h3 class="sub">9.1 문항 · 문제은행</h3>
   <div class="table-scroll">
   <table>
-    <thead><tr><th>항목</th><th>현재 사양(v1.8.12)</th></tr></thead>
+    <thead><tr><th>항목</th><th>현재 사양(v1.9.3)</th></tr></thead>
     <tbody>
       <tr><td><b>규모</b></td><td>1~10단계 <b>1,700문항</b>(초성형 1,283 · 4지선다 417) + 확장 팩 11~12단계 <b>240문항</b>(12주제 × 10문항 × 2레벨). 확장 팩은 단계별 10단계 진입·주제별 10단계·프로필 Lv.10 이상에서 백그라운드 프리페치(<code>Prefetch.PACKS</code> count 240).</td></tr>
       <tr><td><b>주제 12개</b></td><td>역사 · 과학·자연 · 사회·상식 · 사자성어 · 속담 · 맞춤법·우리말 · 지리·세계 · 경제·금융 · 문화·예술 · IT·기술 · 스포츠 · 나라의 수도</td></tr>
@@ -1341,7 +1341,7 @@ pre.code b{color:var(--ink);font-weight:600}
       <tr><td><b>로컬 저장</b></td><td><code>localStorage</code>에 <code>Store.state</code>(레벨·XP·코인·아이템·상자 4칸·조각·캐릭터·패스·상점 오늘의 조각 <code>shopOffer{date,ids,packs,sold,refreshes,cooldownUntil,adProg}</code>·오답·단어·출석 등). 손상된 저장값도 기본값 병합으로 복구.</td></tr>
       <tr><td><b>웹이 본체</b></td><td>앱은 WebView로 <code>https://jclabkorea.github.io/choseong-quiz/</code>를 먼저 열고 오프라인일 때만 로컬 자산으로 폴백한다(v1.5.9). 웹만 고쳐 올리면 폰에 반영되고, APK는 네이티브가 바뀔 때만 올린다.</td></tr>
       <tr><td><b>Firebase</b></td><td>Auth(Google) · <code>users/{uid}</code> 진행도 동기화(<b>클라우드를 받아 합치기 전에는 올리지 않고</b> 더 높은 값 우선) · 전체 랭킹 · 진행도·단계별 최고 기록·캐릭터(레벨·조각·이름·전적)·편지 상태·오늘의 캐릭터 조각 <code>shopOffer</code> · 원격 설정 <code>config/app</code>(광고·상점·편지·점검) · <code>stats_daily</code>(접속·동접·누적 설치·매출·광고) · <code>presence</code> 2분 하트비트 · <code>reports</code> 문제 오류 제보.</td></tr>
-      <tr><td><b>버전 규칙</b></td><td>웹 배포마다 <code>APP_VERSION</code>(screens.js) · <code>?v=</code> 쿼리(웹 루트·www index.html·관리자) · <code>APP_VERSION_TAG</code>를 올린다. 앱 스토어 버전 표기는 <code>1.0.0 (versionCode 1)</code> 고정(첫 출시용), 웹 작업 번호는 대화에서 <code>v1.8.12</code>처럼 부른다. <b>강제·선택 업데이트는 버전코드(정수)로 비교한다</b> — 설치된 versionCode가 최소 지원 버전코드보다 낮으면 강제, 최신 버전코드보다 낮으면 선택. 개발 단계(versionCode 1)에는 둘 다 비워 두고, 웹만 고칠 때는 versionCode가 그대로라 팝업이 뜨지 않는다.</td></tr>
+      <tr><td><b>버전 규칙</b></td><td>웹 배포마다 <code>APP_VERSION</code>(screens.js) · <code>?v=</code> 쿼리(웹 루트·www index.html·관리자) · <code>APP_VERSION_TAG</code>를 올린다. 앱 스토어 버전 표기는 <code>1.0.0 (versionCode 1)</code> 고정(첫 출시용), 웹 작업 번호는 대화에서 <code>v1.9.3</code>처럼 부른다. <b>강제·선택 업데이트는 버전코드(정수)로 비교한다</b> — 설치된 versionCode가 최소 지원 버전코드보다 낮으면 강제, 최신 버전코드보다 낮으면 선택. 개발 단계(versionCode 1)에는 둘 다 비워 두고, 웹만 고칠 때는 versionCode가 그대로라 팝업이 뜨지 않는다.</td></tr>
       <tr><td><b>파일 구조</b></td><td><code>app/src/main/assets/www/{index.html, css/, js/, data/, fonts/}</code> · <code>index.html</code>(웹 루트) · <code>admin/</code>(관리자) · <code>tests/</code>(7종 + tools) · <code>doc/</code>(기획·화면설계서·HANDOFF) · <code>app/src/main/java/.../MainActivity.kt</code>(WebView·AdMob·브리지) · <code>firestore.rules</code>.</td></tr>
     </tbody>
   </table>
@@ -1358,7 +1358,7 @@ pre.code b{color:var(--ink);font-weight:600}
       <tr><td><b>광고·아이템 · 상점·가격</b></td><td>배너/보상형 스위치 · 광고 단위 ID(배너·보상형) · 상점 상품의 활성/코인/현금 가격 편집.</td></tr>
       <tr><td><b>유저 · 편지</b></td><td>유저 검색·지급, 편지 발송(전체·레벨·닉네임·구글 이메일), 보상 지급.</td></tr>
       <tr><td><b>초성상식 기획</b></td><td><code>admin/js/docs-data.js</code>의 11개 섹션(01 서비스 요약 ~ 11 출시 준비)을 좌측 목차 + 본문 2단으로 표시.</td></tr>
-      <tr><td><b>개발 히스토리 · 릴리즈 히스토리</b></td><td>v1.0.0~v1.8.12 버전별 변경 내역(최신이 맨 위)과 스토어 출시 후 버전 규칙.</td></tr>
+      <tr><td><b>개발 히스토리 · 릴리즈 히스토리</b></td><td>v1.0.0~v1.9.3 버전별 변경 내역(최신이 맨 위)과 스토어 출시 후 버전 규칙.</td></tr>
     </tbody>
   </table>
   </div>
@@ -1378,7 +1378,7 @@ pre.code b{color:var(--ink);font-weight:600}
       <tr><td><b>보상형 광고</b></td><td>사용자가 누를 때만</td><td>힌트 더 받기 · 결과 코인 2배 · 한 문제 더 풀기 · 틀린 문제 다시 풀기 · 보물상자 즉시 열기/한 칸 더 · 출석 2배/연속 출석 복구 · 상점 일일 무료 보상(하루 3회) · 상점 갱신 · 상점 아이템 · <b>오늘의 캐릭터 조각(노멀 1회·희귀 3회·에픽 5회)</b> · 캐릭터 광고 레벨업(하루 5회) · 시작 전 부스터 · 지난 문제 열기.</td></tr>
       <tr><td><b>하루 상한</b></td><td>보상형 + 무료 스킵 합산 <b>50회</b></td><td>초과 시 “오늘의 무료 광고 50회를 모두 사용했어요 · 내일 다시 이용할 수 있어요”.</td></tr>
       <tr><td><b>올인원 광고 스킵 패스</b></td><td>₩25,000 (현금만)</td><td>보상형 광고 시간당 10회 즉시 스킵(10회 쓰면 1시간 쿨다운 뒤 다시 10회 충전). 쿨다운 중에는 일반 보상형 광고로 폴백.</td></tr>
-      <tr><td><b>강제 전면 광고</b></td><td><b>없음</b></td><td>v1.7.8(#8513)에서 노출을 없앴고, v1.8.12에서 관련 소스(앱·웹·어드민의 전면 광고·전면 A/B·전면 단가)를 모두 삭제했다. 예전 Firestore 값이 남아 있어도 앱은 읽지 않는다.</td></tr>
+      <tr><td><b>강제 전면 광고</b></td><td><b>없음</b></td><td>v1.7.8(#8513)에서 노출을 없앴고, v1.9.3에서 관련 소스(앱·웹·어드민의 전면 광고·전면 A/B·전면 단가)를 모두 삭제했다. 예전 Firestore 값이 남아 있어도 앱은 읽지 않는다.</td></tr>
     </tbody>
   </table>
   </div>
@@ -1426,11 +1426,11 @@ pre.code b{color:var(--ink);font-weight:600}
 
   <h3 class="sub">스토어 출시 후 버전 관리 규칙</h3>
   <div class="flow">
-    <div class="st">첫 스토어 등록<small>앱 1.0.0 (1) · 지금 웹 v1.8.12</small></div><div class="ar">→</div>
+    <div class="st">첫 스토어 등록<small>앱 1.0.0 (1) · 지금 웹 v1.9.3</small></div><div class="ar">→</div>
     <div class="st">스토어 출시 후 첫 웹 수정<small>웹 1.0.1 (서버 웹 자산)</small></div><div class="ar">→</div>
     <div class="st">네이티브 변경 시<small>앱 1.1.3 (2) · versionCode +1</small></div>
   </div>
-  <p>스토어에 올린 앱 버전은 <b>1.0.0 (versionCode 1)</b> 하나이고, 출시 전 웹 작업 번호(v1.8.12)는 내부 작업 번호다. 출시 후에는 플레이 스토어 버전(1.0.0)과 웹 배포 번호(1.0.1, 1.0.2…)를 따로 올리며, APK를 다시 올릴 때만 versionCode를 +1(1.1.3 <code>(2)</code>처럼) 한다. 강제·선택 업데이트는 이 versionCode를 관리자 ‘배포·점검’의 최소·최신 버전코드와 비교해 띄운다(버전 이름은 쓰지 않는다). 자세한 규칙은 <code>admin/js/docs-data.js</code> 릴리즈 히스토리와 <code>doc/HANDOFF.md</code>에 있다.</p>
+  <p>스토어에 올린 앱 버전은 <b>1.0.0 (versionCode 1)</b> 하나이고, 출시 전 웹 작업 번호(v1.9.3)는 내부 작업 번호다. 출시 후에는 플레이 스토어 버전(1.0.0)과 웹 배포 번호(1.0.1, 1.0.2…)를 따로 올리며, APK를 다시 올릴 때만 versionCode를 +1(1.1.3 <code>(2)</code>처럼) 한다. 강제·선택 업데이트는 이 versionCode를 관리자 ‘배포·점검’의 최소·최신 버전코드와 비교해 띄운다(버전 이름은 쓰지 않는다). 자세한 규칙은 <code>admin/js/docs-data.js</code> 릴리즈 히스토리와 <code>doc/HANDOFF.md</code>에 있다.</p>
 
 </section>
 
@@ -1443,13 +1443,13 @@ pre.code b{color:var(--ink);font-weight:600}
   <table>
     <thead><tr><th>문서</th><th>내용</th></tr></thead>
     <tbody>
-      <tr><td><code>doc/choseong-quiz-doc.html</code></td><td>이 문서 — v1.8.12 통합 기획·상세 화면설계서</td></tr>
+      <tr><td><code>doc/choseong-quiz-doc.html</code></td><td>이 문서 — v1.9.3 통합 기획·상세 화면설계서</td></tr>
       <tr><td><code>doc/HANDOFF.md</code></td><td>저장소 작업 안내 — 폴더 구조·웹/네이티브·버전 규칙·7종 테스트·매 수정 시 동시 갱신 3대 문서·미결 외부 작업</td></tr>
-      <tr><td><code>admin/js/docs-data.js</code></td><td>관리자 ‘초성상식 기획’(11섹션) · ‘개발 히스토리’(v1.0.0~v1.8.12) · ‘릴리즈 히스토리’ 데이터</td></tr>
+      <tr><td><code>admin/js/docs-data.js</code></td><td>관리자 ‘초성상식 기획’(11섹션) · ‘개발 히스토리’(v1.0.0~v1.9.3) · ‘릴리즈 히스토리’ 데이터</td></tr>
       <tr><td><code>doc/기획서-2-출퇴근-상식초성퀴즈.md</code></td><td>초기 기획서(v3.0, 2026-12-14) — 스키마·알고리즘 배경</td></tr>
       <tr><td><code>doc/벤치마킹-퀴즈앱-50선-디자인분석.md</code></td><td>실제 인기 게임 50선 스크린샷 300장 분석</td></tr>
       <tr><td><code>doc/전수감사-v1.6.3.md</code></td><td>v1.6.3 전수 감사 결과와 수정 내역</td></tr>
-      <tr><td><code>README.md</code></td><td>버전별 변경 요약(최신 v1.8.12)</td></tr>
+      <tr><td><code>README.md</code></td><td>버전별 변경 요약(최신 v1.9.3)</td></tr>
     </tbody>
   </table>
   </div>
@@ -1459,9 +1459,10 @@ pre.code b{color:var(--ink);font-weight:600}
   <table>
     <thead><tr><th>버전</th><th>날짜</th><th>내용</th></tr></thead>
     <tbody>
-      <tr><td>v1.8.12</td><td>2026-12-17</td><td>HANDOFF 전면 보강 — 수정 전·후 할 일(4-2) · 네이티브 판별표 · Firebase 배포 방법 · 업데이트 정책 · 버전 규칙 표 · 테스트 환경 · Firestore 규칙 절차 · 낡은 내용 정정 (문서만, APK 재빌드 없음)</td></tr>
-      <tr><td>v1.8.11</td><td>2026-12-17</td><td>전면 광고·전면 광고 A/B 관련 소스 완전 삭제(앱 MainActivity·FirebaseSync·strings.xml, 웹 remote.js·ui.js, 어드민 전면 설정·단가·통계 열) — 네이티브 수정이라 APK 재빌드</td></tr>
-      <tr><td>v1.8.10</td><td>2026-12-17</td><td>작업 원칙 보강(README 항목·작성자 표기·작업 중 HANDOFF 재확인) 및 문서 버전 동기 검사 테스트 추가, 앱 기본 설정의 전면 광고 기본값을 어드민과 일치(네이티브 — APK 재빌드)</td></tr>
+      <tr><td>v1.9.3</td><td>2026-12-17</td><td>버전 번호 정정 — 1.8.9 다음은 1.9.0이므로 잘못 붙은 v1.8.10~v1.8.12를 v1.9.0~v1.9.2로 고침 · 버전 올림 규칙(z가 9면 다음 minor)을 HANDOFF에 추가 (문서만, APK 재빌드 없음)</td></tr>
+      <tr><td>v1.9.2</td><td>2026-12-17</td><td>HANDOFF 전면 보강 — 수정 전·후 할 일(4-2) · 네이티브 판별표 · Firebase 배포 방법 · 업데이트 정책 · 버전 규칙 표 · 테스트 환경 · Firestore 규칙 절차 · 낡은 내용 정정 (문서만, APK 재빌드 없음)</td></tr>
+      <tr><td>v1.9.1</td><td>2026-12-17</td><td>전면 광고·전면 광고 A/B 관련 소스 완전 삭제(앱 MainActivity·FirebaseSync·strings.xml, 웹 remote.js·ui.js, 어드민 전면 설정·단가·통계 열) — 네이티브 수정이라 APK 재빌드</td></tr>
+      <tr><td>v1.9.0</td><td>2026-12-17</td><td>작업 원칙 보강(README 항목·작성자 표기·작업 중 HANDOFF 재확인) 및 문서 버전 동기 검사 테스트 추가, 앱 기본 설정의 전면 광고 기본값을 어드민과 일치(네이티브 — APK 재빌드)</td></tr>
       <tr><td>v1.8.9</td><td>2026-12-17</td><td>모든 AI 공통 작업 원칙 추가(doc/HANDOFF.md 4-1) — 앱 소스 수정 시 Firebase 배포 · 개발 히스토리 첫 줄 작성자 표기 · 확인 후 보고. 게임 코드 변경 없음(APK 재빌드 없음)</td></tr>
       <tr><td>v1.8.8</td><td>2026-12-17</td><td>별점별 상자 등급 차등 지급 및 결과 화면 등급 표시</td></tr>
       <tr><td>v1.8.7</td><td>2026-12-17</td><td>‘오늘 결과’ → ‘지난 결과’ 개편 — 오늘·어제·그저께 등 날짜별 결과를 최신순으로(단계·맞힌 수/12·별점·점수·XP·코인), 탭하면 그날 상세·오답 다시 풀기·그날 문제 다시 풀기 · 날짜별 60일 보관·40일 동기화(규칙 results) · 앱 1.0.0 (1) 유지</td></tr>
@@ -1484,7 +1485,7 @@ pre.code b{color:var(--ink);font-weight:600}
 
 </main>
 <footer style="margin-top:64px;padding-top:24px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3)">
-  초성상식 · 제이씨랩(JC Lab) · 박종철 · 2026-12-17 · v1.8.12 · 이 문서는 외부 CDN·폰트·이미지 없이 동작합니다.
+  초성상식 · 제이씨랩(JC Lab) · 박종철 · 2026-12-17 · v1.9.3 · 이 문서는 외부 CDN·폰트·이미지 없이 동작합니다.
 </footer>
 
 <script>
