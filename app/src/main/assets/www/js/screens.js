@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 웹 표시 버전 — 앱 versionName과 별도로 관리한다 */
-  var APP_VERSION = '2.0.1';
+  var APP_VERSION = '2.0.2';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -2424,12 +2424,13 @@ var Screens = (function () {
 
   /* ---------- Q08 오답노트 ---------- */
   function wrong() {
-    var all = Store.wrongList();
+    var all = Store.reviewList('전체');
     var filter = App.wrongFilter || '전체';
-    var list = filter === '전체' ? all : all.filter(function (w) { return w.cat === filter; });
+    var list = filter === '전체' ? all : Store.reviewList(filter);
 
     var present = [];
     all.forEach(function (w) { if (present.indexOf(w.cat) < 0) present.push(w.cat); });
+    if (all.length && filter !== '전체' && present.indexOf(filter) < 0) present.push(filter);
     var tabs = ['전체'].concat(present).map(function (c) {
       return '<button class="tab' + (c === filter ? ' on' : '') + '" data-act="wrong:filter" data-cat="' + E(c) + '">' + E(c) + '</button>';
     }).join('');
@@ -2453,12 +2454,15 @@ var Screens = (function () {
       });
     }
 
-    var retry = all.length
-      ? '<div class="ctasticky"><button class="cta" data-act="wrong:retry">' + I('refresh', 15, 2.2) + ' 오답 ' + Math.min(Store.SET_SIZE, all.length) + '문제 다시 풀기</button><div class="cap">최대 12문제 · 10개 정답부터 보상 60%</div></div>'
+    var count = Math.min(Store.SET_SIZE, list.length);
+    var rewardNote = count < 10 ? '10문제 미만은 보상 없이 연습해요' : '10개 정답부터 보상 60%';
+    var retry = count
+      ? '<div class="ctasticky"><button class="cta" data-act="wrong:retry">' + I('refresh', 15, 2.2) +
+        ' 오답 ' + count + '문제 다시 풀기</button><div class="cap">' + rewardNote + '</div></div>'
       : '';
 
     return '<section class="scr on">' +
-      nav({ center: '<span class="ttl">오답노트</span>', right: all.length ? all.length + '문제' : '' }) +
+      nav({ center: '<span class="ttl">오답노트</span>', right: all.length ? list.length + '문제' : '' }) +
       '<div class="body" style="padding-top:4px">' +
         (all.length ? '<div class="tabrow"><div class="tabs" style="flex:1">' + tabs + '</div>' +
           '<button class="linkbtn" data-act="wrong:clear">비우기</button></div>' : '') +

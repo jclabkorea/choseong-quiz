@@ -740,6 +740,23 @@ def main():
             page.click(".wcard")
             page.wait_for_timeout(180)
             check("open" in (page.get_attribute(".wcard", "class") or ""), "카드 펼침")
+            filtered = page.evaluate("""() => {
+              const tab = document.querySelector('[data-act="wrong:filter"]:not([data-cat="전체"])');
+              const cat = tab.dataset.cat;
+              tab.click();
+              const cards = Array.from(document.querySelectorAll('.wcard'), el => el.dataset.id).slice(0, 12);
+              const button = document.querySelector('[data-act="wrong:retry"]');
+              const label = button.textContent;
+              button.click();
+              const items = Session.get().items;
+              const ok = items.length === cards.length && items.every((q, i) => q.id === cards[i] && q.category === cat);
+              Session.clear();
+              App.go('wrong', {replace:true});
+              document.querySelector('[data-act="wrong:filter"][data-cat="전체"]').click();
+              return {ok, label, count: cards.length};
+            }""")
+            check(filtered["ok"] and str(filtered["count"]) + "문제" in filtered["label"],
+                  "오답노트 주제 필터와 버튼 수량, 실제 출제 문항 일치", filtered)
             page.evaluate("() => App.go('home', {replace:true})")
             page.wait_for_timeout(220)
 
@@ -2042,16 +2059,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "2.0.1", "APP_VERSION 2.0.1", pv)
-            check(pv["tag"] == "2.0.1", "문제 팩 캐시 태그 APP_VERSION_TAG = 2.0.1", pv)
+            check(pv["ver"] == "2.0.2", "APP_VERSION 2.0.2", pv)
+            check(pv["tag"] == "2.0.2", "문제 팩 캐시 태그 APP_VERSION_TAG = 2.0.2", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=2.0.1" in html and "APP_VERSION_TAG = '2.0.1'" in html,
-                      "프리페치 자산·태그 쿼리 2.0.1 — %s" % rel)
+                check("prefetch.js?v=2.0.2" in html and "APP_VERSION_TAG = '2.0.2'" in html,
+                      "프리페치 자산·태그 쿼리 2.0.2 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {

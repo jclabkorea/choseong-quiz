@@ -1006,6 +1006,11 @@ var Store = (function () {
     save();
   }
   function wrongList() { return S.wrong.slice(); }
+  function reviewList(category) {
+    return S.wrong.filter(function (w) {
+      return (category === '전체' || w.cat === category) && q(w.id);
+    });
+  }
   function clearWrong() { S.wrong = []; save(); }
 
   /* ---------- 단어 도감 ----------
@@ -3055,7 +3060,7 @@ var Store = (function () {
     dayResultsState: dayResultsState, pruneDayResults: pruneDayResults,
     streak: streakLive, streakRaw: function () { return S.streak; }, attendance: attendance,
     recordAnswer: recordAnswer, reviewAmount: reviewAmount, accuracy: accuracy, catStats: catStats,
-    hasWrong: hasWrong, addWrong: addWrong, removeWrong: removeWrong, wrongList: wrongList, clearWrong: clearWrong,
+    hasWrong: hasWrong, addWrong: addWrong, removeWrong: removeWrong, wrongList: wrongList, reviewList: reviewList, clearWrong: clearWrong,
     learnedWords: learnedWords, learnedCount: learnedCount,
     rankOf: rankOf, rankInfo: rankInfo,
     stageState: stageState, finishStage: finishStage, topicDone: topicDone, topicPct: topicPct, frontier: frontier,

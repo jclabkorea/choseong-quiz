@@ -1717,9 +1717,9 @@ var App = (function () {
         });
         break;
       case 'wrong:clearok':
-        Store.clearWrong(); UI.closeSheet(true); state.openWrong = null; render(); UI.toast('오답노트를 비웠어요'); break;
+        Store.clearWrong(); state.wrongFilter = '전체'; UI.closeSheet(true); state.openWrong = null; render(); UI.toast('오답노트를 비웠어요'); break;
       case 'wrong:retry':
-        startWrong(Store.wrongList().map(function (w) { return w.id; })); break;
+        startWrong(Store.reviewList(state.wrongFilter).map(function (w) { return w.id; })); break;
 
       /* 설정 */
       case 'set:notify':
