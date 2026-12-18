@@ -7,7 +7,7 @@ var Screens = (function () {
   'use strict';
   var I = UI.icon, E = UI.esc;
   /* 웹 표시 버전 — 앱 versionName과 별도로 관리한다 */
-  var APP_VERSION = '2.0.0';
+  var APP_VERSION = '2.0.1';
 
   /* v1.6.2 #6837 — 정답 글자 수에 따른 초성 타일·정답 칸 축소 클래스.
      6글자부터 한 단계씩 작아지고, 12글자 이상은 len12 를 쓴다(4글자 이하는 기본값). */
@@ -2706,12 +2706,11 @@ var Screens = (function () {
     var r = null;
     (rs.log || []).forEach(function (x) { if (x.date === dateKey) r = x; });
     if (!r) return '<div class="sh-t">지난 결과</div><div class="sh-s">그날 기록을 찾을 수 없어요</div>';
-    var d = Store.day(dateKey);
-    var results = (d && d.results) ? d.results : [];
-    var wrongs = results.filter(function (x) { return !x.ok; });
+    var ids = Store.resultWrongIds(dateKey);
+    var wrongs = ids || [];
     var rows = '';
-    wrongs.slice(0, 6).forEach(function (x) {
-      var q = Store.q(x.id);
+    wrongs.slice(0, 6).forEach(function (id) {
+      var q = Store.q(id);
       if (!q) return;
       rows += '<div class="rs-row"><span class="rs-c">' + E(choseongOf(q.answer) || '·') + '</span><span class="rs-w">' + E(q.answer) + '</span></div>';
     });
@@ -2719,7 +2718,7 @@ var Screens = (function () {
     var back = UI.date.daysBetween(dateKey, UI.date.today());
     var canReplay = back >= 1 && back <= 14;
     return '<div class="sh-t">' + E(resultDayLabel(dateKey)) + ' 결과</div>' +
-      '<div class="sh-s">' + E(UI.date.shortDate(dateKey) + ' ' + UI.date.weekday(dateKey) + '요일 · ' + r.stage + '단계') + '</div>' +
+      '<div class="sh-s">' + E(UI.date.shortDate(dateKey) + ' ' + UI.date.weekday(dateKey) + '요일 · ' + r.stage + '단계 최고 기록 · XP와 코인은 하루 합계') + '</div>' +
       '<div class="rl-detail">' +
         '<div class="rl-big"><b>' + r.correct + '</b><span>/ ' + r.total + '</span>' +
           '<span class="rl-stars" aria-label="별 ' + r.stars + '개">' + resultStarsHtml(r.stars) + '</span></div>' +
@@ -2730,9 +2729,9 @@ var Screens = (function () {
           '<div><em>코인</em><b>+' + (r.coins || 0) + '</b></div>' +
         '</div>' +
       '</div>' +
-      (results.length ? (wrongs.length ? '<div class="grp">틀린 문제 ' + wrongs.length + '개</div><div class="rs-rows">' + rows + '</div>'
+      (ids ? (wrongs.length ? '<div class="grp">틀린 문제 ' + wrongs.length + '개</div><div class="rs-rows">' + rows + '</div>'
         : '<div class="cap" style="text-align:center;margin-top:8px">틀린 문제가 없어요 · 완벽한 판!</div>')
-        : '<div class="cap" style="text-align:center;margin-top:8px">이 기기에는 그날 문제·오답 기록이 없어요. 계정 기록(점수·XP·코인)만 보여요</div>') +
+        : '<div class="cap" style="text-align:center;margin-top:8px">이 기기에 최고 기록을 세운 판의 오답 정보가 없어요</div>') +
       '<div class="rl-btns">' +
         (wrongs.length ? '<button class="sbtn" data-act="results:wrong" data-d="' + E(dateKey) + '">오답 ' + wrongs.length + '문제 다시 풀기</button>' : '') +
         (canReplay ? '<button class="sbtn wide" data-act="results:replay" data-d="' + E(dateKey) + '">그날 문제 다시 풀기' + I('arrow', 14, 2.2) + '</button>' : '') +

@@ -136,3 +136,26 @@ for (const stop of [6, 12]) {
   assert.equal(result.xp, store.state.xp - before[1]);
   assert.equal(store.state.dayResults[date].xp, result.xp);
 }
+
+// 최고 기록을 갱신하지 못한 판과 동기화는 기존 오답을 덮어쓰지 않는다.
+{
+  const date = '2026-12-15';
+  function record(stage, count, score) {
+    const results = Array.from({length: 12}, (_, n) => ({id: stage + '-' + n, ok: n < count}));
+    store.saveDayProgress(date, 12, results);
+    store.finishDay(date, count, score, {stage, total: 12});
+  }
+  record(1, 11, 1700);
+  record(2, 8, 1800);
+  assert.deepEqual([...store.resultWrongIds(date)], ['1-11']);
+  assert.equal(store.resultLog().find(r => r.date === date).score, 1700);
+  store.mergeCloudDayResults(store.dayResultsState());
+  assert.deepEqual([...store.resultWrongIds(date)], ['1-11']);
+  record(3, 11, 1750);
+  assert.deepEqual([...store.resultWrongIds(date)], ['3-11']);
+  store.mergeCloudDayResults({[date]: {stage: 4, correct: 12, total: 12, score: 2000, done: true}});
+  assert.equal(store.resultWrongIds(date), null);
+  record(5, 12, 2100);
+  record(6, 8, 1200);
+  assert.deepEqual([...store.resultWrongIds(date)], []);
+}

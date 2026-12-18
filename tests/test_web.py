@@ -2042,16 +2042,16 @@ def main():
               tag: window.APP_VERSION_TAG,
               packs: (Prefetch.PACKS || []).map((p) => ({ lv: p.lv, file: p.file, levels: p.levels, count: p.count }))
             })""")
-            check(pv["ver"] == "2.0.0", "APP_VERSION 2.0.0", pv)
-            check(pv["tag"] == "2.0.0", "문제 팩 캐시 태그 APP_VERSION_TAG = 2.0.0", pv)
+            check(pv["ver"] == "2.0.1", "APP_VERSION 2.0.1", pv)
+            check(pv["tag"] == "2.0.1", "문제 팩 캐시 태그 APP_VERSION_TAG = 2.0.1", pv)
             check(bool(pv["packs"]) and pv["packs"][0]["count"] == 240
                   and pv["packs"][0]["levels"] == [11, 12]
                   and pv["packs"][0]["file"] == "data/packs/lv11.json",
                   "PACKS 메타 240문항 · Lv.11~12", pv["packs"])
             for rel in ("index.html", "app/src/main/assets/www/index.html"):
                 html = (ROOT / rel).read_text(encoding="utf-8")
-                check("prefetch.js?v=2.0.0" in html and "APP_VERSION_TAG = '2.0.0'" in html,
-                      "프리페치 자산·태그 쿼리 2.0.0 — %s" % rel)
+                check("prefetch.js?v=2.0.1" in html and "APP_VERSION_TAG = '2.0.1'" in html,
+                      "프리페치 자산·태그 쿼리 2.0.1 — %s" % rel)
 
             # 10단계 진입 전(프로필 Lv.1 · 8단계 클리어 = 9단계)에는 팩이 필요 없고 받지 않는다
             pre = page.evaluate("""() => {

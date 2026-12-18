@@ -796,6 +796,10 @@ var Store = (function () {
       at: Number(extra.at) || Date.now()
     };
     rec.stars = stageStars(rec.correct, rec.total);
+    // 마지막 진행 상태는 다음 판에서 바뀐다. 최고 기록의 오답 ID만 기기에 따로 보관한다.
+    if (d.results && d.results.length === rec.total) {
+      rec.wrongIds = d.results.filter(function (x) { return !x.ok; }).map(function (x) { return x.id; });
+    }
     /* 다시 풀었을 때: 이번 기록이 더 좋으면 갱신, 아니면 XP·코인만 더한다(그날 실제 획득 합계). */
     if (prev) {
       rec.xp = Math.max(0, Number(prev.xp) || 0) + rec.xp;
@@ -806,6 +810,7 @@ var Store = (function () {
         rec.score = Math.max(0, Number(prev.score) || 0);
         rec.total = Math.max(1, Number(prev.total) || SET_SIZE);
         rec.stage = Math.max(1, Number(prev.stage) || 1);
+        rec.wrongIds = prev.wrongIds;
         rec.stars = stageStars(rec.correct, rec.total);
       }
     }
@@ -830,6 +835,17 @@ var Store = (function () {
   }
 
   /** v1.8.7 — 지난 결과 목록(최신 날짜 먼저). 이 기기의 days 기록이 있으면 그쪽 맞힌 수를 쓴다. */
+  function resultWrongIds(dateKey) {
+    var r = S.dayResults[dateKey];
+    if (!r) return null;
+    if (Array.isArray(r.wrongIds)) return r.wrongIds.slice();
+    // 구버전은 단계와 성적까지 동일한 완주 기록만 사용한다.
+    var d = S.days[dateKey];
+    if (!d || !d.done || d.stage !== r.stage || d.correct !== r.correct || d.score !== r.score ||
+        !d.results || d.results.length !== r.total) return null;
+    return d.results.filter(function (x) { return !x.ok; }).map(function (x) { return x.id; });
+  }
+
   function resultLog(limit) {
     S.dayResults = S.dayResults || {};
     var out = [];
@@ -840,11 +856,6 @@ var Store = (function () {
       var correct = Math.max(0, Math.floor(Number(r.correct) || 0));
       var total = Math.max(1, Math.floor(Number(r.total) || SET_SIZE));
       var score = Math.max(0, Math.floor(Number(r.score) || 0));
-      if (d && d.done) {
-        /* 그날 다시 풀어 더 낮은 기록이 남아도 '지난 결과'에는 가장 좋은 기록을 보여 준다 */
-        correct = Math.max(correct, Math.max(0, Math.floor(Number(d.correct) || 0)));
-        score = Math.max(score, Math.floor(Number(d.score) || 0));
-      }
       out.push({
         date: k, stage: Math.max(1, Math.floor(Number(r.stage) || 1)),
         correct: correct, total: total, stars: stageStars(correct, total), score: score,
@@ -897,6 +908,7 @@ var Store = (function () {
           rec.score = Math.max(0, Number(mine.score) || 0);
           rec.total = Math.max(1, Number(mine.total) || SET_SIZE);
           rec.stage = Math.max(1, Number(mine.stage) || 1);
+          rec.wrongIds = mine.wrongIds;
         }
         rec.xp = Math.max(Number(mine.xp) || 0, rec.xp);
         rec.coins = Math.max(Number(mine.coins) || 0, rec.coins);
@@ -3039,7 +3051,7 @@ var Store = (function () {
     identity: identity, setIdentity: setIdentity, setGuest: setGuest, pvpRecord: pvpRecord, applyPvpResult: applyPvpResult,
     histOf: histOf, noteAnswer: noteAnswer,
     day: day, beginDay: beginDay, saveDayProgress: saveDayProgress, finishDay: finishDay,
-    resultLog: resultLog, resultSummary: resultSummary, mergeCloudDayResults: mergeCloudDayResults,
+    resultWrongIds: resultWrongIds, resultLog: resultLog, resultSummary: resultSummary, mergeCloudDayResults: mergeCloudDayResults,
     dayResultsState: dayResultsState, pruneDayResults: pruneDayResults,
     streak: streakLive, streakRaw: function () { return S.streak; }, attendance: attendance,
     recordAnswer: recordAnswer, reviewAmount: reviewAmount, accuracy: accuracy, catStats: catStats,

@@ -1568,8 +1568,7 @@ var App = (function () {
       case 'results:sheet': UI.sheet(Screens.resultsSheet()); break;
       case 'results:day': UI.sheet(Screens.resultDetailSheet(d.d)); break;
       case 'results:wrong': {
-        var rw = Store.day(d.d);
-        var wids = rw && rw.results ? rw.results.filter(function (x) { return !x.ok; }).map(function (x) { return x.id; }) : [];
+        var wids = Store.resultWrongIds(d.d) || [];
         if (!wids.length) { UI.toast('그날 틀린 문제 기록이 없어요'); break; }
         UI.closeSheet(true);
         startWrong(wids);
