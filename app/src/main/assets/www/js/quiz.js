@@ -87,8 +87,8 @@ var Session = (function () {
       timerTotal: limTotal,
       timerBonus: 0,
       hintsUsed: 0,
-      xpGain: 0,                 /* 이 세트에서 얻은 XP — 결과 화면 레벨 카드에 쓴다 */
-      coinsGain: 0,
+      xpGain: (opts.results || []).reduce(function (sum, r) { return sum + (r.xp || 0); }, 0),                 /* 이 세트에서 얻은 XP — 결과 화면 레벨 카드에 쓴다 */
+      coinsGain: (opts.results || []).reduce(function (sum, r) { return sum + (r.coins || 0); }, 0),
       lvAtStart: Store.levelInfo().level,
       startedAt: Date.now()
     };
@@ -259,6 +259,12 @@ var Session = (function () {
         if (coinGain > 0) Store.addCoins(coinGain);
         s.coinsGain = (s.coinsGain || 0) + coinGain;
         s.lastGrade.coins = coinGain;
+        // 이어 풀 때 실제 지급분만 합산한다. 장착 캐릭터가 바뀌어도 재계산하지 않는다.
+        if (s.kind === 'daily') {
+          var paid = s.results[s.results.length - 1];
+          paid.xp = gain;
+          paid.coins = coinGain;
+        }
         if (xp.up) s.lastGrade.levelUp = { from: xp.from, to: xp.to };
       }
     }

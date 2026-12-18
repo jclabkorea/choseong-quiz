@@ -113,3 +113,26 @@ for (const [correct, key] of [[9, null], [10, 'normal'], [11, 'rare'], [12, 'epi
     assert.equal(opened.reward.xp, Math.round(opened.tier.xp * 0.6));
   }
 }
+
+// 중단 전 지급액은 정산에 포함하되 잔액에는 다시 더하지 않는다.
+for (const stop of [6, 12]) {
+  const date = '2026-12-' + (stop + 10);
+  const items = Array.from({length: 12}, (_, i) => ({
+    id: 'resume' + i, category: '역사', answerMode: 'choice', answer: '가', choices: ['가', '나']
+  }));
+  const before = [store.coins(), store.state.xp];
+  session.start({kind: 'daily', date, stage: 1, items});
+  for (let i = 0; i < 12; i++) {
+    session.choose('가');
+    if (i + 1 === stop) {
+      const results = JSON.parse(JSON.stringify(store.day(date).results));
+      session.clear();
+      session.start({kind: 'daily', date, stage: 1, items, start: Math.min(stop, 11), results});
+    } else if (i < 11) session.next();
+  }
+  const result = session.finish();
+  assert.equal(result.coins, 24);
+  assert.equal(result.coins, store.coins() - before[0]);
+  assert.equal(result.xp, store.state.xp - before[1]);
+  assert.equal(store.state.dayResults[date].xp, result.xp);
+}
